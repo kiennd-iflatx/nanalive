@@ -1,6 +1,6 @@
 /**
  * Reference | skin model, same framing as scripts/render-trial.mjs.
- * Writes compare-<view>.png under the skin scratchpad.
+ * Writes compare-<view>.png under the skin2 scratchpad.
  */
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -10,7 +10,7 @@ import { launch } from '/home/kiennd/Xhouse_proj/ZooOnline/scripts/qa/lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REF = '/tmp/claude-1000/s/957643542785/scratchpad/nana/trial';
-const OUT = '/tmp/claude-1000/s/957643542785/scratchpad/nana/skin';
+const OUT = '/tmp/claude-1000/s/957643542785/scratchpad/nana/skin2';
 const PORT = 5199;
 
 const SHOTS = [

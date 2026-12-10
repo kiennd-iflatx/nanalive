@@ -6,6 +6,7 @@
   "up": "+y",
   "ground": 0,
   "atlas": "nana.skin.png",
+  "shading": "unlit",
   "parts": {
     "cap": [
       {
@@ -30,15 +31,6 @@
               202
             ]
           },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              673,
-              2,
-              349,
-              183
-            ]
-          },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
@@ -58,22 +50,13 @@
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
               653,
               2,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              663,
-              2,
-              8,
-              8
+              349,
+              183
             ]
           }
         }
@@ -82,69 +65,42 @@
         "size": [
           0.3819,
           0.0477,
-          0.0863
+          0.0681
         ],
         "at": [
           -0.0009,
           0.9065,
-          -0.2135
+          -0.2226
         ],
         "color": "#724532",
         "faces": {
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1024,
+              1004,
               2,
               376,
               47
             ]
           },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1509,
-              2,
-              8,
-              8
-            ]
-          },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1402,
+              1382,
               2,
-              85,
-              72
+              67,
+              47
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1402,
+              1382,
               2,
-              85,
-              72
+              67,
+              47
             ],
             "flipX": true
-          },
-          "top": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1489,
-              2,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1499,
-              2,
-              8,
-              8
-            ]
           }
         }
       }
@@ -166,56 +122,38 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1519,
+              1451,
               2,
               181,
-              172
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              2,
-              206,
-              172,
               172
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1702,
+              1634,
               2,
               157,
-              164
+              172
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1702,
+              1634,
               2,
               157,
-              164
+              172
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1861,
+              1793,
               2,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1871,
-              2,
-              8,
-              8
+              172,
+              172
             ]
           }
         }
@@ -236,56 +174,38 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              176,
+              2,
               206,
               175,
-              172
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              532,
-              206,
-              159,
               172
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              353,
+              179,
               206,
               157,
-              164
+              172
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              353,
+              179,
               206,
               157,
-              164
+              172
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              512,
+              338,
               206,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              522,
-              206,
-              8,
-              8
+              159,
+              172
             ]
           }
         }
@@ -308,25 +228,16 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              693,
+              499,
               206,
               444,
               293
             ]
           },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1449,
-              206,
-              445,
-              274
-            ]
-          },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1139,
+              945,
               206,
               288,
               293
@@ -335,29 +246,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1139,
+              945,
               206,
               288,
               293
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1429,
+              1235,
               206,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1439,
-              206,
-              8,
-              8
+              445,
+              274
             ]
           }
         }
@@ -366,7 +268,7 @@
     "torso": [
       {
         "size": [
-          0.3088,
+          0.3027,
           0.2671,
           0.2224
         ],
@@ -375,30 +277,21 @@
           0.4941,
           0.0
         ],
-        "color": "#859f62",
+        "color": "#86a05f",
         "faces": {
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              2,
-              501,
-              304,
+              1682,
+              206,
+              298,
               263
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              549,
-              501,
-              248,
-              230
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              308,
+              2,
               501,
               219,
               263
@@ -407,29 +300,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              308,
+              2,
               501,
               219,
               263
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              529,
+              223,
               501,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              539,
-              501,
-              8,
-              8
+              248,
+              230
             ]
           }
         }
@@ -452,25 +336,16 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              799,
+              473,
               501,
               198,
-              36
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1223,
-              501,
-              148,
               36
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              999,
+              673,
               501,
               202,
               36
@@ -479,29 +354,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              999,
+              673,
               501,
               202,
               36
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1203,
+              877,
               501,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1213,
-              501,
-              8,
-              8
+              148,
+              36
             ]
           }
         }
@@ -510,70 +376,57 @@
     "armR": [
       {
         "size": [
-          0.1625,
-          0.2905,
-          0.131
+          0.1249,
+          0.3453,
+          0.0528
         ],
         "at": [
-          0.2287,
-          0.4764,
-          -0.0315
+          0.2071,
+          0.4927,
+          0.0076
         ],
         "color": "#fad2ae",
+        "rot": [
+          0,
+          0,
+          0.3268
+        ],
         "faces": {
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1373,
+              1027,
               501,
-              160,
-              286
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1686,
-              501,
-              142,
-              286
+              123,
+              308
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1535,
+              1152,
               501,
-              129,
+              52,
               286
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1535,
+              1152,
               501,
-              129,
+              52,
               286
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1666,
+              1206,
               501,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1676,
-              501,
-              8,
-              8
+              130,
+              326
             ]
           }
         }
@@ -582,70 +435,57 @@
     "armL": [
       {
         "size": [
-          0.1584,
-          0.2905,
-          0.131
+          0.1219,
+          0.3423,
+          0.0528
         ],
         "at": [
-          -0.2284,
-          0.4764,
-          -0.0315
+          -0.2052,
+          0.4929,
+          0.0076
         ],
         "color": "#f7d3af",
+        "rot": [
+          0,
+          0,
+          -0.320398
+        ],
         "faces": {
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1830,
+              1338,
               501,
-              156,
-              286
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              153,
-              789,
-              138,
-              286
+              120,
+              305
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              2,
-              789,
-              129,
+              1460,
+              501,
+              52,
               286
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              2,
-              789,
-              129,
+              1460,
+              501,
+              52,
               286
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              133,
-              789,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              143,
-              789,
-              8,
-              8
+              1514,
+              501,
+              119,
+              300
             ]
           }
         }
@@ -668,26 +508,17 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              293,
-              789,
+              1635,
+              501,
               268,
               151
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              754,
-              789,
-              182,
-              144
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              563,
-              789,
+              2,
+              829,
               169,
               151
             ]
@@ -695,29 +526,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              563,
-              789,
+              2,
+              829,
               169,
               151
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              734,
-              789,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              744,
-              789,
-              8,
-              8
+              173,
+              829,
+              182,
+              144
             ]
           }
         }
@@ -740,26 +562,17 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              938,
-              789,
+              357,
+              829,
               105,
               96
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1189,
-              789,
-              97,
-              90
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1045,
-              789,
+              464,
+              829,
               122,
               96
             ]
@@ -767,29 +580,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1045,
-              789,
+              464,
+              829,
               122,
               96
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1169,
-              789,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1179,
-              789,
-              8,
-              8
+              588,
+              829,
+              97,
+              90
             ]
           }
         }
@@ -812,56 +616,38 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1288,
-              789,
+              687,
+              829,
               104,
               93
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1538,
-              789,
-              97,
-              90
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1394,
-              789,
+              793,
+              829,
               122,
-              96
+              93
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1394,
-              789,
+              793,
+              829,
               122,
-              96
+              93
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1518,
-              789,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1528,
-              789,
-              8,
-              8
+              917,
+              829,
+              97,
+              90
             ]
           }
         }
@@ -884,26 +670,17 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              1637,
-              789,
+              1016,
+              829,
               119,
               128
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              2,
-              1077,
-              105,
-              124
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              1758,
-              789,
+              1137,
+              829,
               163,
               128
             ]
@@ -911,29 +688,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              1758,
-              789,
+              1137,
+              829,
               163,
               128
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              1923,
-              789,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              1933,
-              789,
-              8,
-              8
+              1302,
+              829,
+              105,
+              124
             ]
           }
         }
@@ -956,26 +724,17 @@
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              109,
-              1077,
+              1409,
+              829,
               115,
               128
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              411,
-              1077,
-              105,
-              124
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              226,
-              1077,
+              1526,
+              829,
               163,
               128
             ]
@@ -983,29 +742,20 @@
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              226,
-              1077,
+              1526,
+              829,
               163,
               128
             ],
             "flipX": true
           },
-          "top": {
+          "back": {
             "atlas": "nana.skin.png",
             "rect": [
-              391,
-              1077,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              401,
-              1077,
-              8,
-              8
+              1691,
+              829,
+              105,
+              124
             ]
           }
         }
@@ -1016,69 +766,42 @@
         "size": [
           0.0833,
           0.1544,
-          0.0335
+          0.0081
         ],
         "at": [
           -0.0009,
           0.5485,
-          -0.096
+          -0.1163
         ],
         "color": "#7c6344",
         "faces": {
           "front": {
             "atlas": "nana.skin.png",
             "rect": [
-              518,
-              1077,
+              1798,
+              829,
               82,
               152
-            ]
-          },
-          "back": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              657,
-              1077,
-              8,
-              8
             ]
           },
           "left": {
             "atlas": "nana.skin.png",
             "rect": [
-              602,
-              1077,
-              33,
-              136
+              1882,
+              829,
+              8,
+              152
             ]
           },
           "right": {
             "atlas": "nana.skin.png",
             "rect": [
-              602,
-              1077,
-              33,
-              136
+              1882,
+              829,
+              8,
+              152
             ],
             "flipX": true
-          },
-          "top": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              637,
-              1077,
-              8,
-              8
-            ]
-          },
-          "bottom": {
-            "atlas": "nana.skin.png",
-            "rect": [
-              647,
-              1077,
-              8,
-              8
-            ]
           }
         }
       }

@@ -32,4 +32,4 @@ One JSON file per model. Metres. Ground is **y = 0**. The model **faces −z** a
 
 Colours and the face / badge / whistle / animal-face grids are downsamples of `ref/` (see `scripts/sample-pass3.mjs`, headless Chrome). Plank, brick and blanket grids are courses built from those sampled swatches so the boards stay readable.
 
-The viewer merges every box of a model into **one** `MeshToonMaterial` (vertex colours × one atlas) so the game's toon bands still draw it in a single colour pass.
+The viewer merges every box of a model into **one** `MeshToonMaterial` (vertex colours × one atlas) so the game's toon bands still draw it in a single colour pass. A pack with `"shading": "unlit"` is the exception: the atlas is drawn unlit, so baked shading is not darkened again, and `material.color` is only a day/night tint.

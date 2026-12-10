@@ -1,11 +1,13 @@
 /**
  * Turn one pack JSON into a single mesh.
- * One MeshToonMaterial per model: a pixel atlas times vertex colours.
+ * A pack with `shading: "unlit"` draws the atlas as painted (no toon shade),
+ * and `material.color` is only a day/night tint. Any other pack keeps one
+ * MeshToonMaterial: textured faces use a white-to-grey vertex colour as shade.
  * Untextured faces sample a white atlas texel, so the vertex colour is the paint.
- * Textured faces use a white-to-grey vertex colour as shade only.
  *
  * Frame (same as pack/README.md): y up, ground y = 0, model faces −z, its right is +x.
  * `at` is the box centre. `rot` is Euler XYZ in radians, Three.js order.
+ * Rotation is about the box centre, then the box is moved to `at`.
  */
 import { buildBox, FACE } from './bevel-box.js';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
@@ -192,6 +194,7 @@ export async function modelFromPack(pack, THREE, toonMat, faceId) {
   const geos = [];
   let boxes = 0;
   const white = { px: 0, py: 0, w: 1, h: 1 };
+  const unlit = pack.shading === 'unlit';
 
   for (const [part, list] of Object.entries(pack.parts || {})) {
     for (const spec of list) {
@@ -204,11 +207,25 @@ export async function modelFromPack(pack, THREE, toonMat, faceId) {
       const faces = { ...(spec.faces || {}) };
       if (faceId && part === 'head' && typeof faces.front === 'string') faces.front = faceId;
       const n = built.position.length / 3;
-      const uv = new Float32Array(n * 2);
-      const col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
+      const keep = [];
+      for (let i = 0; i < n; i += 3) {
+        const name = TAG_NAME[built.tag[i]];
+        const raw = faces[name];
+        const textured = typeof raw === 'string' || isAtlasFace(raw);
+        // No source view: leave the quad out. A flat colour would invent that face.
+        if (unlit && !textured) continue;
+        keep.push(i, i + 1, i + 2);
+      }
+      const uv = new Float32Array(keep.length * 2);
+      const col = new Float32Array(keep.length * 3);
+      const pos = new Float32Array(keep.length * 3);
+      const nor = new Float32Array(keep.length * 3);
+      for (let k = 0; k < keep.length; k++) {
+        const i = keep[k];
         const x = built.position[i * 3], y = built.position[i * 3 + 1], z = built.position[i * 3 + 2];
         const nx = built.normal[i * 3], ny = built.normal[i * 3 + 1], nz = built.normal[i * 3 + 2];
+        pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+        nor[k * 3] = nx; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = nz;
         const tag = built.tag[i];
         const name = TAG_NAME[tag];
         const raw = faces[name];
@@ -219,21 +236,21 @@ export async function modelFromPack(pack, THREE, toonMat, faceId) {
           rect = atlas.rects[atlasKey(raw)];
           flipX = !!raw.flipX;
         }
-        const k = shadeOf(nx, ny, nz) * cornerOf(x, y, z, hx, hy, hz, bevel);
+        const shade = unlit ? 1 : shadeOf(nx, ny, nz) * cornerOf(x, y, z, hx, hy, hz, bevel);
         if (rect) {
           const [u, v] = face01(tag, x, y, z, hx, hy, hz);
           const st = atlasUV(rect, flipX ? 1 - u : u, v, atlas.tw, atlas.th);
-          uv[i * 2] = st[0]; uv[i * 2 + 1] = st[1];
-          col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k;
+          uv[k * 2] = st[0]; uv[k * 2 + 1] = st[1];
+          col[k * 3] = shade; col[k * 3 + 1] = shade; col[k * 3 + 2] = shade;
         } else {
           const st = atlasUV(white, 0.5, 0.5, atlas.tw, atlas.th);
-          uv[i * 2] = st[0]; uv[i * 2 + 1] = st[1];
-          col[i * 3] = base[0] * k; col[i * 3 + 1] = base[1] * k; col[i * 3 + 2] = base[2] * k;
+          uv[k * 2] = st[0]; uv[k * 2 + 1] = st[1];
+          col[k * 3] = base[0] * shade; col[k * 3 + 1] = base[1] * shade; col[k * 3 + 2] = base[2] * shade;
         }
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(built.position, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(built.normal, 3));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const [px, py, pz] = spec.at || [0, 0, 0];
@@ -257,12 +274,21 @@ export async function modelFromPack(pack, THREE, toonMat, faceId) {
   tex.colorSpace = THREE.LinearSRGBColorSpace;
   tex.premultiplyAlpha = false;
   tex.needsUpdate = true;
-  const material = toonMat({
-    color: 0xffffff,
-    vertexColors: true,
-    map: tex,
-    alphaTest: atlas.cutout ? 0.5 : 0,
-  });
+  const material = unlit
+    ? new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      map: tex,
+      alphaTest: atlas.cutout ? 0.5 : 0,
+      toneMapped: false,
+    })
+    : toonMat({
+      color: 0xffffff,
+      vertexColors: true,
+      map: tex,
+      alphaTest: atlas.cutout ? 0.5 : 0,
+    });
+  if (unlit) material.userData.unlit = true;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
