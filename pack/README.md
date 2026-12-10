@@ -27,7 +27,7 @@ One JSON file per model. Metres. Ground is **y = 0**. The model **faces −z** a
 | `rot` | optional Euler `[x, y, z]` in **radians**, Three.js order `XYZ`. Omitted means no rotation. |
 | `color` | `#rrggbb` fill. Sampled from the reference sheets. |
 | `bevel` | optional chamfer in metres. `0` or omitted is a sharp box (12 triangles). A chamfer is 68 triangles. |
-| `faces` | optional. Keys `front` (−z), `back` (+z), `left` (−x), `right` (+x), `top` (+y), `bottom` (−y). The value is a grid id painted on that face. |
+| `faces` | optional. Keys `front` (−z), `back` (+z), `left` (−x), `right` (+x), `top` (+y), `bottom` (−y). The value is a grid id, or an atlas rect `{ "atlas": "nana.skin.png", "rect": [x, y, w, h], "flipX": true }`. `rect` is pixels in that PNG, origin top-left, y down. `flipX` mirrors the crop. The viewer samples it with `NearestFilter`, mipmaps off, and `LinearSRGBColorSpace` (same linear output as the rest of the viewer, so the painted bytes stay as painted). A transparent pixel in the atlas is cut out (`alphaTest`). |
 | `grids` | pixel images. `rows[0]` is the top. `palette["."]` may be transparent; the viewer fills it with the most common opaque colour. Nana's `face-*` grids are the six expressions (happy, annoyed, sad, love, scared, sleepy). The socket swaps one onto `head.faces.front`. |
 
 Colours and the face / badge / whistle / animal-face grids are downsamples of `ref/` (see `scripts/sample-pass3.mjs`, headless Chrome). Plank, brick and blanket grids are courses built from those sampled swatches so the boards stay readable.

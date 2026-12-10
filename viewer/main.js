@@ -132,7 +132,7 @@ async function loadOne(name, position, yaw) {
     if (!r.ok) throw new Error(`${name} ${r.status}`);
     return r.json();
   });
-  const made = modelFromPack(pack, THREE, (props) => kit.toonMat(props), name === 'nana' ? faceId : '');
+  const made = await modelFromPack(pack, THREE, (props) => kit.toonMat(props), name === 'nana' ? faceId : '');
   made.mesh.position.set(position[0], position[1], position[2]);
   if (yaw) made.mesh.rotation.y = yaw;
   root.add(made.mesh);

@@ -50,6 +50,36 @@ function face01(tag, x, y, z, hx, hy, hz) {
   }
 }
 
+function isAtlasFace(value) {
+  return !!value && typeof value === 'object' && Array.isArray(value.rect) && value.rect.length === 4;
+}
+
+function atlasKey(face) {
+  const [x, y, w, h] = face.rect;
+  return `${face.atlas || ''}:${x}:${y}:${w}:${h}`;
+}
+
+function loadHtmlImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`atlas ${url}`));
+    img.src = url;
+  });
+}
+
+function atlasFaces(pack) {
+  const out = [];
+  for (const list of Object.values(pack.parts || {})) {
+    for (const spec of list) {
+      for (const face of Object.values(spec.faces || {})) {
+        if (isAtlasFace(face)) out.push(face);
+      }
+    }
+  }
+  return out;
+}
+
 function packAtlas(grids) {
   const list = grids.filter((g) => g && g.w && g.h && g.rows);
   const pad = 1;
@@ -102,14 +132,63 @@ function atlasUV(rect, u, v, tw, th) {
 }
 
 /**
+ * Grid atlas, or external PNGs named by a face's `atlas` field.
+ * One PNG and no grids is sampled directly so the pixels are not redrawn.
+ * Grids and PNGs together are copied onto one canvas; PNG rects are shifted.
+ */
+async function buildTextureSource(pack) {
+  const grids = pack.grids || [];
+  const faces = atlasFaces(pack);
+  const names = [...new Set(faces.map((f) => f.atlas).filter(Boolean))];
+  const gridAtlas = packAtlas(grids);
+  const rects = { ...gridAtlas.rects };
+  if (names.length === 0) {
+    return { canvas: gridAtlas.canvas, tw: gridAtlas.tw, th: gridAtlas.th, rects, cutout: false };
+  }
+  const images = [];
+  for (const name of names) images.push([name, await loadHtmlImage(`/pack/${name}`)]);
+  if (names.length === 1 && grids.length === 0) {
+    const img = images[0][1];
+    for (const face of faces) {
+      const [x, y, w, h] = face.rect;
+      rects[atlasKey(face)] = { px: x, py: y, w, h };
+    }
+    const tw = img.naturalWidth || img.width;
+    const th = img.naturalHeight || img.height;
+    return { image: img, tw, th, rects, cutout: true };
+  }
+  let th = gridAtlas.th;
+  const layers = images.map(([name, img]) => {
+    const layer = { name, img, y: th };
+    th += (img.naturalHeight || img.height) + 2;
+    return layer;
+  });
+  const tw = Math.max(gridAtlas.tw, ...images.map(([, img]) => img.naturalWidth || img.width));
+  const canvas = document.createElement('canvas');
+  canvas.width = tw;
+  canvas.height = th;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, tw, th);
+  ctx.drawImage(gridAtlas.canvas, 0, 0);
+  for (const layer of layers) ctx.drawImage(layer.img, 0, layer.y);
+  for (const face of faces) {
+    const layer = layers.find((l) => l.name === face.atlas);
+    const [x, y, w, h] = face.rect;
+    rects[atlasKey(face)] = { px: x, py: layer.y + y, w, h };
+  }
+  return { canvas, tw, th, rects, cutout: true };
+}
+
+/**
  * @param {object} pack
  * @param {typeof import('three')} THREE
  * @param {ReturnType<import('@zoo/engine/kit.js')['kit']['toonMat']> extends never ? Function : Function} toonMat
  * @param {string} [faceId] swap the head's front grid (expression sheets)
  */
-export function modelFromPack(pack, THREE, toonMat, faceId) {
-  const grids = (pack.grids || []).map((g) => ({ ...g }));
-  const atlas = packAtlas(grids);
+export async function modelFromPack(pack, THREE, toonMat, faceId) {
+  const atlas = await buildTextureSource(pack);
   const geos = [];
   let boxes = 0;
   const white = { px: 0, py: 0, w: 1, h: 1 };
@@ -123,7 +202,7 @@ export function modelFromPack(pack, THREE, toonMat, faceId) {
       const hx = w / 2, hy = h / 2, hz = d / 2;
       const base = rgbOf(spec.color || '#888888');
       const faces = { ...(spec.faces || {}) };
-      if (faceId && part === 'head' && faces.front) faces.front = faceId;
+      if (faceId && part === 'head' && typeof faces.front === 'string') faces.front = faceId;
       const n = built.position.length / 3;
       const uv = new Float32Array(n * 2);
       const col = new Float32Array(n * 3);
@@ -132,12 +211,18 @@ export function modelFromPack(pack, THREE, toonMat, faceId) {
         const nx = built.normal[i * 3], ny = built.normal[i * 3 + 1], nz = built.normal[i * 3 + 2];
         const tag = built.tag[i];
         const name = TAG_NAME[tag];
-        const gridId = faces[name];
-        const rect = gridId && atlas.rects[gridId];
+        const raw = faces[name];
+        let rect = null;
+        let flipX = false;
+        if (typeof raw === 'string') rect = atlas.rects[raw];
+        else if (isAtlasFace(raw)) {
+          rect = atlas.rects[atlasKey(raw)];
+          flipX = !!raw.flipX;
+        }
         const k = shadeOf(nx, ny, nz) * cornerOf(x, y, z, hx, hy, hz, bevel);
         if (rect) {
           const [u, v] = face01(tag, x, y, z, hx, hy, hz);
-          const st = atlasUV(rect, u, v, atlas.tw, atlas.th);
+          const st = atlasUV(rect, flipX ? 1 - u : u, v, atlas.tw, atlas.th);
           uv[i * 2] = st[0]; uv[i * 2 + 1] = st[1];
           col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k;
         } else {
@@ -163,13 +248,21 @@ export function modelFromPack(pack, THREE, toonMat, faceId) {
   }
 
   const geometry = geos.length === 1 ? geos[0] : BufferGeometryUtils.mergeGeometries(geos, false);
-  const tex = new THREE.CanvasTexture(atlas.canvas);
+  // Linear output (oldLook). The atlas is stored in that same space, so the
+  // drawing's bytes are not gamma-decoded a second time. Nearest, no mipmaps.
+  const tex = atlas.image ? new THREE.Texture(atlas.image) : new THREE.CanvasTexture(atlas.canvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.premultiplyAlpha = false;
   tex.needsUpdate = true;
-  const material = toonMat({ color: 0xffffff, vertexColors: true, map: tex });
+  const material = toonMat({
+    color: 0xffffff,
+    vertexColors: true,
+    map: tex,
+    alphaTest: atlas.cutout ? 0.5 : 0,
+  });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;

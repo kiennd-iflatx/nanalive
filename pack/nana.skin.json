@@ -1,0 +1,1087 @@
+{
+  "name": "nana",
+  "unit": "m",
+  "forward": "-z",
+  "right": "+x",
+  "up": "+y",
+  "ground": 0,
+  "atlas": "nana.skin.png",
+  "parts": {
+    "cap": [
+      {
+        "size": [
+          0.3545,
+          0.2052,
+          0.3027
+        ],
+        "at": [
+          0.0037,
+          0.9974,
+          -0.0361
+        ],
+        "color": "#839b5d",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              2,
+              349,
+              202
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              673,
+              2,
+              349,
+              183
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              353,
+              2,
+              298,
+              202
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              353,
+              2,
+              298,
+              202
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              653,
+              2,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              663,
+              2,
+              8,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "size": [
+          0.3819,
+          0.0477,
+          0.0863
+        ],
+        "at": [
+          -0.0009,
+          0.9065,
+          -0.2135
+        ],
+        "color": "#724532",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1024,
+              2,
+              376,
+              47
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1509,
+              2,
+              8,
+              8
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1402,
+              2,
+              85,
+              72
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1402,
+              2,
+              85,
+              72
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1489,
+              2,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1499,
+              2,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "hairBuns": [
+      {
+        "size": [
+          0.1838,
+          0.1747,
+          0.1595
+        ],
+        "at": [
+          0.2109,
+          0.9263,
+          0.1503
+        ],
+        "color": "#926141",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1519,
+              2,
+              181,
+              172
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              206,
+              172,
+              172
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1702,
+              2,
+              157,
+              164
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1702,
+              2,
+              157,
+              164
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1861,
+              2,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1871,
+              2,
+              8,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "size": [
+          0.1777,
+          0.1747,
+          0.1595
+        ],
+        "at": [
+          -0.2096,
+          0.9263,
+          0.1503
+        ],
+        "color": "#8a5d3c",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              176,
+              206,
+              175,
+              172
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              532,
+              206,
+              159,
+              172
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              353,
+              206,
+              157,
+              164
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              353,
+              206,
+              157,
+              164
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              512,
+              206,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              522,
+              206,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "head": [
+      {
+        "size": [
+          0.451,
+          0.2976,
+          0.2925
+        ],
+        "at": [
+          -0.0009,
+          0.7704,
+          0.0117
+        ],
+        "color": "#9c6046",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              693,
+              206,
+              444,
+              293
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1449,
+              206,
+              445,
+              274
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1139,
+              206,
+              288,
+              293
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1139,
+              206,
+              288,
+              293
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1429,
+              206,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1439,
+              206,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "torso": [
+      {
+        "size": [
+          0.3088,
+          0.2671,
+          0.2224
+        ],
+        "at": [
+          -0.0009,
+          0.4941,
+          0.0
+        ],
+        "color": "#859f62",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              501,
+              304,
+              263
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              549,
+              501,
+              248,
+              230
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              308,
+              501,
+              219,
+              263
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              308,
+              501,
+              219,
+              263
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              529,
+              501,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              539,
+              501,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "belt": [
+      {
+        "size": [
+          0.2011,
+          0.0366,
+          0.2052
+        ],
+        "at": [
+          -0.0009,
+          0.3829,
+          0.0107
+        ],
+        "color": "#849e5d",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              799,
+              501,
+              198,
+              36
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1223,
+              501,
+              148,
+              36
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              999,
+              501,
+              202,
+              36
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              999,
+              501,
+              202,
+              36
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1203,
+              501,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1213,
+              501,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "armR": [
+      {
+        "size": [
+          0.1625,
+          0.2905,
+          0.131
+        ],
+        "at": [
+          0.2287,
+          0.4764,
+          -0.0315
+        ],
+        "color": "#fad2ae",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1373,
+              501,
+              160,
+              286
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1686,
+              501,
+              142,
+              286
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1535,
+              501,
+              129,
+              286
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1535,
+              501,
+              129,
+              286
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1666,
+              501,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1676,
+              501,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "armL": [
+      {
+        "size": [
+          0.1584,
+          0.2905,
+          0.131
+        ],
+        "at": [
+          -0.2284,
+          0.4764,
+          -0.0315
+        ],
+        "color": "#f7d3af",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1830,
+              501,
+              156,
+              286
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              153,
+              789,
+              138,
+              286
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              789,
+              129,
+              286
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              789,
+              129,
+              286
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              133,
+              789,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              143,
+              789,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "shorts": [
+      {
+        "size": [
+          0.2722,
+          0.1534,
+          0.1717
+        ],
+        "at": [
+          0.0011,
+          0.292,
+          0.0193
+        ],
+        "color": "#e5d6af",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              293,
+              789,
+              268,
+              151
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              754,
+              789,
+              182,
+              144
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              563,
+              789,
+              169,
+              151
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              563,
+              789,
+              169,
+              151
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              734,
+              789,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              744,
+              789,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "legR": [
+      {
+        "size": [
+          0.1066,
+          0.0975,
+          0.1239
+        ],
+        "at": [
+          0.0738,
+          0.1727,
+          0.0157
+        ],
+        "color": "#f7d1ad",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              938,
+              789,
+              105,
+              96
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1189,
+              789,
+              97,
+              90
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1045,
+              789,
+              122,
+              96
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1045,
+              789,
+              122,
+              96
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1169,
+              789,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1179,
+              789,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "legL": [
+      {
+        "size": [
+          0.1056,
+          0.0945,
+          0.1239
+        ],
+        "at": [
+          -0.075,
+          0.1711,
+          0.0157
+        ],
+        "color": "#f9d1ad",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1288,
+              789,
+              104,
+              93
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1538,
+              789,
+              97,
+              90
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1394,
+              789,
+              122,
+              96
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1394,
+              789,
+              122,
+              96
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1518,
+              789,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1528,
+              789,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "bootR": [
+      {
+        "size": [
+          0.1209,
+          0.13,
+          0.1656
+        ],
+        "at": [
+          0.0748,
+          0.065,
+          -0.0051
+        ],
+        "color": "#946746",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1637,
+              789,
+              119,
+              128
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              2,
+              1077,
+              105,
+              124
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1758,
+              789,
+              163,
+              128
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1758,
+              789,
+              163,
+              128
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1923,
+              789,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              1933,
+              789,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "bootL": [
+      {
+        "size": [
+          0.1168,
+          0.13,
+          0.1656
+        ],
+        "at": [
+          -0.0715,
+          0.065,
+          -0.0051
+        ],
+        "color": "#946947",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              109,
+              1077,
+              115,
+              128
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              411,
+              1077,
+              105,
+              124
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              226,
+              1077,
+              163,
+              128
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              226,
+              1077,
+              163,
+              128
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              391,
+              1077,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              401,
+              1077,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ],
+    "whistle": [
+      {
+        "size": [
+          0.0833,
+          0.1544,
+          0.0335
+        ],
+        "at": [
+          -0.0009,
+          0.5485,
+          -0.096
+        ],
+        "color": "#7c6344",
+        "faces": {
+          "front": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              518,
+              1077,
+              82,
+              152
+            ]
+          },
+          "back": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              657,
+              1077,
+              8,
+              8
+            ]
+          },
+          "left": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              602,
+              1077,
+              33,
+              136
+            ]
+          },
+          "right": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              602,
+              1077,
+              33,
+              136
+            ],
+            "flipX": true
+          },
+          "top": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              637,
+              1077,
+              8,
+              8
+            ]
+          },
+          "bottom": {
+            "atlas": "nana.skin.png",
+            "rect": [
+              647,
+              1077,
+              8,
+              8
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
