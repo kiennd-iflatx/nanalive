@@ -1,0 +1,1190 @@
+{
+  "name": "nana",
+  "unit": "m",
+  "forward": "-z",
+  "right": "+x",
+  "up": "+y",
+  "ground": 0,
+  "grids": [
+    {
+      "id": "face",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#f9d2ae",
+        "B": "#f9d4b2",
+        "C": "#442a1c",
+        "D": "#3d2315",
+        "E": "#926241",
+        "F": "#d29c7f",
+        "G": "#744634",
+        "H": "#f5b498",
+        "I": "#35241a",
+        "J": "#c98f77",
+        "K": "#341f14",
+        "L": "#80553b",
+        "M": "#494a30",
+        "N": "#d7a588",
+        "O": "#44442b",
+        "P": "#697a4d",
+        "Q": "#b6a27e",
+        "R": "#dad5d4",
+        "S": "#ceccc8",
+        "T": "#73685f",
+        "U": "#ab6852",
+        "V": "#6c3e2b",
+        "W": "#3b4b2c",
+        "X": "#2a1b13",
+        "Y": "#877c73",
+        "Z": "#91847c",
+        "a": "#eed5bd",
+        "b": "#b1b2a5",
+        "c": "#433623"
+      },
+      "rows": [
+        "GCFFFFFFFEEEEEEEEEFFFFCG",
+        "EDDDDAAABCDEEEEEEEDDKDDE",
+        "DDDDLLLBBNNCEEEEEEDLLDDC",
+        "FFFAABBBBBBCEEEEEDDAAABN",
+        "AAAAABBBBBBBNFFDDDFAAABA",
+        "CCCCCCBBAAAAAAAABFCCCCDD",
+        "CCCCCCDAAAAAAAAABCCCCCII",
+        "RRIKCCDAAAAAAAABBDKICISI",
+        "CRIXICDAAAAAAAAABDKICISK",
+        "I.ICCCCAAAAAAAAAADCCCITK",
+        "I.CCCCDAAAAAAAAAADDCCCTI",
+        "I.KECCDAAAAAAAAAADLCEEYI",
+        "A.DEEEEBAAAAAAAAADEEEDZa",
+        "BBDDDCBBBAAAAAAAABDDDDBB",
+        "HHHBBABBBBAAAABBBBBBBHHH",
+        "HHHBBBAABAAAAAABBBBBAHHH",
+        "HHHAABBBBUAAAAABBBBAAHHH",
+        "AAAAAAABBBBBUBBBBAAAAAAA",
+        "AAAAAAAAAABBBBBAAAAAAAAA",
+        "AAAAAAAAABBAAAAAAAAAAAAA",
+        "AAAAAAABBBBBBBBBAAAAAABB",
+        "VGGGGGGGGGJJJJJGGGGGGVGG",
+        "....bMMMGJJJJJJJGOMO....",
+        ".WPPWQQcNNNNNNFFcQQWPPWS"
+      ]
+    },
+    {
+      "id": "face-happy",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fcd3af",
+        "B": "#412213",
+        "C": "#fac1a3",
+        "D": "#d59c7f",
+        "E": "#74462f",
+        "F": "#94603e",
+        "G": "#aa594b",
+        "H": "#e37e6f",
+        "I": "#4b2a1b",
+        "J": "#996440",
+        "K": "#b35f51",
+        "L": "#6d412d",
+        "M": "#ce9478",
+        "N": "#7a372d",
+        "O": "#fbba9f",
+        "P": "#884438",
+        "Q": "#edcfcc",
+        "R": "#e5ae8b",
+        "S": "#662e27",
+        "T": "#82554f",
+        "U": "#debfbc",
+        "V": "#f29b86"
+      },
+      "rows": [
+        "EEDDBBLLLLLEEEDIEEEEEEEE",
+        "IIDDDBFLLLLEJEDDBBBEEEEE",
+        "DDDDDBFFFFFFJEDDDDBLLEEE",
+        "DIABAABBJFFFFEBBBBBFFFFF",
+        "BBBBAAADJJFFFBBEBBBFFJFF",
+        "RAAAAAAAJJFFFBBAAAAIMBFF",
+        "AAAAAAAABBBBBBDAAAAAABFF",
+        "AAAAAAAAADDDDDDAAAAAABFF",
+        "AAAAAAAAAAAAAAAAAAAAABBB",
+        "AAAAAAAAAAAAAAAAAAAAAAAM",
+        "ABBAAAAAAAAAAAABBBAAAAAD",
+        "IBBBAAAAAAAAAABBBBBBAAAD",
+        "BABBBAAAAAAAAAIBAABBAAAM",
+        "AAABBAAAAAAAAIIAAAABIAAD",
+        "AAAABAAAAAAAAAAAAAAIIAAM",
+        "CAAAAAAAAAAAAAAAAAAAAAAM",
+        "CCAAAAAAAAAAAAAACCCCCCCM",
+        "COCAAAAAPAAAAAAACCCOOCCM",
+        "OCCANGSTQQULNKAACOOOVCAD",
+        "OCAANGGGGGGKKKAACOOOCCAD",
+        "CAAAAGGGGGGKKKAAACCCCAAD",
+        "AAAAAGGGHHHHKPAAAACAAAAD",
+        "AAAAANGHHHHHHAAAAAAAAAAD",
+        "AAAAAAHHHHHHAAAAAAAAAAAD"
+      ]
+    },
+    {
+      "id": "face-annoyed",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fbd3ae",
+        "B": "#412315",
+        "C": "#d39b7e",
+        "D": "#93613f",
+        "E": "#73462f",
+        "F": "#f9c2a3",
+        "G": "#6f432d",
+        "H": "#f6b398",
+        "I": "#492b1c",
+        "J": "#d5a386",
+        "K": "#986442",
+        "L": "#d8d6d3",
+        "M": "#f9d9bb",
+        "N": "#dcaa8d",
+        "O": "#cd9276",
+        "P": "#34231a",
+        "Q": "#cec1bd",
+        "R": "#e7ded7",
+        "S": "#84553b",
+        "T": "#ffebd6",
+        "U": "#9c5445"
+      },
+      "rows": [
+        "EECBBBGGEGGGGBCBEEEEEEEG",
+        "IICCCBGEGGGGDBJJBIEEEEGG",
+        "CJJJCIKDDDDDDBJJJJKEGGGG",
+        "CAAAAIBBDDDDDBJAAABDDDDG",
+        "CAAAAACBDDDDDBJAAFBBBBDD",
+        "AAAAAAABDKKKKBJAAAACCBDD",
+        "AAAAAAAABBBBBBCAAAAAABDK",
+        "EAAAAAAAAJJCCCCFBBAAAIKK",
+        "MBBBAAAAAAAAFBBBBAAAAANB",
+        "AABGBBAAAAABBGBBAAAAAAAO",
+        "AAAABAAAAAAABBAAAAAMBAAO",
+        "PBBIIAAAAAAAABBBBIIBBBAO",
+        "PPIIBAAAAAAAAIPIIIPLBAAO",
+        "PPIIAAAAAAAAABQBIIPLBAAC",
+        "BBBBAAAFAAAAABBBBBPRBAAC",
+        "DDBBBFFFFFFFABSBBBPMAMAC",
+        "BBBBAFFFFFFFAABBBBTAAAAC",
+        "AAAAAAAFFFFAAAAAAAAAAAAC",
+        "HAAAAAAAAAAAAAAAAHHHHAAO",
+        "HAAAAAAAAAAAAAAAAHHHHAAO",
+        "HAAAAAAAUMAAAAAAAHHHHAAC",
+        "AAAAAAAAAAAAAAAAAAAAAAAC",
+        "AAAAAAAAAAAAAAAAAAAAAAAC",
+        "AAAAAAAAAAAAAAAAAAAAAAAC"
+      ]
+    },
+    {
+      "id": "face-sad",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fbd2ae",
+        "B": "#412416",
+        "C": "#95623f",
+        "D": "#d39b7f",
+        "E": "#70432c",
+        "F": "#754730",
+        "G": "#492c1e",
+        "H": "#cacfd4",
+        "I": "#392319",
+        "J": "#fcd9b7",
+        "K": "#d8a386",
+        "L": "#f9c3a4",
+        "M": "#cc9175",
+        "N": "#ccdbde",
+        "O": "#f5b196",
+        "P": "#82a5b7",
+        "Q": "#d6d0ce",
+        "R": "#ddaa8b",
+        "S": "#7b5e4b",
+        "T": "#533625",
+        "U": "#dee9ea",
+        "V": "#5b3e2c",
+        "W": "#8bb2c3",
+        "X": "#5c6d75",
+        "Y": "#7a9dab",
+        "Z": "#627482",
+        "a": "#9ec3d4",
+        "b": "#a3bcc6",
+        "c": "#8ba4b2",
+        "d": "#f2d5bb",
+        "e": "#854333",
+        "f": "#8d4a3a"
+      },
+      "rows": [
+        "FFDBBBEEEEEEEBKGFFFFEEEE",
+        "GGDDDBEEEEEECFKKGBFEEEEE",
+        "DDDDDBCCCCCCCFKKKDBEEEEE",
+        "DAAAABBBCCCCCGKAABBCCCCE",
+        "AAAAAARBCCCCCBKAAABBBCCC",
+        "AABBAAAJCCCCCBBBAAADKBCC",
+        "JBBBAAAJGBBBBBBBBAAJJCCC",
+        "FFAAAAAAJKKDDDDABBBJJGCC",
+        "AAAAAAAAAAAAAAAAAAAAAJBB",
+        "ABGGAAAAAAAAABBBAAAAAAKM",
+        "IBBGJJAAAAAAAGGBBBBIAAAM",
+        "IIBBAAAAAAAAJBIIBIIIIBAM",
+        ".IBBAAAAAAAAAGIQBBIQIBAM",
+        "IGIIIAAAAAAAABIGGIIQIAAM",
+        "BGIGAAAAAAAAABBGGGG.BJAM",
+        "SBBGAALLLLLLLIIGTUVWJJJD",
+        "PNXPALLLLLLLLLYZHabHPJJD",
+        "HcAdAAAAAALLAAPHHHHHNJJD",
+        "AAAAAAAAAAAAAAAAAAHHOAAD",
+        "AAAAAAAAAAAAAAAAAOHHOAAD",
+        "AAAAAAAAAAAAJAAAAOHHOAAD",
+        "AAAAAAeAeAJfJJAAAAANAAAD",
+        "AAAAAJJAAAJJJJAAAAANAAAD",
+        "AAAAAAAAJRJAAAAAAAANAAAD"
+      ]
+    },
+    {
+      "id": "face-love",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fbd4b0",
+        "B": "#f5747d",
+        "C": "#432212",
+        "D": "#73452e",
+        "E": "#96613e",
+        "F": "#fac0a3",
+        "G": "#bc464f",
+        "H": "#d69e80",
+        "I": "#fddaba",
+        "J": "#c14c56",
+        "K": "#d4987b",
+        "L": "#ed867c",
+        "M": "#833b32",
+        "N": "#fbb49c",
+        "O": "#b75951",
+        "P": "#fed7db",
+        "Q": "#4c2a1b",
+        "R": "#f39f89",
+        "S": "#bd655b",
+        "T": "#fd9ba4",
+        "U": "#b2745d"
+      },
+      "rows": [
+        "DDDCHCCDDDDDDDDHCDDDDDDD",
+        "DQCCHHCDDDDDDEDHCCCDDDDD",
+        "EDHKHHCEEEEEEEDHHKCEDDDD",
+        "EDCCCAACCEEEEEDHCCCEEEED",
+        "CQCCCAAIHEEEEECCCCCCCEEE",
+        "CCAAAAAIIEEEECCKAAICCCEE",
+        "AAAAAAAAICCCCCCAAAIIICEE",
+        "AAAAAAAAAIHHKKHAAIIIICEE",
+        "GGGAGJIIAAAAAAGJJIJJIACC",
+        "TGBJBGGAAAAAAJGJBJJGGAUK",
+        "PPBJBBGAAAAAIJPPBJBBBAAK",
+        "PBBBBBGGAAAAIJPBBBBBGGAK",
+        "BBBBBBBAAAAAIJBBBBBBGGIH",
+        "GBBBBBGIIAAAIAGBBBBBJIIH",
+        "GBBBBBAAAAAAAAGBBBBJIIIH",
+        "AGBBBIIAAAAAAAAGBBBJAAAH",
+        "AAGBJIAAAAAAAAAAJBJAAAAK",
+        "AAAJAAAAAAAAAAAAAJFFFFAK",
+        "FFFFAAAAAAAIIIAAAFFNFFFK",
+        "FFFFFAAMMMMMIIAAFNNNNFFK",
+        "RFNFAAAOOOOSSIAAFRNNFFFK",
+        "FFFFAAAOOOLLLIAAFFFFFFAK",
+        "FAAAAAAMLLLLLAAAAAFFFAAK",
+        "AAAAAAAAMLLLMAAAAAAAAAAK"
+      ]
+    },
+    {
+      "id": "face-scared",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fbd5b0",
+        "B": "#3e2113",
+        "C": "#fbd9b7",
+        "D": "#482616",
+        "E": "#94603e",
+        "F": "#72442e",
+        "G": "#d8a285",
+        "H": "#d3997c",
+        "I": "#d9d4d5",
+        "J": "#b45c51",
+        "K": "#39261c",
+        "L": "#ea8476",
+        "M": "#a4756b",
+        "N": "#6e422b",
+        "O": "#996342",
+        "P": "#813e32",
+        "Q": "#4b3226",
+        "R": "#bc685c",
+        "S": "#eb8e7f",
+        "T": "#ce9375",
+        "U": "#f4dec8",
+        "V": "#cea091",
+        "W": "#e8e5e5",
+        "X": "#aea39f",
+        "Y": "#7e726b",
+        "Z": "#e7e0da",
+        "a": "#6c5b53",
+        "b": "#625149",
+        "c": "#cecacc",
+        "d": "#f9ebdb",
+        "e": "#492d22",
+        "f": "#8e827c",
+        "g": "#a69b95",
+        "h": "#eebca3",
+        "i": "#d9eaf5",
+        "j": "#8aabbe"
+      },
+      "rows": [
+        "FDGDDBFFFFFFFDGDFFFFFFFF",
+        "eDGGGBNFFFNNNDGGDDFFFFFF",
+        "GGGGGBEEEEEEEDGGGBENNNFF",
+        "HAAAABBBEEEEODGAAABEEEEE",
+        "AABBHAHBEEEEEDBBAABDEOEE",
+        "BBBAAAAeOEEEEBGBBBBDHDEE",
+        "DAAAAACCDDBBBBHAABBCCOOE",
+        "CCAAAAAAAHHHHHHAACCCCOOO",
+        "DeeeCAAAAAAAAABKKeBCCADB",
+        "IIIeAAAAAAAAABKIIIeKBAGT",
+        "I.WIAAAAAAAAAII..IIKBBAT",
+        ".ZabAAAAAAAACUQI..WcBBAT",
+        ".KKQCAAAAAAACUKQX..YBAAT",
+        ".QQKdAAAAAAAAUKeX..fBAAT",
+        ".eQKCCAAAAAAAUKBg..YBCCH",
+        "....CCAAAAAAAA.....KeCCH",
+        "....CCCAAAAAAA.....CCCCH",
+        "MMMAAAAAAAAAAAMMMMMAAACH",
+        "VVAAAAAACCCAAAAAVVhAAAAH",
+        "ACCAAAAACCCCAAAAAAAAAAAH",
+        "AAAAAPJAPPRRPACAAAAAAAAH",
+        "AAAAPJJJJRRRRPCAAAAAiAAH",
+        "AAAAPJJJLLSSSSCAAAAAjAAH",
+        "AAAAJJLLLLLLSSCAAAAAAAAH"
+      ]
+    },
+    {
+      "id": "face-sleepy",
+      "w": 24,
+      "h": 24,
+      "palette": {
+        ".": "#00000000",
+        "A": "#fcd5b1",
+        "B": "#422213",
+        "C": "#71452e",
+        "D": "#94603e",
+        "E": "#d69d80",
+        "F": "#f8b399",
+        "G": "#fcdab9",
+        "H": "#472a1d",
+        "I": "#daa68a",
+        "J": "#813c30",
+        "K": "#3d1d09",
+        "L": "#cf9477",
+        "M": "#af5a4d",
+        "N": "#e58779"
+      },
+      "rows": [
+        "CCCCEBBCCCCCCCBICCCCCCCC",
+        "BBBIIEBCCCCCDDCIBBBCCCCC",
+        "BCEEEEBDDDDDDDCIEEBCCCCC",
+        "DCAAAABBBDDDDDCAAABDDDDD",
+        "BIAAAAAEEDDDDDBAAABBDDDD",
+        "BIBKBAAGGDDDDBBEBBAIIBDD",
+        "EKKKAAAGGBBBBBBAKBCCGHDD",
+        "KAAAAAAAGGIEEEEAAAGGGHDD",
+        "AAAAAAAAAAAAAAAAAAAGGGBB",
+        "AAAAAAAAAAAAAAAAAAAAAAAL",
+        "AAAAAAAAAAAAAAAAAAAAAAAL",
+        "AAAAAAAAAAAAAAAAAAAAAAAL",
+        "AAAAAAAAAAAAAAAAAAAAAAAE",
+        "AAAAAAAAAAAAAAAAAAAAAGGE",
+        "BBKAHHGAAAAAAABBBAAAGGGE",
+        "BBHHBBAAAAAAAABBBHHHHGGE",
+        "ABBHAAAAAAAAAAABBHHGGGGE",
+        "AAAAAAAAAAAAAAAAAAAAAAGE",
+        "FFAAAAAAAAAAAAAAAAFFFAGE",
+        "FFAAAAAAAAAAAAAAAAFFFAAE",
+        "FFAAAAAAAAAAAAAAAAFFFAAE",
+        "AAAAAAAAAJAAAAAAAAAAAAAL",
+        "AAAAAAAAMMNGAAAAAAAAAAAE",
+        "AAAAAAAAJJNGAAAAAAAAAAAE"
+      ]
+    },
+    {
+      "id": "badge",
+      "w": 12,
+      "h": 12,
+      "palette": {
+        ".": "#00000000",
+        "A": "#e7d3a8",
+        "B": "#8c6a4a",
+        "C": "#849d5f",
+        "D": "#6b7d4d",
+        "E": "#3b4c2a",
+        "F": "#624f2e",
+        "G": "#e3cea2",
+        "H": "#89a266",
+        "I": "#9a8360",
+        "J": "#685735",
+        "K": "#344425",
+        "L": "#927e5c",
+        "M": "#735a3c"
+      },
+      "rows": [
+        "CFAAAAAAAGAF",
+        "FGAABBABGAAA",
+        "JABGBBABGBAA",
+        "FABBGBBGGBAA",
+        "JAAGBBBBGAAA",
+        "JAABBBBBBAAA",
+        "JAABBBBBBAAA",
+        "HMAAAGGGGGFD",
+        "CHFDIILILLDC",
+        "CCCHDDDDHDDC",
+        "KKKEEEEEEEEC",
+        "CCCCHCCCCCCC"
+      ]
+    },
+    {
+      "id": "whistle",
+      "w": 8,
+      "h": 8,
+      "palette": {
+        ".": "#00000000",
+        "A": "#f5eaca",
+        "B": "#c9b698",
+        "C": "#bdc0c1",
+        "D": "#3a3c3a",
+        "E": "#bcbebe",
+        "F": "#474c4d",
+        "G": "#3e4040",
+        "H": "#31322a",
+        "I": "#aaaca9"
+      },
+      "rows": [
+        "AHCFFFGB",
+        "ADCCCCDB",
+        "AADCCCCB",
+        "AADECEEB",
+        "AADEIEDB",
+        "AAABBBBB",
+        "AAAABBBB",
+        "AAAAAAAA"
+      ]
+    },
+    {
+      "id": "profile-l",
+      "w": 16,
+      "h": 20,
+      "palette": {
+        "A": "#f9d2ae",
+        "E": "#926241",
+        "G": "#744634",
+        "L": "#80553b",
+        "C": "#442a1c",
+        "D": "#3d2315",
+        "R": "#dad5d4",
+        "H": "#f5b498"
+      },
+      "rows": [
+        "GGGGGGGGGGGGGGGG",
+        "EEEEEAGGGGGGGGLL",
+        "AAEEEAAAGGGGGGLL",
+        "AAAAAAAHGGGGGGLL",
+        "AAHHHAAHGGGGGGLL",
+        "ARCCCAAHGGGGGGLL",
+        "ACCCCCAHGGGGGGLL",
+        "ACCCDAAHGGGGGGLL",
+        "AAAAAAAHGGGGGGLL",
+        "AAAAHHAAHGGGGGLL",
+        "AAAAAAAAHGGGGGLL",
+        "AAAAAAAAHGGGGGLL",
+        "AAAAAAAAAHGGGGLL",
+        "AAAAAAAAAHGGGGLL",
+        "AAAAAAAAAAHGGGLL",
+        "AAAAAAAAAAHGGGLL",
+        "AAAAAAAAAAAAGGLL",
+        "AAAAAAAAAAAAGGLL",
+        "AAAAAAAAAAAAGGLL",
+        "AAAAAAAAAAAAGGLL"
+      ]
+    },
+    {
+      "id": "profile-r",
+      "w": 16,
+      "h": 20,
+      "palette": {
+        "A": "#f9d2ae",
+        "E": "#926241",
+        "G": "#744634",
+        "L": "#80553b",
+        "C": "#442a1c",
+        "D": "#3d2315",
+        "R": "#dad5d4",
+        "H": "#f5b498"
+      },
+      "rows": [
+        "GGGGGGGGGGGGGGGG",
+        "LLGGGGGGGGAEEEEE",
+        "LLGGGGGGAAAEEEAA",
+        "LLGGGGGGHAAAAAAA",
+        "LLGGGGGGHAAHHHAA",
+        "LLGGGGGGHAACCCRA",
+        "LLGGGGGGHACCCCCA",
+        "LLGGGGGGHAADCCCA",
+        "LLGGGGGGHAAAAAAA",
+        "LLGGGGGHAAHHAAAA",
+        "LLGGGGGHAAAAAAAA",
+        "LLGGGGGHAAAAAAAA",
+        "LLGGGGHAAAAAAAAA",
+        "LLGGGGHAAAAAAAAA",
+        "LLGGGHAAAAAAAAAA",
+        "LLGGGHAAAAAAAAAA",
+        "LLGGAAAAAAAAAAAA",
+        "LLGGAAAAAAAAAAAA",
+        "LLGGAAAAAAAAAAAA",
+        "LLGGAAAAAAAAAAAA"
+      ]
+    }
+  ],
+  "parts": {
+    "head": [
+      {
+        "size": [
+          0.4,
+          0.36,
+          0.36
+        ],
+        "at": [
+          0,
+          0.99,
+          0
+        ],
+        "color": "#f9d3ae",
+        "bevel": 0.014,
+        "faces": {
+          "front": "face",
+          "left": "profile-l",
+          "right": "profile-r"
+        }
+      },
+      {
+        "size": [
+          0.04,
+          0.06,
+          0.03
+        ],
+        "at": [
+          -0.21,
+          0.92,
+          -0.04
+        ],
+        "color": "#f9d3ae"
+      },
+      {
+        "size": [
+          0.04,
+          0.06,
+          0.03
+        ],
+        "at": [
+          0.21,
+          0.92,
+          -0.04
+        ],
+        "color": "#f9d3ae"
+      }
+    ],
+    "hairBuns": [
+      {
+        "size": [
+          0.38,
+          0.28,
+          0.1
+        ],
+        "at": [
+          0,
+          1.02,
+          0.16
+        ],
+        "color": "#744933"
+      },
+      {
+        "size": [
+          0.055,
+          0.22,
+          0.12
+        ],
+        "at": [
+          -0.21,
+          1,
+          0.1
+        ],
+        "color": "#744933"
+      },
+      {
+        "size": [
+          0.055,
+          0.22,
+          0.12
+        ],
+        "at": [
+          0.21,
+          1,
+          0.1
+        ],
+        "color": "#744933"
+      },
+      {
+        "size": [
+          0.13,
+          0.12,
+          0.13
+        ],
+        "at": [
+          -0.26,
+          1.13,
+          0.05
+        ],
+        "color": "#744933",
+        "bevel": 0.012
+      },
+      {
+        "size": [
+          0.13,
+          0.12,
+          0.13
+        ],
+        "at": [
+          0.26,
+          1.13,
+          0.05
+        ],
+        "color": "#744933",
+        "bevel": 0.012
+      }
+    ],
+    "cap": [
+      {
+        "size": [
+          0.46,
+          0.11,
+          0.4
+        ],
+        "at": [
+          0,
+          1.2,
+          -0.01
+        ],
+        "color": "#829c5e",
+        "bevel": 0.012
+      },
+      {
+        "size": [
+          0.08,
+          0.035,
+          0.08
+        ],
+        "at": [
+          0,
+          1.275,
+          -0.01
+        ],
+        "color": "#a3b57a"
+      },
+      {
+        "size": [
+          0.52,
+          0.03,
+          0.3
+        ],
+        "at": [
+          0,
+          1.145,
+          -0.13
+        ],
+        "color": "#829c5e"
+      },
+      {
+        "size": [
+          0.11,
+          0.1,
+          0.012
+        ],
+        "at": [
+          0,
+          1.22,
+          -0.215
+        ],
+        "color": "#ead5ac",
+        "faces": {
+          "front": "badge"
+        }
+      }
+    ],
+    "torso": [
+      {
+        "size": [
+          0.38,
+          0.14,
+          0.22
+        ],
+        "at": [
+          0,
+          0.4,
+          0.01
+        ],
+        "color": "#e5d6b2",
+        "bevel": 0.01
+      },
+      {
+        "size": [
+          0.36,
+          0.032,
+          0.23
+        ],
+        "at": [
+          0,
+          0.475,
+          0.01
+        ],
+        "color": "#7c5d43"
+      },
+      {
+        "size": [
+          0.32,
+          0.24,
+          0.18
+        ],
+        "at": [
+          0,
+          0.62,
+          0.02
+        ],
+        "color": "#f5eacc"
+      },
+      {
+        "size": [
+          0.13,
+          0.1,
+          0.12
+        ],
+        "at": [
+          0,
+          0.8,
+          -0.02
+        ],
+        "color": "#f9d3ae"
+      }
+    ],
+    "vest": [
+      {
+        "size": [
+          0.42,
+          0.32,
+          0.24
+        ],
+        "at": [
+          0,
+          0.62,
+          0.01
+        ],
+        "color": "#829c5e",
+        "bevel": 0.012
+      },
+      {
+        "size": [
+          0.15,
+          0.24,
+          0.025
+        ],
+        "at": [
+          0,
+          0.61,
+          -0.125
+        ],
+        "color": "#f5eacc"
+      }
+    ],
+    "armL": [
+      {
+        "size": [
+          0.14,
+          0.12,
+          0.13
+        ],
+        "at": [
+          -0.2,
+          0.73,
+          0
+        ],
+        "color": "#f5eacc"
+      },
+      {
+        "size": [
+          0.13,
+          0.22,
+          0.13
+        ],
+        "at": [
+          -0.243,
+          0.638,
+          -0.003
+        ],
+        "color": "#f5eacc",
+        "rot": [
+          -0.0219,
+          -0.0771,
+          2.5883
+        ]
+      },
+      {
+        "size": [
+          0.15,
+          0.08,
+          0.15
+        ],
+        "at": [
+          -0.285,
+          0.57,
+          -0.004
+        ],
+        "color": "#f5eacc",
+        "rot": [
+          -0.0219,
+          -0.0771,
+          2.5883
+        ]
+      },
+      {
+        "size": [
+          0.11,
+          0.22,
+          0.11
+        ],
+        "at": [
+          -0.327,
+          0.502,
+          -0.006
+        ],
+        "color": "#f9d3ae",
+        "rot": [
+          -0.0219,
+          -0.0771,
+          2.5883
+        ]
+      },
+      {
+        "size": [
+          0.12,
+          0.16,
+          0.13
+        ],
+        "at": [
+          -0.39,
+          0.399,
+          -0.009
+        ],
+        "color": "#f9d3ae",
+        "rot": [
+          -0.0219,
+          -0.0771,
+          2.5883
+        ]
+      }
+    ],
+    "armR": [
+      {
+        "size": [
+          0.14,
+          0.12,
+          0.13
+        ],
+        "at": [
+          0.2,
+          0.73,
+          0
+        ],
+        "color": "#f5eacc"
+      },
+      {
+        "size": [
+          0.13,
+          0.22,
+          0.13
+        ],
+        "at": [
+          0.243,
+          0.638,
+          -0.003
+        ],
+        "color": "#f5eacc",
+        "rot": [
+          -0.0219,
+          0.0771,
+          -2.5883
+        ]
+      },
+      {
+        "size": [
+          0.15,
+          0.08,
+          0.15
+        ],
+        "at": [
+          0.285,
+          0.57,
+          -0.004
+        ],
+        "color": "#f5eacc",
+        "rot": [
+          -0.0219,
+          0.0771,
+          -2.5883
+        ]
+      },
+      {
+        "size": [
+          0.11,
+          0.22,
+          0.11
+        ],
+        "at": [
+          0.327,
+          0.502,
+          -0.006
+        ],
+        "color": "#f9d3ae",
+        "rot": [
+          -0.0219,
+          0.0771,
+          -2.5883
+        ]
+      },
+      {
+        "size": [
+          0.12,
+          0.16,
+          0.13
+        ],
+        "at": [
+          0.39,
+          0.399,
+          -0.009
+        ],
+        "color": "#f9d3ae",
+        "rot": [
+          -0.0219,
+          0.0771,
+          -2.5883
+        ]
+      }
+    ],
+    "legL": [
+      {
+        "size": [
+          0.15,
+          0.13,
+          0.17
+        ],
+        "at": [
+          -0.09,
+          0.305,
+          0
+        ],
+        "color": "#e5d6b2"
+      },
+      {
+        "size": [
+          0.16,
+          0.04,
+          0.18
+        ],
+        "at": [
+          -0.09,
+          0.25,
+          -0.005
+        ],
+        "color": "#ebdbba"
+      },
+      {
+        "size": [
+          0.11,
+          0.07,
+          0.12
+        ],
+        "at": [
+          -0.09,
+          0.2,
+          0.01
+        ],
+        "color": "#f9d3ae"
+      }
+    ],
+    "legR": [
+      {
+        "size": [
+          0.15,
+          0.13,
+          0.17
+        ],
+        "at": [
+          0.09,
+          0.305,
+          0
+        ],
+        "color": "#e5d6b2"
+      },
+      {
+        "size": [
+          0.16,
+          0.04,
+          0.18
+        ],
+        "at": [
+          0.09,
+          0.25,
+          -0.005
+        ],
+        "color": "#ebdbba"
+      },
+      {
+        "size": [
+          0.11,
+          0.07,
+          0.12
+        ],
+        "at": [
+          0.09,
+          0.2,
+          0.01
+        ],
+        "color": "#f9d3ae"
+      }
+    ],
+    "bootL": [
+      {
+        "size": [
+          0.15,
+          0.145,
+          0.22
+        ],
+        "at": [
+          -0.095,
+          0.085,
+          -0.02
+        ],
+        "color": "#946a49",
+        "bevel": 0.01
+      },
+      {
+        "size": [
+          0.155,
+          0.04,
+          0.16
+        ],
+        "at": [
+          -0.095,
+          0.15,
+          0
+        ],
+        "color": "#9c7252"
+      },
+      {
+        "size": [
+          0.15,
+          0.03,
+          0.23
+        ],
+        "at": [
+          -0.095,
+          0.015,
+          -0.02
+        ],
+        "color": "#5b3a23"
+      }
+    ],
+    "bootR": [
+      {
+        "size": [
+          0.15,
+          0.145,
+          0.22
+        ],
+        "at": [
+          0.095,
+          0.085,
+          -0.02
+        ],
+        "color": "#946a49",
+        "bevel": 0.01
+      },
+      {
+        "size": [
+          0.155,
+          0.04,
+          0.16
+        ],
+        "at": [
+          0.095,
+          0.15,
+          0
+        ],
+        "color": "#9c7252"
+      },
+      {
+        "size": [
+          0.15,
+          0.03,
+          0.23
+        ],
+        "at": [
+          0.095,
+          0.015,
+          -0.02
+        ],
+        "color": "#5b3a23"
+      }
+    ],
+    "whistle": [
+      {
+        "size": [
+          0.012,
+          0.16,
+          0.012
+        ],
+        "at": [
+          0,
+          0.7,
+          -0.15
+        ],
+        "color": "#4c3222"
+      },
+      {
+        "size": [
+          0.05,
+          0.06,
+          0.02
+        ],
+        "at": [
+          0,
+          0.6,
+          -0.16
+        ],
+        "color": "#bcbfbe",
+        "faces": {
+          "front": "whistle"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "name": "bed",
+  "unit": "m",
+  "forward": "-z",
+  "right": "+x",
+  "up": "+y",
+  "ground": 0,
+  "grids": [
+    {
+      "id": "plank",
+      "w": 16,
+      "h": 8,
+      "palette": {
+        "L": "#f6dca6",
+        "H": "#efd19d",
+        "M": "#daa46c",
+        "D": "#b37a4c",
+        "K": "#623a1c"
+      },
+      "rows": [
+        "HHHHLLLLLLLLLLLH",
+        "LLLLLLLLLLLLLLLL",
+        "KKKKKKKKKKKKKKKK",
+        "MLLLLLHLLLLLLLLL",
+        "LLLLLLLLLLLLLLLL",
+        "KKKKKKKKKKKKKKKK",
+        "HLLLLLLLLLLLHLLL",
+        "LLLLLLLLLLLLLLLL"
+      ]
+    },
+    {
+      "id": "blanket",
+      "w": 16,
+      "h": 10,
+      "palette": {
+        "C": "#feefd3",
+        "F": "#f6dca5",
+        "D": "#d1b489"
+      },
+      "rows": [
+        "CCCCCCCCCCCCCCCC",
+        "CCFFCCCCCCFFCCCC",
+        "CCCCCCCCCCCCCCCC",
+        "CCDDDCCCCCCDDDCC",
+        "CCCCCCCCCCCCCCCC",
+        "CCCCCCCCCCFFCCCC",
+        "CCFFCCCCCCCCCCCC",
+        "CCCCCCDDDDCCCCCC",
+        "FFCCCCCCCCCCFFCC",
+        "CCCCCCCCCCCCCCCC"
+      ]
+    }
+  ],
+  "parts": {
+    "bed": [
+      {
+        "size": [
+          0.08,
+          0.32,
+          0.08
+        ],
+        "at": [
+          -0.44,
+          0.16,
+          -0.86
+        ],
+        "color": "#b37a4c"
+      },
+      {
+        "size": [
+          0.08,
+          0.32,
+          0.08
+        ],
+        "at": [
+          -0.44,
+          0.16,
+          0.86
+        ],
+        "color": "#b37a4c"
+      },
+      {
+        "size": [
+          0.08,
+          0.32,
+          0.08
+        ],
+        "at": [
+          0.44,
+          0.16,
+          -0.86
+        ],
+        "color": "#b37a4c"
+      },
+      {
+        "size": [
+          0.08,
+          0.32,
+          0.08
+        ],
+        "at": [
+          0.44,
+          0.16,
+          0.86
+        ],
+        "color": "#b37a4c"
+      },
+      {
+        "size": [
+          0.07,
+          0.12,
+          1.64
+        ],
+        "at": [
+          -0.44,
+          0.34,
+          0
+        ],
+        "color": "#b37a4c",
+        "faces": {
+          "left": "plank"
+        }
+      },
+      {
+        "size": [
+          0.07,
+          0.12,
+          1.64
+        ],
+        "at": [
+          0.44,
+          0.34,
+          0
+        ],
+        "color": "#b37a4c",
+        "faces": {
+          "right": "plank"
+        }
+      },
+      {
+        "size": [
+          0.96,
+          0.5,
+          0.07
+        ],
+        "at": [
+          0,
+          0.4,
+          0.88
+        ],
+        "color": "#f6dca6",
+        "bevel": 0.01,
+        "faces": {
+          "front": "plank",
+          "back": "plank"
+        }
+      },
+      {
+        "size": [
+          0.96,
+          0.28,
+          0.07
+        ],
+        "at": [
+          0,
+          0.32,
+          -0.88
+        ],
+        "color": "#f6dca6",
+        "bevel": 0.008,
+        "faces": {
+          "front": "plank",
+          "back": "plank"
+        }
+      },
+      {
+        "size": [
+          0.82,
+          0.1,
+          1.6
+        ],
+        "at": [
+          0,
+          0.4,
+          0
+        ],
+        "color": "#feefd3"
+      },
+      {
+        "size": [
+          0.8,
+          0.08,
+          1.05
+        ],
+        "at": [
+          0,
+          0.48,
+          -0.18
+        ],
+        "color": "#f6dca5",
+        "bevel": 0.01,
+        "faces": {
+          "top": "blanket"
+        }
+      },
+      {
+        "size": [
+          0.48,
+          0.12,
+          0.34
+        ],
+        "at": [
+          0.02,
+          0.52,
+          0.55
+        ],
+        "color": "#feefd3",
+        "bevel": 0.016
+      }
+    ]
+  }
+}

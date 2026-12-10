@@ -1,0 +1,179 @@
+/**
+ * Turn one pack JSON into a single mesh.
+ * One MeshToonMaterial per model: a pixel atlas times vertex colours.
+ * Untextured faces sample a white atlas texel, so the vertex colour is the paint.
+ * Textured faces use a white-to-grey vertex colour as shade only.
+ *
+ * Frame (same as pack/README.md): y up, ground y = 0, model faces −z, its right is +x.
+ * `at` is the box centre. `rot` is Euler XYZ in radians, Three.js order.
+ */
+import { buildBox, FACE } from './bevel-box.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+
+const TAG_NAME = ['right', 'left', 'top', 'bottom', 'back', 'front', 'bevel'];
+
+function rgbOf(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+
+function shadeOf(nx, ny, nz) {
+  const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+  if (ay >= ax && ay >= az) return ny > 0 ? 1.12 : 0.68;
+  if (az >= ax) return nz < 0 ? 1.0 : 0.84;
+  return 0.9;
+}
+
+/** 1 at a face centre, darker where a vertex sits on a cut corner. */
+function cornerOf(x, y, z, hx, hy, hz, bevel) {
+  if (bevel < 1e-5) {
+    const e = Math.abs(x) / hx + Math.abs(y) / hy + Math.abs(z) / hz;
+    return 1 - 0.14 * Math.max(0, (e - 2.15) / 0.85);
+  }
+  const near = [Math.abs(Math.abs(x) - hx), Math.abs(Math.abs(y) - hy), Math.abs(Math.abs(z) - hz)];
+  const outer = near.filter((v) => v < bevel * 0.45).length;
+  if (outer >= 2) return 0.78;
+  if (outer === 1) return 0.9;
+  return 1;
+}
+
+function face01(tag, x, y, z, hx, hy, hz) {
+  // 0..1 across the outer face. Front: image-left is the model's +x (viewer's left).
+  switch (tag) {
+    case FACE.front: return [(hx - x) / (2 * hx), (y + hy) / (2 * hy)];
+    case FACE.back: return [(x + hx) / (2 * hx), (y + hy) / (2 * hy)];
+    case FACE.right: return [(hz - z) / (2 * hz), (y + hy) / (2 * hy)];
+    case FACE.left: return [(z + hz) / (2 * hz), (y + hy) / (2 * hy)];
+    case FACE.top: return [(x + hx) / (2 * hx), (hz - z) / (2 * hz)];
+    case FACE.bottom: return [(x + hx) / (2 * hx), (z + hz) / (2 * hz)];
+    default: return [0, 0];
+  }
+}
+
+function packAtlas(grids) {
+  const list = grids.filter((g) => g && g.w && g.h && g.rows);
+  const pad = 1;
+  let x = 1, y = 0, rowH = 0, usedW = 1;
+  const maxW = 256;
+  const placed = [];
+  for (const g of list) {
+    if (x + g.w + pad > maxW) { x = 1; y += rowH + pad; rowH = 0; }
+    placed.push({ g, x, y });
+    x += g.w + pad;
+    rowH = Math.max(rowH, g.h);
+    usedW = Math.max(usedW, x);
+  }
+  const tw = 256, th = Math.max(32, 1 << Math.ceil(Math.log2(y + rowH + 2)));
+  const canvas = document.createElement('canvas');
+  canvas.width = tw; canvas.height = th;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, tw, th);
+  const rects = {};
+  for (const { g, x: px, y: py } of placed) {
+    const fallback = Object.entries(g.palette).find(([, c]) => c && c.length === 7);
+    if (fallback) {
+      ctx.fillStyle = fallback[1];
+      ctx.fillRect(px, py, g.w, g.h);
+    }
+    for (let row = 0; row < g.h; row++) {
+      const line = g.rows[row] || '';
+      for (let col = 0; col < g.w; col++) {
+        const ch = line[col] || '.';
+        const colr = g.palette[ch];
+        if (!colr || colr.length !== 7) continue;
+        ctx.fillStyle = colr;
+        ctx.fillRect(px + col, py + row, 1, 1);
+      }
+    }
+    rects[g.id] = { px, py, w: g.w, h: g.h };
+  }
+  return { canvas, tw, th, rects };
+}
+
+function atlasUV(rect, u, v, tw, th) {
+  // u,v in 0..1 on the face. v grows upward. Canvas row 0 is the top of the grid.
+  // flipY is on, so texture v = 1 is the top of the canvas.
+  const du = 0.5 / tw, dv = 0.5 / th;
+  const u0 = (rect.px + du) / tw, u1 = (rect.px + rect.w - du) / tw;
+  const vTop = 1 - (rect.py + dv) / th;
+  const vBot = 1 - (rect.py + rect.h - dv) / th;
+  return [u0 + (u1 - u0) * u, vBot + (vTop - vBot) * v];
+}
+
+/**
+ * @param {object} pack
+ * @param {typeof import('three')} THREE
+ * @param {ReturnType<import('@zoo/engine/kit.js')['kit']['toonMat']> extends never ? Function : Function} toonMat
+ * @param {string} [faceId] swap the head's front grid (expression sheets)
+ */
+export function modelFromPack(pack, THREE, toonMat, faceId) {
+  const grids = (pack.grids || []).map((g) => ({ ...g }));
+  const atlas = packAtlas(grids);
+  const geos = [];
+  let boxes = 0;
+  const white = { px: 0, py: 0, w: 1, h: 1 };
+
+  for (const [part, list] of Object.entries(pack.parts || {})) {
+    for (const spec of list) {
+      boxes++;
+      const [w, h, d] = spec.size;
+      const bevel = spec.bevel || 0;
+      const built = buildBox(w, h, d, bevel);
+      const hx = w / 2, hy = h / 2, hz = d / 2;
+      const base = rgbOf(spec.color || '#888888');
+      const faces = { ...(spec.faces || {}) };
+      if (faceId && part === 'head' && faces.front) faces.front = faceId;
+      const n = built.position.length / 3;
+      const uv = new Float32Array(n * 2);
+      const col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const x = built.position[i * 3], y = built.position[i * 3 + 1], z = built.position[i * 3 + 2];
+        const nx = built.normal[i * 3], ny = built.normal[i * 3 + 1], nz = built.normal[i * 3 + 2];
+        const tag = built.tag[i];
+        const name = TAG_NAME[tag];
+        const gridId = faces[name];
+        const rect = gridId && atlas.rects[gridId];
+        const k = shadeOf(nx, ny, nz) * cornerOf(x, y, z, hx, hy, hz, bevel);
+        if (rect) {
+          const [u, v] = face01(tag, x, y, z, hx, hy, hz);
+          const st = atlasUV(rect, u, v, atlas.tw, atlas.th);
+          uv[i * 2] = st[0]; uv[i * 2 + 1] = st[1];
+          col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k;
+        } else {
+          const st = atlasUV(white, 0.5, 0.5, atlas.tw, atlas.th);
+          uv[i * 2] = st[0]; uv[i * 2 + 1] = st[1];
+          col[i * 3] = base[0] * k; col[i * 3 + 1] = base[1] * k; col[i * 3 + 2] = base[2] * k;
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(built.position, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(built.normal, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const [px, py, pz] = spec.at || [0, 0, 0];
+      const [rx, ry, rz] = spec.rot || [0, 0, 0];
+      const euler = new THREE.Euler(rx, ry, rz, 'XYZ');
+      const m = new THREE.Matrix4().makeRotationFromEuler(euler);
+      m.setPosition(px, py, pz);
+      g.applyMatrix4(m);
+      g.userData.part = part;
+      geos.push(g);
+    }
+  }
+
+  const geometry = geos.length === 1 ? geos[0] : BufferGeometryUtils.mergeGeometries(geos, false);
+  const tex = new THREE.CanvasTexture(atlas.canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.needsUpdate = true;
+  const material = toonMat({ color: 0xffffff, vertexColors: true, map: tex });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.name = pack.name || 'model';
+  const triangles = geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+  return { mesh, triangles, boxes, material, atlas: atlas.canvas };
+}

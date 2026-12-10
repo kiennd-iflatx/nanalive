@@ -1,0 +1,10 @@
+{
+  "name": "nana-live",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "sample": "node scripts/sample-refs.mjs",
+    "detail": "node scripts/sample-detail.mjs"
+  }
+}
