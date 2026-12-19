@@ -108,9 +108,31 @@ export function buildHome(data, { material = null } = {}) {
     root.add(g);
     walls.push({ name, group: g, normal: new THREE.Vector3(...w.normal), axis: w.axis, pos: new THREE.Vector3(...w.pos), len: w.len, openings: w.openings, height: h.wallH });
   }
+  // the curtains (stage-night): two panels inside each window on a rod, drawn (closed) or open (bunched at the sides);
+  // the stage moves them (setState('curtains', 0 open .. 1 drawn)). A window with curtain: 'open' keeps them open (the
+  // bedroom's: the moon comes in), 'none': no curtains. Each panel is pleated (light and dark strips), its outer edge
+  // fixed: it is scaled across.
+  const curtains = [];
+  const pleat = (H) => { const n = 6; const out = []; for (let i = 0; i < n; i += 1) out.push(box(1 / n, H, 0.02, i % 2 ? 'curtainDark' : 'curtain', (i + 0.5) / n, 0, i % 2 ? 0.012 : -0.012)); return out; };
+  for (const [name, w] of Object.entries(hp.walls)) {
+    const sign = name === 'back' || name === 'right' ? -1 : 1;
+    for (const o of w.openings) {
+      if (o.door || o.curtain === 'none') continue;
+      const u = sign * (o.at - w.centre); const y0 = o.sill ?? 0; const y1 = y0 + o.h; const Hc = o.h + 0.3; const yc = y1 + 0.14 - Hc / 2;
+      const g = new THREE.Group(); g.name = `curtains:${name}:${o.at}`; g.position.set(u, 0, -(h.wallT / 2 + 0.06));
+      const rod = mesh([box(o.w + 0.44, 0.035, 0.035, 'woodDark', 0, y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', -(o.w / 2 + 0.22), y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', o.w / 2 + 0.22, y1 + 0.17, 0)], `curtains:${name}:rod`);
+      g.add(rod);
+      const panels = [-1, 1].map((sd) => { const m = mesh(pleat(Hc), `curtains:${name}:panel`); m.position.set(sd * (o.w / 2 + 0.18), yc, 0); if (sd > 0) m.rotation.y = Math.PI; m.castShadow = true; g.add(m); return m; });
+      curtains.push({ wall: name, at: o.at, group: g, panels, open: 0.16, closed: o.w / 2 + 0.2, fixed: o.curtain === 'open' ? 'open' : null, moon: !!o.moon });
+    }
+  }
   const door = mesh([hp.walls.front.door], 'door'); door.position.set(h.door.at - (h.door.w - 0.1) / 2, (h.door.h - 0.05) / 2, h.z1 - 0.05);
   door.geometry.translate((h.door.w - 0.1) / 2, 0, 0); door.position.x = h.door.at - (h.door.w - 0.1) / 2; door.rotation.y = -1.2; // swung open inward
   root.add(door);
+  for (const c of curtains) {
+    walls.find((w) => w.name === c.wall).group.add(c.group);
+    for (const p of c.panels) p.scale.x = c.open; // (open; the stage draws them: night.js)
+  }
   const roof = new THREE.Group(); roof.name = 'roof';
   roof.add(mesh(hp.roof, 'roof:mesh'), mesh(hp.chimney, 'chimney'));
   root.add(roof);
@@ -161,5 +183,5 @@ export function buildHome(data, { material = null } = {}) {
     if (k.fence) fences.push({ id: it.id, ...(k.absolute ? k.fence : { ...k.fence, x0: k.fence.x0 + it.at[0], x1: k.fence.x1 + it.at[0], z0: k.fence.z0 + it.at[1], z1: k.fence.z1 + it.at[1], gates: [[it.at[0] + k.fence.gate[0], it.at[1] + k.fence.gate[1], k.fence.gate[2]]], rot: it.rot || 0 }) });
     items[it.id] = { ...it, group: g, kind: it.kind, def: k, matrix: M, y };
   }
-  return { root, walls, roof, porchRoof, roofs, door, glassMat, items, hooks, lights, parts, obstacles, fences, passes, floors, heightAt, house: h };
+  return { root, walls, roof, porchRoof, roofs, door, glassMat, curtains, items, hooks, lights, parts, obstacles, fences, passes, floors, heightAt, house: h };
 }

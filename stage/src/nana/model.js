@@ -106,9 +106,27 @@ export function buildModel({ look = 'ranger', hat = true, material = null } = {}
     parts[bone] = mesh;
     boxes += countBoxes(list);
   }
+  // the hat (stage-night): a mesh of its own on the head bone (nana.hatTo moves it to a hand or puts it down);
+  // userData.top: its crown's top, userData.bottom: the middle of its rim (its own frame, metres)
+  let hatMesh = null;
+  if (data.hat.length) {
+    const hat = new THREE.Mesh(bake(data.hat, data.palette, restWorld('Head')), mat);
+    hat.name = 'nana:hat'; hat.castShadow = true; hat.receiveShadow = false; hat.userData.noSelfShadow = true;
+    hat.geometry.computeBoundingBox();
+    const bb = hat.geometry.boundingBox; const crown = new THREE.Box3();
+    // (the crown's middle, not the visor's: the boxes above the rim's top)
+    const P = hat.geometry.attributes.position; const v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i += 1) { v.fromBufferAttribute(P, i); if (v.y > bb.min.y + 0.06) crown.expandByPoint(v); }
+    const cx = (crown.min.x + crown.max.x) / 2; const cz = (crown.min.z + crown.max.z) / 2;
+    hat.userData.top = new THREE.Vector3(cx, bb.max.y, cz);
+    hat.userData.bottom = new THREE.Vector3(cx, bb.min.y, cz);
+    sk.bones.Head.add(hat);
+    boxes += countBoxes(data.hat);
+    hatMesh = hat;
+  }
   const face = new FaceRig(sk.bones.Head, data, mat);
   const props = new PropRig(sk.bones, mat);
-  return { group, ...sk, parts, face, props, material: mat, look: data.name, boxes };
+  return { group, ...sk, parts, hat: hatMesh, face, props, material: mat, look: data.name, boxes };
 }
 
 // The faces: one mesh per piece set (eyes / mouth / extras of each mood, the blink, the talk frames), made when first
@@ -155,7 +173,8 @@ export class FaceRig {
     const mouth = this.talkFrame >= 0 ? this.mesh(`talk${this.talkFrame}`, TALK[this.talkFrame]) : this.mesh(`${this.name}:mouth`, f.mouth);
     eyes.visible = true;
     mouth.visible = true;
-    if (f.extra.length) this.mesh(`${this.name}:extra`, f.extra).visible = true;
+    // (asleep: the zZ beside the head go, they rise by themselves: nana.js stepSleep)
+    if (this.asleep && f.asleepExtra) { if (f.asleepExtra.length) this.mesh(`${this.name}:extraAsleep`, f.asleepExtra).visible = true; } else if (f.extra.length) this.mesh(`${this.name}:extra`, f.extra).visible = true;
   }
 
   // what shows now (the tests read it)

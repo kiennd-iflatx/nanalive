@@ -9,13 +9,15 @@
 //   nana.update(dt)
 // Extra (named in the NOP): nana.setLook(name), nana.setHat(on), nana.object3d, nana.actor (act-map.js: brain acts).
 import * as THREE from 'three';
-import { buildModel } from './model.js';
+import { buildModel, bake } from './model.js';
 import { Animator, headSpan } from './animator.js';
 import { CLIPS } from './clips.js';
-import { faceName, FACES } from './faces.js';
+import { faceName, FACES, ZZ } from './faces.js';
 import { propName } from './props.js';
 import { createActor, preferClip, TALKING } from '../act-map.js';
 import { HandIK } from './ik.js';
+import { outOfBed, leaveBedNow } from './bed.js';
+import { SCALE } from './rig.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
@@ -61,6 +63,16 @@ function carryLayer(held) {
   for (const hand of ['Right', 'Left']) { const c = CARRY[held[hand]]; if (c === 'low') return hand === 'Left' ? 'carry_bucket_left' : 'carry_bucket'; if (c) return c; }
   return null;
 }
+// the hat in a hand (stage-night): its rim at the fist (the hand's frame, metres)
+const HAT_GRIP = new THREE.Vector3(0, -0.16, 0.06).multiplyScalar(SCALE);
+const _hm = new THREE.Matrix4(); const _hm2 = new THREE.Matrix4(); const _hq = new THREE.Quaternion(); const _hq2 = new THREE.Quaternion(); const _hq3 = new THREE.Quaternion();
+const _hv = new THREE.Vector3(); const _hv2 = new THREE.Vector3(); const _hv3 = new THREE.Vector3(); const _hv4 = new THREE.Vector3();
+const _hs1 = new THREE.Vector3(1, 1, 1); const _hs2 = new THREE.Vector3();
+// one Z of the zZ (the big one of the face's pair), its middle at 0 (drawing units)
+const ZZ_BOXES = ZZ.slice(3).map(([w, h, d, c, x, y, z, r]) => [w, h, d, c, x - 1.12, y - 1.34, z, r]);
+const _zv = new THREE.Vector3(); const _zv2 = new THREE.Vector3();
+// the hat's middle (its own frame)
+const hatMid = (hat) => new THREE.Vector3(hat.userData.bottom.x, (hat.userData.bottom.y + hat.userData.top.y) / 2, hat.userData.bottom.z);
 const SEAT_MOVES = /^(sit_down|stand_up|sit_floor_down|stand_up_floor|ual_sit_enter|ual_sit_exit)$/;
 const _up = new THREE.Vector3(0, 1, 0); const _hs = new THREE.Vector3();
 // how far in front of a seat she stands to sit down onto it (m): how far her hips go back sitting down with her feet
@@ -129,12 +141,27 @@ export class Nana {
     this.planner = null;  // (from, to) => [{x,z}…] (the stage sets it: paths round walls and furniture)
     this.atSpot = null;   // the spot she walked to and stands at (null while walking or after walking to a point)
     this.time = 0;
+    // stage-night: getting into bed and out (bed.js): { spot, phase: 'edge' (sitting on its edge) | 'in' (lying in it) };
+    // a slide of her place and heading (drive), beats the stage answers (onBeat: the lamp, the blanket, the curtains),
+    // her sleep (talking in her sleep now and then, the zZ rising)
+    this.bed = null; this.drive = null; this.onBeat = null; this.timers = []; this.bedRun = null; this.bedTok = 0;
+    this.sleepTalkIn = 40 + rand() * 40; this.sleepTalk = 0; this.zzT = 0;
   }
 
   build() {
-    if (this.model) this.object3d.remove(this.model.group);
+    if (this.model) { this.object3d.remove(this.model.group); this.model.hat?.parent?.remove(this.model.hat); }
     this.model = buildModel({ look: this.lookName, hat: this.hatOn });
     this.object3d.add(this.model.group);
+    // the hat's points a hand reaches for (stage-night): its crown's top where it is now, and where that top is on her head
+    const hat = this.model.hat;
+    // (her arms are short and her head big: she holds the hat by its rim at her left, not by its top; grab: that point
+    // on the hat wherever it is, seat: where that point is when the hat is on her head)
+    if (hat) {
+      const g = hat.userData.grab = new THREE.Vector3(hat.userData.bottom.x + 0.2, hat.userData.bottom.y + 0.05, hat.userData.bottom.z);
+      const top = new THREE.Object3D(); top.name = 'hat.grab'; top.position.copy(g); hat.add(top); hat.userData.grabObj = top;
+      const seat = new THREE.Object3D(); seat.name = 'hat.seat'; seat.position.copy(g); this.model.bones.Head.add(seat); hat.userData.seatObj = seat;
+    }
+    this.hatS = { at: 'head', from: null, t: 0, dur: 0, hook: null };
     const prev = this.anim;
     this.anim = new Animator(this.model.bones, this.model.rest, { onClip: () => this.syncAuto() });
     if (prev) { this.anim.base = prev.base; this.anim.layers = prev.layers; this.anim.lastLoop = prev.lastLoop; }
@@ -150,6 +177,12 @@ export class Nana {
 
   play(name, opts = {}) {
     if (this.walk && !opts.keepWalk) this.stopWalk();
+    // (stage-night: in bed, the way up the app takes, sit up on the bed then up off the floor, is the bed's own way: the
+    // blanket down, round to sit on its edge, the hat back on (bed.js); then up off the edge as off a chair)
+    if (this.bed && !opts.raw) {
+      if (name === 'sit_up_bed') return outOfBed(this, { stand: false });
+      if (name === 'stand_up_floor' && this.bed.phase === 'edge') { this.bed = null; this.beat('bedLamp', 'auto'); return this.play('stand_up', opts); }
+    }
     let n = preferClip(name, this.useLibrary);
     if (this.talking && this.useLibrary && CLIPS[TALKING[n]]) n = TALKING[n];
     return this.anim.play(n, opts);
@@ -186,6 +219,127 @@ export class Nana {
 
   // prop: a name of props.js (or null = empty hand); hand 'Right' | 'Left'
   hold(prop, hand = 'Right') { this.explicitProps[hand] = prop == null ? null : propName(prop); this.syncAuto(); }
+
+  // a beat the stage answers (stage-night): 'bedLamp' (on 0 / 1), 'lamps' ('auto' / 0), 'blanket' (0 down .. 1 up),
+  // 'curtains' (0 open / 1 drawn), 'sleepTalk'
+  beat(name, value) { this.onBeat?.(name, value); }
+
+  // a wait on her own clock (nana.time, the frames she is updated with): Promise true after sec s
+  wait(sec) { return new Promise((r) => { this.timers.push({ at: this.time + sec, r }); }); }
+  stepTimers() {
+    if (!this.timers.length) return;
+    const due = this.timers.filter((t) => t.at <= this.time + 1e-9);
+    if (!due.length) return;
+    this.timers = this.timers.filter((t) => t.at > this.time + 1e-9);
+    for (const t of due) t.r(true);
+  }
+  // beats in a clip (clip.beats: [[t, name, value]]): sent once each time the clip plays past them
+  stepBeats() {
+    for (const a of this.anim.base) {
+      const B = a.clip.beats;
+      if (!B || a.w <= 0) continue;
+      const prev = a._beatT ?? -1; const t = a.t;
+      if (t < prev) { a._beatT = t; continue; } // (a loop came round: from its start again)
+      for (const [bt, name, value] of B) if (bt > prev && bt <= t) this.beat(name, value);
+      a._beatT = t;
+    }
+  }
+
+  // her body (her hips: her place plus hipShift), height and heading slide to `to` ({ x, z, y?, heading }) over dur s,
+  // eased in and out (getting into bed she turns round and moves over onto it while the motion lays her down); her
+  // place stays (the bed's spot): the slide is in hipShift. The stage leaves her height alone meanwhile.
+  driveTo(to, dur, { onEnd = null } = {}) {
+    this.drive?.resolve(false);
+    let resolve; const p = new Promise((r) => { resolve = r; });
+    const b = this.hipPoint(new THREE.Vector3());
+    const from = { x: b.x, z: b.z, y: this.position.y, heading: this.heading };
+    this.drive = { from, to: { x: to.x ?? from.x, z: to.z ?? from.z, y: to.y ?? from.y, heading: to.heading ?? from.heading }, t: 0, dur: Math.max(1e-3, dur), resolve, onEnd };
+    return p;
+  }
+  stepDrive(dt) {
+    const d = this.drive;
+    if (!d) return;
+    d.t += dt;
+    const u = Math.min(1, d.t / d.dur); const k = u * u * u * (u * (u * 6 - 15) + 10);
+    this.heading = d.from.heading + wrap(d.to.heading - d.from.heading) * k;
+    this.position.y = d.from.y + (d.to.y - d.from.y) * k;
+    _hs.set(d.from.x + (d.to.x - d.from.x) * k - this.position.x, 0, d.from.z + (d.to.z - d.from.z) * k - this.position.z).applyAxisAngle(_up, -this.heading);
+    this.hipShift.set(_hs.x, 0, _hs.z);
+    if (u >= 1) { this.drive = null; d.onEnd?.(); d.resolve(true); } // (onEnd: at once, in this frame: the stage's height follows it)
+  }
+
+  // ---------- the hat (stage-night) ----------
+  // where: 'head', 'Left' | 'Right' (in that hand by its rim, turning as she carries it to upright or, toward: 'head',
+  // to how it sits on her head), or a hook (a name in
+  // nana.hooks, an Object3D, or a world point): put down there, the middle of its rim on the point, upright, turned as
+  // the hook is. It goes there smoothly over dur s (no pop). nana.hatAt: where it is ('head', 'Left', 'Right', 'put').
+  hatTo(where, { dur = 0.25, toward = 'upright' } = {}) {
+    const hat = this.model.hat;
+    if (!hat) return;
+    let hook = null;
+    if (where !== 'head' && where !== 'Left' && where !== 'Right') {
+      hook = typeof where === 'string' ? this.hooks[where] : where;
+      if (hook && !hook.isObject3D) { // (a point: a place of its own in the world, beside her)
+        const o = new THREE.Object3D(); o.position.set(hook.x, hook.y ?? 0, hook.z); (this.object3d.parent || this.object3d).add(o); hook = o;
+      }
+      if (!hook) throw new Error(`hatTo: no hook "${where}"`);
+    }
+    hat.updateWorldMatrix(true, false);
+    this.hatS = { at: hook ? 'put' : where, from: hat.matrixWorld.clone(), t: 0, dur: Math.max(1e-3, dur), hook, offset: null, toward };
+    if (where === 'Left' || where === 'Right') {
+      // in her hand: held by its rim (grab) at her fist, turned as it is now against her hand (the rest of the way to
+      // her fist it goes over dur: her short arms do not quite get there)
+      const hand = this.model.bones[`${where}Hand`]; hand.updateWorldMatrix(true, false);
+      const rel = _hm.copy(hand.matrixWorld).invert().multiply(hat.matrixWorld);
+      const q = new THREE.Quaternion(); rel.decompose(_hv, q, _hs2);
+      const g = _hv2.copy(hat.userData.grab).applyQuaternion(q);
+      this.hatS.offset = new THREE.Matrix4().compose(_hv3.copy(HAT_GRIP).sub(g), q, _hs1);
+    }
+    const parent = where === 'head' ? this.model.bones.Head : hook || this.object3d;
+    if (hat.parent !== parent) parent.attach(hat);
+    // how far it has to go by itself (m): her hand did not quite get there (the checks: test/night.test.js)
+    this.object3d.updateMatrixWorld(true);
+    this.hatS.travel = hatMid(hat).applyMatrix4(this.hatS.from).distanceTo(hatMid(hat).applyMatrix4(this.hatTarget(_hm2)));
+    this.hatMoves = [...(this.hatMoves || []).slice(-7), { to: this.hatS.at, travel: this.hatS.travel }];
+  }
+  get hatAt() { return this.model.hat ? this.hatS.at : null; }
+
+  // where the hat is to be this frame (world matrix)
+  hatTarget(out) {
+    const hat = this.model.hat; const S = this.hatS;
+    if (S.at === 'head') return out.copy(this.model.bones.Head.matrixWorld);
+    if (S.at === 'put') { S.hook.updateWorldMatrix(true, false); return out.copy(S.hook.matrixWorld).multiply(_hm.makeTranslation(-hat.userData.bottom.x, -hat.userData.bottom.y, -hat.userData.bottom.z)); }
+    // in her hand: its rim at her fist; turning from how it was against her hand to upright (her heading) as she
+    // carries it, so it is ready to be set down
+    const hand = this.model.bones[`${S.at}Hand`];
+    const qa = hand.getWorldQuaternion(_hq).multiply(_hq2.setFromRotationMatrix(S.offset));
+    if (S.toward === 'head') this.model.bones.Head.getWorldQuaternion(_hq3); else this.object3d.getWorldQuaternion(_hq3);
+    const u = Math.min(1, (S.held || 0) / 0.7); qa.slerp(_hq3, u * u * (3 - 2 * u));
+    const F = hand.localToWorld(_hv.copy(HAT_GRIP));
+    return out.compose(F.sub(_hv2.copy(hat.userData.grab).applyQuaternion(qa)), qa, _hs1);
+  }
+
+  stepHat(dt) {
+    const hat = this.model.hat; const S = this.hatS;
+    if (!hat || (S.at === 'head' && !S.from)) return;
+    this.object3d.updateMatrixWorld(true);
+    if (S.at === 'Left' || S.at === 'Right') S.held = (S.held || 0) + dt;
+    const T = this.hatTarget(_hm2);
+    if (S.from) {
+      S.t += dt;
+      const u = Math.min(1, S.t / S.dur); const k = u * u * (3 - 2 * u);
+      // (round its own middle, not round its origin: that is her head bone's point, far below the hat)
+      const c = hatMid(hat); const qa = new THREE.Quaternion(); const qb = new THREE.Quaternion();
+      const ca = c.clone().applyMatrix4(S.from); const cb = c.clone().applyMatrix4(T);
+      S.from.decompose(_hv, qa, _hs2); T.decompose(_hv, qb, _hs2);
+      qa.slerp(qb, k); ca.lerp(cb, k);
+      T.compose(ca.sub(c.applyQuaternion(qa)), qa, _hs1);
+      if (u >= 1) S.from = null;
+    }
+    hat.parent.updateWorldMatrix(true, false);
+    hat.matrix.copy(_hm.copy(hat.parent.matrixWorld).invert().multiply(T));
+    hat.matrix.decompose(hat.position, hat.quaternion, hat.scale);
+  }
 
   // what the playing motion shows by itself: its thing in hand, its face (unless set by hand)
   syncAuto() {
@@ -229,11 +383,20 @@ export class Nana {
     if (typeof t === 'string') {
       const s = this.spots[t];
       if (!s) throw new Error(`no spot "${t}"`);
+      // (stage-night: a bed with an edge to sit on: she walks to that edge, sits on it, then lies back: bed.js)
+      if (s.lie && s.sitAt && this.spots[s.sitAt]) { const e = this.spots[s.sitAt]; const d = seatReach('sit_down'); return { x: e.x + Math.sin(e.facing || 0) * d, z: e.z + Math.cos(e.facing || 0) * d, facing: e.facing }; }
       // (the bed: she gets down onto it from where she stands, as onto the floor, then lies back)
       if (s.seat || s.lie) { const d = seatReach(s.floor || s.lie ? 'sit_floor_down' : 'sit_down'); return { x: s.x + Math.sin(s.facing || 0) * d, z: s.z + Math.cos(s.facing || 0) * d, facing: s.facing }; }
       return { x: s.x, z: s.z, facing: s.facing };
     }
     return { x: t.x, z: t.z, facing: t.facing };
+  }
+
+  // her place moves to (x, z), her body stays where it is (the difference goes into hipShift)
+  placeAt(x, z) {
+    const b = this.hipPoint(new THREE.Vector3());
+    this.position.x = x; this.position.z = z;
+    _hs.set(b.x - x, 0, b.z - z).applyAxisAngle(_up, -this.heading); this.hipShift.set(_hs.x, 0, _hs.z);
   }
 
   // where her hips are (world): her place plus how far sitting moved them back
@@ -266,6 +429,7 @@ export class Nana {
   // only a big one is turned on the spot first, stepping; the turn's speed eases in and out.
   walkTo(target, { speed = 1.0, fade = 0.35, carry = null } = {}) {
     const goal = this.resolveTarget(target);
+    if (this.bed || this.drive || this.hatAt === 'Left' || this.hatAt === 'Right') leaveBedNow(this); // (stage-night)
     if (this.hipShift.lengthSq() > 1e-8) { this.position.add(_hs.set(this.hipShift.x, 0, this.hipShift.z).applyAxisAngle(_up, this.heading)); this.hipShift.set(0, 0, 0); }
     this.stopWalk();
     this.atSpot = null;
@@ -418,8 +582,9 @@ export class Nana {
         // at a seat: her place becomes the seat, her body stays where it stands (in front of it, by hipShift)
         const sp = w.spotName && this.spots[w.spotName];
         if (sp && (sp.seat || sp.lie)) {
-          const fwd = (w.goal.x - sp.x) * Math.sin(this.heading) + (w.goal.z - sp.z) * Math.cos(this.heading);
-          this.position.x = sp.x; this.position.z = sp.z; this.hipShift.set(0, 0, fwd);
+          // (a bed: her body stands in front of its edge, to one side of the bed's spot: both ways in hipShift)
+          _hs.set(w.goal.x - sp.x, 0, w.goal.z - sp.z).applyAxisAngle(_up, -this.heading);
+          this.position.x = sp.x; this.position.z = sp.z; this.hipShift.set(_hs.x, 0, _hs.z);
         }
         const r = w.resolve; this.walk = null; this.atSpot = w.spotName; this.plant = null; r(true);
       }
@@ -442,7 +607,9 @@ export class Nana {
   // ---------- each frame ----------
   update(dt) {
     this.time += dt;
+    this.stepTimers();
     this.stepWalk(dt);
+    this.stepDrive(dt);
     this.actor.update(dt);
     this.stepLook(dt);
     this.stepBreath(dt);
@@ -456,15 +623,18 @@ export class Nana {
     }
     this.anim.adds.dip = dip;
     this.anim.update(dt);
+    this.stepBeats();
     this.lockSeat();
     this.lockFeet(dt);
     this.ik.update(dt);
+    this.stepHat(dt);
     this.syncAuto();
     // blink: every 2-5 s, 0.12 s
     const face = this.model.face;
     this.blinkIn -= dt;
     if (this.blinkIn <= 0 && !face.blinking) { face.blinking = true; this.blinkT = 0.12; face.refresh(); }
     if (face.blinking) { this.blinkT -= dt; if (this.blinkT <= 0) { face.blinking = false; this.blinkIn = 2 + this.rand() * 3; face.refresh(); } }
+    this.stepSleep(dt);
     // talk: the mouth moves through its frames (with short closed beats) while talk is on
     if (this.talking) {
       this.talkT -= dt;
@@ -475,6 +645,44 @@ export class Nana {
         face.refresh();
       }
     }
+  }
+
+  // Asleep (stage-night): the zZ rise beside her head (one every 1.4 s, each up 0.3 m over 4.2 s, growing then
+  // going), and now and then (every 40–80 s) she talks in her sleep: the lips move a little for ~2 s, a beat for the
+  // stage ('sleepTalk'), the zZ come faster meanwhile.
+  stepSleep(dt) {
+    const asleep = /^sleep/.test(this.motion || '') && !this.walk;
+    const face = this.model.face;
+    if (face.asleep !== asleep) { face.asleep = asleep; face.refresh(); }
+    if (!this.zz) {
+      const g = new THREE.Group(); g.name = 'nana:zz';
+      const Z = ZZ_BOXES.map(([w, h, d, c, , y, , r]) => [w, h, d, c, 0, y, 0, r]);
+      for (let i = 0; i < 3; i += 1) { const m = new THREE.Mesh(bake(Z, this.model.face.colours), this.model.material); m.name = 'nana:zz'; m.castShadow = false; m.visible = false; g.add(m); }
+      this.object3d.add(g); this.zz = g;
+    }
+    this.zz.visible = asleep;
+    if (!asleep) { this.sleepTalk = 0; return; }
+    // talking in her sleep
+    this.sleepTalkIn -= dt;
+    if (this.sleepTalkIn <= 0 && this.sleepTalk <= 0) { this.sleepTalk = 1.6 + this.rand() * 0.8; this.sleepTalkIn = 40 + this.rand() * 40; this.beat('sleepTalk'); }
+    if (this.sleepTalk > 0 && !this.talking) {
+      this.sleepTalk -= dt; this.talkT -= dt;
+      if (this.sleepTalk <= 0) { face.talkFrame = -1; face.refresh(); } else if (this.talkT <= 0) { face.talkFrame = face.talkFrame >= 0 ? -1 : this.rand() < 0.7 ? 0 : 1; this.talkT = 0.14 + this.rand() * 0.14; face.refresh(); }
+    }
+    // the zZ: from beside the top of her head (past her crown, to her left: never over her face), rising straight up
+    // and drifting out, upright in her own frame
+    this.zzT += dt * (this.sleepTalk > 0 ? 1.8 : 1);
+    this.object3d.updateMatrixWorld(true);
+    const hb = this.model.bones.Head; hb.getWorldPosition(_zv);
+    const q = hb.getWorldQuaternion(_hq);
+    _zv.addScaledVector(_zv2.set(0, 1, 0).applyQuaternion(q), 0.34).addScaledVector(_zv2.set(1, 0, 0).applyQuaternion(q), 0.12);
+    const head = this.object3d.worldToLocal(_zv);
+    this.zz.children.forEach((m, i) => {
+      const u = ((this.zzT / 4.2 + i / 3) % 1);
+      m.visible = true;
+      m.position.set(head.x + 0.08 + u * 0.14, head.y + 0.14 + u * 0.32, head.z);
+      m.scale.setScalar(Math.max(0.001, Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + u * 0.45)));
+    });
   }
 
   // Glances (stage-motion: she is never stiff): every few seconds, a short look at something near (a hen, the cat,

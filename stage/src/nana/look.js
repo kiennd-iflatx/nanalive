@@ -67,6 +67,13 @@ function head(o) {
         [0.42, 0.42, 0.42, 'hair', 0, 0, 0], [0.28, 0.28, 0.28, 'hairDark', 0.16 * s, 0, 0], [0.26, 0.1, 0.26, 'hairLight', -0.02 * s, 0.23, 0.02],
         [0.12, 0.3, 0.44, 'clip', -0.24 * s, -0.02, 0]] }))),
   ];
+  return boxes;
+}
+
+// stage-night: the hat on its own (a mesh of its own on the head bone, so she can take it off and put it down)
+function hatBoxes(o) {
+  const hy = (y) => H0 + y;
+  const boxes = [];
   if (o.hat === 'straw') {
     boxes.push({ pos: [0, hy(1.3), 0.02], rot: [-0.06, 0, 0], boxes: [
       [2.0, 0.07, 1.96, 'hat', 0, 0.02, 0], [1.9, 0.04, 1.86, 'hatDark', 0, -0.03, 0],
@@ -174,6 +181,7 @@ export function lookData(name = 'ranger', { hat = true } = {}) {
     name: LOOKS[name] ? name : 'ranger',
     palette: { ...o.palette, ...FACE_COLOURS },
     parts: { Head: head(o), ...torso(o), ...arms(), ...legs(o) },
+    hat: hatBoxes(o),
     face: { y0: H0, z: FZ },
   };
 }

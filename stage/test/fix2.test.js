@@ -80,6 +80,6 @@ test('the bed: the cameras look at her face on the pillow (0.62 m behind the spo
   for (const c of s.cams('bed').filter((k) => k.shot === 'MED' || k.shot === 'MED34')) {
     assert.ok(Math.hypot(c.look[0] - hx, c.look[2] - hz) < 0.05, `${c.shot} looks at the pillow`);
     assert.ok(c.pos[1] - c.look[1] >= 0.6, `${c.shot} from above`);
-    assert.ok(Math.hypot(c.pos[0] - hx, c.pos[2] - hz) <= 1.6, `${c.shot} close`);
+    if (!c.through) assert.ok(Math.hypot(c.pos[0] - hx, c.pos[2] - hz) <= 1.6, `${c.shot} close`); // (stage-night: through the back window, from outside)
   }
 });

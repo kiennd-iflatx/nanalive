@@ -2,20 +2,58 @@
 // side are cut away), change the hour, a bed's stage, the states; make Nana walk between the spots; the spot's camera
 // points (MED / MED34 / INSERT / WIDE) as buttons.
 //   ?view=<name>&time=<hour>   a fixed view (src/lab/home-views.js: wide kitchen craft garden porch inside desk bed …)
-//   ?sheet=home|life|season|cams    the contact sheets (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
+//   ?sheet=home|life|season|cams|night    the contact sheets (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
+//   ?strip=bedtime,wake        stage-night: going to bed and waking, 8 frames a row (one run of the real home each)
 //   &ual=0                     without the UAL motions
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStage, CROP_STAGES } from '../index.js';
 import { VIEWS, SHEET_HOME, SHEET_LIFE, SHEET_SEASON, SHEET_CAMS, SEASON_NAMES, placeView } from './home-views.js';
+import { SHEET_NIGHT, placeNight, runNightStrip } from './night-views.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
 const $ = (id) => document.getElementById(id);
 
-if (q.get('sheet')) drawSheet();
+if (q.get('strip')) drawNightStrips(q.get('strip'));
+else if (q.get('sheet') === 'night') drawNightSheet();
+else if (q.get('sheet')) drawSheet();
 else runLab();
+
+// stage-night: ?strip=bedtime,wake (8 frames a row, one run each of the real home) and ?sheet=night (8 cells)
+async function nightCanvas(cols, rows, cw) {
+  document.body.classList.add('sheet');
+  const ch = Math.round(cw * 9 / 16); const W = cols * cw; const H = rows * ch;
+  canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  let seed = 11; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const stage = await createStage(renderer, { library: q.get('ual') !== '0', rand });
+  const labels = document.createElement('div');
+  labels.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;font:12px system-ui;color:#fff;text-shadow:0 1px 2px #000`;
+  document.body.append(labels);
+  const cell = (i, camera, label, cut = true) => {
+    const x = (i % cols) * cw; const y = Math.floor(i / cols) * ch;
+    renderer.setViewport(x, H - y - ch, cw, ch); renderer.setScissor(x, H - y - ch, cw, ch);
+    if (cut) stage.render(camera, null); else { for (const w of stage.home.walls) w.group.visible = true; stage.home.roof.visible = true; renderer.render(stage.scene, camera); }
+    const tag = document.createElement('div'); tag.style.cssText = `position:absolute;left:${x + 6}px;top:${y + 4}px`; tag.textContent = label; labels.append(tag);
+  };
+  return { stage, cell, ch };
+}
+async function drawNightStrips(list) {
+  const names = list.split(',');
+  const cw = Number(q.get('cell') || 200);
+  const { stage, cell, ch } = await nightCanvas(8, names.length, cw);
+  for (const [r, name] of names.entries()) await runNightStrip(stage, name, (i, camera, label) => cell(r * 8 + i, camera, label), { aspect: cw / ch });
+  document.title = 'sheet ready'; window.__sheetReady = true;
+}
+async function drawNightSheet() {
+  const cw = Number(q.get('cell') || 400);
+  const { stage, cell, ch } = await nightCanvas(4, Math.ceil(SHEET_NIGHT.length / 4), cw);
+  SHEET_NIGHT.forEach((it, i) => { const { camera, label, cut } = placeNight(stage, it, { aspect: cw / ch }); cell(i, camera, `${label} · ${String(Math.floor(it.hour)).padStart(2, '0')}:${String(Math.round((it.hour % 1) * 60)).padStart(2, '0')}`, cut); });
+  document.title = 'sheet ready'; window.__sheetReady = true;
+}
 
 async function drawSheet() {
   document.body.classList.add('sheet');

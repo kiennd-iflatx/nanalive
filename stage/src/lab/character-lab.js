@@ -18,7 +18,9 @@ import { liveRenderer, liveLights } from '../live-light.js';
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
 
-if (q.get('strip')) drawStrips(q.get('strip'), q.get('look') || 'ranger', q.get('ual') !== '0');
+// (stage-night: bedtime, wake are strips of the real home: the home lab draws them)
+if (q.get('strip') && /(^|,)(bedtime|wake)(,|$)/.test(q.get('strip'))) location.replace(`home-lab.html${location.search}`);
+else if (q.get('strip')) drawStrips(q.get('strip'), q.get('look') || 'ranger', q.get('ual') !== '0');
 else if (q.get('sheet')) drawSheet(q.get('sheet'), q.get('look') || 'ranger', q.get('ual') !== '0');
 else runLab();
 

@@ -67,7 +67,12 @@ test('Nana walks from the porch to the stove and to the hens, arriving at each',
     assert.equal(stage.nana.atSpot, n);
     const s = stage.spots[n]; assert.ok(Math.hypot(stage.nana.position.x - s.x, stage.nana.position.z - s.z) < 0.05);
   }
-  for (let i = 0; i < 60; i += 1) stage.update(1 / 30);
+  // (stage-night: at the bed her body stands in front of its edge: in by the edge, then lying on it at the bed's height)
+  const e = stage.spots[stage.spots.bed.sitAt]; const hp = stage.nana.hipPoint();
+  assert.ok(Math.abs(hp.x - e.x) < 0.05 && hp.z - e.z > 0.1 && hp.z - e.z < 0.3, `in front of the edge (${hp.x.toFixed(2)}, ${hp.z.toFixed(2)})`);
+  stage.nana.actor.act('sleep');
+  for (let i = 0; i < 30 * 24; i += 1) { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); stage.update(1 / 30); }
+  assert.equal(stage.nana.bed?.phase, 'in');
   assert.ok(Math.abs(stage.nana.position.y - stage.spots.bed.y) < 0.02, 'on the bed, not under it');
 });
 

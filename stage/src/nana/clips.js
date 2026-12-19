@@ -147,6 +147,48 @@ clip('sit_up_bed', 'ngồi dậy trên giường', 'base', 1.6, [[0, merge(LIE)]
 clip('lie_down', 'nằm xuống', 'base', 1.6, [[0, merge(FLOOR_LEGS, { Spine: [-4, 0, 0] })], [0.8, merge({ Hips: [-45, 0, 0] }, FLOOR_LEGS)], [1.6, merge(LIE)]],
   { root: [[0, [0, FLOOR_Y, -0.1]], [0.8, [0, -1.2, -0.2]], [1.6, LIE_Y]], next: 'sleep' });
 
+// --- stage-night: the bed's edge, into bed and out of it, the blanket, the curtains (bed.js plays them in turn: the
+// slide of her place and heading over the bed is nana.driveTo, under lie_in and bed_out)
+// sitting on the bed's edge: hands on the mattress beside her hips
+const SIT_BED = merge(SIT, both({ LeftArm: [10, 0, 24], LeftForeArm: [-14, 0, 0] }), { Spine: [2, 0, 0] });
+clip('sit_bed', 'ngồi mép giường', 'base', 4, cycle(4, [SIT_BED, merge(SIT_BED, { Spine2: [2, 0, 0], Head: [-3, 0, 2] })]), { loop: true, root: [[0, [0, SIT_Y, -0.05]]] });
+// leaning over to her left (the nightstand there): the left hand free for the lamp or the hat (the IK takes it), the
+// right one on the mattress
+const SIT_LEAN = merge(SIT, arm('R', [8, 0, -6], [-14, 0, 0]), arm('L', [-30, 0, 20], [-30, 0, 0]), { Spine: [10, -12, -10], Spine1: [3, -3, -4], Spine2: [3, -3, -4], Head: [-4, 8, 8] });
+// her hat: the head tipped to her left and bowed a little, so its rim comes down to her raised left hand (short arms)
+const SIT_HAT = merge(SIT, arm('R', [8, 0, -10], [-14, 0, 0]), arm('L', [-60, 0, 60], [-80, 0, 0]), { Spine: [2, 0, -4], Neck: [4, 0, -8], Head: [6, 0, -18] });
+clip('sit_bed_hat', 'ngồi mép giường, nghiêng đầu (cởi / đội mũ)', 'base', 3, cycle(3, [SIT_HAT, merge(SIT_HAT, { Head: [6, 0, -28] })]), { loop: true, root: [[0, [0, SIT_Y, -0.05]]] });
+clip('sit_bed_lean', 'ngồi mép giường, nghiêng với tay', 'base', 3, cycle(3, [SIT_LEAN, merge(SIT_LEAN, { Head: [-2, -6, 8] })]), { loop: true, root: [[0, [0, SIT_Y, -0.05]]] });
+// from the edge to lying: she tips back onto the bed while her legs come up off the floor onto it (the thighs stay
+// level), turning round (driveTo) so that she lies along the bed, her head on the pillow
+const LIE_IN = [[0, SIT_BED],
+  [0.8, merge({ Hips: [-28, 0, 0], Spine: [-4, 0, 0] }, leg('L', [-70, 0, 4], [70, 0, 0]), leg('R', [-70, 0, -4], [70, 0, 0]), arm('R', [22, 0, -30], [-22, 0, 0]), arm('L', [10, 0, 30], [-12, 0, 0]))],
+  [1.6, merge({ Hips: [-64, 0, 0], Spine: [-4, 0, 0], Head: [6, 0, 0] }, leg('L', [-30, 0, 6], [32, 0, 0]), leg('R', [-28, 0, -6], [36, 0, 0]), both({ LeftArm: [6, 0, 18], LeftForeArm: [-14, 0, 0] }))],
+  [2.4, merge(LIE)]];
+const LIE_IN_ROOT = [[0, [0, SIT_Y, -0.05]], [0.8, [0, -0.68, -0.12]], [1.6, [0, -0.98, -0.1]], [2.4, LIE_Y]];
+clip('lie_in', 'nằm vào giường (xoay người lên giường)', 'base', 2.4, LIE_IN, { root: LIE_IN_ROOT, face: 'sleepy', then: 'hold' });
+// the way back: up from lying to sitting on the edge, her legs going down off the bed
+clip('bed_out', 'ngồi dậy ra mép giường', 'base', 2.4, LIE_IN.map(([t, p]) => [2.4 - t, p]).reverse(), { root: LIE_IN_ROOT.map(([t, p]) => [2.4 - t, p]).reverse(), face: 'sleepy', then: 'hold' });
+// the blanket: both hands from her waist up to her chest (the stage pulls it up with them), resting there a moment
+clip('pull_blanket', 'kéo chăn lên ngực', 'base', 1.8, [[0, merge(LIE)], [0.5, merge(LIE, both({ LeftArm: [-24, 0, 16], LeftForeArm: [-46, 0, -6] }))],
+  [1.1, merge(LIE, both({ LeftArm: [-44, 0, 6], LeftForeArm: [-112, 0, -10] }))], [1.8, merge(LIE, both({ LeftArm: [-30, 0, 8], LeftForeArm: [-104, 0, -14] }))]],
+{ root: [[0, LIE_Y]], face: 'sleepy', beats: [[0.45, 'blanket', 1]], next: 'sleep' });
+// waking: the hands on her chest push the blanket down to her waist
+clip('push_blanket', 'đẩy chăn xuống', 'base', 1.3, [[0, merge(LIE)], [0.4, merge(LIE, both({ LeftArm: [-34, 0, 8], LeftForeArm: [-110, 0, -10] }))],
+  [0.9, merge(LIE, both({ LeftArm: [-18, 0, 14], LeftForeArm: [-40, 0, -4] }))], [1.3, merge(LIE)]],
+{ root: [[0, LIE_Y]], face: 'sleepy', beats: [[0.45, 'blanket', 0]], then: 'hold' });
+// a stretch sitting on the bed's edge: both arms up, back and head back, then hands down on the mattress again
+clip('stretch_sit', 'vươn vai (ngồi mép giường)', 'base', 3.2, [[0, SIT_BED],
+  [1.0, merge(SIT, both({ LeftArm: [-168, 0, -8], LeftForeArm: [-6, 0, 0] }), { Spine: [-10, 0, 0], Head: [-16, 0, 0] })],
+  [2.1, merge(SIT, both({ LeftArm: [-172, 0, -14], LeftForeArm: [-4, 0, 0] }), { Spine: [-12, 0, 0], Spine2: [-4, 0, 0], Head: [-18, 0, 0] })], [3.2, SIT_BED]],
+{ root: [[0, [0, SIT_Y, -0.05]]], face: 'sleepy', then: 'back' });
+// the curtains: both hands up to them in the middle of the window, then apart (open) or from the sides together (draw)
+const CURT_MID = both({ LeftArm: [-112, 0, -14], LeftForeArm: [-22, 0, 0] }); const CURT_SIDE = both({ LeftArm: [-100, 0, 44], LeftForeArm: [-16, 0, 0] });
+clip('curtains_open', 'mở rèm', 'chore', 2.6, [[0, STAND], [0.6, merge(STAND, CURT_MID, { Spine: [-4, 0, 0], Head: [-10, 0, 0] })], [1.7, merge(STAND, CURT_SIDE, { Spine: [-4, 0, 0], Head: [-8, 0, 0] })], [2.1, merge(STAND, CURT_SIDE)], [2.6, STAND]],
+  { beats: [[0.7, 'curtains', 0]], then: 'back' });
+clip('curtains_close', 'kéo rèm lại', 'chore', 2.6, [[0, STAND], [0.6, merge(STAND, CURT_SIDE, { Spine: [-4, 0, 0], Head: [-8, 0, 0] })], [1.7, merge(STAND, CURT_MID, { Spine: [-4, 0, 0], Head: [-10, 0, 0] })], [2.1, merge(STAND, CURT_MID)], [2.6, STAND]],
+  { beats: [[0.7, 'curtains', 1]], then: 'back' });
+
 // --- chores (§2.3 "Sinh hoạt" + NANA-SCRIPT §6.1)
 const lean = (d) => ({ Spine: [d * 0.5, 0, 0], Spine1: [d * 0.3, 0, 0], Spine2: [d * 0.2, 0, 0] });
 clip('stir', 'khuấy', 'chore', 1.2, cycle(1.2, [
