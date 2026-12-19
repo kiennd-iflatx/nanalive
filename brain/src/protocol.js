@@ -16,7 +16,10 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia'];
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary'];
+// Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
+// failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
+export const OPTIONAL_OPS = ['diary'];
 const MAX_TEXT = 500;
 
 const str = (v, max = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, max) : null);
@@ -49,6 +52,7 @@ export function parseTabMessage(raw) {
         t: 'state', at: num(m.at), place: ['home', 'zoo', 'other'].includes(m.place) ? m.place : 'other',
         spot: str(m.spot, 40), x: num(m.x), z: num(m.z), act: str(m.act, 40), moving: !!m.moving, riding: !!m.riding,
         weather: str(m.weather, 30), hour: num(m.hour), night: !!m.night, people,
+        season: str(m.season, 20), // §2.4 (optional): spring | summer | autumn | winter (or xuân / hạ / thu / đông)
         khia: m.khia && typeof m.khia === 'object' ? { in: !!m.khia.in, side: str(m.khia.side, 20) } : null,
       },
     };
@@ -93,6 +97,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
     case 'music': c.url = fields.url ?? null; c.title = fields.title ?? null; c.volume = fields.volume ?? null; break;
     case 'body': c.on = !!fields.on; break;
     case 'chatEcho': c.name = String(fields.name); c.text = String(fields.text); break;
+    case 'diary': c.text = String(fields.text); break;
     default: break;
   }
   return c;

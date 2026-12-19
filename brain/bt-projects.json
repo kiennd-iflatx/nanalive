@@ -1,5 +1,5 @@
 {
-  "_doc": "Multi-day projects (docs/NANA-SCRIPT.md §4): one step a game day, inside a regular job (days[i].job = the job's tree; the job carries the step and plays its tree project-<id>.json at RunProject). Progress in memory (meta.btProjects), the card shows 'Ngày 2/5'. At most maxActive at once; rain on an outdoor step: tomorrow. result = what stays in the house (memory home notes). A finished project starts a new round a few game days later.",
+  "_doc": "Multi-day projects (docs/NANA-SCRIPT.md §4): one step a game day, inside a regular job (days[i].job = the job's tree; the job carries the step and plays its tree project-<id>.json at RunProject). Progress in memory (meta.btProjects), the card shows 'Ngày 2/5'. At most maxActive at once; rain on an outdoor step: tomorrow. result = what stays in the house (memory home notes). A finished project starts a new round a few game days later. seasons = the seasons it runs in (bt-seasons.json; none = all year); a project starts only in one of its seasons; one already started goes on to its end in any season; started ones come first, then the ones of fewer seasons (mat-ong, summer only, before luong-hoa of spring and summer).",
   "maxActive": 2,
   "projects": [
     {
@@ -27,6 +27,10 @@
           "job": "harvest",
           "text": "Hoa nở, hái một bông cắm bình"
         }
+      ],
+      "seasons": [
+        "spring",
+        "summer"
       ]
     },
     {
@@ -50,6 +54,92 @@
           "job": "cook",
           "text": "Nấu canh bí",
           "topic": "canh bí"
+        }
+      ],
+      "seasons": [
+        "summer",
+        "autumn",
+        "spring"
+      ]
+    },
+    {
+      "id": "lua-banh",
+      "title": "Lúa thành bánh",
+      "seasons": [
+        "autumn"
+      ],
+      "result": "Ổ bánh mì trên bàn ăn",
+      "days": [
+        {
+          "job": "harvest",
+          "text": "Gặt lúa vàng"
+        },
+        {
+          "job": "laundry",
+          "text": "Phơi bó lúa"
+        },
+        {
+          "job": "walk",
+          "text": "Xay lúa thành bột"
+        },
+        {
+          "job": "bake",
+          "text": "Nhồi bột",
+          "topic": "bột bánh mì"
+        },
+        {
+          "job": "bake",
+          "text": "Nướng bánh, chia vụn cho gà",
+          "topic": "bánh mì"
+        }
+      ]
+    },
+    {
+      "id": "khan-len",
+      "title": "Khăn len",
+      "seasons": [
+        "winter"
+      ],
+      "result": "Khăn len đỏ treo cạnh cửa",
+      "days": [
+        {
+          "job": "write",
+          "text": "Đan đoạn khăn đầu"
+        },
+        {
+          "job": "write",
+          "text": "Khăn dài một nửa"
+        },
+        {
+          "job": "write",
+          "text": "Đan xong, buộc tua"
+        },
+        {
+          "job": "walk",
+          "text": "Quàng khăn đi dạo"
+        }
+      ]
+    },
+    {
+      "id": "mat-ong",
+      "title": "Mật ong",
+      "seasons": [
+        "summer"
+      ],
+      "result": "Hũ mật ong trên kệ bếp",
+      "days": [
+        {
+          "job": "walk",
+          "text": "Thăm tổ ong"
+        },
+        {
+          "job": "harvest",
+          "text": "Thu khung mật"
+        },
+        {
+          "job": "tea",
+          "text": "Rót mật vào hũ, pha trà mật ong",
+          "topic": "trà mật ong"
         }
       ]
     }
