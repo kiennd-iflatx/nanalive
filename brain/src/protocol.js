@@ -16,10 +16,12 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia'];
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
-export const OPTIONAL_OPS = ['diary'];
+// world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
+// changes (bt/world.js), for the page (app v2) to show.
+export const OPTIONAL_OPS = ['diary', 'world'];
 const MAX_TEXT = 500;
 
 const str = (v, max = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, max) : null);
@@ -98,6 +100,11 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
     case 'body': c.on = !!fields.on; break;
     case 'chatEcho': c.name = String(fields.name); c.text = String(fields.text); break;
     case 'diary': c.text = String(fields.text); break;
+    case 'world':
+      if (fields.season) c.season = String(fields.season);
+      if (fields.project) c.project = { id: String(fields.project.id), day: fields.project.day, step: String(fields.project.step) };
+      if (fields.state) c.state = { ...fields.state };
+      break;
     default: break;
   }
   return c;

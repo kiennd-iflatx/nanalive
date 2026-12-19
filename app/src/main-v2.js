@@ -28,6 +28,7 @@ import { bpmOf } from '../../director/scripts.js';
 import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
 import { createBodyV2 } from './body-v2.js';
 import { connectLink } from './link.js';
+import { createWorldV2 } from './world-v2.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -60,6 +61,7 @@ function applyWeather(instant = false) {
   weatherSet = key; stage.setWeather({ ...w, instant });
 }
 applyWeather(true);
+const world = createWorldV2({ stage, root: stageEl, fixedSeason: FIX_SEASON }); // the brain's world {season, project, state} and diary {text}
 const camera = new PerspectiveCamera(45, 16 / 9, 0.15, 400);
 camera.position.set(6, 3, 9); camera.lookAt(0, 1, 0);
 /** The engine as the director and the film look know it (the game's engine/engine.js, the parts they use). */
@@ -137,6 +139,7 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (world.ops.includes(raw.op)) return world.run(raw, done); // (not the game's ops: checked in world-v2.js)
   const c = checkCmd(String(raw.op || ''), raw);
   if (!c.ok) return done(false, c.why);
   const a = c.args;
@@ -280,3 +283,4 @@ window.__nana = {
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
   camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
 };
+window.__nana.world = world;
