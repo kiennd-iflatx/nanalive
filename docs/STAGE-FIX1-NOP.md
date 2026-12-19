@@ -39,3 +39,14 @@ Nhánh `agent/stage-fix1` nối tiếp `agent/acts-kitchen` (0aeaf50). Chỉ s�
 - INSERT ở luống rau (Nana cúi hái thấp) vẫn gần và bị thân che trong ảnh CPU; director tự canh lại theo tay thật, nhưng chưa xem trên stream.
 - Chưa sửa `director/` (ngoài phạm vi); định dạng `spotCams` giữ nguyên (`through: 'window'` là giá trị mới).
 - Chuồng gà chỉ đổi rào; cột chân chuồng, cầu thang, hộp đẻ giữ nguyên.
+
+## Bổ sung (comment sau: đồ cầm nhỏ + ảnh ghép)
+- Đồ cầm có trường `scale` mới (`PropRig` nhân lưới, các điểm móc IK theo luôn): dao, kim, kim đan (cả cuộn len), liềm **×1,5**. Ảnh CPU `docs/review/stage-fix1/props-1.5x-cpu.png` (đan, gặt ×2, thái, gọt).
+- Tờ mới `home-lab.html?sheet=cams` (GPU) / `node scripts/snap-home.js cams` (CPU): 16 chỗ làm việc, mỗi chỗ 1 ô, Nana đúng tư thế việc đó, máy là góc `spotCams` trước mặt ≤ 45° (`cam: 'spot:front'`, không có thì góc đầu). Bản CPU `cams-sheet-cpu.png`; tờ `?sheet=home` bản CPU `home-sheet-cpu.png`.
+- Thấy trong tờ cams (CPU), chưa sửa:
+  - chậu rửa, kệ sách: góc bên (đã nói ở trên);
+  - bàn viết: góc cho sẵn qua cửa sổ sau, khung cửa che một phần mặt;
+  - luống rau (`pick_low`): Nana cúi sát đất, máy ngang mặt đứng chỉ thấy đỉnh mũ: việc cúi thấp cần máy thấp hơn (chỗ đứng chưa biết tư thế);
+  - đồi: đất dốc che nửa dưới người Nana;
+  - thớt: Nana nhìn xuống thớt, mặt bị vành mũ che một phần.
+- Tờ GPU chưa chụp (máy này không có GPU).

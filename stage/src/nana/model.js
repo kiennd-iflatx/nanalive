@@ -186,6 +186,7 @@ export class PropRig {
       m.castShadow = true;
       m.position.set(def.at[0] * SCALE, def.at[1] * SCALE, def.at[2] * SCALE);
       m.rotation.set(...def.rot);
+      if (def.scale) m.scale.setScalar(def.scale); // (stage-fix1: small things read on the stream: the knife, the sickle…)
       this.bones[`${hand}Hand`].add(m);
       this.cache.set(key, m);
     }
