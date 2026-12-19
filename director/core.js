@@ -331,7 +331,19 @@ export function createDirector(o = {}) {
       cur.pose.pos = lerp3(cur.pose.pos, p.pos, k);
       cur.pose.target = lerp3(cur.pose.target, p.target, k);
     }
+    // the stream: a shot whose subject drifts to the edge turns with her (a slow pan, the camera stays), so the cut can wait
+    // for its bar (a step to the table, her hands reaching out of an insert)
+    if (SCRIPT && cur.type !== 'EST' && cur.type !== 'FOLLOW' && spec.move !== 'pan') {
+      const fNow = cur.type === 'INSERT' ? midOf(handsOf(subj)) : focusOf(spec, subj), sp = project(cur.pose, fNow, aspect);
+      if (sp.behind || Math.abs(sp.x) > 0.55 || Math.abs(sp.y) > 0.7) cur.reframe = true;
+      if (cur.reframe) {
+        const want = aimAt(cur.pose.pos, fNow, cur.pose0.sx, cur.pose0.sy, cur.pose.fov, aspect);
+        cur.aimNow = lerp3(cur.aimNow || cur.pose.target, want, easeK(1.6, dt));
+        cur.pose.target = cur.aimNow;
+      }
+    }
   }
+  const midOf = ps => ps.reduce((m, p) => ({ x: m.x + p.x / ps.length, y: m.y + p.y / ps.length, z: m.z + p.z / ps.length }), { x: 0, y: 0, z: 0 });
 
   /** Start the shot of a fade or black's middle (the new place / time / day opens wide). */
   function openingShot(st, sc) {
@@ -581,10 +593,10 @@ export function createDirector(o = {}) {
     if (locked || T < retryAt) return;
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
-    const hard = pl ? pl.reason : cur.exitT >= R.exitSec || cur.handsOut >= (R.handsOutSec || 1.5) ? 'exit-frame' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
+    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
     // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
-    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || !!pl, want: /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
+    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
@@ -601,14 +613,16 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back)/.test(due.reason)))) return;
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out)/.test(due.reason)))) return;
     if (T - lastCutT < (due.hard ? 2 : R.minGap)) return;
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
       const scr = SCR[kind] || SCR.idle, next = scr.cycle[cycleIdx % scr.cycle.length];
       if (scr.hands && next === 'INSERT' && !(!n.moving && HAND_ACTS.includes(n.act)) && !n.moving && held < cur.holdMax - clock.barSec - 0.2) return;
     }
-    const go = due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > (R.hardBarWait || 1.5))) : clock.bar;
+    // (an empty frame may wait a little longer for its bar than a hidden one: exitBarWait)
+    const wait = due.reason === 'exit-frame' ? (R.exitBarWait || R.hardBarWait || 1.5) : (R.hardBarWait || 1.5);
+    const go = due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > wait)) : clock.bar;
     if (!go) return;
     if (due.job) cycleIdx = 0;
     let c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);

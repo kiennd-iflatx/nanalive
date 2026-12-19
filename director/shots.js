@@ -130,6 +130,7 @@ export const STREAM_STYLE = Object.freeze({
     lookStep: 0.25,   // the hidden test this often
     backSec: 0.5,     // her back to the lens this long during hand work: a cut on the next bar (≤ 0.5 + one bar < 5 s)
     backDeg: 120,
+    exitBarWait: 2.2, // … an empty frame (she walked out of a shot that turns with her): the bar within this
     hardBarWait: 1.2, // a hard cut waits for the bar if it comes within this, else the next beat (hidden: 0.5 + 0.25 + 1.2 < 2 s)
     barBeats: 4,      // 4/4
     robustSteps: [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]], // a candidate must still see her a step or two away …

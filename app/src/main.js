@@ -147,9 +147,9 @@ let ctl = null;
 const _box = new Box3(), _v = new Vector3(), BODY = /^(body|limb|head|hat)$/;
 function nanaShape() {
   _box.makeEmpty();
-  let headM = null;
+  let headM = null, faceM = null;
   nana.g.updateMatrixWorld(true);
-  nana.g.traverseVisible((o) => { if (o.isMesh && BODY.test(o.name)) { _box.expandByObject(o); if (o.name === 'head') headM = o; } });
+  nana.g.traverseVisible((o) => { if (o.isMesh && BODY.test(o.name)) { _box.expandByObject(o); if (o.name === 'head') headM = o; } if (o.isMesh && /^face-/.test(o.name)) faceM = o; });
   if (_box.isEmpty()) return {};
   const pt = (v) => ({ x: v.x, y: v.y, z: v.z });
   const hands = [];
@@ -165,7 +165,15 @@ function nanaShape() {
     const b = headM.geometry.boundingBox, c = headM.localToWorld(b.getCenter(_v));
     head = { ...pt(c), r: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) * 0.5 * (headM.matrixWorld.getMaxScaleOnAxis() || 1) };
   }
-  return { box: { min: pt(_box.min), max: pt(_box.max) }, hands, head };
+  // where her face looks (the face plate on the front of her head): an act turns her head and body to the stove or the
+  // pot without changing her walking heading, and the camera's "never her back" needs the face she shows
+  let heading;
+  if (head && faceM) {
+    if (!faceM.geometry.boundingBox) faceM.geometry.computeBoundingBox();
+    const f = faceM.localToWorld(faceM.geometry.boundingBox.getCenter(_v)), dx = f.x - head.x, dz = f.z - head.z;
+    if (Math.hypot(dx, dz) > 0.05) heading = Math.atan2(-dz, dx); // (heading h walks along (cos h, -sin h))
+  }
+  return { box: { min: pt(_box.min), max: pt(_box.max) }, hands, head, ...(heading != null ? { heading, walkHeading: nana.heading } : {}) };
 }
 /** A dissolve: the last picture of the old shot drawn on a sheet over the stage, faded out over the new one. */
 const dissolveEl = document.createElement('canvas');
@@ -238,7 +246,7 @@ requestAnimationFrame(frame);
 window.__nana = {
   ready: true, engine, body, nana, film,
   get director() { return ctl; },
-  cutlog, beat: () => beatNow(), shape: () => nanaShape(), dissolve,
+  cutlog, beat: () => beatNow(), shape: () => nanaShape(), dissolve, facing: () => { const s = nanaShape(); return { face: s.heading, walk: nana.heading, rot: nana.g.rotation.y }; },
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
 };

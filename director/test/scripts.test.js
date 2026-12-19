@@ -6,7 +6,7 @@ import { STREAM_STYLE } from '../shots.js';
 import { kindOf, bpmOf, HAND_ACTS } from '../scripts.js';
 import { azOf, facingAz, angleDeg } from '../frame.js';
 
-const HARD = /^(exit-frame|hidden|back|place:|event:|start|phase:|day)/;
+const HARD = /^(exit-frame|hands-out|hidden|back|place:|event:|start|phase:|day)/;
 /** Run the director over a made-up day: `script(t)` → her state at time t (s); music at `bpm`. */
 function run({ seconds = 600, bpm = 56, script, sight = null, seed = 7, events = [] }) {
   const d = createDirector({ seed, sight, ...STREAM_STYLE });
