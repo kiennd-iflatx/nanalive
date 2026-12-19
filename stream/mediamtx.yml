@@ -1,0 +1,64 @@
+# MediaMTX for the Nana live (v1.22.1, bin/mediamtx-v1.22.1/mediamtx). Started by stream/launch.js:
+#   the camera page (headless Chrome) PUBLISHES with WHIP to http://127.0.0.1:8889/nana/whip (this machine only);
+#   the local preview (owner's test): http://<host>:8889/nana (MediaMTX's built-in WebRTC page; WHEP http://<host>:8889/nana/whep),
+#   or LL-HLS               http://<host>:8888/nana/index.m3u8  (~2-4 s late).
+#   YouTube (later): launch.js pushes the path to the RTMP address of env NANA_RTMP_URL; unset = no push.
+# Ports can be moved with env (MTX_WEBRTCADDRESS, MTX_HLSADDRESS, MTX_APIADDRESS, MTX_RTSPADDRESS, MTX_WEBRTCLOCALUDPADDRESS: launch.js sets them from NANA_PORT_OFFSET).
+logLevel: info
+
+# the control API: this machine only (launch.js and `nana status` read it)
+api: yes
+apiAddress: 127.0.0.1:9997
+metrics: no
+pprof: no
+playback: no
+
+# WebRTC in (the camera page) and out (MediaMTX's own page http://<host>:8889/nana is the local preview); LL-HLS out; RTSP on this machine
+# only (launch.js reads it with ffmpeg to push to YouTube when NANA_RTMP_URL is set); the rest off
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+rtmp: no
+srt: no
+moq: no
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ['*']
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ''
+# the address viewers on the LAN reach this machine by (more with NANA_HOSTS in launch.js)
+webrtcAdditionalHosts: [192.168.1.191]
+webrtcIPsFromInterfaces: yes
+
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ['*']
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsPartDuration: 200ms
+hlsSegmentDuration: 1s
+# remux only while somebody watches
+hlsAlwaysRemux: no
+
+# who may do what: publishing and the API from this machine only; reading from anywhere
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: publish
+        path: nana
+      - action: api
+      - action: read
+        path: nana
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path: nana
+
+paths:
+  nana:

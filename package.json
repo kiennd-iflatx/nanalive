@@ -11,6 +11,12 @@
     "brain:replay": "node brain/src/replay.js",
     "brain:test": "cd brain && node --test test/*.test.js",
     "brain:fake-game": "node brain/scripts/fake-game.js",
-    "brain:install": "npm install --prefix brain --no-audit --no-fund"
+    "brain:install": "npm install --prefix brain --no-audit --no-fund",
+    "stream": "node stream/launch.js",
+    "nana:status": "node stream/nana.js status",
+    "nana:on": "node stream/nana.js on",
+    "nana:off": "node stream/nana.js off",
+    "nana:stream:on": "node stream/nana.js stream on",
+    "nana:stream:off": "node stream/nana.js stream off"
   }
 }
