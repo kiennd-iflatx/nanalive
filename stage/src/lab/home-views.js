@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { preferClip } from '../act-map.js';
 import { CLIPS } from '../nana/clips.js';
+import { camAngle } from '../home/cams.js';
 
 export const VIEWS = {
   wide: { label: 'nhà, toàn cảnh', spot: 'porch_rocker', clip: 'sit_rock', cam: [15, 10, 19], look: [-1, 0.5, -3] },
@@ -71,6 +72,15 @@ export const SHEET_LIFE = [
 ];
 
 // the seasons (stage-season): the house and the orchard in each season, then the projects' things up close (≤ 1600 px)
+// stage-fix1: the home's camera points (stage.cams) at each work spot, one cell each: the 3/4 front one (≤ 45°, else
+// the first), Nana in the pose of the work there. home-lab.html?sheet=cams (GPU), scripts/snap-home.js cams (CPU).
+const C = (spot, label, clip, prop, hour = 10) => [{ label: `${label} (${spot})`, spot, clip, prop, cam: `${spot}:front` }, hour];
+export const SHEET_CAMS = [
+  C('stove', 'bếp', 'stir', 'ladle'), C('kitchenCounter', 'thớt', 'chop_board', 'knife'), C('sink', 'chậu rửa', 'wash_dishes', 'plate'), C('table', 'bàn ăn', 'sit_tea', 'teacup'),
+  C('desk', 'bàn viết', 'sit_write', 'diary_pen'), C('sewing', 'bàn may', 'knit', 'knitting'), C('bookshelf', 'kệ sách', 'read', 'book'), C('bed', 'giường', 'sleep', null, 22),
+  C('coop', 'cho gà ăn', 'feed_hens', 'feed_scoop'), C('laundry', 'dây phơi', 'hang_laundry', 'cloth'), C('well', 'giếng', 'well_crank', null), C('bedCarrot', 'luống rau', 'pick_low', 'basket'),
+  C('wheatField', 'ruộng lúa', 'reap', 'sickle'), C('jetty', 'cầu câu cá', 'fish', 'rod'), C('porch_rocker', 'ghế bập bênh', 'sit_rock', null), C('hillTop', 'đồi', 'idle', null, 17),
+];
 export const SHEET_SEASON = [
   ['wide', 10, { season: 'spring' }], ['wide', 10, { season: 'summer' }], ['wide', 10, { season: 'autumn' }], ['wide', 10, { season: 'winter', kind: 'snow', intensity: 0.3, cover: 0.9 }],
   ['orchard', 10, { season: 'spring' }], ['orchard', 10, { season: 'summer' }], ['orchard', 15, { season: 'autumn' }], ['orchard', 11, { season: 'winter' }],
@@ -119,7 +129,8 @@ export function placeView(stage, view, { hour = null, aspect = 16 / 9, at = 0.45
   if (typeof v.cam === 'string') {
     const [sp, k] = v.cam.split(':');
     const cams = stage.cams(sp);
-    const c = cams[Math.min(cams.length - 1, Number(k) || 0)];
+    const front = k === 'front' ? cams.find((x) => x.shot !== 'WIDE' && Math.abs(camAngle(stage.spots[sp], x)) <= 45) : null;
+    const c = front || cams[Math.min(cams.length - 1, Number(k) || 0)];
     pos = c.pos; look = c.look;
   } else { pos = v.cam; look = v.look; }
   const camera = new THREE.PerspectiveCamera(v.fov || (typeof v.cam === 'string' ? 42 : 40), aspect, 0.05, 260);
