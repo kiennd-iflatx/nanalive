@@ -314,6 +314,55 @@ clip('fish_cast', 'quăng cần câu', 'work', 1.6, [[0, sitting(both({ LeftArm:
   [0.6, sitting(merge(both({ LeftArm: [-150, 0, -20], LeftForeArm: [-20, 0, -20] }), { Spine: [-10, 0, 0] }))],
   [1.0, sitting(merge(both({ LeftArm: [-70, 0, -20], LeftForeArm: [-10, 0, -20] }), { Spine: [8, 0, 0] }))], [1.6, sitting(both({ LeftArm: [-36, 0, -20], LeftForeArm: [-74, 0, -30] }))]],
 { root: SIT_ROOT, prop: { name: 'rod' }, then: 'hold', next: 'fish' });
+// --- stage-polish: the brain's new jobs (BRAIN-CONTENT: snow, P3 lúa thành bánh, P4 khăn len, P5 mật ong)
+// knitting: a look at the work now and then (the needles held up, head tilted), seated
+clip('knit_check', 'giơ khăn lên ngắm', 'work', 2.4, [[0, sitting(merge(arm('L', [-20, 0, 0], [-66, 0, -20]), arm('R', [-22, 0, -2], [-62, 0, 24]), { Head: [18, 0, 0] }))],
+  [0.8, sitting(merge(both({ LeftArm: [-70, 0, -10], LeftForeArm: [-40, 0, -24] }), { Head: [-4, 0, 8], Spine: [-4, 0, 0] }))],
+  [1.6, sitting(merge(both({ LeftArm: [-72, 0, -10], LeftForeArm: [-38, 0, -24] }), { Head: [-2, 0, -8], Spine: [-4, 0, 0] }))],
+  [2.4, sitting(merge(arm('L', [-20, 0, 0], [-66, 0, -20]), arm('R', [-22, 0, -2], [-62, 0, 24]), { Head: [18, 0, 0] }))]],
+{ root: SIT_ROOT, prop: { name: 'knitting' }, face: 'smile', then: 'back' });
+// shovelling snow: push the blade in low, lift, turn and toss to her right (the shovel in the right hand, the left on
+// the shaft)
+const SHOVEL_KNEES = merge(leg('L', [-30, 0, 4], [40, 0, 0]), leg('R', [-12, 0, -4], [26, 0, 0]));
+clip('shovel_snow', 'xúc tuyết (xẻng)', 'chore', 2.0, cycle(2.0, [
+  merge(SHOVEL_KNEES, lean(26), arm('R', [-26, 0, -8], [-14, 0, 0]), arm('L', [-56, 0, -26], [-34, 0, 0]), { Head: [10, 0, 0] }),
+  merge(SHOVEL_KNEES, lean(32), arm('R', [-38, 0, -8], [-8, 0, 0]), arm('L', [-62, 0, -24], [-26, 0, 0]), { Head: [12, 0, 0] }),
+  merge(leg('L', [-14, 0, 4], [16, 0, 0]), lean(8), arm('R', [-64, 0, -12], [-40, 0, 0]), arm('L', [-80, 0, -28], [-46, 0, 0]), { Spine: [6, -14, 0], Head: [2, -10, 0] }),
+  merge(lean(4), arm('R', [-58, 0, -46], [-26, 0, 0]), arm('L', [-74, 0, -44], [-40, 0, 0]), { Spine: [4, -34, 0], Head: [0, -20, 0] }),
+]), { loop: true, prop: { name: 'shovel' }, root: cycle(2.0, [[0, -0.12, 0.06], [0, -0.16, 0.1], [0, -0.04, 0], [0, 0, -0.02]]),
+  reach: [{ hand: 'Left', target: 'shovel.shaft' }] });
+// rolling a snowball: bent low, both hands on the ball, pushing it ahead a little and drawing back
+clip('roll_snow', 'lăn cầu tuyết', 'chore', 1.8, cycle(1.8, [
+  merge(leg('L', [-40, 0, 6], [50, 0, 0]), leg('R', [-10, 0, -6], [40, 0, 0]), lean(46), both({ LeftArm: [-58, 0, -10], LeftForeArm: [-20, 0, -10] }), { Head: [-14, 0, 0] }),
+  merge(leg('L', [-24, 0, 6], [30, 0, 0]), leg('R', [-30, 0, -6], [56, 0, 0]), lean(52), both({ LeftArm: [-74, 0, -10], LeftForeArm: [-6, 0, -10] }), { Head: [-16, 0, 0] }),
+]), { loop: true, prop: { name: 'snowball' }, root: cycle(1.8, [[0, -0.26, -0.04], [0, -0.3, 0.1]]), face: 'happy' });
+// pouring honey: a pot tipped in the right hand over a jar held in the left (the honey runs slowly: a long hold)
+clip('pour_honey', 'rót mật ong', 'chore', 3.6, cycle(3.6, [
+  merge(STAND, lean(10), arm('R', [-46, 0, -2], [-62, 0, 0], [0, 0, 8]), arm('L', [-30, 0, 4], [-74, 0, -22]), { Head: [16, 0, 0] }),
+  merge(STAND, lean(12), arm('R', [-50, 0, 2], [-64, 0, 0], [0, 0, 62]), arm('L', [-32, 0, 4], [-76, 0, -24]), { Head: [20, 0, 0] }),
+  merge(STAND, lean(12), arm('R', [-50, 0, 2], [-64, 0, 0], [0, 0, 66]), arm('L', [-32, 0, 6], [-76, 0, -24]), { Head: [20, 4, 0] }),
+]), { loop: true, prop: { name: 'honey_pot' }, face: 'focus' });
+// kneading dough on the counter: push with the heels of the hands, fold back, a quarter turn
+clip('knead_dough', 'nhào bột (đẩy, gấp, xoay)', 'chore', 2.4, cycle(2.4, [
+  merge(STAND, lean(30), both({ LeftArm: [-52, 0, 0], LeftForeArm: [-14, 0, -8], LeftHand: [30, 0, 0] }), { Head: [12, 0, 0] }),
+  merge(STAND, lean(20), both({ LeftArm: [-34, 0, 2], LeftForeArm: [-46, 0, -10] }), { Head: [14, 0, 0] }),
+  merge(STAND, lean(22), arm('R', [-60, 0, 10], [-60, 0, 10], [40, 0, 0]), arm('L', [-34, 0, 2], [-46, 0, -10]), { Head: [14, 0, 0] }),
+  merge(STAND, lean(24), both({ LeftArm: [-40, 0, 2], LeftForeArm: [-40, 0, -10] }), { Spine: [0, 10, 0], Head: [14, -6, 0] }),
+]), { loop: true, root: cycle(2.4, [[0, -0.04, 0.05], [0, 0, 0], [0, -0.01, 0.02], [0, 0, 0]]), face: 'focus' });
+// reaping with a sickle: bent low, the left hand gathers a handful of stalks, the right cuts from out to in
+const REAP_LEGS = merge(leg('L', [-56, 0, 10], [74, 0, 0]), leg('R', [-40, 0, -10], [66, 0, 0]));
+clip('reap', 'gặt lúa (liềm)', 'chore', 1.6, cycle(1.6, [
+  merge(REAP_LEGS, lean(44), arm('L', [-62, 0, 14], [-16, 0, 0]), arm('R', [-46, 0, -44], [-30, 0, 0], [0, 0, -20]), { Head: [-10, 0, 0] }),
+  merge(REAP_LEGS, lean(46), arm('L', [-58, 0, 10], [-24, 0, 0]), arm('R', [-56, 0, 14], [-26, 0, 0], [0, 0, 30]), { Spine: [0, 8, 0], Head: [-10, 6, 0] }),
+  merge(REAP_LEGS, lean(40), arm('L', [-40, 0, 6], [-52, 0, -10]), arm('R', [-40, 0, -20], [-40, 0, 0]), { Head: [-6, 0, 0] }),
+]), { loop: true, prop: { name: 'sickle' }, root: [[0, [0, -0.34, -0.14]]], face: 'focus' });
+// tying a sheaf: the bundle held against her front, the hands twist the straw band round it, a pat at the end
+clip('bundle_wheat', 'bó lúa', 'chore', 2.0, cycle(2.0, [
+  merge(STAND, lean(18), arm('R', [-50, 0, -14], [-50, 0, -20]), arm('L', [-40, 0, 20], [-70, 0, -36]), { Head: [16, 0, 0] }),
+  merge(STAND, lean(18), arm('R', [-38, 0, 10], [-74, 0, -40]), arm('L', [-52, 0, -10], [-48, 0, -16]), { Head: [16, 6, 0] }),
+  merge(STAND, lean(20), arm('R', [-52, 0, -16], [-46, 0, -18]), arm('L', [-40, 0, 22], [-72, 0, -38]), { Head: [16, -6, 0] }),
+  merge(STAND, lean(14), both({ LeftArm: [-48, 0, -6], LeftForeArm: [-56, 0, -30] }), { Head: [10, 0, 0] }),
+]), { loop: true, prop: { name: 'sheaf' }, face: 'focus' });
 void HOLD_LOW;
 
 export const CLIPS = Object.fromEntries(C.map((c) => [c.name, { then: c.loop ? 'hold' : c.then || 'back', ...c }]));

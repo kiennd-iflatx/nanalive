@@ -40,6 +40,20 @@
     <div class="row"><span>trứng</span><input id="eggs" type="number" min="0" max="4" value="0" style="width:44px" />
       <span>đèn</span><select id="lamps"><option value="auto">theo giờ</option><option value="1">bật</option><option value="0">tắt</option></select>
       <button id="feed">Cho gà ăn</button></div>
+    <label>Thời tiết</label>
+    <div class="row"><select id="wkind"><option value="clear">nắng</option><option value="rain">mưa</option><option value="snow">tuyết</option></select>
+      <span>mạnh</span><input id="wint" type="range" min="0" max="1" step="0.05" value="0.7" style="width:70px" />
+      <span>gió</span><input id="wwind" type="range" min="0" max="1" step="0.05" value="0.15" style="width:70px" /><button id="wnow">Ngay</button></div>
+    <div class="row"><button id="callDog">Gọi chó</button><button id="petCat">Gọi mèo</button></div>
+    <label>Mùa và đồ của dự án</label>
+    <div class="row"><select id="season"><option value="">(màu gốc)</option><option value="spring">xuân</option><option value="summer">hạ</option><option value="autumn">thu</option><option value="winter">đông</option></select>
+      <button id="seasonNow">Ngay</button></div>
+    <div class="row"><span>người tuyết</span><input id="snowman" type="number" min="0" max="3" value="0" style="width:40px" />
+      <span>khăn</span><input id="knit" type="range" min="0" max="1" step="0.2" value="0" style="width:60px" />
+      <span>mật</span><input id="honey" type="number" min="0" max="3" value="0" style="width:40px" /></div>
+    <div class="row"><span>lúa</span><input id="wheat" type="number" min="0" max="4" value="0" style="width:40px" />
+      <span>bột</span><input id="flour" type="number" min="0" max="2" value="0" style="width:40px" />
+      <span>bánh</span><input id="bread" type="number" min="0" max="4" value="0" style="width:40px" /></div>
     <div class="row"><label style="margin:0"><input id="follow" type="checkbox" checked /> máy theo Nana</label>
       <label style="margin:0"><input id="cut" type="checkbox" checked /> cắt tường</label></div>
     <div id="info"></div>

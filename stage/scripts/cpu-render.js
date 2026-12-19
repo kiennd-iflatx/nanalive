@@ -23,16 +23,16 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
   const light = new THREE.Vector3(28, 30, 12).normalize();
   const fill = null;
   const v = new THREE.Vector3(); const n = new THREE.Vector3(); const N = new THREE.Matrix3();
-  root.traverse((m) => {
-    if (!m.isMesh || !visibleChain(m)) return;
+  // one mesh drawn with the world matrix W (an instanced mesh: once per instance)
+  const drawMesh = (m, W) => {
     const g = m.geometry;
     const P = g.attributes.position; const C = g.attributes.color; const NO = g.attributes.normal;
     const I = g.index ? g.index.array : null;
-    N.getNormalMatrix(m.matrixWorld);
+    N.getNormalMatrix(W);
     if (m.material.transparent && m.material.opacity < 0.5) return; // (glass: see through it)
     const sx = []; const sy = []; const sz = []; const sh = []; const cl = [];
     for (let i = 0; i < P.count; i += 1) {
-      const c4 = new THREE.Vector4().fromBufferAttribute(P, i); c4.w = 1; c4.applyMatrix4(m.matrixWorld).applyMatrix4(vp); cl.push(c4);
+      const c4 = new THREE.Vector4().fromBufferAttribute(P, i); c4.w = 1; c4.applyMatrix4(W).applyMatrix4(vp); cl.push(c4);
       v.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w);
       sx.push(rx + (v.x * 0.5 + 0.5) * rw); sy.push(ry + (-v.y * 0.5 + 0.5) * rh); sz.push(v.z);
       n.fromBufferAttribute(NO, i).applyMatrix3(N).normalize();
@@ -85,6 +85,12 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
     };
     if (I) for (let i = 0; i < I.length; i += 3) tri(I[i], I[i + 1], I[i + 2]);
     else for (let i = 0; i < P.count; i += 3) tri(i, i + 1, i + 2);
+  };
+  const IM = new THREE.Matrix4(); const WM = new THREE.Matrix4();
+  root.traverse((m) => {
+    if (!m.isMesh || !visibleChain(m)) return;
+    if (m.isInstancedMesh) { for (let i = 0; i < m.count; i += 1) { m.getMatrixAt(i, IM); drawMesh(m, WM.multiplyMatrices(m.matrixWorld, IM)); } return; }
+    drawMesh(m, m.matrixWorld);
   });
 }
 

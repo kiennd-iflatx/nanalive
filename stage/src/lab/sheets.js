@@ -1,5 +1,5 @@
 // The contact sheets of NANA-V2-DEV §5 (each ≤ 1600 px wide) (Nana in 8 directions, 10+ faces, 12 motions), shared by the character lab
-// (GPU: character-lab.html?sheet=turn|faces|clips|all) and the CPU sketch (scripts/snap.js).
+// (GPU: character-lab.html?sheet=turn|faces|clips|clips2|all) and the CPU sketch (scripts/snap.js).
 import * as THREE from 'three';
 import { CLIP_NAMES, CLIPS } from '../nana/clips.js';
 import { FACES } from '../nana/faces.js';
@@ -15,6 +15,12 @@ export const SHEETS = {
   clips: { cols: 4, cell: 360, items: [
     ['idle', 0.3], ['walk', 0.0], ['sit_chair', 0.3, 'stool'], ['sleep', 0.3], ['stir', 0.3, 'stove'], ['sweep', 0.3], ['water', 0.4], ['pick_fruit', 0.32],
     ['feed_hens', 0.6], ['sit_read', 0.3, 'stool'], ['wave', 0.5], ['dance', 0.25]].map(([clip, t, set]) => ({ label: clip, clip, t, set, camYaw: 30 })) },
+  // stage-polish: the new jobs' motions, two moments of the ones that change most (≤ 1600 px)
+  clips2: { cols: 4, cell: 360, items: [
+    ['knit', 0.3, 'stool', 'đan len'], ['knit_check', 0.5, 'stool', 'giơ khăn ngắm'], ['shovel_snow', 0.12, null, 'xúc tuyết: đẩy xẻng'], ['shovel_snow', 0.74, null, 'xúc tuyết: hất sang bên'],
+    ['roll_snow', 0.1, null, 'lăn cầu tuyết'], ['roll_snow', 0.55, null, 'lăn cầu tuyết: đẩy tới'], ['pour_honey', 0.45, null, 'rót mật ong'], ['knead_dough', 0.05, null, 'nhào bột: đẩy'],
+    ['knead_dough', 0.55, null, 'nhào bột: gấp'], ['reap', 0.05, null, 'gặt: nắm lúa'], ['reap', 0.4, null, 'gặt: đưa liềm'], ['bundle_wheat', 0.3, null, 'bó lúa'],
+  ].map(([clip, t, set, label]) => ({ label, clip, t, ...(set ? { set } : {}), camYaw: 35 })) },
   ual: { cols: 5, cell: 300, items: Object.values(UAL_PICK).map((v) => ({ label: v.name, clip: v.name, t: 0.3, camYaw: 30 })) },
   all: { cols: 8, cell: 196, items: CLIP_NAMES.map((clip) => ({ label: clip, clip, t: 0.45, camYaw: 30 })) },
 };
