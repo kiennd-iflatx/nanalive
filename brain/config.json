@@ -58,7 +58,7 @@
   },
   "scenes": {
     "enabled": true,
-    "answerMaxWaitSec": 25,
+    "answerMaxWaitSec": 6,
     "chatterBatchSec": 20,
     "chatterMaxLines": 8,
     "chatterAnswerLines": 2,
@@ -70,7 +70,7 @@
     "crisisPauseSec": 90,
     "fillerAfterSec": 3,
     "homesteadSpots": true,
-    "aiPlanEveryMin": 20
+    "aiPlanEveryMin": 5
   },
   "limits": {
     "maxCmdsPerCall": 6,
@@ -202,5 +202,6 @@
     "reconnectMinMs": 1000,
     "reconnectMaxMs": 15000
   },
-  "knowledgeDir": "knowledge"
+  "knowledgeDir": "knowledge",
+  "testPort": 7790
 }

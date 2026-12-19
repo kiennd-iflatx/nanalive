@@ -132,6 +132,7 @@ export class SceneLayer {
       const { plan } = validatePlan(raw, this.planner, { now });
       this.say(fillLine(this.pick(LINES.shortNow), v), now);
       if (!this.runner.insertNext(plan.beats)) this.queue.offer({ who, ...req }, now);
+      else this.runner.cutNow();
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }

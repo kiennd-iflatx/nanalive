@@ -56,6 +56,13 @@ export class Runner {
 
   pause(ms, now) { this.pausedUntil = Math.max(this.pausedUntil, now + ms); }
 
+  // A viewer's short request (dance, wave…): end the act or pause in flight now, so the inserted beats start at once
+  // (a walk in progress finishes; the rest of the beat's acts are dropped).
+  cutNow() {
+    if (this.cur && (this.cur.k === 'act' || this.cur.k === 'pause')) this.cur = null;
+    this.steps = this.steps.filter((st) => st.k !== 'act' && st.k !== 'pause');
+  }
+
   insertNext(beats) {
     if (!this.plan) return false;
     this.plan.beats.splice(this.i + 1, 0, ...beats);

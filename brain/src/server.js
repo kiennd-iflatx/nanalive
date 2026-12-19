@@ -10,6 +10,62 @@ import { fromGame } from './protocol.js';
 
 const MP3_RE = /^[A-Za-z0-9._-]+\.mp3$/;
 
+
+// The owner's test page (LAN, port cfg.testPort, default 7790): the live video on top (MediaMTX's HLS player, port 8888,
+// path nana) and a chat box under it. A line typed here goes straight into the brain as a viewer chat (src 'dev').
+const TEST_PAGE = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nana live – thử</title><style>
+body{margin:0;background:#1d1a16;color:#3b2a1a;font:16px system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:12px}
+.vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+form{display:flex;gap:8px;margin-top:10px}
+input{padding:10px;border:2px solid #7a5230;border-radius:8px;font:16px system-ui;background:#fff8ec}
+#name{width:120px}#text{flex:1}
+button{padding:10px 18px;border:2px solid #4d6b2a;border-radius:8px;background:#6f9a3a;color:#fff;font-weight:700;cursor:pointer}
+ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
+li{margin:2px 0}b{color:#8a3b1a}
+</style></head><body><div class="wrap">
+<div class="vid"><iframe src="" id="v" allow="autoplay" allowfullscreen></iframe></div>
+<form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
+<ul id="log"></ul></div><script>
+document.getElementById('v').src = location.protocol + '//' + location.hostname + ':8888/nana/';
+const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
+f.onsubmit = async (e) => { e.preventDefault(); const text = t.value.trim(); if (!text) return; t.value = '';
+  const li = document.createElement('li'); li.innerHTML = '<b></b>'; li.firstChild.textContent = n.value + ': '; li.append(text); log.prepend(li);
+  try { const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); } catch { li.append(' (lỗi)'); } };
+</script></body></html>`;
+
+function startTestPage({ cfg, brain, log }) {
+  const port = Number(process.env.NANA_TEST_PORT || cfg.testPort || 7790);
+  if (!port) return null;
+  const srv = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(TEST_PAGE); return;
+    }
+    if (req.method === 'POST' && url.pathname === '/chat') {
+      let body = '';
+      req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
+      req.on('end', () => {
+        try {
+          const m = JSON.parse(body || '{}');
+          const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          const from = String(m.from || 'Khách').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Khách';
+          if (!text) { res.writeHead(400); res.end(); return; }
+          brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, Date.now());
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+        } catch { res.writeHead(400); res.end(); }
+      });
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+  srv.on('error', (err) => log(`test page: ${err.message}`));
+  srv.listen(port, '0.0.0.0', () => log(`test page: http://<this machine>:${port}/ (video + chat)`));
+  return srv;
+}
+
 export function startServer({ cfg, brain, log = () => {}, key = process.env.RESIDENT_BRIDGE_KEY, gameUrl = process.env.NANA_GAME_URL || cfg.game?.url }) {
   const musicDir = cfg.paths.music;
   const server = http.createServer((req, res) => {
@@ -88,13 +144,14 @@ export function startServer({ cfg, brain, log = () => {}, key = process.env.RESI
     try { await brain.step(); } catch (err) { log(`step error: ${err.stack || err.message}`); } finally { stepping = false; }
   }, 250);
 
+  const testSrv = startTestPage({ cfg, brain, log });
   return new Promise((resolve, reject) => {
     server.once('error', (err) => { clearInterval(timer); reject(err); });
     server.listen(cfg.port, cfg.host, () => {
       resolve({
         server, sock,
         port: server.address().port,
-        close: () => new Promise((r) => { clearInterval(timer); closing = true; if (sock) sock.close(); server.closeAllConnections?.(); server.close(() => r()); }),
+        close: () => new Promise((r) => { clearInterval(timer); if (testSrv) testSrv.close(); closing = true; if (sock) sock.close(); server.closeAllConnections?.(); server.close(() => r()); }),
       });
     });
   });
