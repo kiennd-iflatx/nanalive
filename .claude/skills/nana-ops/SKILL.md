@@ -31,7 +31,11 @@ One frame of the stream (to LOOK at it before reporting):
 `bin/ffmpeg-n8.1/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg -loglevel error -y -i http://127.0.0.1:8888/nana/index.m3u8 -frames:v 1 logs/frame.png`
 
 ## The chain now: app (7792) <- brain (config game.url) ; stream films the app page
-Order: app, brain, stream. `NANA_PAGE=app` makes the stream skip the game login and open `http://127.0.0.1:7792/?stream=1`.
+Order: app, brain, stream. `NANA_PAGE=app` makes the stream skip the game login and open `http://127.0.0.1:7792/?stage=v2&stream=1`
+(the new stage: new Nana + new home, `app/src/main-v2.js`; `NANA_STAGE=v1` films the old world `/?stream=1` = the rollback).
+Test instance without touching the live: `cd app && npx vite build --outDir <tmp>/dist`, `NANA_APP_PORT=7793 NANA_APP_DIST=<tmp>/dist node app/server.js`,
+a mock brain `NANA_TEST_PORT=0 node brain/src/main.js --mock --data <tmp> --port 7796 --game http://127.0.0.1:7793`, headless Chrome with
+`--use-angle=vulkan --enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE --disable-vulkan-surface` (without the last flag WebGL fails headless).
 ```bash
 cd /home/kiennd/Xhouse_proj/nana-live
 P=$(ss -ltnp | awk '/127.0.0.1:7792 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); [ -n "$P" ] && kill $P   # (after a change in app/src: npm run app rebuilds)
@@ -55,7 +59,7 @@ for p in $(ps -eo pid,cmd | awk '/[n]ode stream\/launch.js/{print $1}'); do kill
 (NANA_PAGE=app NANA_CHROME_FLAGS="--lang=vi" nohup npm run stream > logs/stream.log 2>&1 &)
 ```
 Wait for a log line with `dup` ≤ ~12; if it says "clock race: restarting", wait one more 30 s cycle.
-Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_PAGE=app` (app page, no game login) | `NANA_PAGE_URL`, `NANA_ANGLE` (vulkan default), `NANA_BITRATE_K`, `NANA_RTMP_URL` (YouTube, owner sets).
+Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_PAGE=app` (app page, no game login) | `NANA_PAGE_URL`, `NANA_STAGE` (v2 default | v1), `NANA_ANGLE` (vulkan default), `NANA_BITRATE_K`, `NANA_RTMP_URL` (YouTube, owner sets).
 
 ## Game test server 3600 (v1 only — OFF since the app cutover; rollback: start it, set brain/config.json game.url back to :3600, restart brain, stream without NANA_PAGE)
 ```bash
