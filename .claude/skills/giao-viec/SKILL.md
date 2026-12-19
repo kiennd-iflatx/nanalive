@@ -35,3 +35,10 @@ Commit message ends with exactly `Code By Kiennd-FLATX`. No push.
 - He has no GPU stream, no game server, no keys: the brief must be checkable with labs (Vite pages) and node tests.
 - Fix the interface (function names, data shapes) in the brief so integration is mechanical.
 - Reference pictures in `docs/pictures/`; say what "done" looks like.
+
+## Checking the picture cheaply (tokens)
+- Numbers first: logs the code writes (cut log: shot, on-bar, behind-angle, occluded, act) + a script computing the % —
+  look at pictures only where the numbers fail.
+- One contact sheet instead of many frames: `ffmpeg -i <hls or recording> -vf "fps=1/60,scale=480:-1,tile=4x3" -frames:v 1 sheet.png`
+  (12 frames in one image). Single frames at 480 px for composition; 960 px only to read small detail.
+- Let ffmpeg find black / frozen picture (`blackdetect`, `freezedetect`): numbers, no image.
