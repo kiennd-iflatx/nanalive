@@ -14,7 +14,7 @@
     "plan": "claude-sonnet-5-5",
     "planEffort": "medium",
     "planMaxTokens": 8000,
-    "research": "claude-sonnet-5-5",
+    "research": "claude-haiku-5-5",
     "researchEffort": "low",
     "researchMaxTokens": 6000,
     "answerEffort": "low"
@@ -41,7 +41,7 @@
     "webSearchPerRequest": 0.01
   },
   "budget": {
-    "dailyUsd": 2.0,
+    "dailyUsd": 5.0,
     "frugalEveryMin": 15
   },
   "gate": {
