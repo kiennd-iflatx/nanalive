@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nana: home lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #dfe6ea; font: 13px/1.35 system-ui, sans-serif; color: #2b2b38; overflow: hidden; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #panel { position: fixed; top: 10px; left: 10px; width: 280px; max-height: calc(100% - 20px); overflow: auto; background: rgba(255, 255, 255, .9);
+      border-radius: 10px; padding: 10px 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); }
+    #panel h1 { font-size: 15px; margin: 0 0 6px; }
+    #panel label { display: block; margin: 7px 0 2px; font-weight: 600; }
+    #panel select, #panel input[type=range] { width: 100%; }
+    #panel .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    #panel button { padding: 4px 8px; border-radius: 6px; border: 1px solid #b9b2a4; background: #f6f3ec; cursor: pointer; }
+    #info { margin-top: 8px; color: #55505a; font-size: 12px; white-space: pre-line; }
+    body.sheet #panel { display: none; }
+    body.sheet { overflow: auto; }
+    body.sheet #view { position: static; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="panel">
+    <h1>Nana: home lab</h1>
+    <label>Giờ: <span id="hourTxt"></span></label><input id="hour" type="range" min="0" max="24" step="0.1" value="9.5" />
+    <div class="row"><button data-h="7">sáng</button><button data-h="12">trưa</button><button data-h="16.5">chiều</button>
+      <button data-h="18.7">tối</button><button data-h="22.5">đêm</button></div>
+    <label>Góc nhìn có sẵn</label><select id="view2"></select>
+    <label>Đi tới chỗ (spot)</label><select id="spot"></select>
+    <div class="row"><button id="walk">Đi bộ tới</button><button id="jog">Chạy tới</button><button id="put">Đặt luôn</button></div>
+    <div class="row" id="camBtns"></div>
+    <label>Luống</label>
+    <div class="row"><select id="bed" style="flex:1"></select><select id="cropStage" style="flex:1"></select></div>
+    <label>Trạng thái</label>
+    <div class="row"><label style="margin:0"><input id="laundry" type="checkbox" /> phơi đồ</label>
+      <label style="margin:0"><input id="steam" type="checkbox" /> nồi bốc hơi</label>
+      <label style="margin:0"><input id="deskLamp" type="checkbox" /> đèn bàn</label></div>
+    <div class="row"><span>trứng</span><input id="eggs" type="number" min="0" max="4" value="0" style="width:44px" />
+      <span>đèn</span><select id="lamps"><option value="auto">theo giờ</option><option value="1">bật</option><option value="0">tắt</option></select>
+      <button id="feed">Cho gà ăn</button></div>
+    <div class="row"><label style="margin:0"><input id="follow" type="checkbox" checked /> máy theo Nana</label>
+      <label style="margin:0"><input id="cut" type="checkbox" checked /> cắt tường</label></div>
+    <div id="info"></div>
+  </div>
+  <script type="module" src="./src/lab/home-lab.js"></script>
+</body>
+</html>

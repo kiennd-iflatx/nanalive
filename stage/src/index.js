@@ -1,15 +1,25 @@
 // stage: Nana + her home, as a library for the live app (NANA-V2-DEV §4).
-// Part A (this delivery): the character, a plain ground and the light. Part B (the cottage, the garden, setCrop for real)
-// comes as its own task and fills in the same object; the app's calls stay the same.
 //
 //   const stage = await createStage(canvasOrRenderer, { home, timeOfDay: 9.5 });
 //   stage.spots  stage.setTimeOfDay(h)  stage.setCrop(bedId, i)  stage.nana  stage.update(dt)
-// Extra (named in the NOP): stage.hooks / stage.addHook(name, point | Object3D) (for nana.reach), stage.scene, stage.renderer, stage.render(camera), stage.obstacles, stage.dispose(),
-// stage.nana.actor (act-map.js: the brain's act names).
+// Extra (named in the NOPs): stage.scene, stage.renderer, stage.render(camera, target?) (cuts the walls in the way),
+// stage.cams(spot) (1–3 camera points), stage.cutaway(camera, target), stage.setState(name, value) (laundry, eggs,
+// steam, deskLamp, lamps), stage.feedHens(point?), stage.hooks / stage.addHook (for nana.reach), stage.heightAt(x, z),
+// stage.nav (paths), stage.home (the built parts), stage.obstacles, stage.dispose(), stage.nana.actor (act-map.js).
+// home: the home's data (default data/home.json); a plain { spots, obstacles } (no house) or false: bare ground.
 import * as THREE from 'three';
+import HOME from '../data/home.json' with { type: 'json' };
 import { createNana } from './nana/nana.js';
 import { loadUAL } from './nana/ual.js';
 import { lookAt as liveLookAt, liveRenderer, SUN_DIR } from './live-light.js';
+import { buildHome } from './home/build.js';
+import { createNav } from './home/nav.js';
+import { cutaway } from './home/cutaway.js';
+import { spotCams } from './home/cams.js';
+import { vegBedCrop, flowerBedCrop } from './home/crops.js';
+import { createAnimals } from './home/animals.js';
+import { bake, toonMaterial } from './nana/model.js';
+import { HOME_COLOURS } from './home/kinds.js';
 
 export { createNana } from './nana/nana.js';
 export { ACT_MAP, POSTURE_MAP, createActor } from './act-map.js';
@@ -18,24 +28,35 @@ export { FACES } from './nana/faces.js';
 export { PROPS } from './nana/props.js';
 export { loadUAL, UAL_PICK } from './nana/ual.js';
 export { LOOK, liveLights, liveRenderer } from './live-light.js';
+export { CROP_STAGES } from './home/crops.js';
+export const HOME_DATA = HOME;
 
-// Until part B: a few named places on open ground (metres; facing = heading, 0 looks toward +z)
+// the bare-ground spots (home: false)
 export const DEFAULT_SPOTS = {
-  door: { x: 0, z: -2, facing: 0 },
-  stove: { x: -2.5, z: -3, facing: Math.PI },
-  table: { x: 1.5, z: -1, facing: 0 },
-  chair: { x: 1.5, z: -1.6, facing: 0 },
-  bed: { x: 3, z: -3.5, facing: 0 },
-  garden: { x: -2, z: 2.5, facing: 0 },
-  well: { x: 3, z: 2, facing: -Math.PI / 2 },
-  porch: { x: 0, z: 0, facing: 0 },
-  hens: { x: -3.5, z: 1, facing: Math.PI / 2 },
+  door: { x: 0, z: -2, facing: 0 }, stove: { x: -2.5, z: -3, facing: Math.PI }, table: { x: 1.5, z: -1, facing: 0 },
+  bed: { x: 3, z: -3.5, facing: 0 }, garden: { x: -2, z: 2.5, facing: 0 }, porch: { x: 0, z: 0, facing: 0 },
 };
+
+// The home's spots with the brain's names: every alias is the same spot object; each gets its elevation (a seat, the
+// bed, the hill) and its camera points.
+export function resolveSpots(data, built, nav) {
+  const spots = {};
+  for (const [name, s] of Object.entries(data.spots)) {
+    const it = s.item && built?.items[s.item];
+    let y = built ? built.heightAt(s.x, s.z) : 0;
+    if (it?.def.sit && s.seat) y += Math.max(0, it.def.sit[1] - 0.24); // her sit pose's seat is 0.24 m
+    if (it?.def.lie && s.lie) y += it.def.lie[1] - 0.08;
+    spots[name] = { name, ...s, y: +y.toFixed(3) };
+  }
+  for (const [alias, to] of Object.entries(data.aliases || {})) if (!spots[alias] && spots[to]) spots[alias] = spots[to];
+  if (built) for (const s of new Set(Object.values(spots))) s.cams = spotCams(s, { house: data.house, blocked: (x, z) => nav.blocked(x, z), given: data.cams?.[s.name] || [] });
+  return spots;
+}
 
 // canvasOrRenderer: a <canvas>, a THREE.WebGLRenderer, or null (no drawing: node tests, a renderer the app keeps)
 // library: load the UAL motions (assets/ual, 7.6 MB) before returning: true (default in a browser), false, or the .glb
 // as a URL / ArrayBuffer. Without it every motion is the hand-made one.
-export async function createStage(canvasOrRenderer = null, { home = null, timeOfDay = 9.5, look = 'ranger', rand = Math.random, library = typeof window !== 'undefined' } = {}) {
+export async function createStage(canvasOrRenderer = null, { home = HOME, timeOfDay = 9.5, look = 'ranger', rand = Math.random, library = typeof window !== 'undefined', animals = true } = {}) {
   if (library) { try { await (library === true ? loadUAL() : loadUAL(library)); } catch (e) { console.warn('stage: UAL motions not loaded', e); } }
   let renderer = null;
   if (canvasOrRenderer && canvasOrRenderer.isWebGLRenderer) renderer = canvasOrRenderer;
@@ -51,45 +72,138 @@ export async function createStage(canvasOrRenderer = null, { home = null, timeOf
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.6);
   const sun = new THREE.DirectionalLight(0xffffff, 0.5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 40 });
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(hemi, sun, sun.target);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshToonMaterial({ color: 0x8cbf5f }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  ground.name = 'ground';
-  scene.add(ground);
 
-  const spots = { ...DEFAULT_SPOTS, ...(home?.spots || {}) };
-  const obstacles = [...(home?.obstacles || [])];
+  const full = !!(home && home.house);
+  const built = full ? buildHome(home) : null;
+  if (built) scene.add(built.root);
+  else {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshToonMaterial({ color: 0x8cbf5f }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.name = 'ground'; scene.add(ground);
+  }
+  // where she can walk (the house walls with the door open, the furniture, the fences)
+  let nav = null;
+  let pen = null;
+  if (built) {
+    const h = home.house; const fence = built.fences.find((f) => f.id === 'fence') || { x0: -20, z0: -20, x1: 20, z1: 20 };
+    const walls = [
+      { ax: h.x0, az: h.z1, bx: h.x1, bz: h.z1, gaps: [{ u0: h.door.at - h.x0 - h.door.w / 2, u1: h.door.at - h.x0 + h.door.w / 2 }] },
+      { ax: h.x0, az: h.z0, bx: h.x1, bz: h.z0 }, { ax: h.x0, az: h.z0, bx: h.x0, bz: h.z1 }, { ax: h.x1, az: h.z0, bx: h.x1, bz: h.z1 },
+    ];
+    nav = createNav({ bounds: { x0: fence.x0 - 0.5, z0: fence.z0 - 0.5, x1: fence.x1 + 0.5, z1: fence.z1 + 0.5 }, walls, obstacles: built.obstacles, fences: built.fences, passes: built.passes });
+    pen = built.fences.find((f) => f.id === 'coopFence') || null;
+  }
+  const spots = built ? resolveSpots(home, built, nav) : { ...DEFAULT_SPOTS, ...(home?.spots || {}) };
+  const obstacles = built ? [] : [...(home?.obstacles || [])]; // (the house uses paths, not steering)
   const nana = createNana({ look, spots, obstacles, rand });
-  // hooks a hand can reach for (nana.reach): name -> point or Object3D; part B adds the cottage's (pot handles, doors…)
-  const hooks = { ...(home?.hooks || {}) };
+  if (nav) nana.planner = (from, to) => nav.path(from.x, from.z, to.x, to.z);
+  // hooks a hand can reach for (nana.reach): the home's ('stove.pot', 'pot', 'door.handle'…) + the caller's
+  const hooks = { ...(built?.hooks || {}), ...(home?.hooks || {}) };
+  if (built) for (const [k, o] of Object.entries(built.hooks)) { const short = k.split('.').slice(1).join('.'); if (short && !hooks[short]) hooks[short] = o; }
   nana.hooks = hooks;
-  nana.object3d.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  nana.object3d.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !o.userData.noSelfShadow; } });
   scene.add(nana.object3d);
+  if (built) { const start = spots.porch; nana.position.set(start.x, start.y || 0, start.z); }
 
+  // the yard's animals
+  const zoo = built && animals && pen ? createAnimals({ pen, yard: { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand }) : null;
+  if (zoo) scene.add(zoo.group);
+
+  // crops: bed -> stage (0..4), meshes cached
   const crops = {};
+  const cropMeshes = {};
+  const mat = toonMaterial();
+  const bedOf = (id0) => { const id = spots[id0] || built?.items[id0] ? id0 : String(id0).replace(/^bed(\d+)$/, 'bed_$1'); const s = spots[id]; const it = s?.item ? built.items[s.item] : built?.items[id]; return it && (it.kind === 'vegBed' || it.kind === 'flowerBed') ? it : null; };
+  function setCrop(bedId, stageIndex) {
+    const i = Math.max(0, Math.min(4, Math.round(stageIndex)));
+    if (!built) { crops[bedId] = i; return; }
+    const it = bedOf(bedId);
+    if (!it) throw new Error(`setCrop: no bed "${bedId}"`);
+    crops[it.id] = i; if (bedId !== it.id) crops[bedId] = i; // (also under the name asked: bedCarrot, bed1)
+    const key = `${it.id}:${i}`;
+    for (const [k, m] of Object.entries(cropMeshes)) if (k.startsWith(`${it.id}:`)) m.visible = false;
+    if (!cropMeshes[key]) {
+      const boxes = it.kind === 'flowerBed' ? flowerBedCrop(i) : vegBedCrop(it.def.crop || it.crop, i);
+      const m = new THREE.Mesh(bake(boxes, HOME_COLOURS, [0, 0, 0], 1), mat); m.castShadow = true; m.receiveShadow = true; m.name = `crop:${key}`;
+      it.group.add(m); cropMeshes[key] = m;
+    }
+    cropMeshes[key].visible = true;
+  }
+  if (built) { for (const id of Object.keys(home.beds || {})) setCrop(id, 2); setCrop('flowers', 4); }
+
+  // steam over the pot (setState('steam', 1))
+  let steam = null;
+  if (built?.items.stove) {
+    const st = built.items.stove; const p = st.def.steam;
+    steam = new THREE.Group(); steam.name = 'steam'; steam.visible = false;
+    const sm = new THREE.MeshToonMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+    for (let k = 0; k < 4; k += 1) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), sm); b.userData.k = k; steam.add(b); }
+    steam.position.set(...p); st.group.add(steam);
+  }
+  // things that change: laundry, eggs (item parts), steam, the desk lamp, the lamps ('auto' by the hour, 0, 1)
+  const states = { laundry: 0, eggs: 0, steam: 0, deskLamp: 0, lamps: 'auto' };
+
   let hour = timeOfDay;
   let hourTo = timeOfDay;
   let hourRate = 1;
-  const applyLight = () => {
+  // lamps: on in the evening and at night (fading in over ~40 game minutes), off by day
+  const lampsOn = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
+  function applyLight() {
     const d = liveLookAt(hour);
     scene.background = d.sky;
     sun.color.copy(d.sun); sun.intensity = d.sunI;
     hemi.color.copy(d.hemiSky); hemi.groundColor.copy(d.hemiGround); hemi.intensity = d.hemiI;
-    sun.position.copy(SUN_DIR).multiplyScalar(12);
-  };
+    sun.position.copy(SUN_DIR).multiplyScalar(40); sun.target.position.set(0, 0, -2);
+    if (!built) return;
+    const k = states.lamps === 'auto' ? lampsOn(hour) : states.lamps ? 1 : 0;
+    for (const l of built.lights) {
+      const on = l.state ? !!states[l.state] : l.kind === 'fire' ? true : k > 0;
+      l.light.intensity = on ? l.power * (l.state || l.kind === 'fire' ? Math.max(0.4, k) : k) : 0;
+    }
+    built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
+  }
+  function setState(name, value) {
+    if (!(name in states) && !built?.parts[name]) throw new Error(`setState: no state "${name}"`);
+    states[name] = value;
+    const p = built?.parts[name];
+    if (p) { const i = Math.max(0, Math.min(p.meshes.length - 1, Number(value) | 0)); p.meshes.forEach((m, k) => { m.visible = k === i; }); p.value = i; }
+    if (name === 'steam' && steam) steam.visible = !!value;
+    applyLight();
+  }
   applyLight();
 
+  let cutTarget = null;
   const stage = {
-    scene, renderer, nana, spots, obstacles, hooks,
+    scene, renderer, nana, spots, obstacles, hooks, nav, home: built, data: home || null, crops, states,
     addHook(name, pointOrObject) { hooks[name] = pointOrObject; },
     get timeOfDay() { return hour; },
-    // smooth: the light moves there over about 3 s (a jump of a whole day goes the short way round)
-    setTimeOfDay(h) { hourTo = ((h % 24) + 24) % 24; hourRate = Math.max(0.5, Math.abs((((hourTo - hour) % 24) + 36) % 24 - 12) / 3); },
-    setCrop(bedId, stageIndex) { crops[bedId] = stageIndex; }, // part B draws the beds; the value is kept now
-    crops,
+    // smooth: the light moves there over about 3 s (the short way round midnight); { instant: true } jumps
+    setTimeOfDay(h, { instant = false } = {}) {
+      hourTo = ((h % 24) + 24) % 24;
+      hourRate = Math.max(0.5, Math.abs((((hourTo - hour) % 24) + 36) % 24 - 12) / 3);
+      if (instant) { hour = hourTo; applyLight(); }
+    },
+    setCrop, setState,
+    heightAt: (x, z) => (built ? built.heightAt(x, z) : 0),
+    feedHens(point) { if (zoo) zoo.feedHens(point || { x: pen.x0 + 1.0, z: pen.z1 - 1.0 }); },
+    animals: zoo,
+    // 1–3 camera points for a spot (or a spot object)
+    cams(spot) { const s = typeof spot === 'string' ? spots[spot] : spot; return s?.cams || []; },
+    // hide the walls between camera and target (default: Nana's head) and the roof when inside / above
+    cutaway(camera, target = null) {
+      if (!built) return { hidden: [], roof: false };
+      const T = target ? new THREE.Vector3(target.x, target.y ?? 0.8, target.z) : new THREE.Vector3(nana.position.x, nana.position.y + 0.8, nana.position.z);
+      const C = camera.isObject3D ? camera.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(camera.x, camera.y, camera.z);
+      const r = cutaway(built.walls, home.house, C, T);
+      for (const w of built.walls) w.group.visible = !r.hidden.includes(w.name);
+      built.roof.visible = !r.roof;
+      built.porchRoof.visible = !(r.roof && C.y > home.house.wallH);
+      return r;
+    },
+    setCutTarget(t) { cutTarget = t; },
     update(dt) {
       if (hour !== hourTo) {
         const d = (((hourTo - hour) % 24) + 36) % 24 - 12; // the short way round
@@ -97,8 +211,16 @@ export async function createStage(canvasOrRenderer = null, { home = null, timeOf
         applyLight();
       }
       nana.update(dt);
+      // her feet: the floor under her (the hill's steps), or the spot's own height when she is at it (a seat, the bed)
+      if (built) {
+        const at = !nana.walk && nana.atSpot ? spots[nana.atSpot] : null;
+        const want = at && Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.2 ? at.y : built.heightAt(nana.position.x, nana.position.z);
+        nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 8));
+      }
+      zoo?.update(dt);
+      if (steam?.visible) for (const b of steam.children) { const t = (nana.time * 0.6 + b.userData.k / 4) % 1; b.position.set(Math.sin(t * 9 + b.userData.k) * 0.03, t * 0.5, 0); b.scale.setScalar(0.6 + t * 1.4); }
     },
-    render(camera) { if (renderer) renderer.render(scene, camera); },
+    render(camera, target = cutTarget) { this.cutaway(camera, target); if (renderer) renderer.render(scene, camera); },
     dispose() { renderer?.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); }); },
   };
   return stage;

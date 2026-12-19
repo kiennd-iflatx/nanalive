@@ -29,16 +29,34 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
     const P = g.attributes.position; const C = g.attributes.color; const NO = g.attributes.normal;
     const I = g.index ? g.index.array : null;
     N.getNormalMatrix(m.matrixWorld);
-    const sx = []; const sy = []; const sz = []; const sh = [];
+    if (m.material.transparent && m.material.opacity < 0.5) return; // (glass: see through it)
+    const sx = []; const sy = []; const sz = []; const sh = []; const cl = [];
     for (let i = 0; i < P.count; i += 1) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).applyMatrix4(vp);
+      const c4 = new THREE.Vector4().fromBufferAttribute(P, i); c4.w = 1; c4.applyMatrix4(m.matrixWorld).applyMatrix4(vp); cl.push(c4);
+      v.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w);
       sx.push(rx + (v.x * 0.5 + 0.5) * rw); sy.push(ry + (-v.y * 0.5 + 0.5) * rh); sz.push(v.z);
       n.fromBufferAttribute(NO, i).applyMatrix3(N).normalize();
       const band = [0.45, 0.78, 1][Math.min(2, Math.floor((n.dot(light) * 0.5 + 0.5) * 3))];
       sh.push(0.69 * (0.9 + 0.06 * (0.5 + 0.5 * n.y)) + 0.5 * band);
     }
+    // a triangle crossing the camera's near plane: cut it there (in clip space) and draw the part in front
+    const NEAR = 1e-3;
     const tri = (a, b, c) => {
-      const ax = sx[a]; const ay = sy[a]; const bx = sx[b]; const by = sy[b]; const cx = sx[c]; const cy = sy[c];
+      const ws = [cl[a].z + cl[a].w, cl[b].z + cl[b].w, cl[c].z + cl[c].w];
+      if (ws[0] > NEAR && ws[1] > NEAR && ws[2] > NEAR) return tri2(a, b, c, null);
+      if (ws[0] <= NEAR && ws[1] <= NEAR && ws[2] <= NEAR) return;
+      const idx = [a, b, c]; const poly = [];
+      for (let k = 0; k < 3; k += 1) {
+        const i = idx[k]; const j = idx[(k + 1) % 3]; const di = ws[k]; const dj = ws[(k + 1) % 3];
+        if (di > NEAR) poly.push(cl[i]);
+        if ((di > NEAR) !== (dj > NEAR)) { const t = (di - NEAR) / (di - dj); poly.push(cl[i].clone().lerp(cl[j], t)); }
+      }
+      const pts = poly.map((q) => [rx + (q.x / q.w * 0.5 + 0.5) * rw, ry + (-q.y / q.w * 0.5 + 0.5) * rh, q.z / q.w]);
+      for (let k = 1; k + 1 < pts.length; k += 1) tri2(a, b, c, [pts[0], pts[k], pts[k + 1]]);
+    };
+    const tri2 = (a, b, c, P3) => {
+      const [A, Bp, Cp] = P3 || [[sx[a], sy[a], sz[a]], [sx[b], sy[b], sz[b]], [sx[c], sy[c], sz[c]]];
+      const ax = A[0]; const ay = A[1]; const bx = Bp[0]; const by = Bp[1]; const cx = Cp[0]; const cy = Cp[1];
       const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       if (area >= 0 && !(m.material.side === THREE.DoubleSide)) return; // back face (screen y down)
       const minX = Math.max(rx, Math.floor(Math.min(ax, bx, cx))); const maxX = Math.min(rx + rw - 1, Math.ceil(Math.max(ax, bx, cx)));
@@ -57,7 +75,7 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
           const w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
           const w2 = 1 - w0 - w1;
           if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-          const z = w0 * sz[a] + w1 * sz[b] + w2 * sz[c];
+          const z = w0 * A[2] + w1 * Bp[2] + w2 * Cp[2];
           const k = y * img.w + x;
           if (z >= img.z[k]) continue;
           img.z[k] = z;

@@ -2,7 +2,7 @@
   "name": "nana-stage",
   "private": true,
   "type": "module",
-  "description": "Nana + her home as a library for the live app (docs/NANA-V2-DEV.md). Part A: the character (src/nana/), the character lab.",
+  "description": "Nana + her home as a library for the live app (docs/NANA-V2-DEV.md). Part A: the character (src/nana/), the character lab. Part B: the home (data/home.json, src/home/), the home lab.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -1,0 +1,1429 @@
+{
+ "_doc": "Nana's home as data (NANA-V2-DEV §3): metres, y up, the front of the house faces +z (the yard, the gate). items: one thing each {id, kind, at:[x,z], rot (radians about y, 0 = its front faces +z), ...its own sizes}; kinds are in src/home/kinds.js. spots: {x, z, facing (heading, 0 = she looks toward +z), indoor?, item?, cams?: [{shot, pos:[x,y,z], look:[x,y,z]}]}: cams left out are made from the spot (src/home/cams.js). aliases: the brain's spot names (brain/src/scene/homestead-spots.json, brain/trees) -> a spot here. beds: the vegetable beds and what grows in them.",
+ "house": {
+  "x0": -6.0,
+  "z0": -8.6,
+  "x1": 6.0,
+  "z1": 0.0,
+  "wallH": 2.7,
+  "wallT": 0.16,
+  "ridge": 4.4,
+  "door": {
+   "wall": "front",
+   "at": 0.0,
+   "w": 1.1,
+   "h": 2.1
+  },
+  "windows": [
+   {
+    "wall": "front",
+    "at": -3.4,
+    "w": 1.4,
+    "sill": 0.7,
+    "h": 1.1
+   },
+   {
+    "wall": "front",
+    "at": 3.9,
+    "w": 1.6,
+    "sill": 0.55,
+    "h": 1.3,
+    "seat": true
+   },
+   {
+    "wall": "back",
+    "at": 0.6,
+    "w": 1.4,
+    "sill": 0.75,
+    "h": 1.1
+   },
+   {
+    "wall": "back",
+    "at": -4.6,
+    "w": 1.0,
+    "sill": 1.0,
+    "h": 0.8
+   },
+   {
+    "wall": "left",
+    "at": -5.2,
+    "w": 1.2,
+    "sill": 0.8,
+    "h": 1.0
+   },
+   {
+    "wall": "left",
+    "at": -1.6,
+    "w": 1.2,
+    "sill": 0.8,
+    "h": 1.0
+   },
+   {
+    "wall": "right",
+    "at": -2.6,
+    "w": 1.2,
+    "sill": 0.8,
+    "h": 1.0
+   },
+   {
+    "wall": "right",
+    "at": -6.4,
+    "w": 1.0,
+    "sill": 0.9,
+    "h": 0.9
+   }
+  ],
+  "porch": {
+   "x0": -4.6,
+   "x1": 4.6,
+   "z0": 0.0,
+   "z1": 2.3,
+   "h": 0.18
+  },
+  "chimney": [
+   -4.2,
+   -7.0
+  ]
+ },
+ "items": [
+  {
+   "id": "stove",
+   "kind": "cookstove",
+   "at": [
+    -4.2,
+    -6.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "counter",
+   "kind": "counter",
+   "at": [
+    -2.5,
+    -6.6
+   ],
+   "rot": 0,
+   "len": 1.4
+  },
+  {
+   "id": "cuttingBoard",
+   "kind": "cuttingBoard",
+   "at": [
+    -2.4,
+    -6.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "basin",
+   "kind": "basin",
+   "at": [
+    -5.55,
+    -4.9
+   ],
+   "rot": 1.5707963267948966
+  },
+  {
+   "id": "spiceShelf",
+   "kind": "spiceShelf",
+   "at": [
+    -3.3,
+    -8.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "potRack",
+   "kind": "potRack",
+   "at": [
+    -3.3,
+    -6.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "diningTable",
+   "kind": "table",
+   "at": [
+    -3.0,
+    -3.0
+   ],
+   "rot": 0,
+   "w": 1.2,
+   "dd": 0.8
+  },
+  {
+   "id": "diningChairN",
+   "kind": "chair",
+   "at": [
+    -3.0,
+    -3.62
+   ],
+   "rot": 0
+  },
+  {
+   "id": "diningChairS",
+   "kind": "chair",
+   "at": [
+    -3.0,
+    -2.38
+   ],
+   "rot": 3.141592653589793
+  },
+  {
+   "id": "kitchenLamp",
+   "kind": "hangingLamp",
+   "at": [
+    -3.2,
+    -4.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "workbench",
+   "kind": "workbench",
+   "at": [
+    -4.6,
+    -1.5
+   ],
+   "rot": 0
+  },
+  {
+   "id": "toolRack",
+   "kind": "toolRack",
+   "at": [
+    -5.85,
+    -2.6
+   ],
+   "rot": 1.5707963267948966
+  },
+  {
+   "id": "sewingTable",
+   "kind": "sewingTable",
+   "at": [
+    -2.3,
+    -1.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "sewingStool",
+   "kind": "stool",
+   "at": [
+    -2.3,
+    -2.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "yarnShelf",
+   "kind": "yarnShelf",
+   "at": [
+    -5.85,
+    -0.8
+   ],
+   "rot": 1.5707963267948966
+  },
+  {
+   "id": "craftLamp",
+   "kind": "hangingLamp",
+   "at": [
+    -3.4,
+    -1.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "rug",
+   "kind": "rug",
+   "at": [
+    3.0,
+    -2.4
+   ],
+   "rot": 0,
+   "w": 2.4,
+   "dd": 1.8
+  },
+  {
+   "id": "armchair",
+   "kind": "armchair",
+   "at": [
+    2.6,
+    -2.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "readLamp",
+   "kind": "floorLamp",
+   "at": [
+    1.7,
+    -3.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "sideTable",
+   "kind": "sideTable",
+   "at": [
+    3.5,
+    -3.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "bookshelf",
+   "kind": "bookshelf",
+   "at": [
+    5.82,
+    -2.6
+   ],
+   "rot": -1.5707963267948966
+  },
+  {
+   "id": "windowSeat",
+   "kind": "windowSeat",
+   "at": [
+    3.9,
+    -0.42
+   ],
+   "rot": 3.141592653589793
+  },
+  {
+   "id": "plantIn1",
+   "kind": "pottedPlant",
+   "at": [
+    5.5,
+    -0.5
+   ],
+   "rot": 0
+  },
+  {
+   "id": "plantIn2",
+   "kind": "pottedPlant",
+   "at": [
+    -1.0,
+    -0.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "roomLamp",
+   "kind": "hangingLamp",
+   "at": [
+    2.8,
+    -2.2
+   ],
+   "rot": 0
+  },
+  {
+   "id": "desk",
+   "kind": "desk",
+   "at": [
+    0.6,
+    -8.05
+   ],
+   "rot": 0
+  },
+  {
+   "id": "deskChair",
+   "kind": "chair",
+   "at": [
+    0.6,
+    -7.45
+   ],
+   "rot": 3.141592653589793
+  },
+  {
+   "id": "deskLamp",
+   "kind": "deskLamp",
+   "at": [
+    1.1,
+    -8.15
+   ],
+   "rot": 0
+  },
+  {
+   "id": "bed",
+   "kind": "bed",
+   "at": [
+    4.7,
+    -6.6
+   ],
+   "rot": -1.5707963267948966
+  },
+  {
+   "id": "nightstand",
+   "kind": "nightstand",
+   "at": [
+    5.6,
+    -7.8
+   ],
+   "rot": 0
+  },
+  {
+   "id": "bedLamp",
+   "kind": "tableLamp",
+   "at": [
+    5.6,
+    -7.8
+   ],
+   "rot": 0,
+   "y": 0.42
+  },
+  {
+   "id": "blanket",
+   "kind": "foldedBlanket",
+   "at": [
+    3.85,
+    -6.6
+   ],
+   "rot": -1.5707963267948966
+  },
+  {
+   "id": "bedRug",
+   "kind": "rug",
+   "at": [
+    3.4,
+    -6.6
+   ],
+   "rot": 0,
+   "w": 1.0,
+   "dd": 1.6
+  },
+  {
+   "id": "plantIn3",
+   "kind": "pottedPlant",
+   "at": [
+    5.5,
+    -4.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "rocker",
+   "kind": "rocker",
+   "at": [
+    2.4,
+    1.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "porchTable",
+   "kind": "teaTable",
+   "at": [
+    1.5,
+    1.3
+   ],
+   "rot": 0
+  },
+  {
+   "id": "porchLanternL",
+   "kind": "lantern",
+   "at": [
+    -1.0,
+    0.2
+   ],
+   "rot": 0,
+   "y": 2.0
+  },
+  {
+   "id": "porchLanternR",
+   "kind": "lantern",
+   "at": [
+    1.0,
+    0.2
+   ],
+   "rot": 0,
+   "y": 2.0
+  },
+  {
+   "id": "porchPlant1",
+   "kind": "pottedPlant",
+   "at": [
+    -4.2,
+    1.9
+   ],
+   "rot": 0
+  },
+  {
+   "id": "porchPlant2",
+   "kind": "pottedPlant",
+   "at": [
+    4.2,
+    1.9
+   ],
+   "rot": 0
+  },
+  {
+   "id": "porchBench",
+   "kind": "bench",
+   "at": [
+    -2.8,
+    1.1
+   ],
+   "rot": 0
+  },
+  {
+   "id": "bed_1",
+   "kind": "vegBed",
+   "at": [
+    -10.6,
+    5.0
+   ],
+   "rot": 0,
+   "crop": "carrot"
+  },
+  {
+   "id": "bed_2",
+   "kind": "vegBed",
+   "at": [
+    -8.0,
+    5.0
+   ],
+   "rot": 0,
+   "crop": "cabbage"
+  },
+  {
+   "id": "bed_3",
+   "kind": "vegBed",
+   "at": [
+    -10.6,
+    7.6
+   ],
+   "rot": 0,
+   "crop": "pumpkin"
+  },
+  {
+   "id": "bed_4",
+   "kind": "vegBed",
+   "at": [
+    -8.0,
+    7.6
+   ],
+   "rot": 0,
+   "crop": "beet"
+  },
+  {
+   "id": "bed_5",
+   "kind": "vegBed",
+   "at": [
+    -10.6,
+    10.2
+   ],
+   "rot": 0,
+   "crop": "tomato"
+  },
+  {
+   "id": "bed_6",
+   "kind": "vegBed",
+   "at": [
+    -8.0,
+    10.2
+   ],
+   "rot": 0,
+   "crop": "lettuce"
+  },
+  {
+   "id": "flowers",
+   "kind": "flowerBed",
+   "at": [
+    -3.6,
+    3.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "compost",
+   "kind": "compost",
+   "at": [
+    -13.0,
+    9.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "shed",
+   "kind": "shed",
+   "at": [
+    -12.6,
+    -6.6
+   ],
+   "rot": 1.5707963267948966
+  },
+  {
+   "id": "tree_1",
+   "kind": "fruitTree",
+   "at": [
+    -13.4,
+    1.4
+   ],
+   "rot": 0,
+   "fruit": "apple"
+  },
+  {
+   "id": "tree_2",
+   "kind": "fruitTree",
+   "at": [
+    -12.6,
+    -1.8
+   ],
+   "rot": 0,
+   "fruit": "pear"
+  },
+  {
+   "id": "tree_3",
+   "kind": "fruitTree",
+   "at": [
+    11.8,
+    -4.6
+   ],
+   "rot": 0,
+   "fruit": "orange"
+  },
+  {
+   "id": "swingTree",
+   "kind": "bigTree",
+   "at": [
+    -8.6,
+    -12.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "swing",
+   "kind": "swing",
+   "at": [
+    -8.6,
+    -11.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "well",
+   "kind": "well",
+   "at": [
+    6.2,
+    5.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "coop",
+   "kind": "coop",
+   "at": [
+    11.0,
+    8.6
+   ],
+   "rot": -1.5707963267948966
+  },
+  {
+   "id": "coopFence",
+   "kind": "pen",
+   "at": [
+    10.4,
+    6.2
+   ],
+   "rot": 0,
+   "w": 5.0,
+   "dd": 4.4,
+   "gate": -1.2
+  },
+  {
+   "id": "feedBin",
+   "kind": "feedBin",
+   "at": [
+    8.4,
+    4.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "laundryPostA",
+   "kind": "laundryPost",
+   "at": [
+    -8.4,
+    -0.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "laundryPostB",
+   "kind": "laundryPost",
+   "at": [
+    -8.4,
+    -4.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "laundryLine",
+   "kind": "laundryLine",
+   "at": [
+    -8.4,
+    -2.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "pond",
+   "kind": "pond",
+   "at": [
+    10.0,
+    13.8
+   ],
+   "rot": 0,
+   "w": 5.0,
+   "dd": 3.4
+  },
+  {
+   "id": "bridge",
+   "kind": "plankBridge",
+   "at": [
+    10.0,
+    13.8
+   ],
+   "rot": 1.5707963267948966
+  },
+  {
+   "id": "beehive",
+   "kind": "beehive",
+   "at": [
+    13.0,
+    0.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "hill",
+   "kind": "hillMound",
+   "at": [
+    0.0,
+    -17.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "telescope",
+   "kind": "telescope",
+   "at": [
+    0.6,
+    -16.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "hillBench",
+   "kind": "bench",
+   "at": [
+    -0.9,
+    -16.2
+   ],
+   "rot": 3.141592653589793
+  },
+  {
+   "id": "mailbox",
+   "kind": "mailbox",
+   "at": [
+    1.4,
+    15.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "lampPost",
+   "kind": "lampPost",
+   "at": [
+    -1.4,
+    14.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "gate",
+   "kind": "gate",
+   "at": [
+    0.0,
+    16.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "fence",
+   "kind": "fenceLoop",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "rot": 0,
+   "x0": -16.0,
+   "z0": -21.0,
+   "x1": 16.0,
+   "z1": 16.0,
+   "gates": [
+    [
+     0.0,
+     16.0,
+     1.6
+    ]
+   ]
+  },
+  {
+   "id": "stone_0",
+   "kind": "stepStone",
+   "at": [
+    0,
+    3.2
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_1",
+   "kind": "stepStone",
+   "at": [
+    0,
+    4.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_2",
+   "kind": "stepStone",
+   "at": [
+    0.3,
+    6.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_3",
+   "kind": "stepStone",
+   "at": [
+    -0.2,
+    7.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_4",
+   "kind": "stepStone",
+   "at": [
+    0.2,
+    8.8
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_5",
+   "kind": "stepStone",
+   "at": [
+    0,
+    10.2
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_6",
+   "kind": "stepStone",
+   "at": [
+    -0.2,
+    11.6
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_7",
+   "kind": "stepStone",
+   "at": [
+    0.1,
+    13.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stone_8",
+   "kind": "stepStone",
+   "at": [
+    0,
+    14.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stoneG_0",
+   "kind": "stepStone",
+   "at": [
+    -2.2,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stoneG_1",
+   "kind": "stepStone",
+   "at": [
+    -4.2,
+    6.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "stoneG_2",
+   "kind": "stepStone",
+   "at": [
+    -6.0,
+    7.0
+   ],
+   "rot": 0
+  },
+  {
+   "id": "scarecrow",
+   "kind": "scarecrow",
+   "at": [
+    -9.3,
+    12.4
+   ],
+   "rot": 0
+  },
+  {
+   "id": "distant",
+   "kind": "distantHills",
+   "at": [
+    0.0,
+    0.0
+   ],
+   "rot": 0
+  }
+ ],
+ "spots": {
+  "stove": {
+   "x": -4.32,
+   "z": -7.25,
+   "facing": 0,
+   "indoor": true,
+   "item": "stove"
+  },
+  "counter": {
+   "x": -2.5,
+   "z": -7.25,
+   "facing": 0,
+   "indoor": true,
+   "item": "counter"
+  },
+  "kitchenCounter": {
+   "x": -2.4,
+   "z": -7.25,
+   "facing": 0,
+   "indoor": true,
+   "item": "cuttingBoard"
+  },
+  "sink": {
+   "x": -5.0,
+   "z": -4.9,
+   "facing": -1.5708,
+   "indoor": true,
+   "item": "basin"
+  },
+  "basin": {
+   "x": -5.0,
+   "z": -4.9,
+   "facing": -1.5708,
+   "indoor": true,
+   "item": "basin"
+  },
+  "table": {
+   "x": -3.0,
+   "z": -3.62,
+   "facing": 0,
+   "indoor": true,
+   "item": "diningTable",
+   "seat": true
+  },
+  "diningTable": {
+   "x": -3.0,
+   "z": -3.62,
+   "facing": 0,
+   "indoor": true,
+   "item": "diningTable",
+   "seat": true
+  },
+  "armchair": {
+   "x": 2.6,
+   "z": -2.75,
+   "facing": 0,
+   "indoor": true,
+   "item": "armchair",
+   "seat": true
+  },
+  "bookshelf": {
+   "x": 5.25,
+   "z": -2.6,
+   "facing": 1.5708,
+   "indoor": true,
+   "item": "bookshelf"
+  },
+  "window": {
+   "x": 3.9,
+   "z": -0.42,
+   "facing": 3.1416,
+   "indoor": true,
+   "item": "windowSeat",
+   "seat": true
+  },
+  "windowInside": {
+   "x": -3.4,
+   "z": -0.6,
+   "facing": 0,
+   "indoor": true
+  },
+  "workbench": {
+   "x": -4.6,
+   "z": -2.1,
+   "facing": 0,
+   "indoor": true,
+   "item": "workbench"
+  },
+  "sewing": {
+   "x": -2.3,
+   "z": -2.0,
+   "facing": 0,
+   "indoor": true,
+   "item": "sewingTable",
+   "seat": true
+  },
+  "desk": {
+   "x": 0.6,
+   "z": -7.45,
+   "facing": 3.1416,
+   "indoor": true,
+   "item": "desk",
+   "seat": true
+  },
+  "bed": {
+   "x": 4.7,
+   "z": -6.6,
+   "facing": -1.5708,
+   "indoor": true,
+   "item": "bed",
+   "lie": true
+  },
+  "bedSideSpot": {
+   "x": 3.4,
+   "z": -6.0,
+   "facing": 1.5708,
+   "indoor": true,
+   "item": "bed"
+  },
+  "doorInside": {
+   "x": 0.0,
+   "z": -0.9,
+   "facing": 3.1416,
+   "indoor": true
+  },
+  "room": {
+   "x": 0.4,
+   "z": -4.4,
+   "facing": 3.1416,
+   "indoor": true
+  },
+  "doorOutside": {
+   "x": 0.0,
+   "z": 0.7,
+   "facing": 0
+  },
+  "porch": {
+   "x": 0.0,
+   "z": 1.3,
+   "facing": 0
+  },
+  "porch_rocker": {
+   "x": 2.4,
+   "z": 1.0,
+   "facing": 0,
+   "item": "rocker",
+   "seat": true
+  },
+  "porch_table": {
+   "x": 1.5,
+   "z": 0.75,
+   "facing": 0,
+   "item": "porchTable"
+  },
+  "porchStepsSeat": {
+   "x": 0.0,
+   "z": 2.25,
+   "facing": 0,
+   "seat": true,
+   "floor": true
+  },
+  "steps": {
+   "x": 0.0,
+   "z": 2.9,
+   "facing": 0
+  },
+  "bed_1": {
+   "x": -9.4,
+   "z": 5.0,
+   "facing": -1.5708,
+   "item": "bed_1"
+  },
+  "bed_2": {
+   "x": -6.8,
+   "z": 5.0,
+   "facing": -1.5708,
+   "item": "bed_2"
+  },
+  "bed_3": {
+   "x": -9.4,
+   "z": 7.6,
+   "facing": -1.5708,
+   "item": "bed_3"
+  },
+  "bed_4": {
+   "x": -6.8,
+   "z": 7.6,
+   "facing": -1.5708,
+   "item": "bed_4"
+  },
+  "bed_5": {
+   "x": -9.4,
+   "z": 10.2,
+   "facing": -1.5708,
+   "item": "bed_5"
+  },
+  "bed_6": {
+   "x": -6.8,
+   "z": 10.2,
+   "facing": -1.5708,
+   "item": "bed_6"
+  },
+  "flowers": {
+   "x": -3.6,
+   "z": 4.4,
+   "facing": 3.1416,
+   "item": "flowers"
+  },
+  "tree_1": {
+   "x": -12.7,
+   "z": 1.9,
+   "facing": -2.3,
+   "item": "tree_1"
+  },
+  "tree_2": {
+   "x": -11.9,
+   "z": -1.2,
+   "facing": -2.3,
+   "item": "tree_2"
+  },
+  "tree_3": {
+   "x": 11.0,
+   "z": -4.0,
+   "facing": 2.4,
+   "item": "tree_3"
+  },
+  "coop": {
+   "x": 9.6,
+   "z": 7.6,
+   "facing": 1.5708,
+   "item": "coop"
+  },
+  "coopGate": {
+   "x": 9.2,
+   "z": 3.5,
+   "facing": 0,
+   "item": "coopFence"
+  },
+  "coopNest": {
+   "x": 11.0,
+   "z": 7.2,
+   "facing": 3.1416,
+   "item": "coop"
+  },
+  "feedBin": {
+   "x": 8.4,
+   "z": 5.2,
+   "facing": 3.1416,
+   "item": "feedBin"
+  },
+  "well": {
+   "x": 6.2,
+   "z": 6.0,
+   "facing": 3.1416,
+   "item": "well"
+  },
+  "pond": {
+   "x": 8.6,
+   "z": 12.0,
+   "facing": 0.6,
+   "item": "pond"
+  },
+  "bridge": {
+   "x": 10.0,
+   "z": 13.8,
+   "facing": 1.5708,
+   "item": "bridge"
+  },
+  "swing": {
+   "x": -8.6,
+   "z": -10.6,
+   "facing": 0,
+   "item": "swing",
+   "seat": true
+  },
+  "laundry": {
+   "x": -7.8,
+   "z": -2.6,
+   "facing": -1.5708,
+   "item": "laundryLine"
+  },
+  "laundryLine": {
+   "x": -7.8,
+   "z": -2.6,
+   "facing": -1.5708,
+   "item": "laundryLine"
+  },
+  "laundryA": {
+   "x": -7.9,
+   "z": -0.8,
+   "facing": -1.5708,
+   "item": "laundryPostA"
+  },
+  "laundryB": {
+   "x": -7.9,
+   "z": -4.4,
+   "facing": -1.5708,
+   "item": "laundryPostB"
+  },
+  "compost": {
+   "x": -12.0,
+   "z": 9.4,
+   "facing": -1.5708,
+   "item": "compost"
+  },
+  "shed": {
+   "x": -11.2,
+   "z": -6.6,
+   "facing": -1.5708,
+   "item": "shed"
+  },
+  "gate": {
+   "x": 0.0,
+   "z": 15.2,
+   "facing": 0,
+   "item": "gate"
+  },
+  "mailbox": {
+   "x": 1.4,
+   "z": 14.8,
+   "facing": 3.1416,
+   "item": "mailbox"
+  },
+  "beehiveView": {
+   "x": 11.8,
+   "z": 1.8,
+   "facing": 2.6,
+   "item": "beehive"
+  },
+  "hillTop": {
+   "x": 0.0,
+   "z": -15.6,
+   "facing": 3.1416,
+   "item": "hill"
+  },
+  "telescope": {
+   "x": 0.6,
+   "z": -15.8,
+   "facing": 3.1416,
+   "item": "telescope"
+  },
+  "yard": {
+   "x": 2.0,
+   "z": 6.0,
+   "facing": 0
+  },
+  "path": {
+   "x": 0.0,
+   "z": 9.0,
+   "facing": 0
+  },
+  "scarecrow": {
+   "x": -9.3,
+   "z": 11.6,
+   "facing": 3.1416,
+   "item": "scarecrow"
+  },
+  "lampPost": {
+   "x": -1.4,
+   "z": 14.0,
+   "facing": 3.1416,
+   "item": "lampPost"
+  }
+ },
+ "aliases": {
+  "porch": "porch",
+  "doorOutside": "doorOutside",
+  "doorInside": "doorInside",
+  "steps": "steps",
+  "well": "well",
+  "wellFront": "well",
+  "bedCarrot": "bed_1",
+  "bedCabbage": "bed_2",
+  "bedPumpkin": "bed_3",
+  "bedBeet": "bed_4",
+  "vegRows": "bed_5",
+  "plot": "bed_6",
+  "plotLogs": "compost",
+  "gardenGate": "bed_1",
+  "shed": "shed",
+  "shedDoor": "shed",
+  "coop": "coop",
+  "coopGate": "coopGate",
+  "coopDoor": "coopGate",
+  "coopNest": "coopNest",
+  "hutch": "coop",
+  "pigPen": "feedBin",
+  "bridge": "bridge",
+  "eastGate": "gate",
+  "stones": "path",
+  "lamp": "lampPost",
+  "spawn": "yard",
+  "swing": "swing",
+  "rocker": "porch_rocker",
+  "bench": "porchStepsSeat",
+  "orchard": "tree_1",
+  "orchardBench": "tree_2",
+  "appleTree": "tree_1",
+  "appleTree2": "tree_2",
+  "meadow": "hillTop",
+  "windmill": "hillTop",
+  "windmillDoor": "hillTop",
+  "wheat": "scarecrow",
+  "wheatB": "scarecrow",
+  "maize": "scarecrow",
+  "sunflowers": "flowers",
+  "scarecrow": "scarecrow",
+  "beehive": "beehiveView",
+  "pond": "pond",
+  "jetty": "bridge",
+  "jettyEnd": "bridge",
+  "boat": "pond",
+  "hillTop": "hillTop",
+  "treehouse": "swing",
+  "telescope": "telescope",
+  "gate": "gate",
+  "gateSign": "mailbox",
+  "gateBell": "mailbox",
+  "stove": "stove",
+  "bedSide": "bedSideSpot",
+  "teaNorth": "diningTable",
+  "teaSouth": "armchair",
+  "laundry": "laundryLine",
+  "kitchenCounter": "kitchenCounter",
+  "diningTable": "diningTable",
+  "desk": "desk",
+  "basin": "basin",
+  "bookshelf": "bookshelf",
+  "window": "window",
+  "compost": "compost",
+  "feedBin": "feedBin",
+  "laundryLine": "laundryLine",
+  "porchStepsSeat": "porchStepsSeat",
+  "beehiveView": "beehiveView"
+ },
+ "aliasNotes": {
+  "teaNorth": "was the stand-in for the writing desk and the dining table: desk now exists (spot desk)",
+  "teaSouth": "was the stand-in for the bookshelf: bookshelf now exists (spot bookshelf)",
+  "pigPen": "no pig pen: the hens' feed bin",
+  "hutch": "no rabbit hutch: the coop",
+  "windmill": "no windmill: the hill top",
+  "meadow": "the hill top",
+  "wheat": "no wheat field: the scarecrow corner of the garden",
+  "treehouse": "no tree house: the swing tree",
+  "jetty": "no jetty: the plank bridge over the pond",
+  "boat": "the pond's edge",
+  "orchard": "three fruit trees, no orchard"
+ },
+ "beds": {
+  "bed_1": "carrot",
+  "bed_2": "cabbage",
+  "bed_3": "pumpkin",
+  "bed_4": "beet",
+  "bed_5": "tomato",
+  "bed_6": "lettuce"
+ },
+ "cams": {
+  "desk": [
+   {
+    "shot": "MED",
+    "pos": [
+     0.6,
+     1.0,
+     -10.2
+    ],
+    "look": [
+     0.6,
+     0.7,
+     -7.6
+    ],
+    "through": "back window"
+   }
+  ],
+  "stove": [
+   {
+    "shot": "MED",
+    "pos": [
+     -4.32,
+     1.15,
+     -4.6
+    ],
+    "look": [
+     -4.32,
+     0.65,
+     -7.0
+    ]
+   },
+   {
+    "shot": "INSERT",
+    "pos": [
+     -3.72,
+     1.05,
+     -5.9
+    ],
+    "look": [
+     -4.32,
+     0.6,
+     -6.8
+    ]
+   },
+   {
+    "shot": "MED34",
+    "pos": [
+     -2.72,
+     1.2,
+     -5.0
+    ],
+    "look": [
+     -4.32,
+     0.7,
+     -7.1
+    ]
+   }
+  ],
+  "sink": [
+   {
+    "shot": "MED",
+    "pos": [
+     -3.5,
+     1.2,
+     -3.9
+    ],
+    "look": [
+     -5.3,
+     0.7,
+     -4.9
+    ]
+   }
+  ]
+ }
+}
