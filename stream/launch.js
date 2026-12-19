@@ -232,7 +232,7 @@ async function runX11(login) {
     const k = cfg.bitrateK;
     const a = ['-hide_banner', '-loglevel', 'warning', '-nostats', '-progress', 'pipe:1',
       '-f', 'x11grab', '-framerate', String(cfg.fps), '-video_size', `${w}x${h}`, '-draw_mouse', '0', '-i', disp];
-    if (audio) a.push('-f', 'pulse', '-i', 'nana.monitor'); else a.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+    if (audio) a.push('-thread_queue_size', '1024', '-f', 'pulse', '-i', 'nana.monitor'); else a.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
     a.push('-map', '0:v', '-map', '1:a', '-map', '1:a',
       '-c:v', 'h264_nvenc', '-preset', cfg.preset, '-tune', 'hq', '-rc', 'cbr', '-b:v', `${k}k`, '-maxrate', `${k}k`, '-bufsize', `${2 * k}k`, '-g', String(cfg.fps * 2), '-bf', '2', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
       '-c:a:0', 'aac', '-b:a:0', '160k', '-c:a:1', 'libopus', '-b:a:1', '128k', '-ar', '48000', '-ac', '2', '-flags', '+global_header', '-flvflags', 'no_duration_filesize');
@@ -245,7 +245,7 @@ async function runX11(login) {
     let errs = ''; ff.stderr.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) { errs = redact(l).slice(0, 200); log(`ffmpeg: ${errs}`); } });
     log(cfg.rtmp ? 'ffmpeg started (NVENC): MediaMTX + the RTMP address' : 'ffmpeg started (NVENC): MediaMTX only (no NANA_RTMP_URL)');
 
-    const t0 = Date.now(); let prev = { frame: 0, at: Date.now(), chrome: ticks(profile), ff: ticks('x11grab'), enc: 0 }; let stuck = 0, bytes0 = (await pathState()).bytes;
+    const t0 = Date.now(); let prev = { frame: 0, at: Date.now(), chrome: ticks(profile), ff: ticks('x11grab'), enc: 0 }; let stuck = 0, dup0 = 0, bytes0 = (await pathState()).bytes;
     const hz = 100;
     while (!dead && !stopping && Date.now() - t0 < cfg.recycleH * 3600 * 1000) {
       await sleep(30000);
@@ -257,6 +257,9 @@ async function runX11(login) {
       const bytes1 = (await pathState()).bytes, kbit = Math.round((bytes1 - bytes0) * 8 / dt / 1000); bytes0 = bytes1;
       const enc = await run('nvidia-smi', ['--query-gpu=utilization.encoder,utilization.gpu', '--format=csv,noheader,nounits']);
       log(`ffmpeg ${fps} fps (speed ${st.speed || '?'}, ${kbit} kbps out, dropped ${st.drop_frames || 0}, dup ${st.dup_frames || 0}) | NVENC/GPU % ${enc.replace(/\s/g, '')} | cpu % chrome ${cpuC} ffmpeg ${cpuF}`);
+      // a start-up clock race between the audio and the screen makes ffmpeg repeat frames (~28/s = a picture that moves 2 times a second): start over
+      const dupNow = Number(st.dup_frames) || 0, dupRate = (dupNow - dup0) / dt; dup0 = dupNow;
+      if (dupRate > 5) { log(`ffmpeg repeats ${dupRate.toFixed(0)} frames/s (clock race): restarting`); break; }
       stuck = frame === prev.frame ? stuck + 1 : 0;
       prev = { frame, at: now, chrome: c, ff: f };
       if (stuck >= 2) { log('ffmpeg made no new frames for a minute: restarting'); break; }
