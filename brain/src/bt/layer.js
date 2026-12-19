@@ -314,6 +314,7 @@ export class BtLayer {
     const c = { op: 'activity', text: t, cam: normCam(cam), mood: ['calm', 'happy', 'emotional'].includes(mood) ? mood : 'calm' };
     const key = `${c.text}|${c.cam}|${c.mood}`;
     if (key === this.lastActivity) return; // the same card again: nothing new for the page or the camera
+    this.worldMid(t);
     this.lastActivity = key;
     this.b.queue.push(c);
   }
@@ -897,6 +898,15 @@ export class BtLayer {
     if (!st) return;
     if (why === 'failed') st = Object.fromEntries(Object.entries(st).filter(([, v]) => v === 0));
     if (Object.keys(st).length) this.world({ state: st });
+  }
+
+  // A job's change in the middle (the snowman's head on its body) at the beat of that name, once a job.
+  worldMid(text) {
+    const j = this.job;
+    const mid = j && (JOB_WORLD[j.id] || {}).mid;
+    if (!mid || j.worldMid || !text.includes(mid.at)) return;
+    j.worldMid = true;
+    this.world({ state: mid.state });
   }
 
   // The season when it changes; after the page started again, the world as it stands (each project's last step, the
