@@ -485,19 +485,25 @@ export function createDirector(o = {}) {
    */
   const rotY = (p, c, a) => { const dx = p.x - c.x, dz = p.z - c.z, cs = Math.cos(a), sn = Math.sin(a); return { x: c.x + dx * cs + dz * sn, y: p.y, z: c.z - dx * sn + dz * cs }; };
   // (each limit as a new shot's, or what the shot has now if it is over it already: the way round makes nothing worse)
+  const orbitWhy = {};
   function orbitOK(pose, subj, st) {
+    const w = orbitTest(pose, subj, st);
+    if (w) orbitWhy[w] = (orbitWhy[w] || 0) + 1;
+    return !w;
+  }
+  function orbitTest(pose, subj, st) {
     const useSight = sightOn(st), P = pose.pos, Q = cur.pose.pos;
-    if (R.groundClear != null && typeof st.groundAt === 'function' && P.y < st.groundAt(P.x, P.z) + R.groundClear) return false;
+    if (R.groundClear != null && typeof st.groundAt === 'function' && P.y < st.groundAt(P.x, P.z) + R.groundClear) return 'ground';
     const out = X => (st.house ? Math.max(st.house.x0 - X.x, X.x - st.house.x1, st.house.z0 - X.z, X.z - st.house.z1, 0) : 0);
-    if (st.indoor && st.house && R.indoorOut != null && out(P) > Math.max(R.indoorOut, out(Q) + 0.05)) return false;
-    if (!useSight) return true;
-    if (R.lensClear && !lensClear(pose)) return false;
+    if (st.indoor && st.house && R.indoorOut != null && out(P) > Math.max(R.indoorOut, out(Q) + 0.05)) return 'out';
+    if (!useSight) return null;
+    if (R.lensClear && !lensClear(pose)) return 'lens';
     const spec = cur.spec || S[cur.type], lim = spec.size >= 2 ? R.blockMaxNear : R.blockMax;
     const b = blockedShare(P, subj, sight, [], ['nana']);
-    if (b > lim && b > blockedShare(Q, subj, sight, [], ['nana'])) return false;
-    if (R.coverMax != null) { const c = coverOf(pose, subj, true); if (c > R.coverMax && c > coverOf(cur.pose, subj, true) + 0.03) return false; }
-    if (R.massMax && R.massMax[cur.type] != null) { const m = massOf(pose, subj); if (m > R.massMax[cur.type] && m > massOf(cur.pose, subj) + 0.03) return false; }
-    return true;
+    if (b > lim && b > blockedShare(Q, subj, sight, [], ['nana'])) return 'hidden';
+    if (R.coverMax != null) { const c = coverOf(pose, subj, true); if (c > R.coverMax && c > coverOf(cur.pose, subj, true) + 0.03) return 'cover'; }
+    if (R.massMax && R.massMax[cur.type] != null) { const m = massOf(pose, subj); if (m > R.massMax[cur.type] && m > massOf(cur.pose, subj) + 0.03) return 'mass'; }
+    return null;
   }
   /** The camera may still walk round her (a medium / wide shot, she stands, its way not found blocked): her back waits. */
   const orbitCan = n => !!R.orbitSpeed && !!cur && cur.subject === 'nana' && (cur.type === 'MED' || cur.type === 'WIDE') && !n.moving && !n.lying && !(cur.orbit && cur.orbit.stuck);
@@ -933,7 +939,7 @@ export function createDirector(o = {}) {
       return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
-        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops } : {}) };
+        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops, orbitWhy: { ...orbitWhy } } : {}) };
     },
     /** Start again (a new seed: the same input gives the same film again). */
     reset(seed = o.seed == null ? 1 : o.seed) {

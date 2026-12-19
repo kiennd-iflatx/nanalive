@@ -163,7 +163,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     // her hands and the work from the side and a little above, her face out of the picture (her chin at most): her big
     // head over her hands hides them from the front-above of the old insert
     // (0.8 m of picture round her hands: a pick, a reach, a scatter keeps both in it)
-    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90, 105] }),
+    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90] }),
     WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
   }),
   // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
@@ -182,9 +182,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     headClear: 0.45,    // the lens at least this far from her (big) head's surface
     bodyClear: 0.45,    // … and from her body's box (bent over the hens, an insert stood in her legs)
     lensClear: true,    // … and not inside a thing (a box, the coop: the cover rays start off the lens)
-    indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85, 105] },
+    indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85] },
     indoorOut: 0.6,     // she is inside: the camera at most this far outside the house (the establishing shot aside)
-    faceMax: { MED: 60 }, // a medium shot sees her face (from further round, her big head is only hair)
+    faceMax: { MED: 60, INSERT: 95 }, // a medium shot sees her face (from further round, her big head is only hair); an insert no further round than her side (the test sheet: her trousers from behind)
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
     walkAhead: 8,       // a walk's shot sees her along her path this far ahead (a point a metre) …
     walkLost: 0.2,      // … hidden at no more than this share of the points
@@ -196,7 +196,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     medSideDeg: 95,     // a medium shot that sees her from further round than this (her side, her hair) is cut like her back
     walkInM: 2.5,       // her way passes the lens within this many metres ahead: a cut at once (never the lens in her)
     maxShare: { EST: 0.35, WIDE: 0.65 }, // a wide shot is wide: she fills at most this of the picture's height (no "wide" over her cap)
-    massMax: { WIDE: 0.25, EST: 0.3 }, // the house's walls and roofs before her cover at most this share of a wide picture (core.js massOf)
+    massMax: { WIDE: 0.2, EST: 0.2 }, // the house's walls and roofs before her cover at most this share of a wide picture (core.js massOf)
     massGap: 0.6,       // … counted on the way to her up to this many metres before her (the house behind her is the scene)
     orbitSpeed: 20,     // she turns away during a medium / wide shot: the camera walks round her at most this many °/s …
     orbitAcc: 20,       // … eased (°/s gained or lost a second) …
