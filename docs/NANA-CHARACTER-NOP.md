@@ -8,6 +8,22 @@ Chạy (trong `stage/`): `npm install`, `npm test`, `npm run build`, `npm run de
 Đã làm theo 3 chỉnh trên PR #1 (comment 7871832899, 7871906714, 7871952788): mặc định `ranger`; kho UAL (CC0) nạp lên
 xương Nana và được ưu tiên khi có clip hợp; IK hai tay `nana.reach` + mục thử trong lab.
 
+## Vòng 3 (ảnh vòng 2 quá tối, PR #1 comment 7872514308; hình dáng giữ nguyên)
+- **Trang thử vẽ như app live**: `src/live-look.js` (nạp ĐẦU TIÊN trong trang) chép từ game các luật vẽ: tắt colour
+  management, đèn theo đơn vị r128 (×π, `engine/look.js`), shader toon nén màu trắng + cuộn sáng (`TAME`, `SHOULDER` của
+  `engine/kit.js`, có chốt chỉ vá 1 lần); `src/live-light.js` (không tác dụng phụ, thư viện dùng được): `LOOK` của
+  `game/ambience.js` y nguyên (ban ngày: trời 0xe8ecd2, nắng 0xffeed8 × 0.5, hemi 0xf6f6ff / 0xe0e0d0 × 0.69), hướng
+  nắng (28, 30, 12) và renderer như `engine/engine.js` (xuất linear, không tone mapping, bóng PCF).
+- **Nana dùng vật liệu toon của live** (`kit.js` toonMat + màu đỉnh: 3 dải nắng 0.45 / 0.78 / 1, flat shading) thay cho
+  MeshStandardMaterial (nguyên nhân tối: Standard + xuất linear + đèn không ×π).
+- **Ảnh ghép**: nền màu trời của live, đèn `LOOK.day`, bóng trên sàn; `&light=warm|golden|dawn|dusk|night` để xem giờ
+  khác. `createStage` đổi giờ bằng chính các khoá `LOOK` (giờ → khoá: đêm, rạng sáng 6, ngày 8, chiều 15, vàng 17.5,
+  hoàng hôn 19, đêm 20.5), renderer như live khi colour management tắt.
+- **Bảng màu ranger lấy mẫu từ `turnaround.png`** (mặt sáng): da 0xf6cfac, tóc 0x8e5e3e, gilê + mũ 0x84a05e, áo
+  0xf4e9ca, short 0xd9c9a2, ủng 0x986b48. Dưới nắng ngày của live, mặt trước ra ≈ ×1.03 màu bảng (nên ≈ ảnh mẫu).
+- Test thêm `test/live-look.test.js`: đèn = `ambience.js` LOOK từng số (đọc file game), luật shader bật và chỉ vá 1 lần,
+  Nana dùng toon, màu không bị đổi sRGB → linear. Ảnh phác CPU cũng tính theo đèn ngày của live.
+
 ## Vòng 2 (sửa theo ảnh GPU `docs/review/nana-character-r1/`, PR #1 comment 7872355742)
 1. **Tóc**: bỏ hai búi vuông xoay (nhìn như cánh); ranger có **hai búi tròn** (3 khối chồng chéo + đỉnh sáng) ở phía trên
    hai bên đầu, trên tai, cạnh mũ; mái lởm chởm nâng lên cho thấy mắt + lông mày; tóc mai rủ hai bên mặt giữ nguyên.
@@ -126,7 +142,7 @@ Mọi ảnh ≤ 1600 px ngang (all: 8 × 196). Đặt cạnh `docs/pictures` (Ge
 kiểm tư thế): `node scripts/snap.js turn|faces|clips|ual|all [out.png] [--ual]`.
 
 ## Số đo
-- `npm test`: **36/36 xanh** (8 file; vòng 2 chạy lại đủ): đủ tên động tác bắt buộc; mỗi clip đúng xương / thời gian / mặt / đồ; vòng lặp
+- `npm test`: **39/39 xanh** (9 file, vòng 3): đủ tên động tác bắt buộc; mỗi clip đúng xương / thời gian / mặt / đồ; vòng lặp
   khép (lệch < 2° ở chỗ nối); ≥ 10 mặt; trộn không giật (< 20°/khung ở 30 fps; không trộn thì 40–130°); Promise của
   động tác 1 lần + về vòng lặp; lớp tay chỉ đổi xương trong mặt nạ (khác 0.00°); `walkTo` quay trước rồi đi, tới đúng
   < 7 cm, nhìn đúng hướng; né vật cản (cách tâm > 0.5 m); chớp ≥ 2 lần / 12 s; miệng đổi khung khi nói; đồ cầm; lookAt;
@@ -140,7 +156,9 @@ kiểm tư thế): `node scripts/snap.js turn|faces|clips|ual|all [out.png] [--u
   taste), mũi (sniff), che mặt (cover_face), sách trước mặt (read), khuấy nồi trước bụng (stir).
 
 ## Chưa làm / biết lỗi
-- **Chưa xem trên GPU**: chưa có ảnh WebGL thật, chưa so với ảnh Gemini. Tư thế tay đo bằng toán (tay chibi ngắn: phải
+- **Vòng 3 chưa xem trên GPU** (chỉ ảnh phác CPU, màu gần ảnh mẫu). Trắng (áo kem) bị luật `TAME` của live nén xuống
+  ~0.78 nên trông ngà hơn ảnh mẫu: đúng như live, không sửa riêng.
+- Vòng 1: Tư thế tay đo bằng toán (tay chibi ngắn: phải
   giơ cánh tay ~120° mới chạm mặt) nhưng có thể còn xuyên áo / lệch vài cm. Đệ tử chờ ảnh của phiên chính để sửa.
 - 84 động tác tự soạn là chuyển động khối, ít khung, dễ thấy "rô bốt" hơn mocap UAL; nên xem cạnh nhau trên GPU.
 - UAL trên Nana: tay chibi ngắn nên động tác UAL đưa tay lên mặt sẽ không chạm; mũ lưỡi trai che mặt khi UAL cúi sâu

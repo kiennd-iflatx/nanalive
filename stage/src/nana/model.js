@@ -1,6 +1,6 @@
 // Builds Nana from data: the skeleton (rig.js), one merged mesh of boxes glued to each bone (look.js), the faces on the
-// head (faces.js), the things in her hands (props.js). Lit (MeshStandardMaterial, vertex colours): the live page
-// renders on a strong GPU, so shadows, soft light and post-processing are welcome.
+// head (faces.js), the things in her hands (props.js). Lit like the live's characters: the toon material below (or the
+// caller's own material).
 import * as THREE from 'three';
 import { buildSkeleton, restWorld, SCALE } from './rig.js';
 import { lookData } from './look.js';
@@ -69,6 +69,21 @@ export function bake(list, colours, offset = [0, 0, 0], scale = SCALE) {
 
 export const countBoxes = (list) => list.reduce((n, e) => n + (Array.isArray(e) ? 1 : countBoxes(e.boxes)), 0);
 
+// The live's character material (app/game-copy/.../engine/kit.js toonMat + vertexColorMat): toon, the sun in three bands
+// (0.45 / 0.78 / 1), flat shading, colours in the vertices. The white taming and light roll-off of the live are shader
+// patches the live app makes (kit.js); the stage's own pages make the same ones (src/live-look.js).
+const TOON_STEPS = [0.45, 0.78, 1];
+let gradientMap = null;
+export function toonMaterial() {
+  if (!gradientMap) {
+    gradientMap = new THREE.DataTexture(new Uint8Array(TOON_STEPS.map((v) => Math.round(v * 255))), TOON_STEPS.length, 1, THREE.RedFormat);
+    gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.generateMipmaps = false; gradientMap.needsUpdate = true;
+  }
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap });
+  m.flatShading = true;
+  return m;
+}
+
 // -> { group, bones, rest, skeleton, parts: { bone: Mesh }, face: FaceRig, props: PropRig, material, look }
 export function buildModel({ look = 'ranger', hat = true, material = null } = {}) {
   const sk = buildSkeleton();
@@ -76,7 +91,7 @@ export function buildModel({ look = 'ranger', hat = true, material = null } = {}
   group.name = 'nana';
   group.add(sk.root);
   const data = lookData(look, { hat });
-  const mat = material || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  const mat = material || toonMaterial();
   const parts = {};
   let boxes = 0;
   for (const [bone, list] of Object.entries(data.parts)) {

@@ -24,7 +24,7 @@ export const SHEETS = {
 export function sheetSet(name) {
   const group = new THREE.Group();
   const hooks = {};
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+  const mat = (c) => new THREE.MeshToonMaterial({ color: c });
   const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; group.add(m); return m; };
   if (name === 'stool') {
     box(0.36, 0.05, 0.32, 0x9a6a3e, 0, 0.215, -0.04);

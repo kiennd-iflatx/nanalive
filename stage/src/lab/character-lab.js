@@ -1,6 +1,7 @@
 // The character lab (NANA-V2-DEV §5): pick a motion, a face, a thing in hand, see the blend from one motion to another,
 // turn her round. ?sheet=turn|faces|clips|all draws a contact sheet instead (for the GPU screenshots, see the NOP);
-// when it is drawn the page sets document.title to "sheet ready" and window.__sheetReady = true.
+// &light=day|warm|golden|dawn|dusk|night (game/ambience.js LOOK, default day); when it is drawn the page sets document.title to "sheet ready" and window.__sheetReady = true.
+import '../live-look.js'; // FIRST: the live's colours, lights and toon shading (before any colour is made)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStage, ACT_MAP, POSTURE_MAP } from '../index.js';
@@ -10,9 +11,7 @@ import { FACES } from '../nana/faces.js';
 import { PROPS } from '../nana/props.js';
 import { SHEETS, poseItem, sheetCamera, sheetSet } from './sheets.js';
 import { loadUAL } from '../nana/ual.js';
-
-// the live's look (app/game-copy/.../engine/look.js): colours as written, linear output, no tone mapping
-THREE.ColorManagement.enabled = false;
+import { liveRenderer, liveLights } from '../live-light.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
@@ -33,12 +32,10 @@ async function drawSheet(kind, look, ual) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  liveRenderer(renderer); // the live's renderer and light (src/live-look.js, live-light.js): compare with the live
+  const lightName = q.get('light') || 'day';
   renderer.setScissorTest(true);
-  renderer.setClearColor(0xece6da);
+  renderer.setClearColor(liveLights(lightName).sky);
   const labels = document.createElement('div');
   labels.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;font:13px system-ui;color:#44404a`;
   document.body.append(labels);
@@ -46,15 +43,10 @@ async function drawSheet(kind, look, ual) {
     const x = (i % sheet.cols) * cell;
     const yTop = Math.floor(i / sheet.cols) * (cell + 20);
     const scene = new THREE.Scene();
-    // warm light and soft shadows, as on the live: a warm sky light, a low warm sun from the front-left, a shadow on
-    // the floor (the floor itself stays the sheet's colour)
-    scene.add(new THREE.HemisphereLight(0xfff3e2, 0xe2d6c2, 0.72));
-    const sun = new THREE.DirectionalLight(0xffdcae, 0.85);
-    sun.position.set(2.2, 4, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
-    Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 12 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
-    scene.add(sun, sun.target);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.28, color: 0x6b4a2a }));
+    // the live's light of the day (game/ambience.js LOOK.day: hemisphere + sun, the sun from the live's direction)
+    const L = liveLights(lightName, { dist: 6, box: 1.6 });
+    scene.add(L.hemi, L.sun, L.sun.target);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.22, color: 0x3a3020 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
     const nana = poseItem(createNana, it, { look });
     nana.object3d.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -105,7 +97,7 @@ async function runLab() {
   const stove = sheetSet('stove'); stove.group.position.set(0, 0, 0.05); stage.scene.add(stove.group);
   const stool = sheetSet('stool'); stage.scene.add(stool.group);
   for (const [k, v] of Object.entries(stove.hooks)) stage.addHook(k, v);
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+  const mat = (c) => new THREE.MeshToonMaterial({ color: c });
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 0.06), mat(0xa8743e)); door.position.set(0.75, 1.0, 0.1); door.rotation.y = -Math.PI / 2; stage.scene.add(door);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat(0xd9b25a)); knob.position.set(-0.3, -0.35, 0.05); door.add(knob);
   const shelf = new THREE.Object3D(); shelf.position.set(-0.1, 0.95, 0.25); stage.scene.add(shelf);

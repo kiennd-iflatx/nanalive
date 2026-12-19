@@ -19,8 +19,9 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
   const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const light = new THREE.Vector3(-0.5, 0.8, 0.6).normalize();
-  const fill = new THREE.Vector3(0.6, 0.3, -0.4).normalize();
+  // the live's day light, roughly (src/live-light.js): sky 0.69 (ground 0xe0e0d0 .. sky 0xf6f6ff), sun 0.5 in toon bands
+  const light = new THREE.Vector3(28, 30, 12).normalize();
+  const fill = null;
   const v = new THREE.Vector3(); const n = new THREE.Vector3(); const N = new THREE.Matrix3();
   root.traverse((m) => {
     if (!m.isMesh || !visibleChain(m)) return;
@@ -33,7 +34,8 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
       v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).applyMatrix4(vp);
       sx.push(rx + (v.x * 0.5 + 0.5) * rw); sy.push(ry + (-v.y * 0.5 + 0.5) * rh); sz.push(v.z);
       n.fromBufferAttribute(NO, i).applyMatrix3(N).normalize();
-      sh.push(0.42 + 0.62 * Math.max(0, n.dot(light)) + 0.16 * Math.max(0, n.dot(fill)));
+      const band = [0.45, 0.78, 1][Math.min(2, Math.floor((n.dot(light) * 0.5 + 0.5) * 3))];
+      sh.push(0.69 * (0.9 + 0.06 * (0.5 + 0.5 * n.y)) + 0.5 * band);
     }
     const tri = (a, b, c) => {
       const ax = sx[a]; const ay = sy[a]; const bx = sx[b]; const by = sy[b]; const cx = sx[c]; const cy = sy[c];
@@ -41,7 +43,13 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
       if (area >= 0 && !(m.material.side === THREE.DoubleSide)) return; // back face (screen y down)
       const minX = Math.max(rx, Math.floor(Math.min(ax, bx, cx))); const maxX = Math.min(rx + rw - 1, Math.ceil(Math.max(ax, bx, cx)));
       const minY = Math.max(ry, Math.floor(Math.min(ay, by, cy))); const maxY = Math.min(ry + rh - 1, Math.ceil(Math.max(ay, by, cy)));
-      const col = (C ? [C.getX(a), C.getY(a), C.getZ(a)] : [m.material.color.r, m.material.color.g, m.material.color.b]).map((x) => Math.min(255, Math.round(255 * Math.pow(x * sh[a], 1 / 2.2))));
+      // (colour management off, linear output: the colour as written × the light; whites tamed, lit colours rolled off)
+      let rgb = C ? [C.getX(a), C.getY(a), C.getZ(a)] : [m.material.color.r, m.material.color.g, m.material.color.b];
+      const hi0 = Math.max(...rgb); const sat = hi0 > 0 ? (hi0 - Math.min(...rgb)) / hi0 : 0;
+      if (hi0 > 0.55) { const k = (0.55 + (hi0 - 0.55) * 0.38) / hi0; const u = Math.min(1, Math.max(0, (sat - 0.12) / 0.26)); const f = k + (1 - k) * u * u * (3 - 2 * u); rgb = rgb.map((v) => v * f); }
+      rgb = rgb.map((v) => v * sh[a]);
+      const hi = Math.max(...rgb); if (hi > 0.7) { const to = 0.7 + 0.3 * (1 - Math.exp(-(hi - 0.7) / 0.3)); rgb = rgb.map((v) => v * to / hi); }
+      const col = rgb.map((x) => Math.min(255, Math.round(255 * x)));
       for (let y = minY; y <= maxY; y += 1) {
         for (let x = minX; x <= maxX; x += 1) {
           const px = x + 0.5; const py = y + 0.5;

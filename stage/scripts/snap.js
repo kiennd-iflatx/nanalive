@@ -1,6 +1,7 @@
 // Contact sheets drawn on the CPU (no GPU, no browser), for checking poses, faces and things in hand:
 //   node scripts/snap.js turn|faces|clips|<clip,clip,…> [out.png] [--look ranger] [--t 0.5] [--ual]
 // The real sheets come from the character lab on the GPU (character-lab.html?sheet=…, see NANA-CHARACTER-NOP.md).
+import '../src/live-look.js'; // FIRST: colours as the live writes them (colour management off)
 import * as THREE from 'three';
 import { createNana } from '../src/nana/nana.js';
 import { makeImage, draw, writePng } from './cpu-render.js';

@@ -19,14 +19,15 @@ const PALETTES = {
     sock: 0xf3e7cf, boot: 0x8a5a33, bootDark: 0x5e3b1f, bootLace: 0xd8c39a,
     hat: 0xe8c77c, hatDark: 0xc9a258, hatLight: 0xf6dc9b, ribbon: 0xd9534f, badge: 0xf3e7cf, badgeMark: 0x8a5a33,
   },
+  // (round 3: sampled from turnaround.png's lit faces; the live's day light shows a front face at about these colours)
   ranger: {
-    skin: 0xe9b38a, skinShade: 0xd29d77, cheek: 0xe68c77, ear: 0xdca783,
-    hair: 0x6e4124, hairDark: 0x543019, hairLight: 0x87522e, clip: 0x87522e,
-    shirt: 0xf2e6c8, shirtCuff: 0xdccba5, shorts: 0xcdb387, shortsCuff: 0xb39a6e, whistle: 0xcfd6dc, cord: 0x5f646b,
-    cloth: 0x558b3b, clothDark: 0x3d6b29, clothLight: 0x75a84e, button: 0x9ba3ab, lace: 0x4a321f,
-    belt: 0x5c3d24, buckle: 0xb88956,
-    sock: 0xf1e6cf, boot: 0x7d4e2d, bootDark: 0x59361e, bootLace: 0xcfb88c,
-    hat: 0x558b3b, hatDark: 0x3d6b29, hatLight: 0x75a84e, ribbon: 0x3d6b29, badge: 0xeedbb2, badgeMark: 0x7a4b2a,
+    skin: 0xf6cfac, skinShade: 0xe6b896, cheek: 0xf0a090, ear: 0xeec39e,
+    hair: 0x8e5e3e, hairDark: 0x6f4630, hairLight: 0xa57250, clip: 0xa57250,
+    shirt: 0xf4e9ca, shirtCuff: 0xe0d2ae, shorts: 0xd9c9a2, shortsCuff: 0xbfae88, whistle: 0xd4dbe0, cord: 0x6a6f76,
+    cloth: 0x84a05e, clothDark: 0x6a8548, clothLight: 0x9cb877, button: 0xa6aeb5, lace: 0x5a3e28,
+    belt: 0x7a5536, buckle: 0xc49a62,
+    sock: 0xf3e6cc, boot: 0x986b48, bootDark: 0x6f4a30, bootLace: 0xd8c6a0,
+    hat: 0x84a05e, hatDark: 0x6a8548, hatLight: 0x9cb877, ribbon: 0x6a8548, badge: 0xf0dcb4, badgeMark: 0x8a5a33,
   },
 };
 // the face's own colours (both looks)
