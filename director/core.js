@@ -179,6 +179,11 @@ export function createDirector(o = {}) {
    * point on the shot's third, the lens chosen to size her as the shot wants (her share, or the insert's frame). None when
    * the point is too near or too far for a lens between lensMin and lensMax.
    */
+  /** A home camera point aimed at its own look point (the sleeping face, the cat on the bed). */
+  function lookPose(cam, spec, subj) {
+    const pos = { x: cam.pos[0], y: cam.pos[1], z: cam.pos[2] }, focus = { x: cam.look[0], y: cam.look[1], z: cam.look[2] }, f = R.lookFov || 34;
+    return { spec: { ...spec, fov: f }, pose: { pos, target: focus, fov: f, az: azOf(subj, pos), focus, sx: 0, sy: 0 } };
+  }
   function spotCamPose(type, spec, subj, cam, o2) {
     const pos = { x: cam.pos[0], y: Math.max(cam.pos[1], subj.y + (R.camFloor || 0)), z: cam.pos[2] };
     const focus = o2.focus || focusOf(spec, subj), d = Math.hypot(focus.x - pos.x, focus.y - pos.y, focus.z - pos.z);
@@ -288,7 +293,9 @@ export function createDirector(o = {}) {
           if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
         }
         // lying: never from her feet's end (the live sleep sheet: her boots big in front of the picture, the same MED 5 of 12)
-        if (n.lying && R.lieFeetDeg && type !== 'EST' && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet');
+        // (a close at her head, the home's own (stage-night: 0.8 m over her face): her feet far down out of it)
+        const nearHead = extra.spotCam && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.z - subj.head.z) < 1.2;
+        if (n.lying && R.lieFeetDeg && type !== 'EST' && !extra.look && !nearHead && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet');
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < R.minShare[type]) return no(`small ${Math.round(share * 100)}%`); }
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
@@ -298,7 +305,7 @@ export function createDirector(o = {}) {
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
         if (behindHead(pose.pos, subj)) return no('behind her head'); // (the live sheet: a close shot from right behind her head)
         if (R.groundClear != null && typeof st.groundAt === 'function' && pose.pos.y < st.groundAt(pose.pos.x, pose.pos.z) + R.groundClear) return no('under the ground');
-        if ((type === 'MED' || type === 'CLOSE') && R.faceCone && subj.head && !n.moving) {
+        if ((type === 'MED' || type === 'CLOSE') && R.faceCone && subj.head && !n.moving && !(extra.look && n.lying)) {
           // her face in the picture (not cut by the frame), and seen from in front of it: bent over her work her face looks
           // down and a lens at her standing face height sees only her cap
           const hc = project(pose, subj.head, aspect);
@@ -390,9 +397,13 @@ export function createDirector(o = {}) {
       // the stream: the home's own camera points for the spot she works at (home.json cams), tried first, scored higher
       if (SCRIPT && subjId === 'nana' && !n.moving && Array.isArray(st.spotCams)) {
         for (const cam of st.spotCams) {
-          if (!cam || !cam.pos || (cam.shot === 'MED34' ? 'MED' : cam.shot) !== type) continue;
-          const p = spotCamPose(type, spec, subj, cam, o2);
-          if (p) tryPose(p.pose, subjId, { spotCam: true, spec: p.spec, ...(o2.work ? { work: o2.work } : {}) });
+          if (!cam || !cam.pos) continue;
+          // asleep (the home's bed cams, stage-night): its 3/4 close is her sleeping face, its insert the cat at her feet;
+          // both a CLOSE aimed where the home says (no hands to frame)
+          const look = !!(n.lying && cam.look && (cam.shot === 'MED34' || cam.shot === 'INSERT'));
+          if ((look ? 'CLOSE' : cam.shot === 'MED34' ? 'MED' : cam.shot) !== type) continue;
+          const p = look ? lookPose(cam, spec, subj) : spotCamPose(type, spec, subj, cam, o2);
+          if (p) tryPose(p.pose, subjId, { spotCam: true, look, spec: p.spec, ...(o2.work ? { work: o2.work } : {}) });
         }
       }
       for (const y of yaws) {
