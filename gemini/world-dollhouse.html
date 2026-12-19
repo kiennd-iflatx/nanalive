@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voxel Ranger World &amp; Dollhouse — Three.js</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dce8c8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #24301c;
+      user-select: none;
+    }
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #canvas-wrap canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(250, 248, 238, 0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid #53663e;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(36, 48, 28, 0.14);
+    }
+    .title-box {
+      padding: 8px 14px;
+    }
+    .title-box h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #26361c;
+    }
+    .title-box p {
+      font-size: 11.5px;
+      color: #4f613f;
+      margin-top: 2px;
+    }
+
+    .mode-switch {
+      display: flex;
+      padding: 4px;
+      gap: 4px;
+    }
+    .btn {
+      border: 2px solid transparent;
+      background: transparent;
+      color: #2d3e22;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: rgba(114, 152, 74, 0.16);
+    }
+    .btn.active {
+      background: #5b8738;
+      color: #fffdf5;
+      border-color: #3c5c22;
+      box-shadow: 0 2px 6px rgba(60, 92, 34, 0.28);
+    }
+    .btn.accent {
+      background: #b97333;
+      color: #fffdf7;
+      border-color: #7c491b;
+    }
+    .btn.accent:hover {
+      background: #a46227;
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .spots-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      max-width: 100%;
+    }
+    .tools-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+    }
+
+    /* Info badge */
+    .info-chip {
+      position: fixed;
+      top: 72px;
+      left: 14px;
+      pointer-events: none;
+      z-index: 10;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #344627;
+      max-width: 420px;
+    }
+
+    @media (max-width: 720px) {
+      .title-box h1 { font-size: 13.5px; }
+      .title-box p { display: none; }
+      .btn { font-size: 11.5px; padding: 5px 9px; }
+      .info-chip { top: auto; bottom: 118px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud-top">
+    <div class="panel title-box">
+      <h1>Voxel Ranger World &amp; Dollhouse</h1>
+      <p>Kéo chuột xoay 360° • Cuộn zoom • Nhấp đôi / chọn khu vực để bay camera</p>
+    </div>
+
+    <div class="panel mode-switch">
+      <button id="btn-world" class="btn active" type="button">Thế giới (World)</button>
+      <button id="btn-house" class="btn" type="button">Vào nhà (Dollhouse)</button>
+    </div>
+  </div>
+
+  <div id="info-chip" class="panel info-chip">
+    Đang xem: Toàn cảnh Thế giới Kiểm lâm • Nhấp "Vào nhà (Dollhouse)" để mở góc nhìn nội thất chi tiết
+  </div>
+
+  <div class="hud-bottom">
+    <div id="spots-bar" class="panel spots-bar"></div>
+    <div class="panel tools-bar">
+      <button id="btn-rotate" class="btn active" type="button">Tự xoay: Bật</button>
+      <button id="btn-reset" class="btn accent" type="button">Đặt lại góc</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-wrap');
+    const infoChip = document.getElementById('info-chip');
+    const spotsBar = document.getElementById('spots-bar');
+    const btnWorld = document.getElementById('btn-world');
+    const btnHouse = document.getElementById('btn-house');
+    const btnRotate = document.getElementById('btn-rotate');
+    const btnReset = document.getElementById('btn-reset');
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    // Scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbe8c7);
+    scene.fog = new THREE.FogExp2(0xdbe8c7, 0.0085);
+
+    // Camera & OrbitControls
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 4;
+    controls.maxDistance = 85;
+
+    let autoRotate = true;
+    controls.autoRotate = autoRotate;
+    controls.autoRotateSpeed = 0.65;
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xf6faea, 0x8b7352, 0.92);
+    hemiLight.position.set(0, 40, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff5dc, 1.55);
+    dirLight.position.set(22, 34, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 4;
+    dirLight.shadow.camera.far = 95;
+    const d = 28;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcde2f7, 0.45);
+    fillLight.position.set(-20, 14, -18);
+    scene.add(fillLight);
+
+    // Shared Voxel / Blocky Helpers
+    const matCache = new Map();
+    function getMat(color, opts = {}) {
+      const key = `${color}_${opts.roughness ?? 0.78}_${opts.metalness ?? 0.04}_${opts.emissive ?? 0}_${opts.emissiveIntensity ?? 0}`;
+      if (!matCache.has(key)) {
+        matCache.set(key, new THREE.MeshStandardMaterial({
+          color,
+          roughness: opts.roughness ?? 0.78,
+          metalness: opts.metalness ?? 0.04,
+          emissive: opts.emissive ?? 0x000000,
+          emissiveIntensity: opts.emissiveIntensity ?? 0
+        }));
+      }
+      return matCache.get(key);
+    }
+
+    function addBox(parent, w, h, d, color, x, y, z, opts = {}) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        getMat(color, opts)
+      );
+      mesh.position.set(x, y, z);
+      if (opts.rx) mesh.rotation.x = opts.rx;
+      if (opts.ry) mesh.rotation.y = opts.ry;
+      if (opts.rz) mesh.rotation.z = opts.rz;
+      mesh.castShadow = opts.castShadow !== false;
+      mesh.receiveShadow = opts.receiveShadow !== false;
+      if (opts.name) mesh.userData.spotName = opts.name;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // Palette (Rich, saturated voxel palette matching reference)
+    const PAL = {
+      grassTop: 0x7ab044,
+      grassSide: 0x679837,
+      dirt: 0x8a5d36,
+      dirtDark: 0x6e4727,
+      path: 0xd9be8c,
+      pathLight: 0xe6cf9f,
+      water: 0x57a9c9,
+      waterDeep: 0x3f8ca8,
+      woodLight: 0xc88f54,
+      woodMid: 0xa86e38,
+      woodDark: 0x7b4c22,
+      roofBrown: 0x9b5d2b,
+      roofDark: 0x76431b,
+      hatGreen: 0x6a9d41,
+      hatRim: 0x548230,
+      vestGreen: 0x659a3e,
+      vestTrim: 0x4c772d,
+      skin: 0xf0be95,
+      hair: 0x7d4c29,
+      shorts: 0xd8c398,
+      boot: 0x7b4d29,
+      leafGreen: 0x6ea33b,
+      leafLight: 0x86bc4b,
+      appleRed: 0xd9483b,
+      orangeFruit: 0xe3842b,
+      sunflower: 0xf0b829,
+      wheat: 0xdcb046,
+      brick: 0xa84d38,
+      brickDark: 0x7d3626,
+      metal: 0x9aa4ad,
+      metalDark: 0x677078,
+      lanternGlow: 0xffc857,
+      white: 0xf4f1e6,
+      charcoal: 0x2c2d30,
+      pinkPig: 0xe9989e,
+      capyBrown: 0xa97444,
+      shibaTan: 0xd98e46,
+      tabbyOrange: 0xdf8939,
+      duckGreen: 0x2c7852,
+      beakOrange: 0xe68a2e
+    };
+
+    // =========================================================================
+    // 1. RANGER CHARACTER BUILDER (Matches reference character closely)
+    // =========================================================================
+    function createRangerCharacter(scale = 1.0) {
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      const bodyGroup = new THREE.Group();
+      root.add(bodyGroup);
+
+      // Boots & legs
+      addBox(bodyGroup, 0.24, 0.22, 0.28, PAL.boot, -0.17, 0.11, 0.02);
+      addBox(bodyGroup, 0.24, 0.22, 0.28, PAL.boot, 0.17, 0.11, 0.02);
+      addBox(bodyGroup, 0.21, 0.16, 0.22, PAL.skin, -0.17, 0.29, 0);
+      addBox(bodyGroup, 0.21, 0.16, 0.22, PAL.skin, 0.17, 0.29, 0);
+
+      // Shorts + belt
+      addBox(bodyGroup, 0.56, 0.26, 0.34, PAL.shorts, 0, 0.48, 0);
+      addBox(bodyGroup, 0.58, 0.06, 0.36, PAL.woodDark, 0, 0.62, 0);
+
+      // Shirt + green ranger vest
+      addBox(bodyGroup, 0.54, 0.44, 0.32, 0xead8b5, 0, 0.85, 0);
+      addBox(bodyGroup, 0.19, 0.46, 0.35, PAL.vestGreen, -0.19, 0.85, 0);
+      addBox(bodyGroup, 0.19, 0.46, 0.35, PAL.vestGreen, 0.19, 0.85, 0);
+      addBox(bodyGroup, 0.58, 0.05, 0.36, PAL.vestTrim, 0, 1.07, 0);
+
+      // Whistle & lanyard
+      addBox(bodyGroup, 0.04, 0.24, 0.04, PAL.woodDark, -0.07, 0.96, 0.17);
+      addBox(bodyGroup, 0.04, 0.24, 0.04, PAL.woodDark, 0.07, 0.96, 0.17);
+      addBox(bodyGroup, 0.11, 0.15, 0.09, PAL.metal, 0, 0.83, 0.20);
+
+      // Arms
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.36, 1.01, 0);
+      leftArm.rotation.z = 0.22;
+      addBox(leftArm, 0.18, 0.18, 0.22, 0xe8d4ae, -0.04, -0.05, 0);
+      addBox(leftArm, 0.16, 0.34, 0.18, PAL.skin, -0.05, -0.27, 0);
+      bodyGroup.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.36, 1.01, 0);
+      rightArm.rotation.z = -0.22;
+      addBox(rightArm, 0.18, 0.18, 0.22, 0xe8d4ae, 0.04, -0.05, 0);
+      addBox(rightArm, 0.16, 0.34, 0.18, PAL.skin, 0.05, -0.27, 0);
+      bodyGroup.add(rightArm);
+
+      // Head group
+      const head = new THREE.Group();
+      head.position.set(0, 1.44, 0);
+      bodyGroup.add(head);
+
+      addBox(head, 0.68, 0.64, 0.64, PAL.skin, 0, 0, 0);
+      // Blush
+      addBox(head, 0.11, 0.05, 0.02, 0xe89b86, -0.20, -0.08, 0.325);
+      addBox(head, 0.11, 0.05, 0.02, 0xe89b86, 0.20, -0.08, 0.325);
+      // Eyes
+      addBox(head, 0.11, 0.15, 0.03, PAL.hair, -0.17, 0.02, 0.325);
+      addBox(head, 0.11, 0.15, 0.03, PAL.hair, 0.17, 0.02, 0.325);
+      addBox(head, 0.04, 0.05, 0.035, PAL.white, -0.15, 0.06, 0.328);
+      addBox(head, 0.04, 0.05, 0.035, PAL.white, 0.19, 0.06, 0.328);
+      // Smile
+      addBox(head, 0.12, 0.03, 0.03, PAL.hair, 0, -0.13, 0.325);
+      addBox(head, 0.03, 0.03, 0.03, PAL.hair, -0.06, -0.11, 0.325);
+      addBox(head, 0.03, 0.03, 0.03, PAL.hair, 0.06, -0.11, 0.325);
+
+      // Hair back, bangs & side locks
+      addBox(head, 0.72, 0.64, 0.22, PAL.hair, 0, -0.02, -0.25);
+      addBox(head, 0.72, 0.14, 0.08, PAL.hair, 0, 0.24, 0.33);
+      addBox(head, 0.12, 0.08, 0.08, PAL.hair, -0.16, 0.16, 0.33);
+      addBox(head, 0.12, 0.08, 0.08, PAL.hair, 0.16, 0.16, 0.33);
+      addBox(head, 0.09, 0.42, 0.12, PAL.hair, -0.35, -0.15, 0.26);
+      addBox(head, 0.09, 0.42, 0.12, PAL.hair, 0.35, -0.15, 0.26);
+
+      // Twin blocky buns
+      addBox(head, 0.24, 0.24, 0.24, PAL.hair, -0.45, 0.28, -0.04);
+      addBox(head, 0.24, 0.24, 0.24, PAL.hair, 0.45, 0.28, -0.04);
+
+      // Ranger cap + paw badge
+      addBox(head, 0.74, 0.24, 0.72, PAL.hatGreen, 0, 0.38, -0.02);
+      addBox(head, 0.56, 0.08, 0.54, PAL.hatGreen, 0, 0.52, -0.02);
+      addBox(head, 0.76, 0.05, 0.26, PAL.hatRim, 0, 0.28, 0.42);
+      addBox(head, 0.18, 0.16, 0.04, PAL.shorts, 0, 0.38, 0.35);
+      addBox(head, 0.07, 0.06, 0.045, PAL.hair, 0, 0.36, 0.352);
+      addBox(head, 0.03, 0.03, 0.045, PAL.hair, -0.05, 0.41, 0.352);
+      addBox(head, 0.03, 0.03, 0.045, PAL.hair, 0, 0.42, 0.352);
+      addBox(head, 0.03, 0.03, 0.045, PAL.hair, 0.05, 0.41, 0.352);
+
+      root.userData = { bodyGroup, head, leftArm, rightArm, phase: Math.random() * Math.PI * 2 };
+      return root;
+    }
+
+    // =========================================================================
+    // 2. CUTE VOXEL ANIMALS BUILDER
+    // =========================================================================
+    function createAnimal(type, scale = 1.0) {
+      const g = new THREE.Group();
+      g.scale.setScalar(scale);
+
+      const addLeg = (x, z, h, color) => addBox(g, 0.12, h, 0.12, color, x, h * 0.5, z);
+
+      if (type === 'cow') {
+        addBox(g, 0.58, 0.46, 0.86, PAL.white, 0, 0.46, 0);
+        addBox(g, 0.22, 0.22, 0.32, PAL.charcoal, -0.19, 0.52, 0.14);
+        addBox(g, 0.20, 0.24, 0.28, PAL.charcoal, 0.19, 0.44, -0.18);
+        addBox(g, 0.44, 0.42, 0.42, PAL.white, 0, 0.68, 0.46);
+        addBox(g, 0.22, 0.22, 0.12, PAL.charcoal, -0.12, 0.74, 0.65);
+        addBox(g, 0.34, 0.14, 0.14, 0xe39e9a, 0, 0.56, 0.66);
+        addBox(g, 0.07, 0.12, 0.07, PAL.shorts, -0.16, 0.94, 0.45);
+        addBox(g, 0.07, 0.12, 0.07, PAL.shorts, 0.16, 0.94, 0.45);
+        [-0.2, 0.2].forEach(x => [-0.3, 0.3].forEach(z => addLeg(x, z, 0.24, PAL.white)));
+      } else if (type === 'sheep') {
+        addBox(g, 0.56, 0.48, 0.72, 0xf2ebd9, 0, 0.46, 0);
+        addBox(g, 0.36, 0.34, 0.34, PAL.skin, 0, 0.58, 0.40);
+        addBox(g, 0.40, 0.14, 0.38, 0xf2ebd9, 0, 0.74, 0.38);
+        addBox(g, 0.06, 0.06, 0.04, PAL.charcoal, -0.10, 0.61, 0.575);
+        addBox(g, 0.06, 0.06, 0.04, PAL.charcoal, 0.10, 0.61, 0.575);
+        [-0.18, 0.18].forEach(x => [-0.24, 0.24].forEach(z => addLeg(x, z, 0.22, PAL.woodDark)));
+      } else if (type === 'pig' || type === 'piglet') {
+        const s = type === 'piglet' ? 0.68 : 1.0;
+        const p = new THREE.Group();
+        p.scale.setScalar(s);
+        addBox(p, 0.5, 0.4, 0.68, PAL.pinkPig, 0, 0.38, 0);
+        addBox(p, 0.38, 0.34, 0.34, PAL.pinkPig, 0, 0.46, 0.36);
+        addBox(p, 0.20, 0.14, 0.10, 0xd87b84, 0, 0.43, 0.54);
+        addBox(p, 0.12, 0.14, 0.08, PAL.pinkPig, -0.15, 0.65, 0.36);
+        addBox(p, 0.12, 0.14, 0.08, PAL.pinkPig, 0.15, 0.65, 0.36);
+        [-0.16, 0.16].forEach(x => [-0.22, 0.22].forEach(z => addBox(p, 0.11, 0.18, 0.11, PAL.pinkPig, x, 0.09, z)));
+        g.add(p);
+      } else if (type === 'capybara') {
+        addBox(g, 0.56, 0.44, 0.78, PAL.capyBrown, 0, 0.42, 0);
+        addBox(g, 0.44, 0.38, 0.48, PAL.capyBrown, 0, 0.52, 0.42);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, -0.16, 0.62, 0.56);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, 0.16, 0.62, 0.56);
+        [-0.18, 0.18].forEach(x => [-0.26, 0.26].forEach(z => addLeg(x, z, 0.20, PAL.woodDark)));
+      } else if (type === 'duck' || type === 'duckling') {
+        const isLing = type === 'duckling';
+        const bodyCol = isLing ? 0xf5c838 : PAL.white;
+        const headCol = isLing ? 0xf5c838 : PAL.duckGreen;
+        addBox(g, 0.34, 0.26, 0.44, bodyCol, 0, 0.28, 0);
+        addBox(g, 0.26, 0.26, 0.26, headCol, 0, 0.48, 0.14);
+        addBox(g, 0.16, 0.08, 0.16, PAL.beakOrange, 0, 0.44, 0.29);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, -0.09, 0.52, 0.27);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, 0.09, 0.52, 0.27);
+        addLeg(-0.10, 0, 0.14, PAL.beakOrange);
+        addLeg(0.10, 0, 0.14, PAL.beakOrange);
+      } else if (type === 'chicken' || type === 'chick') {
+        const isChick = type === 'chick';
+        const col = isChick ? 0xf6c93b : PAL.white;
+        addBox(g, 0.32, 0.28, 0.38, col, 0, 0.28, 0);
+        addBox(g, 0.24, 0.24, 0.24, col, 0, 0.48, 0.12);
+        addBox(g, 0.08, 0.08, 0.10, PAL.beakOrange, 0, 0.45, 0.25);
+        if (!isChick) {
+          addBox(g, 0.07, 0.11, 0.08, PAL.appleRed, 0, 0.64, 0.12);
+          addBox(g, 0.08, 0.09, 0.07, PAL.appleRed, 0, 0.37, 0.24);
+        }
+        addLeg(-0.09, 0, 0.14, PAL.beakOrange);
+        addLeg(0.09, 0, 0.14, PAL.beakOrange);
+      } else if (type === 'shiba') {
+        addBox(g, 0.40, 0.34, 0.56, PAL.shibaTan, 0, 0.34, 0);
+        addBox(g, 0.36, 0.32, 0.34, PAL.shibaTan, 0, 0.52, 0.26);
+        addBox(g, 0.18, 0.12, 0.12, PAL.white, 0, 0.47, 0.44);
+        addBox(g, 0.06, 0.05, 0.04, PAL.charcoal, 0, 0.51, 0.50);
+        addBox(g, 0.10, 0.12, 0.08, PAL.shibaTan, -0.12, 0.72, 0.26);
+        addBox(g, 0.10, 0.12, 0.08, PAL.shibaTan, 0.12, 0.72, 0.26);
+        addBox(g, 0.10, 0.10, 0.22, PAL.shibaTan, 0, 0.48, -0.32, { rx: 0.5 });
+        [-0.14, 0.14].forEach(x => [-0.18, 0.18].forEach(z => addLeg(x, z, 0.18, PAL.shibaTan)));
+      } else if (type === 'panda') {
+        addBox(g, 0.48, 0.42, 0.54, PAL.white, 0, 0.36, 0);
+        addBox(g, 0.50, 0.12, 0.56, PAL.charcoal, 0, 0.46, 0);
+        addBox(g, 0.44, 0.36, 0.38, PAL.white, 0, 0.64, 0.20);
+        addBox(g, 0.11, 0.11, 0.05, PAL.charcoal, -0.12, 0.66, 0.38);
+        addBox(g, 0.11, 0.11, 0.05, PAL.charcoal, 0.12, 0.66, 0.38);
+        addBox(g, 0.13, 0.13, 0.10, PAL.charcoal, -0.18, 0.84, 0.18);
+        addBox(g, 0.13, 0.13, 0.10, PAL.charcoal, 0.18, 0.84, 0.18);
+        [-0.16, 0.16].forEach(x => [-0.16, 0.16].forEach(z => addLeg(x, z, 0.16, PAL.charcoal)));
+      } else if (type === 'red_panda') {
+        addBox(g, 0.38, 0.30, 0.48, 0xc85a2b, 0, 0.30, 0);
+        addBox(g, 0.36, 0.28, 0.30, PAL.white, 0, 0.46, 0.22);
+        addBox(g, 0.38, 0.10, 0.32, 0xc85a2b, 0, 0.56, 0.22);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, -0.10, 0.48, 0.37);
+        addBox(g, 0.05, 0.05, 0.04, PAL.charcoal, 0.10, 0.48, 0.37);
+        addBox(g, 0.10, 0.10, 0.07, 0xc85a2b, -0.13, 0.62, 0.20);
+        addBox(g, 0.10, 0.10, 0.07, 0xc85a2b, 0.13, 0.62, 0.20);
+        addBox(g, 0.14, 0.14, 0.44, 0xc85a2b, 0, 0.34, -0.38, { rx: -0.25 });
+        [-0.13, 0.13].forEach(x => [-0.15, 0.15].forEach(z => addLeg(x, z, 0.15, PAL.charcoal)));
+      }
+
+      g.userData = { phase: Math.random() * Math.PI * 2, baseY: g.position.y };
+      return g;
+    }
+
+    // =========================================================================
+    // 3. PROPS & ENVIRONMENT BUILDERS
+    // =========================================================================
+    function createTree(parent, x, y, z, kind = 'apple', scale = 1.0) {
+      const t = new THREE.Group();
+      t.position.set(x, y, z);
+      t.scale.setScalar(scale);
+
+      if (kind === 'pine') {
+        addBox(t, 0.34, 0.7, 0.34, PAL.woodDark, 0, 0.35, 0);
+        addBox(t, 1.35, 0.68, 1.35, PAL.leafGreen, 0, 0.92, 0);
+        addBox(t, 1.02, 0.64, 1.02, PAL.leafLight, 0, 1.44, 0);
+        addBox(t, 0.64, 0.56, 0.64, PAL.leafGreen, 0, 1.90, 0);
+        addBox(t, 0.28, 0.36, 0.28, PAL.leafLight, 0, 2.26, 0);
+      } else {
+        addBox(t, 0.36, 0.95, 0.36, PAL.woodDark, 0, 0.475, 0);
+        addBox(t, 1.32, 0.92, 1.32, PAL.leafGreen, 0, 1.35, 0);
+        addBox(t, 1.00, 0.45, 1.00, PAL.leafLight, 0, 1.92, 0);
+        const fruitCol = kind === 'orange' ? PAL.orangeFruit : PAL.appleRed;
+        if (kind === 'apple' || kind === 'orange') {
+          addBox(t, 0.14, 0.14, 0.14, fruitCol, 0.68, 1.35, 0.22);
+          addBox(t, 0.14, 0.14, 0.14, fruitCol, -0.68, 1.25, -0.18);
+          addBox(t, 0.14, 0.14, 0.14, fruitCol, 0.15, 1.40, 0.68);
+          addBox(t, 0.14, 0.14, 0.14, fruitCol, -0.22, 1.30, -0.68);
+        }
+      }
+      parent.add(t);
+      return t;
+    }
+
+    function addFenceSegment(parent, x1, z1, x2, z2, y = 0) {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+      const g = new THREE.Group();
+      g.position.set((x1 + x2) * 0.5, y, (z1 + z2) * 0.5);
+      g.rotation.y = -Math.atan2(dz, dx);
+
+      addBox(g, 0.14, 0.68, 0.14, PAL.woodMid, -len * 0.5, 0.34, 0);
+      addBox(g, 0.14, 0.68, 0.14, PAL.woodMid, len * 0.5, 0.34, 0);
+      addBox(g, len + 0.08, 0.10, 0.08, PAL.woodLight, 0, 0.52, 0);
+      addBox(g, len + 0.08, 0.10, 0.08, PAL.woodLight, 0, 0.26, 0);
+      parent.add(g);
+    }
+
+    function addFenceBox(parent, minX, maxX, minZ, maxZ, y = 0, gapSide = null) {
+      if (gapSide !== 'north') addFenceSegment(parent, minX, minZ, maxX, minZ, y);
+      if (gapSide !== 'south') addFenceSegment(parent, minX, maxZ, maxX, maxZ, y);
+      if (gapSide !== 'west') addFenceSegment(parent, minX, minZ, minX, maxZ, y);
+      if (gapSide !== 'east') addFenceSegment(parent, maxX, minZ, maxX, maxZ, y);
+    }
+
+    function createLantern(parent, x, y, z, hanging = false) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      if (!hanging) {
+        addBox(g, 0.14, 2.2, 0.14, PAL.woodDark, 0, 1.1, 0);
+        addBox(g, 0.65, 0.12, 0.14, PAL.woodDark, 0.25, 2.15, 0);
+        addBox(g, 0.24, 0.34, 0.24, PAL.metalDark, 0.50, 1.88, 0);
+        addBox(g, 0.16, 0.22, 0.16, PAL.lanternGlow, 0.50, 1.88, 0, {
+          emissive: PAL.lanternGlow, emissiveIntensity: 1.1, roughness: 0.25, castShadow: false
+        });
+      } else {
+        addBox(g, 0.05, 0.45, 0.05, PAL.metalDark, 0, -0.22, 0);
+        addBox(g, 0.30, 0.08, 0.30, PAL.metalDark, 0, -0.46, 0);
+        addBox(g, 0.22, 0.28, 0.22, PAL.lanternGlow, 0, -0.64, 0, {
+          emissive: PAL.lanternGlow, emissiveIntensity: 1.15, roughness: 0.25, castShadow: false
+        });
+        addBox(g, 0.28, 0.08, 0.28, PAL.metalDark, 0, -0.80, 0);
+      }
+      parent.add(g);
+      return g;
+    }
+
+    // =========================================================================
+    // 4. WORLD DIORAMA GROUP (Isometric Voxel Island + Cabin + Farm + Pond + Zoo)
+    // =========================================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const GRID = 26; // -13 to +13
+    const halfG = GRID * 0.5;
+
+    // Stepped voxel base island
+    for (let gx = -halfG; gx < halfG; gx++) {
+      for (let gz = -halfG; gz < halfG; gz++) {
+        const cx = gx + 0.5;
+        const cz = gz + 0.5;
+
+        // Slight organic corner notch
+        const distCorner = Math.max(Math.abs(cx), Math.abs(cz));
+        if (distCorner > 12.6) continue;
+
+        // Hill on back-right (+x, -z)
+        let topY = 0;
+        if (cx > 2.5 && cz < -2.5) {
+          topY = (cx > 5.5 && cz < -5.5) ? 2.2 : 1.1;
+        }
+
+        // Pond depression around (7.5, 2.5)
+        const inPond = (cx > 4.2 && cx < 11.2 && cz > -0.8 && cz < 5.5);
+        // Stream running from pond toward front-center
+        const inStream = (cx > 0.5 && cx < 4.5 && cz > 2.2 && cz < 5.8);
+
+        if (inPond || inStream) {
+          addBox(worldGroup, 1.02, 0.65, 1.02, PAL.dirtDark, cx, -0.55, cz);
+          addBox(worldGroup, 1.02, 0.42, 1.02, PAL.water, cx, -0.15, cz, {
+            roughness: 0.2, metalness: 0.1, castShadow: false
+          });
+          continue;
+        }
+
+        // Dirt/sand paths
+        const isPath =
+          (Math.abs(cz - 1.5) < 0.85 && cx > -11 && cx < 11.5) ||
+          (Math.abs(cx + 2.5) < 0.85 && cz > -8 && cz < 11) ||
+          (Math.abs(cx - 5.5) < 0.85 && cz > 5.2 && cz < 11.5) ||
+          (Math.abs(cz - 8.5) < 0.85 && cx > -3 && cx < 11.5);
+
+        const baseHeight = 1.4 + topY;
+        addBox(worldGroup, 1.02, baseHeight, 1.02, PAL.dirt, cx, topY - baseHeight * 0.5 - 0.15, cz);
+        addBox(worldGroup, 1.02, 0.24, 1.02, isPath ? PAL.path : PAL.grassTop, cx, topY - 0.03, cz);
+      }
+    }
+
+    // Outside Cabin Exterior (centered around x = -2.2, z = -2.2)
+    const cabinExt = new THREE.Group();
+    cabinExt.position.set(-2.2, 0.09, -2.2);
+    cabinExt.userData.spotName = 'cabin';
+    worldGroup.add(cabinExt);
+
+    // Cabin walls & porch
+    addBox(cabinExt, 4.4, 2.5, 3.8, PAL.woodMid, 0, 1.25, 0, { name: 'cabin' });
+    addBox(cabinExt, 4.8, 0.24, 4.7, PAL.woodLight, 0, 0.12, 0.45, { name: 'cabin' });
+    // Front door & windows
+    addBox(cabinExt, 0.85, 1.55, 0.12, PAL.woodDark, 0.3, 0.92, 1.92, { name: 'cabin' });
+    addBox(cabinExt, 0.92, 0.82, 0.12, 0x9bd3e8, -1.15, 1.35, 1.92, { roughness: 0.2, name: 'cabin' });
+    addBox(cabinExt, 1.04, 0.12, 0.18, PAL.woodLight, -1.15, 0.92, 1.94, { name: 'cabin' });
+    // Pitched voxel roof
+    for (let i = 0; i < 6; i++) {
+      const yR = 2.55 + i * 0.22;
+      const wR = 5.1 - i * 0.68;
+      addBox(cabinExt, wR, 0.24, 4.6, i % 2 === 0 ? PAL.roofBrown : PAL.roofDark, 0, yR, 0, { name: 'cabin' });
+    }
+    // Chimney
+    addBox(cabinExt, 0.56, 1.25, 0.56, PAL.brick, -1.35, 3.55, -0.85, { name: 'cabin' });
+
+    // Watchtower on hill (+7.5, 2.2, -7.5)
+    const tower = new THREE.Group();
+    tower.position.set(7.5, 2.29, -7.5);
+    tower.userData.spotName = 'tower';
+    [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(([lx, lz]) => {
+      addBox(tower, 0.22, 2.2, 0.22, PAL.woodDark, lx, 1.1, lz, { name: 'tower' });
+    });
+    addBox(tower, 2.4, 0.22, 2.4, PAL.woodLight, 0, 2.2, 0, { name: 'tower' });
+    addBox(tower, 2.2, 1.4, 2.2, PAL.woodMid, 0, 3.0, 0, { name: 'tower' });
+    addBox(tower, 2.6, 0.35, 2.6, PAL.roofBrown, 0, 3.85, 0, { name: 'tower' });
+    worldGroup.add(tower);
+
+    // Windmill (-8.5, 0.09, 3.2)
+    const windmill = new THREE.Group();
+    windmill.position.set(-8.5, 0.09, 3.2);
+    windmill.userData.spotName = 'windmill';
+    addBox(windmill, 2.2, 2.8, 2.2, PAL.woodMid, 0, 1.4, 0, { name: 'windmill' });
+    addBox(windmill, 2.5, 0.45, 2.5, PAL.roofBrown, 0, 3.0, 0, { name: 'windmill' });
+    const blades = new THREE.Group();
+    blades.position.set(0, 2.2, 1.22);
+    addBox(blades, 0.22, 3.2, 0.12, PAL.woodLight, 0, 0, 0, { name: 'windmill' });
+    addBox(blades, 3.2, 0.22, 0.12, PAL.woodLight, 0, 0, 0, { name: 'windmill' });
+    addBox(blades, 0.18, 0.95, 0.06, PAL.white, 0, 0.95, 0.04, { name: 'windmill' });
+    addBox(blades, 0.18, 0.95, 0.06, PAL.white, 0, -0.95, 0.04, { name: 'windmill' });
+    addBox(blades, 0.95, 0.18, 0.06, PAL.white, 0.95, 0, 0.04, { name: 'windmill' });
+    addBox(blades, 0.95, 0.18, 0.06, PAL.white, -0.95, 0, 0.04, { name: 'windmill' });
+    windmill.add(blades);
+    worldGroup.add(windmill);
+
+    // Bridge over stream
+    addBox(worldGroup, 2.4, 0.16, 1.5, PAL.woodLight, 2.5, 0.36, 4.0);
+    addBox(worldGroup, 2.4, 0.42, 0.12, PAL.woodMid, 2.5, 0.56, 3.3);
+    addBox(worldGroup, 2.4, 0.42, 0.12, PAL.woodMid, 2.5, 0.56, 4.7);
+
+    // Well
+    addBox(worldGroup, 1.2, 0.75, 1.2, 0x8e969e, 2.6, 0.46, 6.8);
+    addBox(worldGroup, 0.12, 1.25, 0.12, PAL.woodDark, 2.12, 1.4, 6.8);
+    addBox(worldGroup, 0.12, 1.25, 0.12, PAL.woodDark, 3.08, 1.4, 6.8);
+    addBox(worldGroup, 1.35, 0.24, 1.2, PAL.roofBrown, 2.6, 2.08, 6.8);
+
+    // Dock & boat on pond
+    addBox(worldGroup, 2.4, 0.16, 1.1, PAL.woodLight, 10.4, 0.22, 1.5);
+    addBox(worldGroup, 1.7, 0.26, 0.75, PAL.woodDark, 9.2, 0.14, 3.6, { ry: 0.25 });
+
+    // Zoo gate & sign
+    addBox(worldGroup, 0.24, 2.2, 0.24, PAL.woodDark, 11.4, 1.19, -4.2);
+    addBox(worldGroup, 0.24, 2.2, 0.24, PAL.woodDark, 11.4, 1.19, -1.8);
+    addBox(worldGroup, 0.32, 0.34, 2.75, PAL.woodMid, 11.4, 2.35, -3.0);
+    addBox(worldGroup, 0.14, 0.55, 1.15, PAL.woodLight, 11.6, 0.65, -0.8, { ry: -0.2 });
+
+    // Orchard & pine forest trees
+    const treeSpots = [
+      [-10.2, 0.09, -9.8, 'apple', 1.0], [-7.5, 0.09, -9.8, 'orange', 0.95],
+      [-4.8, 0.09, -9.8, 'apple', 1.05], [-10.2, 0.09, -6.8, 'orange', 1.0],
+      [-7.4, 0.09, -6.6, 'apple', 0.92], [-5.2, 0.09, -6.2, 'orange', 1.0],
+      [2.2, 0.09, -9.8, 'pine', 1.1], [4.2, 0.09, -9.5, 'pine', 1.0],
+      [1.8, 0.09, -7.2, 'pine', 0.95], [10.4, 0.09, -7.8, 'pine', 1.15],
+      [-10.6, 0.09, 7.8, 'apple', 0.95], [5.2, 0.09, 10.2, 'apple', 1.0]
+    ];
+    treeSpots.forEach(([x, y, z, k, s]) => createTree(worldGroup, x, y, z, k, s));
+
+    // Crops (Sunflowers, Wheat, Veggies)
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 3; j++) {
+        const sx = -4.5 + i * 0.75;
+        const sz = 7.4 + j * 0.75;
+        addBox(worldGroup, 0.10, 0.72, 0.10, PAL.leafGreen, sx, 0.45, sz);
+        addBox(worldGroup, 0.32, 0.32, 0.10, PAL.sunflower, sx, 0.85, sz);
+        addBox(worldGroup, 0.14, 0.14, 0.12, PAL.woodDark, sx, 0.85, sz + 0.01);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 5; j++) {
+        addBox(worldGroup, 0.12, 0.62, 0.12, PAL.wheat, -10.2 + i * 0.55, 0.40, 5.8 + j * 0.55);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 3; j++) {
+        const vx = 4.2 + i * 0.72;
+        const vz = -2.2 + j * 0.72;
+        addBox(worldGroup, 0.28, 0.16, 0.28, PAL.leafLight, vx, 0.17, vz);
+        addBox(worldGroup, 0.16, 0.16, 0.16, j === 0 ? PAL.orangeFruit : PAL.appleRed, vx, 0.28, vz);
+      }
+    }
+
+    // Fences & Lanterns
+    addFenceBox(worldGroup, -7.2, -2.5, 4.5, 8.2, 0.09, 'south');
+    addFenceBox(worldGroup, 5.2, 10.6, 5.8, 10.4, 0.09, 'west');
+    createLantern(worldGroup, 0.4, 0.09, -3.6, false);
+    createLantern(worldGroup, 9.8, 0.09, 9.2, false);
+
+    // World Ranger & Animals
+    const worldRanger = createRangerCharacter(1.05);
+    worldRanger.position.set(1.2, 0.09, 1.6);
+    worldRanger.rotation.y = 0.45;
+    worldRanger.userData.spotName = 'ranger';
+    worldGroup.add(worldRanger);
+
+    const animatedEntities = [worldRanger];
+    const worldAnimals = [
+      ['cow', -8.2, 0.09, -1.8, 0.6],
+      ['sheep', -6.2, 0.09, -2.8, -0.4],
+      ['sheep', -5.4, 0.09, -1.2, 0.9],
+      ['capybara', -4.2, 0.09, 2.8, 0.5],
+      ['chicken', -5.2, 0.09, 5.8, 1.1],
+      ['chick', -4.6, 0.09, 6.3, 0.2],
+      ['pig', -1.8, 0.09, 9.8, -0.5],
+      ['duck', 7.4, -0.15, 2.2, 0.8],
+      ['duck', 8.3, -0.15, 1.4, -0.6],
+      ['shiba', 6.5, 0.09, 3.8, -0.8],
+      ['capybara', 8.8, 0.09, 4.8, -1.1]
+    ];
+    worldAnimals.forEach(([type, x, y, z, ry]) => {
+      const a = createAnimal(type, 0.92);
+      a.position.set(x, y, z);
+      a.rotation.y = ry;
+      worldGroup.add(a);
+      animatedEntities.push(a);
+    });
+
+    // =========================================================================
+    // 5. DOLLHOUSE INTERIOR GROUP (Detailed Cutaway Cabin when entering house)
+    // =========================================================================
+    const houseGroup = new THREE.Group();
+    houseGroup.visible = false;
+    scene.add(houseGroup);
+
+    // Surrounding yard framing outside windows/door
+    addBox(houseGroup, 36, 1.2, 36, PAL.grassTop, 0, -0.65, 0, { receiveShadow: true });
+    createTree(houseGroup, -9.5, -0.05, -7.5, 'apple', 1.25);
+    createTree(houseGroup, 9.8, -0.05, -7.2, 'orange', 1.2);
+    createTree(houseGroup, 10.2, -0.05, 6.5, 'pine', 1.3);
+    addFenceSegment(houseGroup, -11, -5.5, -5.2, -5.5, -0.05);
+    addFenceSegment(houseGroup, 5.5, -5.5, 11, -5.5, -0.05);
+
+    // Wooden plank floor (8.4 x 7.4)
+    const floorW = 8.4;
+    const floorD = 7.4;
+    addBox(houseGroup, floorW, 0.24, floorD, PAL.woodLight, 0, 0.12, 0, { name: 'floor' });
+    for (let pz = -3.2; pz <= 3.2; pz += 0.8) {
+      addBox(houseGroup, floorW - 0.1, 0.02, 0.03, PAL.woodDark, 0, 0.245, pz, { castShadow: false });
+    }
+
+    // Back wall (-Z) & Left wall (-X) — front and right open as cutaway dollhouse
+    addBox(houseGroup, floorW + 0.24, 3.6, 0.24, PAL.woodMid, 0, 1.92, -floorD * 0.5, { name: 'walls' });
+    addBox(houseGroup, 0.24, 3.6, floorD, PAL.woodMid, -floorW * 0.5, 1.92, 0, { name: 'walls' });
+    // Top trim beam
+    addBox(houseGroup, floorW + 0.28, 0.26, 0.28, PAL.woodDark, 0, 3.82, -floorD * 0.5);
+    addBox(houseGroup, 0.28, 0.26, floorD + 0.24, PAL.woodDark, -floorW * 0.5, 3.82, 0);
+
+    // Hanging beam + lantern in center-back
+    addBox(houseGroup, 0.34, 0.34, 3.2, PAL.woodDark, 0.4, 3.55, -2.0);
+    createLantern(houseGroup, 0.4, 3.42, -1.3, true);
+
+    // Wall map & potted plants on back wall
+    addBox(houseGroup, 1.25, 1.45, 0.08, PAL.woodDark, -0.85, 2.55, -floorD * 0.5 + 0.14);
+    addBox(houseGroup, 1.05, 1.25, 0.06, 0xe8dfb9, -0.85, 2.55, -floorD * 0.5 + 0.17);
+    addBox(houseGroup, 0.36, 0.32, 0.26, PAL.leafGreen, -1.02, 2.68, -floorD * 0.5 + 0.19);
+    addBox(houseGroup, 0.28, 0.26, 0.24, PAL.orangeFruit, -0.68, 2.42, -floorD * 0.5 + 0.19);
+
+    // Small shelf with cactus & fern potted plants
+    addBox(houseGroup, 1.55, 0.12, 0.42, PAL.woodLight, 1.35, 2.55, -floorD * 0.5 + 0.28);
+    addBox(houseGroup, 0.34, 0.32, 0.34, PAL.brick, 1.02, 2.77, -floorD * 0.5 + 0.28);
+    addBox(houseGroup, 0.20, 0.46, 0.20, PAL.leafGreen, 1.02, 3.14, -floorD * 0.5 + 0.28);
+    addBox(houseGroup, 0.38, 0.34, 0.38, PAL.brick, 1.62, 2.78, -floorD * 0.5 + 0.28);
+    addBox(houseGroup, 0.54, 0.36, 0.54, PAL.leafLight, 1.62, 3.12, -floorD * 0.5 + 0.28);
+
+    // Left wall kitchen shelves: spice jars, kettle, mugs, bowls, hanging utensils
+    addBox(houseGroup, 0.38, 0.12, 2.4, PAL.woodLight, -floorW * 0.5 + 0.24, 2.65, -1.4);
+    addBox(houseGroup, 0.38, 0.12, 2.4, PAL.woodLight, -floorW * 0.5 + 0.24, 1.95, -1.4);
+    addBox(houseGroup, 0.34, 0.10, 2.2, PAL.woodDark, -floorW * 0.5 + 0.22, 1.52, -1.4);
+
+    // Jars & kettle on top shelf
+    addBox(houseGroup, 0.22, 0.32, 0.22, 0xd8ebe8, -floorW * 0.5 + 0.24, 2.87, -2.2, { roughness: 0.2 });
+    addBox(houseGroup, 0.18, 0.24, 0.18, PAL.brick, -floorW * 0.5 + 0.24, 2.85, -2.2);
+    addBox(houseGroup, 0.22, 0.32, 0.22, 0xd8ebe8, -floorW * 0.5 + 0.24, 2.87, -1.85, { roughness: 0.2 });
+    addBox(houseGroup, 0.18, 0.24, 0.18, PAL.wheat, -floorW * 0.5 + 0.24, 2.85, -1.85);
+    addBox(houseGroup, 0.34, 0.32, 0.34, PAL.metal, -floorW * 0.5 + 0.24, 2.87, -1.15, { metalness: 0.4, roughness: 0.35 });
+    addBox(houseGroup, 0.16, 0.12, 0.08, PAL.metal, -floorW * 0.5 + 0.24, 2.88, -0.88);
+
+    // Bowls & mugs on second shelf
+    addBox(houseGroup, 0.24, 0.16, 0.24, PAL.white, -floorW * 0.5 + 0.24, 2.09, -2.2);
+    addBox(houseGroup, 0.22, 0.16, 0.22, PAL.shorts, -floorW * 0.5 + 0.24, 2.09, -1.85);
+    addBox(houseGroup, 0.16, 0.20, 0.16, PAL.white, -floorW * 0.5 + 0.24, 2.11, -1.45);
+    addBox(houseGroup, 0.16, 0.20, 0.16, PAL.shorts, -floorW * 0.5 + 0.24, 2.11, -1.10);
+
+    // Hanging ladle & pan
+    addBox(houseGroup, 0.06, 0.42, 0.06, PAL.metal, -floorW * 0.5 + 0.34, 1.32, -1.9);
+    addBox(houseGroup, 0.32, 0.06, 0.32, PAL.metalDark, -floorW * 0.5 + 0.34, 1.24, -1.35);
+
+    // Brick stove with firewood + cooking pot + cutting board & veggies
+    const stove = new THREE.Group();
+    stove.position.set(-floorW * 0.5 + 0.72, 0.24, 1.35);
+    stove.userData.spotName = 'kitchen';
+    addBox(stove, 1.32, 1.05, 1.55, PAL.brick, 0, 0.525, 0, { name: 'kitchen' });
+    addBox(stove, 0.92, 0.34, 0.65, 0x2a1d15, 0.05, 0.22, 0.46, { name: 'kitchen' });
+    // Firewood logs
+    addBox(stove, 0.65, 0.14, 0.14, PAL.woodMid, 0.05, 0.14, 0.48, { rz: 0.08 });
+    addBox(stove, 0.65, 0.14, 0.14, PAL.woodDark, 0.05, 0.26, 0.52, { rz: -0.06 });
+    // Stone top & burner flame
+    addBox(stove, 1.40, 0.12, 1.64, PAL.metal, 0, 1.11, 0, { name: 'kitchen' });
+    addBox(stove, 0.56, 0.14, 0.56, PAL.lanternGlow, 0, 1.20, -0.22, {
+      emissive: 0xff8c24, emissiveIntensity: 1.2, castShadow: false
+    });
+    // Cooking pot + broth
+    addBox(stove, 0.76, 0.56, 0.76, PAL.metal, 0, 1.50, -0.22, { metalness: 0.35, roughness: 0.35, name: 'kitchen' });
+    addBox(stove, 0.64, 0.06, 0.64, PAL.sunflower, 0, 1.76, -0.22, { castShadow: false });
+    // Cutting board, carrot & greens on counter
+    addBox(stove, 0.58, 0.06, 0.46, PAL.woodLight, 0.05, 1.20, 0.48);
+    addBox(stove, 0.32, 0.10, 0.10, PAL.orangeFruit, 0.05, 1.27, 0.45, { rz: 0.12 });
+    addBox(stove, 0.20, 0.12, 0.20, PAL.leafGreen, 0.05, 1.28, 0.62);
+    houseGroup.add(stove);
+
+    // Steam particles above cooking pot
+    const steamGroup = new THREE.Group();
+    steamGroup.position.set(-floorW * 0.5 + 0.72, 2.2, 1.13);
+    const steamPuffs = [];
+    for (let i = 0; i < 6; i++) {
+      const puff = addBox(steamGroup, 0.18, 0.18, 0.18, 0xffffff,
+        (Math.random() - 0.5) * 0.35, i * 0.22, (Math.random() - 0.5) * 0.35,
+        { roughness: 0.9, castShadow: false });
+      steamPuffs.push({ mesh: puff, offset: i * 0.7 });
+    }
+    houseGroup.add(steamGroup);
+
+    // Dining table + 2 stools + soup bowl in center
+    const dining = new THREE.Group();
+    dining.position.set(0.45, 0.24, 0.35);
+    dining.userData.spotName = 'dining';
+    addBox(dining, 1.65, 0.12, 1.25, PAL.woodLight, 0, 0.88, 0, { name: 'dining' });
+    [[-0.68, -0.48], [0.68, -0.48], [-0.68, 0.48], [0.68, 0.48]].forEach(([lx, lz]) => {
+      addBox(dining, 0.14, 0.82, 0.14, PAL.woodMid, lx, 0.41, lz, { name: 'dining' });
+    });
+    // Soup bowl & spoon
+    addBox(dining, 0.34, 0.18, 0.34, PAL.white, 0, 1.03, 0);
+    addBox(dining, 0.26, 0.04, 0.26, PAL.sunflower, 0, 1.11, 0, { castShadow: false });
+    addBox(dining, 0.05, 0.04, 0.28, PAL.metal, 0.08, 1.14, 0.04, { ry: 0.35 });
+    // Two stools
+    [[-1.15, -0.25], [1.15, 0.35]].forEach(([sx, sz]) => {
+      addBox(dining, 0.52, 0.09, 0.52, PAL.woodLight, sx, 0.52, sz, { name: 'dining' });
+      [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([px, pz]) => {
+        addBox(dining, 0.09, 0.48, 0.09, PAL.woodMid, sx + px, 0.24, sz + pz, { name: 'dining' });
+      });
+    });
+    houseGroup.add(dining);
+
+    // Patterned woven rug on front-right floor
+    const rug = new THREE.Group();
+    rug.position.set(1.35, 0.25, 2.35);
+    addBox(rug, 1.85, 0.03, 1.35, 0xe2c799, 0, 0.015, 0);
+    addBox(rug, 1.45, 0.035, 0.95, 0xc76b4b, 0, 0.018, 0);
+    addBox(rug, 0.75, 0.04, 0.52, 0x5d8c68, 0, 0.02, 0);
+    houseGroup.add(rug);
+
+    // Window opening on right side of back wall with Panda & Red Panda peeking in!
+    const winX = 2.65;
+    const winY = 1.85;
+    addBox(houseGroup, 1.85, 0.14, 0.34, PAL.woodLight, winX, winY - 0.65, -floorD * 0.5);
+    addBox(houseGroup, 1.85, 0.14, 0.34, PAL.woodLight, winX, winY + 0.65, -floorD * 0.5);
+
+    const panda = createAnimal('panda', 0.95);
+    panda.position.set(winX - 0.32, 0.0, -floorD * 0.5 - 0.55);
+    panda.rotation.y = 0.15;
+    houseGroup.add(panda);
+    animatedEntities.push(panda);
+
+    const redPanda = createAnimal('red_panda', 0.92);
+    redPanda.position.set(winX + 0.45, 0.0, -floorD * 0.5 - 0.45);
+    redPanda.rotation.y = -0.25;
+    houseGroup.add(redPanda);
+    animatedEntities.push(redPanda);
+
+    // Open doorway on right wall (+X) with Capybara standing outside looking in!
+    const doorZ = 0.85;
+    addBox(houseGroup, 0.34, 2.35, 0.16, PAL.woodDark, floorW * 0.5, 1.41, doorZ - 0.68);
+    addBox(houseGroup, 0.34, 2.35, 0.16, PAL.woodDark, floorW * 0.5, 1.41, doorZ + 0.68);
+    addBox(houseGroup, 0.36, 0.18, 1.52, PAL.woodDark, floorW * 0.5, 2.66, doorZ);
+    // Swung open wooden door leaf
+    addBox(houseGroup, 1.15, 2.15, 0.12, PAL.woodMid, floorW * 0.5 + 0.55, 1.31, doorZ + 1.15, { ry: 0.45 });
+
+    const doorCapy = createAnimal('capybara', 1.12);
+    doorCapy.position.set(floorW * 0.5 + 1.15, -0.05, doorZ);
+    doorCapy.rotation.y = -Math.PI * 0.5;
+    houseGroup.add(doorCapy);
+    animatedEntities.push(doorCapy);
+
+    // Ranger cooking inside near stove
+    const houseRanger = createRangerCharacter(1.05);
+    houseRanger.position.set(-floorW * 0.5 + 1.65, 0.24, 1.15);
+    houseRanger.rotation.y = -Math.PI * 0.5;
+    houseRanger.userData.spotName = 'ranger';
+    houseGroup.add(houseRanger);
+    animatedEntities.push(houseRanger);
+
+    // =========================================================================
+    // 6. CAMERA PRESETS & VIEWPOINT NAVIGATION
+    // =========================================================================
+    const WORLD_SPOTS = [
+      { id: 'overview', label: 'Toàn cảnh', pos: [21, 18, 21], target: [0, 0.5, 0], tip: 'Toàn cảnh Thế giới Kiểm lâm — Kéo chuột xoay 360°, chọn "Vào nhà (Dollhouse)" để xem nội thất.' },
+      { id: 'cabin', label: 'Nhà gỗ', pos: [6.5, 5.2, 6.2], target: [-2.2, 1.5, -2.2], tip: 'Nhà gỗ kiểm lâm — Bấm "Vào nhà (Dollhouse)" để mở góc nhìn bên trong.' },
+      { id: 'tower', label: 'Tháp đồi', pos: [14.5, 9.5, 0.5], target: [7.5, 3.8, -7.5], tip: 'Tháp quan sát trên đồi giữa rừng thông.' },
+      { id: 'pond', label: 'Ao & Thuyền', pos: [14.5, 6.8, 9.5], target: [8.0, 0.2, 2.5], tip: 'Ao nước với vịt bơi, cầu gỗ và thuyền nhỏ.' },
+      { id: 'windmill', label: 'Cối xay gió', pos: [-2.2, 5.5, 9.5], target: [-8.5, 1.8, 3.2], tip: 'Cối xay gió và cánh đồng lúa mì / hướng dương.' }
+    ];
+
+    const HOUSE_SPOTS = [
+      { id: 'dollhouse', label: 'Góc nhà búp bê', pos: [8.8, 7.2, 9.2], target: [-0.3, 1.3, -0.3], tip: 'Góc nhìn nhà búp bê — Bếp gạch nấu súp, bàn ăn, cửa mở có Capybara và cửa sổ có Gấu trúc.' },
+      { id: 'kitchen', label: 'Bếp & Nồi súp', pos: [1.8, 3.6, 5.2], target: [-3.3, 1.2, 1.2], tip: 'Bếp gạch có củi, nồi súp bốc hơi, thớt rau củ và kệ gia vị/ấm đun.' },
+      { id: 'dining', label: 'Bàn ăn & Thảm', pos: [5.5, 3.8, 5.6], target: [0.6, 0.8, 0.8], tip: 'Bàn ăn gỗ với bát súp nóng, 2 ghế đẩu và thảm dệt họa tiết.' },
+      { id: 'windows_door', label: 'Cửa sổ & Cửa ra vào', pos: [8.6, 4.2, 4.8], target: [2.4, 1.1, -1.2], tip: 'Gấu trúc & Gấu trúc đỏ thò đầu qua cửa sổ, Capybara đứng ở cửa ra vào.' }
+    ];
+
+    let currentMode = 'world'; // 'world' | 'house'
+    let camAnim = null;
+
+    function flyCameraTo(posArr, targetArr, duration = 0.85) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...posArr),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...targetArr),
+        elapsed: 0,
+        duration
+      };
+    }
+
+    function renderSpotButtons() {
+      spotsBar.innerHTML = '';
+      const list = currentMode === 'world' ? WORLD_SPOTS : HOUSE_SPOTS;
+      list.forEach((spot, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn' + (idx === 0 ? ' active' : '');
+        b.textContent = spot.label;
+        b.addEventListener('click', () => {
+          spotsBar.querySelectorAll('.btn').forEach(el => el.classList.remove('active'));
+          b.classList.add('active');
+          infoChip.textContent = spot.tip;
+          flyCameraTo(spot.pos, spot.target);
+        });
+        spotsBar.appendChild(b);
+      });
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      const isHouse = mode === 'house';
+      worldGroup.visible = !isHouse;
+      houseGroup.visible = isHouse;
+
+      btnWorld.classList.toggle('active', !isHouse);
+      btnHouse.classList.toggle('active', isHouse);
+
+      const bgCol = isHouse ? 0xe4ebd2 : 0xdbe8c7;
+      scene.background.setHex(bgCol);
+      scene.fog.color.setHex(bgCol);
+
+      renderSpotButtons();
+      const first = isHouse ? HOUSE_SPOTS[0] : WORLD_SPOTS[0];
+      infoChip.textContent = first.tip;
+      flyCameraTo(first.pos, first.target);
+    }
+
+    btnWorld.addEventListener('click', () => setMode('world'));
+    btnHouse.addEventListener('click', () => setMode('house'));
+
+    btnRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      controls.autoRotate = autoRotate;
+      btnRotate.classList.toggle('active', autoRotate);
+      btnRotate.textContent = autoRotate ? 'Tự xoay: Bật' : 'Tự xoay: Tắt';
+    });
+
+    btnReset.addEventListener('click', () => {
+      const first = currentMode === 'house' ? HOUSE_SPOTS[0] : WORLD_SPOTS[0];
+      spotsBar.querySelectorAll('.btn').forEach((el, i) => el.classList.toggle('active', i === 0));
+      infoChip.textContent = first.tip;
+      flyCameraTo(first.pos, first.target);
+    });
+
+    // Double-click raycast to jump to spot or toggle house
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    renderer.domElement.addEventListener('dblclick', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const activeGroup = currentMode === 'world' ? worldGroup : houseGroup;
+      const hits = raycaster.intersectObjects(activeGroup.children, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        let spotName = null;
+        while (obj) {
+          if (obj.userData && obj.userData.spotName) {
+            spotName = obj.userData.spotName;
+            break;
+          }
+          obj = obj.parent;
+        }
+        if (currentMode === 'world' && spotName === 'cabin') {
+          setMode('house');
+          return;
+        }
+        const p = hits[0].point;
+        flyCameraTo(
+          [p.x + 5.5, Math.max(p.y + 4.2, 2.5), p.z + 5.5],
+          [p.x, p.y + 0.6, p.z],
+          0.7
+        );
+      }
+    });
+
+    // Initial placement
+    setMode('world');
+    camera.position.set(21, 18, 21);
+    controls.target.set(0, 0.5, 0);
+    controls.update();
+
+    // Resize handling
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animation loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (camAnim) {
+        camAnim.elapsed += dt;
+        const t = Math.min(camAnim.elapsed / camAnim.duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (t >= 1) camAnim = null;
+      }
+
+      // Windmill rotation
+      if (blades) blades.rotation.z += dt * 0.55;
+
+      // Subtle breathing / idle animation on ranger & animals
+      animatedEntities.forEach((ent) => {
+        const ph = ent.userData.phase || 0;
+        if (ent.userData.bodyGroup) {
+          ent.userData.bodyGroup.position.y = Math.sin(elapsed * 2.4 + ph) * 0.025;
+        }
+        if (ent.userData.head) {
+          ent.userData.head.rotation.y = Math.sin(elapsed * 1.3 + ph) * 0.08;
+        }
+        if (ent.userData.leftArm) {
+          ent.userData.leftArm.rotation.x = Math.sin(elapsed * 2.2 + ph) * 0.08;
+        }
+        if (ent.userData.rightArm) {
+          ent.userData.rightArm.rotation.x = -Math.sin(elapsed * 2.2 + ph) * 0.08;
+        }
+      });
+
+      // Rising steam puffs from soup pot
+      if (houseGroup.visible) {
+        steamPuffs.forEach((sp) => {
+          const cycle = (elapsed * 0.55 + sp.offset) % 1.4;
+          sp.mesh.position.y = cycle * 0.85;
+          sp.mesh.position.x = Math.sin(elapsed * 2 + sp.offset) * 0.14;
+          const s = Math.max(0.2, 1.0 - cycle / 1.5);
+          sp.mesh.scale.setScalar(s);
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

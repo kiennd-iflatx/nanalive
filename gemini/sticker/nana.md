@@ -1,0 +1,1 @@
+Vẽ bộ 12 sticker cảm xúc của nhân vật này cho game, mỗi sticker là một bong bóng có khuôn mặt to rõ: cười ha hả, tinh nghịch, giật mình, hoảng sợ, nín thở trốn, đắc ý, vui, buồn, tức, buồn ngủ, đói, yêu thích. Xếp lưới 4x3, nền trắng, không chữ.

@@ -8,7 +8,9 @@
 //      NANA_CHROME (/usr/bin/google-chrome), NANA_ANGLE (gl | gl-egl | vulkan, default gl), NANA_KBPS (5000), NANA_FPS (30), NANA_SIZE (1920x1080),
 //      NANA_RTMP_URL (YouTube: rtmp://a.rtmp.youtube.com/live2/<key>; the owner sets it; never logged; unset = no push), NANA_FFMPEG (ffmpeg),
 //      NANA_PUBLISH_QUERY (extra address options, e.g. codec=VP8), NANA_RECYCLE_H (24).
-import { spawn } from 'node:child_process';
+// NANA_STREAM_MODE: x11 (default) = Xvfb + headful Chrome kiosk on the GPU + ffmpeg x11grab -> NVENC -> MediaMTX (RTMP) [+ YouTube];
+//      whip = the old way (headless Chrome encodes in the page, WHIP). x11 also uses NANA_X_DISPLAY (:99), NANA_DISPLAY_NUM, NANA_BITRATE_K (8000), NANA_NVENC_PRESET (p5).
+import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,15 +31,19 @@ const cfg = {
   key: env.RESIDENT_BRIDGE_KEY || '',
   mtxBin: env.NANA_MTX_BIN || path.join(ROOT, 'bin', 'mediamtx-v1.22.1', 'mediamtx'),
   chrome: env.NANA_CHROME || '/usr/bin/google-chrome',
-  angle: env.NANA_ANGLE || 'gl',
+  angle: env.NANA_ANGLE || (env.NANA_STREAM_MODE === 'whip' ? 'gl' : 'vulkan'), // x11 under Xvfb: only ANGLE-over-Vulkan reaches the NVIDIA GPU (gl / gl-egl fall to llvmpipe)
   kbps: Number(env.NANA_KBPS) || 5000,
   fps: Number(env.NANA_FPS) || 30,
   size: (env.NANA_SIZE || '1920x1080').split('x').map(Number),
   extra: env.NANA_PUBLISH_QUERY || '',
   rtmp: env.NANA_RTMP_URL || '',
-  ffmpeg: env.NANA_FFMPEG || 'ffmpeg',
+  mode: env.NANA_STREAM_MODE === 'whip' ? 'whip' : 'x11',
+  display: Number(env.NANA_DISPLAY_NUM) || 99,
+  bitrateK: Number(env.NANA_BITRATE_K) || 8000,
+  preset: env.NANA_NVENC_PRESET || 'p5',
+  ffmpeg: env.NANA_FFMPEG || path.join(ROOT, 'bin', 'ffmpeg-n8.1', 'ffmpeg-n8.1-latest-linux64-gpl-8.1', 'bin', 'ffmpeg'),
   recycleH: Number(env.NANA_RECYCLE_H) || 24,
-  ports: { api: 9997 + OFF, rtsp: 8554 + OFF, hls: 8888 + OFF, whep: 8889 + OFF, udp: 8189 + OFF, cdp: 9322 + OFF },
+  ports: { api: 9997 + OFF, rtsp: 8554 + OFF, rtmp: 1935 + OFF, hls: 8888 + OFF, whep: 8889 + OFF, udp: 8189 + OFF, cdp: 9322 + OFF },
 };
 const log = (s) => console.log(`${new Date().toTimeString().slice(0, 8)} [stream] ${s}`);
 let stopping = false;
@@ -46,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── MediaMTX ──────────────────────────────────────────────────
 function startMediamtx() {
-  const e = { ...env, MTX_APIADDRESS: `127.0.0.1:${cfg.ports.api}`, MTX_RTSPADDRESS: `127.0.0.1:${cfg.ports.rtsp}`, MTX_HLSADDRESS: `:${cfg.ports.hls}`, MTX_WEBRTCADDRESS: `:${cfg.ports.whep}`, MTX_WEBRTCLOCALUDPADDRESS: `:${cfg.ports.udp}` };
+  const e = { ...env, MTX_APIADDRESS: `127.0.0.1:${cfg.ports.api}`, MTX_RTSPADDRESS: `127.0.0.1:${cfg.ports.rtsp}`, MTX_RTMPADDRESS: `127.0.0.1:${cfg.ports.rtmp}`, MTX_HLSADDRESS: `:${cfg.ports.hls}`, MTX_WEBRTCADDRESS: `:${cfg.ports.whep}`, MTX_WEBRTCLOCALUDPADDRESS: `:${cfg.ports.udp}` };
   delete e.RESIDENT_BRIDGE_KEY; delete e.CLAUDE_API_KEY; delete e.NANA_RTMP_URL;
   const p = spawn(cfg.mtxBin, [path.join(HERE, 'mediamtx.yml')], { env: e, stdio: ['ignore', 'pipe', 'pipe'] });
   kids.add(p);
@@ -63,6 +69,7 @@ async function pathState() { try { const j = await api('/v3/paths/get/nana'); re
 // song is turned into AAC. The address holds the stream key: it is never written to the log (ffmpeg's own output is dropped), but
 // it is in ffmpeg's argument list like any command line. Started when the path is ready, started again when it ends.
 async function pushLoop() {
+  if (cfg.mode !== 'whip') return;
   if (!cfg.rtmp) { log('no NANA_RTMP_URL: nothing is pushed (local preview only)'); return; }
   while (!stopping) {
     if (!(await pathState()).ready) { await sleep(2000); continue; }
@@ -146,13 +153,126 @@ async function runChrome(login) {
   } finally { cleanup(); }
 }
 
+// ── x11 mode: Xvfb + headful Chrome (GPU) + ffmpeg x11grab -> NVENC ────────
+const run = (cmd, args, opts = {}) => new Promise((res) => { const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'], ...opts }); let o = ''; p.stdout.on('data', (d) => { o += d; }); p.on('error', () => res('')); p.on('exit', () => res(o.trim())); });
+const redact = (l) => l.replace(/rtmps?:\/\/(?!127\.0\.0\.1)\S+/g, 'rtmp://<hidden>');
+function procsWith(needle) { // pids whose command line holds `needle`, with their cpu ticks
+  const out = [];
+  for (const d of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(d)) continue;
+    try {
+      if (!fs.readFileSync(`/proc/${d}/cmdline`, 'latin1').includes(needle)) continue;
+      const f = fs.readFileSync(`/proc/${d}/stat`, 'utf8').replace(/^.*\) /, '').split(' ');
+      out.push(Number(f[11]) + Number(f[12]));
+    } catch { /* gone */ }
+  }
+  return out;
+}
+const ticks = (needle) => procsWith(needle).reduce((a, b) => a + b, 0);
+
+let activeSink = '';
+async function runX11(login) {
+  const [w, h] = cfg.size;
+  const disp = `:${cfg.display}`;
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-chrome-'));
+  const mine = [];
+  let dead = '';
+  const spawnKid = (name, cmd, args, o = {}) => { const p = spawn(cmd, args, o); kids.add(p); mine.push(p); p.on('exit', (c) => { kids.delete(p); if (!dead) dead = `${name} exited (${c})`; }); return p; };
+  let sinkId = '';
+  const cleanup = async () => {
+    for (const p of mine.slice().reverse()) { try { p.kill('SIGTERM'); } catch { /* gone */ } }
+    if (sinkId) { await run('pactl', ['unload-module', sinkId]); sinkId = ''; activeSink = ''; }
+    await sleep(1500);
+    for (const p of mine) { try { p.kill('SIGKILL'); } catch { /* gone */ } }
+    fs.rmSync(profile, { recursive: true, force: true });
+  };
+  try {
+    // the virtual screen
+    try { fs.rmSync(`/tmp/.X11-unix/X${cfg.display}`, { force: true }); fs.rmSync(`/tmp/.X${cfg.display}-lock`, { force: true }); } catch { /* none */ }
+    spawnKid('xvfb', 'Xvfb', [disp, '-screen', '0', `${w}x${h}x24`, '-nolisten', 'tcp', '-ac'], { stdio: 'ignore' });
+    for (let i = 0; i < 50 && !fs.existsSync(`/tmp/.X11-unix/X${cfg.display}`) && !dead; i++) await sleep(100);
+    if (dead) throw new Error(dead);
+    // the audio: a virtual sink (Chrome plays into it, ffmpeg records its monitor); no pulse = silent track
+    for (const l of (await run('pactl', ['list', 'short', 'modules'])).split('\n')) if (/module-null-sink\s+sink_name=nana\b/.test(l)) await run('pactl', ['unload-module', l.split('\t')[0]]); // a sink left by a killed run
+    sinkId = await run('pactl', ['load-module', 'module-null-sink', 'sink_name=nana', 'sink_properties=device.description=nana']);
+    const audio = /^\d+$/.test(sinkId); activeSink = sinkId;
+    if (!audio) { sinkId = ''; log('no audio server: the stream carries a silent track'); }
+    const xenv = { ...env, DISPLAY: disp, ...(audio ? { PULSE_SINK: 'nana' } : {}) };
+    delete xenv.RESIDENT_BRIDGE_KEY; delete xenv.CLAUDE_API_KEY; delete xenv.NANA_RTMP_URL;
+    const args = [
+      '--kiosk', '--app=about:blank', `--remote-debugging-port=${cfg.ports.cdp}`, `--user-data-dir=${profile}`, `--window-position=0,0`, `--window-size=${w},${h}`,
+      `--use-angle=${cfg.angle}`, ...(cfg.angle === 'vulkan' ? ['--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE', '--disable-vulkan-surface'] : []), ...(env.NANA_CHROME_FLAGS ? env.NANA_CHROME_FLAGS.split(' ') : []),
+      '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy',
+      '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--disable-infobars', '--noerrdialogs', '--disable-session-crashed-bubble', '--hide-crash-restore-bubble',
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion,Translate,TranslateUI,TranslateSubFrames', '--disable-translate', '--disable-component-update', '--disable-sync',
+    ];
+    fs.mkdirSync(path.join(profile, 'Default'), { recursive: true }); // no translate bubble over the picture
+    fs.writeFileSync(path.join(profile, 'Default', 'Preferences'), JSON.stringify({ translate: { enabled: false }, translate_blocked_languages: ['vi', 'en'], intl: { selected_languages: 'vi,en' } }));
+    spawnKid('chrome', cfg.chrome, args, { env: xenv, stdio: ['ignore', 'ignore', 'ignore'] });
+    let ver = null;
+    for (let i = 0; i < 75 && !ver && !dead; i++) { try { ver = await (await fetch(`http://127.0.0.1:${cfg.ports.cdp}/json/version`)).json(); } catch { await sleep(200); } }
+    if (!ver) throw new Error(dead || 'chrome did not start');
+    const cdp = new Cdp(ver.webSocketDebuggerUrl); await cdp.ready;
+    const game = new URL(cfg.page);
+    await cdp.send('Storage.setCookies', { cookies: [{ name: 'zoo_session', value: login.token, domain: game.hostname, path: '/', httpOnly: true, sameSite: 'Lax', secure: game.protocol === 'https:', expires: Math.floor(Date.now() / 1000) + login.hours * 3600 - 60 }] });
+    login.token = '';
+    const { targetInfos } = await cdp.send('Target.getTargets');
+    const tgt = targetInfos.find((t) => t.type === 'page');
+    if (!tgt) throw new Error('chrome has no page');
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tgt.targetId, flatten: true });
+    const q = new URLSearchParams({ live: '1', stream: '1', gpu: '0' });
+    await cdp.send('Page.navigate', { url: `${cfg.page}/?${q}${cfg.extra ? `&${cfg.extra}` : ''}` }, sessionId);
+    const gl = await cdp.send('Runtime.evaluate', { expression: `(() => { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'no-webgl'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); })()`, returnByValue: true }, sessionId).catch(() => ({ result: { value: '?' } }));
+    const renderer = String(gl.result.value);
+    log(`camera page open at ${cfg.page} on ${disp} (${w}x${h}, angle ${cfg.angle}); WebGL renderer: ${renderer}`);
+    if (/swiftshader|llvmpipe|software|no-webgl/i.test(renderer)) throw new Error(`WebGL is software (${renderer}): refusing to stream it`);
+    await sleep(6000); // let the world draw before the first frame goes out
+
+    // ffmpeg: screen (+ the sink's monitor) -> NVENC -> MediaMTX (RTMP, AAC) [+ MediaMTX nana-web (RTSP, Opus)] [+ YouTube]
+    const k = cfg.bitrateK;
+    const a = ['-hide_banner', '-loglevel', 'warning', '-nostats', '-progress', 'pipe:1',
+      '-f', 'x11grab', '-framerate', String(cfg.fps), '-video_size', `${w}x${h}`, '-draw_mouse', '0', '-i', disp];
+    if (audio) a.push('-f', 'pulse', '-i', 'nana.monitor'); else a.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+    a.push('-map', '0:v', '-map', '1:a', '-map', '1:a',
+      '-c:v', 'h264_nvenc', '-preset', cfg.preset, '-tune', 'hq', '-rc', 'cbr', '-b:v', `${k}k`, '-maxrate', `${k}k`, '-bufsize', `${2 * k}k`, '-g', String(cfg.fps * 2), '-bf', '2', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+      '-c:a:0', 'aac', '-b:a:0', '160k', '-c:a:1', 'libopus', '-b:a:1', '128k', '-ar', '48000', '-ac', '2', '-flags', '+global_header', '-flvflags', 'no_duration_filesize');
+    const outs = [`[f=flv:select=\\'v:0,a:0\\']rtmp://127.0.0.1:${cfg.ports.rtmp}/nana`, `[f=rtsp:rtsp_transport=tcp:select=\\'v:0,a:1\\']rtsp://127.0.0.1:${cfg.ports.rtsp}/nana-web`];
+    if (cfg.rtmp) outs.push(`[f=flv:onfail=ignore:select=\\'v:0,a:0\\']${cfg.rtmp}`);
+    a.push('-f', 'tee', outs.join('|'));
+    const ff = spawnKid('ffmpeg', cfg.ffmpeg, a, { env: xenv, stdio: ['ignore', 'pipe', 'pipe'] });
+    let st = {}; let buf = '';
+    ff.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); const m = /^(\w+)=(.*)$/.exec(l); if (m) st[m[1]] = m[2].trim(); } });
+    let errs = ''; ff.stderr.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) { errs = redact(l).slice(0, 200); log(`ffmpeg: ${errs}`); } });
+    log(cfg.rtmp ? 'ffmpeg started (NVENC): MediaMTX + the RTMP address' : 'ffmpeg started (NVENC): MediaMTX only (no NANA_RTMP_URL)');
+
+    const t0 = Date.now(); let prev = { frame: 0, at: Date.now(), chrome: ticks(profile), ff: ticks('x11grab'), enc: 0 }; let stuck = 0, bytes0 = (await pathState()).bytes;
+    const hz = 100;
+    while (!dead && !stopping && Date.now() - t0 < cfg.recycleH * 3600 * 1000) {
+      await sleep(30000);
+      if (dead) break;
+      const now = Date.now(), dt = (now - prev.at) / 1000, frame = Number(st.frame) || 0;
+      const fps = ((frame - prev.frame) / dt).toFixed(1);
+      const c = ticks(profile), f = ticks('x11grab');
+      const cpuC = ((c - prev.chrome) / hz / dt * 100).toFixed(0), cpuF = ((f - prev.ff) / hz / dt * 100).toFixed(0);
+      const bytes1 = (await pathState()).bytes, kbit = Math.round((bytes1 - bytes0) * 8 / dt / 1000); bytes0 = bytes1;
+      const enc = await run('nvidia-smi', ['--query-gpu=utilization.encoder,utilization.gpu', '--format=csv,noheader,nounits']);
+      log(`ffmpeg ${fps} fps (speed ${st.speed || '?'}, ${kbit} kbps out, dropped ${st.drop_frames || 0}, dup ${st.dup_frames || 0}) | NVENC/GPU % ${enc.replace(/\s/g, '')} | cpu % chrome ${cpuC} ffmpeg ${cpuF}`);
+      stuck = frame === prev.frame ? stuck + 1 : 0;
+      prev = { frame, at: now, chrome: c, ff: f };
+      if (stuck >= 2) { log('ffmpeg made no new frames for a minute: restarting'); break; }
+    }
+    if (dead) log(dead);
+    cdp.close();
+  } finally { await cleanup(); }
+}
+
 async function cameraLoop() {
   let wait = 3000;
   while (!stopping) {
     try {
       const login = await cameraLogin();
       const t = Date.now();
-      await runChrome(login);
+      await (cfg.mode === 'whip' ? runChrome(login) : runX11(login));
       wait = Date.now() - t > 60000 ? 3000 : Math.min(wait * 2, 30000);
     } catch (err) { log(`camera: ${err.message}`); wait = Math.min(wait * 2, 30000); }
     if (!stopping) await sleep(wait);
@@ -164,12 +284,13 @@ function stop() {
   stopping = true;
   log('stopping');
   for (const k of kids) { try { k.kill('SIGTERM'); } catch { /* gone */ } }
+  if (activeSink) spawnSync('pactl', ['unload-module', activeSink]);
   setTimeout(() => process.exit(0), 3500).unref();
 }
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
 
 startMediamtx();
 for (let i = 0; i < 50; i++) { try { await api('/v3/config/global/get'); break; } catch { await sleep(200); } }
-log(`media server up: WHEP http://<host>:${cfg.ports.whep}/nana/whep  LL-HLS http://<host>:${cfg.ports.hls}/nana/index.m3u8`);
+log(`mode ${cfg.mode}; media server up: WHEP http://<host>:${cfg.ports.whep}/nana/whep  LL-HLS http://<host>:${cfg.ports.hls}/nana/index.m3u8`);
 pushLoop();
 await cameraLoop();

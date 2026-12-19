@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thế Giới Kiểm Lâm Voxel 3D — Three.js</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #1c1917;
+      color: #fafaf9;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass-dark {
+      background: rgba(28, 25, 23, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(250, 250, 249, 0.12);
+      box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(135deg, #65a30d 0%, #4d7c0f 100%);
+      color: #ffffff;
+      border-color: rgba(163, 230, 53, 0.55);
+      box-shadow: 0 6px 16px -4px rgba(101, 163, 13, 0.55);
+    }
+
+    .cat-btn.active {
+      background-color: #d97706;
+      color: #ffffff;
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .item-chip.active {
+      background: linear-gradient(135deg, rgba(101, 163, 13, 0.34), rgba(217, 119, 6, 0.25));
+      border-color: #a3e635;
+      color: #ffffff;
+    }
+
+    /* Thanh cuộn mảnh cho danh sách mô hình */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <!-- Vùng hiển thị Three.js -->
+  <div id="canvas-container"></div>
+
+  <!-- Thanh đầu trang: Tiêu đề, chế độ toàn cảnh / soi đơn, hoạt ảnh & tự xoay -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 pointer-events-none flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+    <div class="glass-dark rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 pointer-events-auto flex items-center justify-between gap-3 max-w-xl">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-lime-500 to-emerald-700 text-white text-lg shadow-md">
+          🌲
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-stone-50 truncate">
+              Thế Giới Kiểm Lâm Voxel 3D
+            </h1>
+            <span id="active-model-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-lime-500/20 text-lime-300 border border-lime-400/30 truncate max-w-[190px]">
+              Tất cả (Diorama)
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-400 truncate">
+            Kéo để xoay 360° • Cuộn để thu phóng • Chạm vào mô hình để soi
+          </p>
+        </div>
+      </div>
+
+      <!-- Nút bật/tắt catalog trên thiết bị di động -->
+      <button
+        id="toggle-drawer-btn"
+        type="button"
+        class="lg:hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600/90 hover:bg-amber-500 text-white transition cursor-pointer shrink-0"
+      >
+        Danh mục (32)
+      </button>
+    </div>
+
+    <!-- Nhóm công cụ nhanh bên phải -->
+    <div class="glass-dark rounded-2xl p-1.5 pointer-events-auto flex flex-wrap items-center gap-1.5 self-start lg:self-auto">
+      <button
+        id="mode-diorama-btn"
+        type="button"
+        title="Xem toàn cảnh tất cả nhân vật, thú nuôi và vật phẩm"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-lime-600 text-white hover:bg-lime-500 cursor-pointer flex items-center gap-1.5 shadow-sm"
+      >
+        <span>🗺️</span>
+        <span>Tất cả (Diorama)</span>
+      </button>
+
+      <button
+        id="toggle-anim-btn"
+        type="button"
+        title="Bật hoặc tắt chuyển động sống động"
+        aria-pressed="true"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-emerald-700/80 text-emerald-100 hover:bg-emerald-600 cursor-pointer flex items-center gap-1.5"
+      >
+        <span>✨</span>
+        <span>Hoạt ảnh</span>
+      </button>
+
+      <button
+        id="toggle-rotate-btn"
+        type="button"
+        title="Bật hoặc tắt tự xoay 360 độ"
+        aria-pressed="false"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-stone-800 text-stone-200 hover:bg-stone-700 cursor-pointer flex items-center gap-1.5"
+      >
+        <span>🔄</span>
+        <span>Tự xoay</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bảng danh mục mô hình & lọc nhóm (bên trái trên màn hình rộng, ngăn kéo trên màn hình nhỏ) -->
+  <aside
+    id="catalog-panel"
+    class="fixed top-28 sm:top-20 left-2.5 right-2.5 sm:left-4 sm:right-auto sm:w-80 max-h-[54vh] sm:max-h-[calc(100vh-11.5rem)] z-20 glass-dark rounded-2xl p-3 flex flex-col gap-2.5 transition-all duration-200 hidden lg:flex pointer-events-auto"
+  >
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-300/90">
+        Kho Mô Hình (32)
+      </span>
+      <select
+        id="quick-select"
+        aria-label="Chọn nhanh mô hình"
+        class="bg-stone-900/90 text-stone-100 text-xs rounded-lg px-2 py-1 border border-white/15 focus:outline-none focus:border-lime-400 max-w-[175px]"
+      ></select>
+    </div>
+
+    <!-- Bộ lọc danh mục -->
+    <div class="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+      <button type="button" data-cat="all" class="cat-btn active px-2 py-1.5 rounded-lg border border-white/10 bg-stone-800/80 text-stone-200 hover:bg-stone-700 transition cursor-pointer text-left truncate">
+        🌟 Tất cả (32)
+      </button>
+      <button type="button" data-cat="ranger_sheet1" class="cat-btn px-2 py-1.5 rounded-lg border border-white/10 bg-stone-800/80 text-stone-200 hover:bg-stone-700 transition cursor-pointer text-left truncate">
+        🐾 Kiểm Lâm & Bảng 1
+      </button>
+      <button type="button" data-cat="sheet2" class="cat-btn px-2 py-1.5 rounded-lg border border-white/10 bg-stone-800/80 text-stone-200 hover:bg-stone-700 transition cursor-pointer text-left truncate">
+        🐔 Thú Bảng 2 (6)
+      </button>
+      <button type="button" data-cat="props" class="cat-btn px-2 py-1.5 rounded-lg border border-white/10 bg-stone-800/80 text-stone-200 hover:bg-stone-700 transition cursor-pointer text-left truncate">
+        🪑 Nội Thất & Dụng Cụ
+      </button>
+    </div>
+
+    <!-- Danh sách từng mô hình có thể bấm soi trực tiếp -->
+    <div id="model-list" class="custom-scroll overflow-y-auto pr-1 flex flex-col gap-1"></div>
+  </aside>
+
+  <!-- Thanh điều khiển góc nhìn camera ở dưới cùng -->
+  <footer class="fixed bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto z-20 pointer-events-none flex justify-center">
+    <div class="glass-dark rounded-2xl p-1.5 pointer-events-auto flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+      <button type="button" data-preset="threeQuarter" class="preset-btn active px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium border border-white/10 bg-stone-800/85 text-stone-200 hover:bg-stone-700 transition cursor-pointer">
+        Góc 3/4
+      </button>
+      <button type="button" data-preset="front" class="preset-btn px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium border border-white/10 bg-stone-800/85 text-stone-200 hover:bg-stone-700 transition cursor-pointer">
+        Chính diện
+      </button>
+      <button type="button" data-preset="side" class="preset-btn px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium border border-white/10 bg-stone-800/85 text-stone-200 hover:bg-stone-700 transition cursor-pointer">
+        Góc ngang
+      </button>
+      <button type="button" data-preset="back" class="preset-btn px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium border border-white/10 bg-stone-800/85 text-stone-200 hover:bg-stone-700 transition cursor-pointer">
+        Phía sau
+      </button>
+      <button type="button" data-preset="reset" class="preset-btn px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium border border-amber-400/25 bg-amber-950/60 text-amber-200 hover:bg-amber-900/70 transition cursor-pointer">
+        Reset
+      </button>
+    </div>
+  </footer>
+
+  <!-- Hộp thông báo lỗi / trạng thái nếu cần -->
+  <div id="error-toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-30 glass-dark border-red-400/40 bg-red-950/90 text-red-100 px-4 py-3 rounded-2xl text-xs sm:text-sm max-w-md text-center"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const errorToast = document.getElementById('error-toast');
+    const modelListEl = document.getElementById('model-list');
+    const quickSelectEl = document.getElementById('quick-select');
+    const activeBadgeEl = document.getElementById('active-model-badge');
+    const catalogPanel = document.getElementById('catalog-panel');
+
+    function showError(msg) {
+      if (!errorToast) return;
+      errorToast.textContent = msg;
+      errorToast.classList.remove('hidden');
+    }
+
+    // Trạng thái ứng dụng
+    let scene, camera, renderer, controls;
+    let dioramaGroup, worldGroundGroup;
+    let animEnabled = true;
+    let autoRotateEnabled = false;
+    let selectedModelId = null; // null = chế độ Tất cả (Diorama)
+    let currentCategory = 'all';
+    let currentPreset = 'threeQuarter';
+
+    // Nội suy camera mượt mà khi đổi góc nhìn hoặc soi mô hình
+    let isCameraTransitioning = false;
+    const desiredCamPos = new THREE.Vector3(12.5, 9.5, 14.5);
+    const desiredTarget = new THREE.Vector3(0, 1.4, 0);
+
+    // Raycaster để bấm trực tiếp lên mô hình trong không gian 3D
+    const raycaster = new THREE.Raycaster();
+    const pointerDownPos = new THREE.Vector2();
+    const pointerMovePos = new THREE.Vector2();
+
+    // Lưu thông tin tất cả mô hình đã dựng
+    // { id, name, icon, category, categoryLabel, root, dioramaPos, dioramaRotY, focusRadius, focusHeight, animFn, extra }
+    const modelsRegistry = [];
+
+    // Bảng màu đậm đà, tươi rõ theo đúng tinh thần các bảng nhân vật & vật phẩm
+    const C = {
+      // Da & khuôn mặt
+      skin: 0xf0b88d,
+      skinShade: 0xd99a6c,
+      cheek: 0xef8d75,
+      eyeDark: 0x24140d,
+      white: 0xffffff,
+      cream: 0xf5ebd6,
+      creamShade: 0xdecba7,
+
+      // Tóc & mũ kiểm lâm
+      hairBrown: 0x6b3e22,
+      hairDark: 0x4c2a15,
+      hairLight: 0x8a5432,
+      rangerGreen: 0x528d38,
+      rangerGreenDark: 0x386624,
+      rangerGreenLight: 0x72ad52,
+      pawTan: 0xf2dfb6,
+      pawBrown: 0x754626,
+
+      // Trang phục & phụ kiện kiểm lâm
+      vestGreen: 0x4f8936,
+      vestDark: 0x335e21,
+      shortsTan: 0xcba972,
+      shortsDark: 0xa1804d,
+      beltBrown: 0x593a21,
+      buckleGold: 0xc49256,
+      bootBrown: 0x7c4c2b,
+      bootDark: 0x543119,
+      whistleGrey: 0xa3acb5,
+      whistleDark: 0x6b737b,
+
+      // Thú nuôi & động vật
+      cowBlack: 0x26292e,
+      cowWhite: 0xf7f5f0,
+      pinkSnout: 0xf29ca3,
+      pinkBody: 0xf59ea6,
+      pinkDark: 0xd67882,
+      hornTan: 0xd8b882,
+      woolCream: 0xf5ecd8,
+      woolShadow: 0xd9cbb0,
+      capyBrown: 0x9e6738,
+      capyDark: 0x734723,
+      duckGreen: 0x168a5c,
+      duckBrown: 0x875634,
+      billOrange: 0xf27d16,
+      chickYellow: 0xffd229,
+      chickOrange: 0xf59e0b,
+      roosterRed: 0xd92626,
+      roosterOrange: 0xf97316,
+      roosterTeal: 0x0f766e,
+      rabbitTan: 0xd6c3ad,
+      rabbitInnerEar: 0xf29ea8,
+      shibaTan: 0xe3943b,
+      shibaCream: 0xfaf1e1,
+      catOrange: 0xf0842b,
+      catStripe: 0xb85312,
+
+      // Gỗ, gạch, kim loại & cây xanh (Props)
+      brickRed: 0xb84735,
+      brickMortar: 0xd6cbbd,
+      woodLight: 0xc9935b,
+      woodMid: 0xa8723e,
+      woodDark: 0x754b24,
+      metalGrey: 0x8d96a0,
+      metalDark: 0x474d54,
+      terracotta: 0xc95b3b,
+      terracottaDark: 0x993f26,
+      soilBrown: 0x4a311e,
+      fernGreen: 0x3d9946,
+      fernBright: 0x5ec25b,
+      cactusGreen: 0x2f8f46,
+      cactusHighlight: 0x52b866,
+      chalkboardSlate: 0x29332e,
+      notebookRed: 0xb84339,
+      strawYellow: 0xe8be58,
+      lanternGlow: 0xffbe3b
+    };
+
+    // Tạo vật liệu MeshStandardMaterial với độ bóng/nhám phù hợp phong cách hoạt hình-voxel
+    function mat(color, roughness = 0.78, metalness = 0.04, extra = {}) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        ...extra
+      });
+    }
+
+    // Hàm tiện ích thêm khối hộp có đổ bóng
+    function box(parent, w, h, d, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // Hàm tiện ích thêm hình trụ
+    function cyl(parent, rt, rb, h, segs, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const geo = new THREE.CylinderGeometry(rt, rb, h, segs);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // Tạo texture sọc/vằn đơn giản bằng Canvas cho thú nuôi hoặc thảm/gỗ nếu cần
+    function createStripeTexture(baseHex, stripeHex, count = 4, horizontal = true) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#' + stripeHex.toString(16).padStart(6, '0');
+      const step = 128 / count;
+      for (let i = 0; i < count; i++) {
+        if (horizontal) {
+          ctx.fillRect(0, i * step + step * 0.25, 128, step * 0.26);
+        } else {
+          ctx.fillRect(i * step + step * 0.25, 0, step * 0.26, 128);
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Đăng ký một mô hình vào hệ thống quản lý
+    function registerModel(spec) {
+      const {
+        id,
+        name,
+        icon,
+        category,
+        categoryLabel,
+        group,
+        dioramaPos = [0, 0, 0],
+        dioramaRotY = 0,
+        focusRadius = 1.6,
+        focusHeight = 0.8,
+        animFn = null
+      } = spec;
+
+      group.position.set(dioramaPos[0], dioramaPos[1], dioramaPos[2]);
+      group.rotation.y = dioramaRotY;
+
+      // Gắn modelId vào toàn bộ mesh con để hỗ trợ raycast khi người dùng bấm vào mô hình
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.modelId = id;
+        }
+      });
+
+      dioramaGroup.add(group);
+      modelsRegistry.push({
+        id,
+        name,
+        icon,
+        category,
+        categoryLabel,
+        group,
+        dioramaPos: new THREE.Vector3(...dioramaPos),
+        dioramaRotY,
+        focusRadius,
+        focusHeight,
+        animFn
+      });
+    }
+
+    // =========================================================================
+    // 1. NHÂN VẬT KIỂM LÂM VOXEL (VOXEL RANGER)
+    // =========================================================================
+    function buildVoxelRanger() {
+      const root = new THREE.Group();
+      const skinMat = mat(C.skin);
+      const cheekMat = mat(C.cheek);
+      const eyeMat = mat(C.eyeDark, 0.4);
+      const whiteMat = mat(C.white, 0.35);
+      const hairMat = mat(C.hairBrown);
+      const hairDarkMat = mat(C.hairDark);
+      const hairLightMat = mat(C.hairLight);
+      const hatMat = mat(C.rangerGreen);
+      const hatDarkMat = mat(C.rangerGreenDark);
+      const hatLightMat = mat(C.rangerGreenLight);
+      const pawBaseMat = mat(C.pawTan);
+      const pawMat = mat(C.pawBrown);
+      const shirtMat = mat(C.cream);
+      const shirtCuffMat = mat(C.creamShade);
+      const vestMat = mat(C.vestGreen);
+      const vestDarkMat = mat(C.vestDark);
+      const beltMat = mat(C.beltBrown);
+      const buckleMat = mat(C.buckleGold, 0.45, 0.3);
+      const shortsMat = mat(C.shortsTan);
+      const shortsDarkMat = mat(C.shortsDark);
+      const bootMat = mat(C.bootBrown);
+      const bootDarkMat = mat(C.bootDark);
+      const whistleMat = mat(C.whistleGrey, 0.4, 0.25);
+
+      const bodyGroup = new THREE.Group();
+      bodyGroup.position.y = 1.4;
+      root.add(bodyGroup);
+
+      // Đầu, tóc, búi tóc & mũ kiểm lâm có lỗ chừa búi tóc và huy hiệu dấu chân
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 1.35, 0);
+      bodyGroup.add(headPivot);
+
+      const hSize = 1.24;
+      box(headPivot, hSize, hSize, hSize, skinMat, 0, 0.62, 0);
+
+      // Mắt to, điểm sáng, lông mi, má hồng, nụ cười
+      const fz = hSize / 2 + 0.012;
+      box(headPivot, 0.2, 0.28, 0.03, eyeMat, -0.31, 0.65, fz);
+      box(headPivot, 0.075, 0.085, 0.036, whiteMat, -0.265, 0.72, fz);
+      box(headPivot, 0.05, 0.05, 0.035, whiteMat, -0.355, 0.59, fz);
+      box(headPivot, 0.06, 0.045, 0.035, eyeMat, -0.2, 0.76, fz);
+
+      box(headPivot, 0.2, 0.28, 0.03, eyeMat, 0.31, 0.65, fz);
+      box(headPivot, 0.075, 0.085, 0.036, whiteMat, 0.265, 0.72, fz);
+      box(headPivot, 0.05, 0.05, 0.035, whiteMat, 0.355, 0.59, fz);
+      box(headPivot, 0.06, 0.045, 0.035, eyeMat, 0.41, 0.76, fz);
+
+      box(headPivot, 0.16, 0.08, 0.025, cheekMat, -0.43, 0.45, fz);
+      box(headPivot, 0.16, 0.08, 0.025, cheekMat, 0.43, 0.45, fz);
+
+      box(headPivot, 0.14, 0.035, 0.026, hairDarkMat, 0, 0.36, fz);
+      box(headPivot, 0.045, 0.045, 0.026, hairDarkMat, -0.085, 0.395, fz);
+      box(headPivot, 0.045, 0.045, 0.026, hairDarkMat, 0.085, 0.395, fz);
+
+      // Mái tóc bậc thang & tóc mai
+      const hz = hSize / 2 + 0.025;
+      box(headPivot, 1.28, 0.16, 0.07, hairMat, 0, 1.02, hz);
+      box(headPivot, 0.24, 0.18, 0.07, hairMat, -0.48, 0.89, hz);
+      box(headPivot, 0.22, 0.12, 0.07, hairMat, -0.24, 0.92, hz);
+      box(headPivot, 0.16, 0.22, 0.07, hairMat, -0.02, 0.87, hz);
+      box(headPivot, 0.22, 0.13, 0.07, hairMat, 0.21, 0.915, hz);
+      box(headPivot, 0.24, 0.18, 0.07, hairMat, 0.48, 0.89, hz);
+
+      box(headPivot, 0.13, 0.66, 0.22, hairMat, -0.65, 0.56, 0.53);
+      box(headPivot, 0.13, 0.66, 0.22, hairMat, 0.65, 0.56, 0.53);
+      box(headPivot, 1.28, 1.12, 0.16, hairMat, 0, 0.64, -hSize / 2 - 0.05);
+      box(headPivot, 0.06, 0.96, 1.05, hairDarkMat, -hSize / 2 - 0.01, 0.72, -0.06);
+      box(headPivot, 0.06, 0.96, 1.05, hairDarkMat, hSize / 2 + 0.01, 0.72, -0.06);
+
+      // Búi tóc hai bên (l/r buns) chui qua khe mũ
+      const leftBun = new THREE.Group();
+      leftBun.position.set(-0.78, 0.92, -0.05);
+      leftBun.rotation.z = 0.22;
+      box(leftBun, 0.38, 0.38, 0.38, hairMat);
+      box(leftBun, 0.26, 0.26, 0.26, hairDarkMat, -0.14, 0, 0);
+      box(leftBun, 0.24, 0.1, 0.24, hairLightMat, 0.02, 0.21, 0.02);
+      headPivot.add(leftBun);
+
+      const rightBun = new THREE.Group();
+      rightBun.position.set(0.78, 0.92, -0.05);
+      rightBun.rotation.z = -0.22;
+      box(rightBun, 0.38, 0.38, 0.38, hairMat);
+      box(rightBun, 0.26, 0.26, 0.26, hairDarkMat, 0.14, 0, 0);
+      box(rightBun, 0.24, 0.1, 0.24, hairLightMat, -0.02, 0.21, 0.02);
+      headPivot.add(rightBun);
+
+      // Mũ kiểm lâm xanh lá có khoét hốc cho búi tóc & dấu chân
+      const hatGroup = new THREE.Group();
+      hatGroup.position.set(0, 1.18, 0.02);
+      headPivot.add(hatGroup);
+
+      // Thân mũ chia 3 phần ngang để chừa khe thoáng ở hai bên búi tóc
+      box(hatGroup, 0.92, 0.38, 1.34, hatMat, 0, 0.19, 0);
+      box(hatGroup, 0.21, 0.38, 1.34, hatMat, -0.565, 0.19, 0);
+      box(hatGroup, 0.21, 0.38, 1.34, hatMat, 0.565, 0.19, 0);
+      // Vành mũ dưới nối liền
+      box(hatGroup, 1.34, 0.1, 1.34, hatDarkMat, 0, 0.05, 0);
+      box(hatGroup, 1.02, 0.11, 1.02, hatLightMat, 0, 0.42, 0);
+      box(hatGroup, 0.34, 0.07, 0.34, hatLightMat, 0, 0.5, 0);
+      // Vành mũ trước
+      box(hatGroup, 1.44, 0.09, 0.42, hatMat, 0, 0.04, 0.78);
+      box(hatGroup, 1.46, 0.045, 0.06, hatDarkMat, 0, 0.015, 0.99);
+      // Quai sau mũ
+      box(hatGroup, 0.46, 0.12, 0.07, hatDarkMat, 0, 0.08, -0.69);
+      box(hatGroup, 0.22, 0.08, 0.08, hatLightMat, 0, 0.08, -0.7);
+
+      // Huy hiệu dấu chân
+      const ez = 0.685;
+      box(hatGroup, 0.36, 0.34, 0.045, pawBaseMat, 0, 0.21, ez);
+      box(hatGroup, 0.15, 0.12, 0.055, pawMat, 0, 0.16, ez);
+      box(hatGroup, 0.055, 0.065, 0.055, pawMat, -0.095, 0.255, ez);
+      box(hatGroup, 0.055, 0.075, 0.055, pawMat, 0, 0.275, ez);
+      box(hatGroup, 0.055, 0.065, 0.055, pawMat, 0.095, 0.255, ez);
+
+      // Thân áo, gile, còi & thắt lưng
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.48, 0);
+      bodyGroup.add(torso);
+
+      box(torso, 0.46, 0.16, 0.46, skinMat, 0, 0.82, 0);
+      box(torso, 0.96, 0.78, 0.56, shirtMat, 0, 0.38, 0);
+      box(torso, 1.01, 0.79, 0.14, vestMat, 0, 0.385, -0.24);
+      box(torso, 0.33, 0.79, 0.1, vestMat, -0.33, 0.385, 0.255);
+      box(torso, 0.33, 0.79, 0.1, vestMat, 0.33, 0.385, 0.255);
+      box(torso, 0.045, 0.79, 0.11, vestDarkMat, -0.17, 0.385, 0.258);
+      box(torso, 0.045, 0.79, 0.11, vestDarkMat, 0.17, 0.385, 0.258);
+      box(torso, 0.22, 0.18, 0.05, vestDarkMat, -0.34, 0.16, 0.305);
+      box(torso, 0.22, 0.18, 0.05, vestDarkMat, 0.34, 0.16, 0.305);
+
+      // Dây & còi
+      const whistleGroup = new THREE.Group();
+      whistleGroup.position.set(0, 0.52, 0.33);
+      torso.add(whistleGroup);
+      box(torso, 0.042, 0.34, 0.042, beltMat, -0.13, 0.62, 0.295);
+      box(torso, 0.042, 0.34, 0.042, beltMat, 0.13, 0.62, 0.295);
+      box(torso, 0.3, 0.042, 0.042, beltMat, 0, 0.46, 0.305);
+      box(whistleGroup, 0.14, 0.17, 0.1, whistleMat, 0, -0.08, 0.02);
+      box(whistleGroup, 0.11, 0.08, 0.09, mat(C.whistleDark, 0.5, 0.2), 0, -0.19, 0.03);
+
+      // Thắt lưng & tay áo
+      box(torso, 1.0, 0.11, 0.6, beltMat, 0, -0.03, 0);
+      box(torso, 0.14, 0.13, 0.04, buckleMat, 0, -0.03, 0.305);
+      box(torso, 0.28, 0.26, 0.46, shirtMat, -0.58, 0.6, 0);
+      box(torso, 0.3, 0.09, 0.48, shirtCuffMat, -0.59, 0.48, 0);
+      box(torso, 0.28, 0.26, 0.46, shirtMat, 0.58, 0.6, 0);
+      box(torso, 0.3, 0.09, 0.48, shirtCuffMat, 0.59, 0.48, 0);
+
+      // Hai tay
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.62, 0.94, 0);
+      leftArm.rotation.z = 0.24;
+      box(leftArm, 0.34, 0.86, 0.34, skinMat, -0.06, -0.36, 0);
+      bodyGroup.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.62, 0.94, 0);
+      rightArm.rotation.z = -0.24;
+      box(rightArm, 0.34, 0.86, 0.34, skinMat, 0.06, -0.36, 0);
+      bodyGroup.add(rightArm);
+
+      // Hai chân & ủng dây buộc
+      function makeRangerLeg(sign) {
+        const leg = new THREE.Group();
+        leg.position.set(sign * 0.25, 0.42, 0);
+        box(leg, 0.46, 0.44, 0.54, shortsMat, 0, -0.22, 0);
+        box(leg, 0.49, 0.09, 0.57, shortsDarkMat, 0, -0.42, 0);
+        box(leg, 0.36, 0.46, 0.36, skinMat, 0, -0.66, 0);
+        box(leg, 0.4, 0.14, 0.4, shirtMat, 0, -0.88, 0);
+        box(leg, 0.43, 0.46, 0.44, bootMat, 0, -1.16, 0);
+        box(leg, 0.43, 0.24, 0.18, bootMat, 0, -1.27, 0.26);
+        box(leg, 0.45, 0.07, 0.62, bootDarkMat, 0, -1.365, 0.07);
+        box(leg, 0.22, 0.14, 0.04, bootDarkMat, 0, -1.06, 0.225);
+        bodyGroup.add(leg);
+        return leg;
+      }
+      const leftLeg = makeRangerLeg(-1);
+      const rightLeg = makeRangerLeg(1);
+
+      registerModel({
+        id: 'ranger',
+        name: 'Kiểm Lâm Voxel',
+        icon: '🧢',
+        category: 'ranger_sheet1',
+        categoryLabel: 'Nhân vật',
+        group: root,
+        dioramaPos: [0, 0, 1.5],
+        dioramaRotY: 0,
+        focusRadius: 2.8,
+        focusHeight: 1.65,
+        animFn: (t) => {
+          const b = Math.sin(t * 2.3);
+          bodyGroup.position.y = 1.4 + b * 0.025;
+          headPivot.rotation.y = Math.sin(t * 1.2) * 0.08;
+          headPivot.rotation.x = Math.cos(t * 2.3) * 0.025;
+          leftArm.rotation.z = 0.24 + b * 0.03;
+          rightArm.rotation.z = -0.24 - b * 0.03;
+          whistleGroup.rotation.x = Math.sin(t * 2.3 + 0.4) * 0.05;
+          leftLeg.rotation.x = Math.sin(t * 1.2) * 0.02;
+          rightLeg.rotation.x = -Math.sin(t * 1.2) * 0.02;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2. CÁC LOÀI THÚ TỪ BẢNG 1 (2074.png)
+    // =========================================================================
+    function buildSheet1Animals() {
+      const eyeMat = mat(C.eyeDark, 0.4);
+      const snoutMat = mat(C.pinkSnout);
+      const billMat = mat(C.billOrange);
+
+      // 2.1 Bò sữa (Dairy Cow)
+      {
+        const g = new THREE.Group();
+        const wMat = mat(C.cowWhite);
+        const bMat = mat(C.cowBlack);
+        const hMat = mat(C.hornTan, 0.6);
+
+        const body = new THREE.Group();
+        body.position.y = 0.78;
+        g.add(body);
+
+        box(body, 0.92, 0.86, 1.48, wMat, 0, 0.14, 0);
+        // Đốm đen trên thân
+        box(body, 0.95, 0.46, 0.56, bMat, 0, 0.28, 0.22);
+        box(body, 0.95, 0.52, 0.48, bMat, 0, 0.16, -0.38);
+        box(body, 0.24, 0.34, 1.5, bMat, -0.36, 0.36, 0);
+
+        // Bầu vú màu hồng nhạt
+        box(body, 0.42, 0.18, 0.44, snoutMat, 0, -0.34, -0.05);
+
+        // Đầu & mõm
+        const head = new THREE.Group();
+        head.position.set(0, 0.42, 0.86);
+        body.add(head);
+        box(head, 0.68, 0.64, 0.64, wMat, 0, 0.06, 0.14);
+        box(head, 0.28, 0.36, 0.66, bMat, 0, 0.18, 0.14);
+        box(head, 0.64, 0.32, 0.26, snoutMat, 0, -0.1, 0.52);
+        box(head, 0.08, 0.09, 0.04, eyeMat, -0.15, -0.08, 0.65);
+        box(head, 0.08, 0.09, 0.04, eyeMat, 0.15, -0.08, 0.65);
+        box(head, 0.11, 0.13, 0.04, eyeMat, -0.35, 0.12, 0.25);
+        box(head, 0.11, 0.13, 0.04, eyeMat, 0.35, 0.12, 0.25);
+        // Tai & sừng cong
+        box(head, 0.28, 0.13, 0.14, bMat, -0.44, 0.26, 0.06);
+        box(head, 0.28, 0.13, 0.14, bMat, 0.44, 0.26, 0.06);
+        box(head, 0.1, 0.24, 0.1, hMat, -0.25, 0.44, 0.08, 0, 0, 0.28);
+        box(head, 0.1, 0.24, 0.1, hMat, 0.25, 0.44, 0.08, 0, 0, -0.28);
+
+        // 4 chân & đuôi
+        const legs = [];
+        [
+          [-0.31, -0.26, 0.48, bMat],
+          [0.31, -0.26, 0.48, wMat],
+          [-0.31, -0.26, -0.48, wMat],
+          [0.31, -0.26, -0.48, bMat]
+        ].forEach(([lx, ly, lz, lm]) => {
+          const leg = new THREE.Group();
+          leg.position.set(lx, ly, lz);
+          box(leg, 0.24, 0.56, 0.24, lm, 0, -0.24, 0);
+          box(leg, 0.25, 0.1, 0.25, eyeMat, 0, -0.49, 0);
+          body.add(leg);
+          legs.push(leg);
+        });
+
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.32, -0.76);
+        body.add(tail);
+        box(tail, 0.09, 0.54, 0.09, wMat, 0, -0.25, -0.04, 0.18);
+        box(tail, 0.14, 0.2, 0.14, bMat, 0, -0.52, -0.08);
+
+        registerModel({
+          id: 'dairy_cow',
+          name: 'Bò Sữa (Dairy Cow)',
+          icon: '🐄',
+          category: 'ranger_sheet1',
+          categoryLabel: 'Thú bảng 1',
+          group: g,
+          dioramaPos: [-5.8, 0, 2.2],
+          dioramaRotY: 0.45,
+          focusRadius: 2.5,
+          focusHeight: 1.05,
+          animFn: (t) => {
+            body.position.y = 0.78 + Math.sin(t * 2.0) * 0.02;
+            head.rotation.x = Math.sin(t * 1.4) * 0.07;
+            head.rotation.y = Math.sin(t * 0.9) * 0.08;
+            tail.rotation.z = Math.sin(t * 3.4) * 0.22;
+          }
+        });
+      }
+
+      // 2.2 Cừu lông xù (Sheep)
+      {
+        const g = new THREE.Group();
+        const woolMat = mat(C.woolCream, 0.92);
+        const woolShadeMat = mat(C.woolShadow, 0.92);
+        const faceMat = mat(C.skin, 0.82);
+
+        const body = new THREE.Group();
+        body.position.y = 0.62;
+        g.add(body);
+
+        // Thân len xù nhiều khối chồng lớp
+        box(body, 0.88, 0.76, 1.26, woolMat, 0, 0.12, 0);
+        box(body, 0.98, 0.56, 0.96, woolMat, 0, 0.18, 0.04);
+        box(body, 0.64, 0.44, 0.44, woolShadeMat, -0.32, 0.26, -0.25);
+        box(body, 0.64, 0.44, 0.44, woolShadeMat, 0.32, 0.26, 0.2);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.36, 0.68);
+        body.add(head);
+        box(head, 0.52, 0.48, 0.52, faceMat, 0, 0.02, 0.12);
+        // Chỏm len trên đỉnh đầu
+        box(head, 0.58, 0.24, 0.56, woolMat, 0, 0.28, 0.08);
+        box(head, 0.34, 0.14, 0.2, woolShadeMat, 0, 0.38, 0.24);
+        // Tai mềm sang hai bên
+        box(head, 0.26, 0.12, 0.12, faceMat, -0.36, 0.08, 0.06, 0, 0, 0.25);
+        box(head, 0.26, 0.12, 0.12, faceMat, 0.36, 0.08, 0.06, 0, 0, -0.25);
+        box(head, 0.08, 0.09, 0.03, eyeMat, -0.15, 0.05, 0.39);
+        box(head, 0.08, 0.09, 0.03, eyeMat, 0.15, 0.05, 0.39);
+        box(head, 0.12, 0.08, 0.04, snoutMat, 0, -0.08, 0.39);
+
+        [
+          [-0.26, -0.22, 0.4],
+          [0.26, -0.22, 0.4],
+          [-0.26, -0.22, -0.4],
+          [0.26, -0.22, -0.4]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.2, 0.42, 0.2, faceMat, lx, ly - 0.16, lz);
+          box(body, 0.21, 0.08, 0.21, eyeMat, lx, ly - 0.36, lz);
+        });
+
+        registerModel({
+          id: 'sheep',
+          name: 'Cừu Lông Xù (Sheep)',
+          icon: '🐑',
+          category: 'ranger_sheet1',
+          categoryLabel: 'Thú bảng 1',
+          group: g,
+          dioramaPos: [-3.4, 0, 2.5],
+          dioramaRotY: 0.35,
+          focusRadius: 2.2,
+          focusHeight: 0.9,
+          animFn: (t) => {
+            body.position.y = 0.62 + Math.sin(t * 2.2 + 0.8) * 0.02;
+            head.rotation.y = Math.sin(t * 1.1) * 0.1;
+          }
+        });
+      }
+
+      // 2.3 Heo hồng (Pink Pig) & Heo con (Piglet)
+      function buildPig(id, name, dioramaPos, scale = 1.0, rotY = 0.25) {
+        const g = new THREE.Group();
+        const pMat = mat(C.pinkBody);
+        const pDarkMat = mat(C.pinkDark);
+        const sMat = mat(C.pinkSnout);
+
+        const body = new THREE.Group();
+        body.position.y = 0.56 * scale;
+        g.add(body);
+
+        box(body, 0.78 * scale, 0.66 * scale, 1.16 * scale, pMat, 0, 0.08 * scale, 0);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.24 * scale, 0.62 * scale);
+        body.add(head);
+        box(head, 0.68 * scale, 0.58 * scale, 0.54 * scale, pMat, 0, 0, 0.08 * scale);
+        // Mõm heo đặc trưng
+        box(head, 0.36 * scale, 0.26 * scale, 0.2 * scale, sMat, 0, -0.05 * scale, 0.42 * scale);
+        box(head, 0.06 * scale, 0.09 * scale, 0.04 * scale, pDarkMat, -0.08 * scale, -0.05 * scale, 0.52 * scale);
+        box(head, 0.06 * scale, 0.09 * scale, 0.04 * scale, pDarkMat, 0.08 * scale, -0.05 * scale, 0.52 * scale);
+        box(head, 0.08 * scale, 0.09 * scale, 0.03 * scale, eyeMat, -0.2 * scale, 0.08 * scale, 0.36 * scale);
+        box(head, 0.08 * scale, 0.09 * scale, 0.03 * scale, eyeMat, 0.2 * scale, 0.08 * scale, 0.36 * scale);
+        // Tai nhọn
+        box(head, 0.18 * scale, 0.2 * scale, 0.14 * scale, pDarkMat, -0.22 * scale, 0.34 * scale, 0.08 * scale, 0.2, 0, 0.25);
+        box(head, 0.18 * scale, 0.2 * scale, 0.14 * scale, pDarkMat, 0.22 * scale, 0.34 * scale, 0.08 * scale, 0.2, 0, -0.25);
+
+        // Đuôi xoắn nhỏ
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.18 * scale, -0.6 * scale);
+        body.add(tail);
+        box(tail, 0.1 * scale, 0.1 * scale, 0.18 * scale, pDarkMat, 0, 0.04 * scale, -0.06 * scale, -0.4);
+        box(tail, 0.1 * scale, 0.14 * scale, 0.1 * scale, pDarkMat, 0, 0.12 * scale, -0.14 * scale);
+
+        [
+          [-0.26 * scale, -0.22 * scale, 0.38 * scale],
+          [0.26 * scale, -0.22 * scale, 0.38 * scale],
+          [-0.26 * scale, -0.22 * scale, -0.38 * scale],
+          [0.26 * scale, -0.22 * scale, -0.38 * scale]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.2 * scale, 0.34 * scale, 0.2 * scale, pMat, lx, ly - 0.12 * scale, lz);
+          box(body, 0.21 * scale, 0.07 * scale, 0.21 * scale, pDarkMat, lx, ly - 0.28 * scale, lz);
+        });
+
+        registerModel({
+          id,
+          name,
+          icon: '🐷',
+          category: 'ranger_sheet1',
+          categoryLabel: 'Thú bảng 1',
+          group: g,
+          dioramaPos,
+          dioramaRotY: rotY,
+          focusRadius: 1.9 * Math.max(0.85, scale),
+          focusHeight: 0.72 * scale,
+          animFn: (t) => {
+            body.position.y = 0.56 * scale + Math.sin(t * 2.6 + scale) * 0.018 * scale;
+            tail.rotation.z = Math.sin(t * 5.0) * 0.35;
+            head.rotation.x = Math.sin(t * 2.0) * 0.06;
+          }
+        });
+      }
+
+      buildPig('pink_pig', 'Heo Hồng (Pink Pig)', [-1.6, 0, 3.8], 1.0, 0.22);
+      buildPig('piglet', 'Heo Con (Piglet)', [-0.2, 0, 4.3], 0.66, 0.1);
+
+      // 2.4 Chuột lang nước Capybara
+      {
+        const g = new THREE.Group();
+        const cMat = mat(C.capyBrown);
+        const cDarkMat = mat(C.capyDark);
+
+        const body = new THREE.Group();
+        body.position.y = 0.58;
+        g.add(body);
+
+        // Thân hình hộp bo tròn đặc trưng Capybara
+        box(body, 0.86, 0.74, 1.38, cMat, 0, 0.08, 0);
+        box(body, 0.78, 0.66, 1.3, cMat, 0, 0.12, 0);
+
+        // Đầu & mõm lớn phẳng trên
+        const head = new THREE.Group();
+        head.position.set(0, 0.34, 0.62);
+        body.add(head);
+        box(head, 0.74, 0.62, 0.76, cMat, 0, 0.02, 0.16);
+        box(head, 0.12, 0.08, 0.04, eyeMat, -0.26, 0.14, 0.55);
+        box(head, 0.12, 0.08, 0.04, eyeMat, 0.26, 0.14, 0.55);
+        // Mũi
+        box(head, 0.14, 0.12, 0.04, cDarkMat, -0.09, -0.02, 0.55);
+        box(head, 0.14, 0.12, 0.04, cDarkMat, 0.09, -0.02, 0.55);
+        // Tai nhỏ phía sau đầu
+        box(head, 0.14, 0.16, 0.1, cDarkMat, -0.32, 0.34, -0.08);
+        box(head, 0.14, 0.16, 0.1, cDarkMat, 0.32, 0.34, -0.08);
+
+        [
+          [-0.28, -0.22, 0.44],
+          [0.28, -0.22, 0.44],
+          [-0.28, -0.22, -0.44],
+          [0.28, -0.22, -0.44]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.22, 0.36, 0.22, cDarkMat, lx, ly - 0.14, lz);
+        });
+
+        registerModel({
+          id: 'capybara',
+          name: 'Capybara',
+          icon: '🤎',
+          category: 'ranger_sheet1',
+          categoryLabel: 'Thú bảng 1',
+          group: g,
+          dioramaPos: [2.2, 0, 4.1],
+          dioramaRotY: -0.35,
+          focusRadius: 2.1,
+          focusHeight: 0.78,
+          animFn: (t) => {
+            body.position.y = 0.58 + Math.sin(t * 1.5) * 0.015;
+            head.rotation.y = Math.sin(t * 0.8) * 0.07;
+          }
+        });
+      }
+
+      // 2.5 Vịt trời cổ xanh (Mallard Duck), Vịt trắng (White Duck) & Vịt con (Duckling)
+      function buildDuck(spec) {
+        const { id, name, dioramaPos, rotY, headColor, bodyColor, wingColor, scale = 1.0 } = spec;
+        const g = new THREE.Group();
+        const hMat = mat(headColor, 0.55);
+        const bMat = mat(bodyColor);
+        const wMat = mat(wingColor);
+        const oMat = mat(billMat);
+
+        const body = new THREE.Group();
+        body.position.y = 0.42 * scale;
+        g.add(body);
+
+        box(body, 0.58 * scale, 0.48 * scale, 0.84 * scale, bMat, 0, 0.04 * scale, 0);
+        // Cánh hai bên
+        box(body, 0.1 * scale, 0.3 * scale, 0.56 * scale, wMat, -0.32 * scale, 0.06 * scale, -0.04 * scale);
+        box(body, 0.1 * scale, 0.3 * scale, 0.56 * scale, wMat, 0.32 * scale, 0.06 * scale, -0.04 * scale);
+        // Đuôi hếch nhẹ
+        box(body, 0.36 * scale, 0.2 * scale, 0.24 * scale, wMat, 0, 0.2 * scale, -0.44 * scale, 0.35);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.38 * scale, 0.28 * scale);
+        body.add(head);
+        box(head, 0.44 * scale, 0.46 * scale, 0.44 * scale, hMat, 0, 0.12 * scale, 0);
+        // Mỏ bẹt màu cam
+        box(head, 0.32 * scale, 0.14 * scale, 0.28 * scale, oMat, 0, 0.04 * scale, 0.32 * scale);
+        box(head, 0.07 * scale, 0.08 * scale, 0.03 * scale, eyeMat, -0.17 * scale, 0.16 * scale, 0.23 * scale);
+        box(head, 0.07 * scale, 0.08 * scale, 0.03 * scale, eyeMat, 0.17 * scale, 0.16 * scale, 0.23 * scale);
+
+        // Chân màng cam
+        [-0.17 * scale, 0.17 * scale].forEach((lx) => {
+          box(body, 0.09 * scale, 0.26 * scale, 0.09 * scale, oMat, lx, -0.26 * scale, -0.02 * scale);
+          box(body, 0.24 * scale, 0.05 * scale, 0.3 * scale, oMat, lx, -0.39 * scale, 0.06 * scale);
+        });
+
+        registerModel({
+          id,
+          name,
+          icon: '🦆',
+          category: 'ranger_sheet1',
+          categoryLabel: 'Thú bảng 1',
+          group: g,
+          dioramaPos,
+          dioramaRotY: rotY,
+          focusRadius: 1.65 * Math.max(0.8, scale),
+          focusHeight: 0.65 * scale,
+          animFn: (t) => {
+            body.position.y = 0.42 * scale + Math.sin(t * 2.8 + dioramaPos[0]) * 0.016 * scale;
+            head.rotation.y = Math.sin(t * 1.7) * 0.12;
+            head.rotation.x = Math.sin(t * 2.8) * 0.05;
+          }
+        });
+      }
+
+      buildDuck({
+        id: 'mallard_duck',
+        name: 'Vịt Cổ Xanh (Mallard Duck)',
+        icon: '🦆',
+        category: 'ranger_sheet1',
+        dioramaPos: [4.3, 0, 2.4],
+        rotY: -0.5,
+        headColor: C.duckGreen,
+        bodyColor: C.duckBrown,
+        wingColor: C.duckBrown,
+        scale: 0.92
+      });
+
+      buildDuck({
+        id: 'white_duck',
+        name: 'Vịt Trắng (White Duck)',
+        icon: '🦢',
+        category: 'ranger_sheet1',
+        dioramaPos: [6.0, 0, 1.3],
+        rotY: -0.65,
+        headColor: C.white,
+        bodyColor: C.white,
+        wingColor: C.creamShade,
+        scale: 0.92
+      });
+
+      buildDuck({
+        id: 'duckling',
+        name: 'Vịt Con (Duckling)',
+        icon: '🐥',
+        category: 'ranger_sheet1',
+        dioramaPos: [5.2, 0, 3.6],
+        rotY: -0.45,
+        headColor: C.chickYellow,
+        bodyColor: C.chickYellow,
+        wingColor: C.chickOrange,
+        scale: 0.62
+      });
+    }
+
+    // =========================================================================
+    // 3. CÁC LOÀI THÚ TỪ BẢNG 2 (2071.png)
+    // =========================================================================
+    function buildSheet2Animals() {
+      const eyeMat = mat(C.eyeDark, 0.4);
+      const combMat = mat(C.roosterRed);
+      const beakMat = mat(C.chickOrange);
+      const legMat = mat(C.chickOrange);
+
+      // 3.1 Gà mái (Hen)
+      {
+        const g = new THREE.Group();
+        const wMat = mat(C.cream);
+        const wShade = mat(C.creamShade);
+
+        const body = new THREE.Group();
+        body.position.y = 0.52;
+        g.add(body);
+
+        box(body, 0.62, 0.56, 0.84, wMat, 0, 0.06, 0);
+        // Đuôi xếp lớp
+        box(body, 0.42, 0.34, 0.24, wShade, 0, 0.24, -0.44, 0.45);
+        box(body, 0.34, 0.3, 0.22, wMat, 0, 0.32, -0.48, 0.6);
+        // Cánh hai bên
+        box(body, 0.1, 0.32, 0.52, wShade, -0.35, 0.06, -0.02);
+        box(body, 0.1, 0.32, 0.52, wShade, 0.35, 0.06, -0.02);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.42, 0.26);
+        body.add(head);
+        box(head, 0.46, 0.5, 0.46, wMat, 0, 0.14, 0);
+        // Mào đỏ & yếm đỏ
+        box(head, 0.1, 0.22, 0.26, combMat, 0, 0.46, -0.02);
+        box(head, 0.12, 0.18, 0.12, combMat, -0.09, -0.1, 0.24);
+        box(head, 0.12, 0.18, 0.12, combMat, 0.09, -0.1, 0.24);
+        // Mỏ vàng & mắt
+        box(head, 0.18, 0.14, 0.22, beakMat, 0, 0.06, 0.3);
+        box(head, 0.07, 0.08, 0.03, eyeMat, -0.18, 0.18, 0.235);
+        box(head, 0.07, 0.08, 0.03, eyeMat, 0.18, 0.18, 0.235);
+
+        [-0.18, 0.18].forEach((lx) => {
+          box(body, 0.08, 0.32, 0.08, legMat, lx, -0.32, 0);
+          box(body, 0.2, 0.05, 0.24, legMat, lx, -0.49, 0.04);
+        });
+
+        registerModel({
+          id: 'hen',
+          name: 'Gà Mái (Hen)',
+          icon: '🐔',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [-6.4, 0, -0.6],
+          dioramaRotY: 0.55,
+          focusRadius: 1.75,
+          focusHeight: 0.78,
+          animFn: (t) => {
+            body.position.y = 0.52 + Math.sin(t * 3.1) * 0.018;
+            head.rotation.x = Math.sin(t * 2.4) * 0.08;
+            head.rotation.y = Math.sin(t * 1.6) * 0.12;
+          }
+        });
+      }
+
+      // 3.2 Gà con (Chick)
+      {
+        const g = new THREE.Group();
+        const yMat = mat(C.chickYellow);
+        const oMat = mat(C.chickOrange);
+
+        const body = new THREE.Group();
+        body.position.y = 0.32;
+        g.add(body);
+
+        box(body, 0.44, 0.42, 0.48, yMat, 0, 0.02, 0);
+        box(body, 0.09, 0.22, 0.3, oMat, -0.26, 0.04, 0, 0, 0, 0.2);
+        box(body, 0.09, 0.22, 0.3, oMat, 0.26, 0.04, 0, 0, 0, -0.2);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.32, 0.06);
+        body.add(head);
+        box(head, 0.42, 0.4, 0.42, yMat, 0, 0.1, 0);
+        box(head, 0.16, 0.1, 0.16, beakMat, 0, 0.05, 0.26);
+        box(head, 0.07, 0.08, 0.03, eyeMat, -0.15, 0.14, 0.215);
+        box(head, 0.07, 0.08, 0.03, eyeMat, 0.15, 0.14, 0.215);
+
+        [-0.13, 0.13].forEach((lx) => {
+          box(body, 0.07, 0.2, 0.07, legMat, lx, -0.22, 0);
+          box(body, 0.16, 0.04, 0.2, legMat, lx, -0.3, 0.03);
+        });
+
+        registerModel({
+          id: 'chick',
+          name: 'Gà Con (Chick)',
+          icon: '🐤',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [-5.1, 0, 0.4],
+          dioramaRotY: 0.4,
+          focusRadius: 1.35,
+          focusHeight: 0.48,
+          animFn: (t) => {
+            body.position.y = 0.32 + Math.abs(Math.sin(t * 3.4)) * 0.025;
+            head.rotation.y = Math.sin(t * 2.2) * 0.16;
+          }
+        });
+      }
+
+      // 3.3 Gà trống (Rooster)
+      {
+        const g = new THREE.Group();
+        const bMat = mat(C.cream);
+        const rMat = mat(C.roosterOrange);
+        const tMat = mat(C.roosterTeal, 0.55);
+
+        const body = new THREE.Group();
+        body.position.y = 0.62;
+        g.add(body);
+
+        box(body, 0.68, 0.64, 0.94, bMat, 0, 0.08, 0);
+        box(body, 0.72, 0.36, 0.56, rMat, 0, 0.24, 0.12);
+        // Cánh rực rỡ
+        box(body, 0.12, 0.36, 0.62, rMat, -0.38, 0.1, -0.02);
+        box(body, 0.12, 0.36, 0.62, rMat, 0.38, 0.1, -0.02);
+        // Lông đuôi xanh ngọc cong vút
+        box(body, 0.22, 0.56, 0.14, tMat, -0.14, 0.44, -0.48, -0.45, 0, 0.12);
+        box(body, 0.24, 0.66, 0.14, tMat, 0, 0.5, -0.52, -0.55);
+        box(body, 0.22, 0.56, 0.14, tMat, 0.14, 0.44, -0.48, -0.45, 0, -0.12);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.52, 0.32);
+        body.add(head);
+        box(head, 0.5, 0.56, 0.5, rMat, 0, 0.16, 0);
+        // Mào răng cưa đỏ
+        box(head, 0.12, 0.32, 0.34, combMat, 0, 0.54, -0.02);
+        box(head, 0.14, 0.22, 0.14, combMat, -0.1, -0.12, 0.26);
+        box(head, 0.14, 0.22, 0.14, combMat, 0.1, -0.12, 0.26);
+        box(head, 0.2, 0.15, 0.24, beakMat, 0, 0.06, 0.32);
+        box(head, 0.075, 0.085, 0.03, eyeMat, -0.19, 0.2, 0.255);
+        box(head, 0.075, 0.085, 0.03, eyeMat, 0.19, 0.2, 0.255);
+
+        [-0.2, 0.2].forEach((lx) => {
+          box(body, 0.09, 0.4, 0.09, legMat, lx, -0.36, 0);
+          box(body, 0.24, 0.06, 0.28, legMat, lx, -0.58, 0.04);
+        });
+
+        registerModel({
+          id: 'rooster',
+          name: 'Gà Trống (Rooster)',
+          icon: '🐓',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [-3.8, 0, -0.9],
+          dioramaRotY: 0.45,
+          focusRadius: 2.05,
+          focusHeight: 1.05,
+          animFn: (t) => {
+            body.position.y = 0.62 + Math.sin(t * 2.5) * 0.02;
+            head.rotation.x = Math.sin(t * 2.5 + 0.6) * 0.11;
+            head.rotation.y = Math.sin(t * 1.4) * 0.14;
+          }
+        });
+      }
+
+      // 3.4 Thỏ (Rabbit)
+      {
+        const g = new THREE.Group();
+        const rMat = mat(C.rabbitTan);
+        const earInMat = mat(C.rabbitInnerEar);
+        const tailMat = mat(C.white);
+
+        const body = new THREE.Group();
+        body.position.y = 0.48;
+        g.add(body);
+
+        box(body, 0.62, 0.56, 0.92, rMat, 0, 0.04, -0.04);
+        box(body, 0.22, 0.22, 0.2, tailMat, 0, 0.12, -0.54);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.34, 0.34);
+        body.add(head);
+        box(head, 0.54, 0.48, 0.52, rMat, 0, 0.08, 0.06);
+        // Tai thỏ dài dựng đứng có lòng tai hồng
+        box(head, 0.18, 0.58, 0.12, rMat, -0.16, 0.54, 0.02, -0.06);
+        box(head, 0.1, 0.42, 0.03, earInMat, -0.16, 0.55, 0.085, -0.06);
+        box(head, 0.18, 0.58, 0.12, rMat, 0.16, 0.54, 0.02, -0.06);
+        box(head, 0.1, 0.42, 0.03, earInMat, 0.16, 0.55, 0.085, -0.06);
+
+        box(head, 0.08, 0.09, 0.03, eyeMat, -0.17, 0.1, 0.325);
+        box(head, 0.08, 0.09, 0.03, eyeMat, 0.17, 0.1, 0.325);
+        box(head, 0.1, 0.07, 0.04, earInMat, 0, 0.01, 0.33);
+
+        [
+          [-0.2, -0.22, 0.3],
+          [0.2, -0.22, 0.3],
+          [-0.22, -0.22, -0.32],
+          [0.22, -0.22, -0.32]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.16, 0.26, 0.22, rMat, lx, ly - 0.1, lz);
+        });
+
+        registerModel({
+          id: 'rabbit',
+          name: 'Thỏ Trắng Xám (Rabbit)',
+          icon: '🐇',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [-2.2, 0, 1.4],
+          dioramaRotY: 0.3,
+          focusRadius: 1.75,
+          focusHeight: 0.85,
+          animFn: (t) => {
+            const hop = Math.max(0, Math.sin(t * 2.4));
+            body.position.y = 0.48 + hop * 0.08;
+            head.rotation.x = Math.sin(t * 2.4) * 0.06;
+          }
+        });
+      }
+
+      // 3.5 Chó Shiba (Shiba Dog)
+      {
+        const g = new THREE.Group();
+        const sTan = mat(C.shibaTan);
+        const sCream = mat(C.shibaCream);
+
+        const body = new THREE.Group();
+        body.position.y = 0.62;
+        g.add(body);
+
+        box(body, 0.64, 0.58, 1.06, sTan, 0, 0.06, 0);
+        box(body, 0.56, 0.32, 1.08, sCream, 0, -0.1, 0.01);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.38, 0.48);
+        body.add(head);
+        box(head, 0.62, 0.54, 0.56, sTan, 0, 0.06, 0.08);
+        box(head, 0.44, 0.28, 0.58, sCream, 0, -0.06, 0.09);
+        // Tai nhọn Shiba
+        box(head, 0.18, 0.24, 0.14, sTan, -0.22, 0.42, 0.04, 0.12, 0, 0.22);
+        box(head, 0.18, 0.24, 0.14, sTan, 0.22, 0.42, 0.04, 0.12, 0, -0.22);
+        box(head, 0.08, 0.09, 0.03, eyeMat, -0.18, 0.1, 0.365);
+        box(head, 0.08, 0.09, 0.03, eyeMat, 0.18, 0.1, 0.365);
+        box(head, 0.1, 0.07, 0.04, eyeMat, 0, -0.02, 0.385);
+
+        // Đuôi cuộn vòng
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.24, -0.56);
+        body.add(tail);
+        box(tail, 0.16, 0.28, 0.18, sTan, 0, 0.12, -0.06, -0.5);
+        box(tail, 0.15, 0.16, 0.2, sCream, 0, 0.24, -0.16);
+
+        [
+          [-0.22, -0.22, 0.36],
+          [0.22, -0.22, 0.36],
+          [-0.22, -0.22, -0.36],
+          [0.22, -0.22, -0.36]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.17, 0.38, 0.17, sTan, lx, ly - 0.14, lz);
+          box(body, 0.18, 0.1, 0.18, sCream, lx, ly - 0.31, lz);
+        });
+
+        registerModel({
+          id: 'shiba_dog',
+          name: 'Chó Shiba (Shiba Dog)',
+          icon: '🐕',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [1.9, 0, 1.8],
+          dioramaRotY: -0.28,
+          focusRadius: 1.95,
+          focusHeight: 0.85,
+          animFn: (t) => {
+            body.position.y = 0.62 + Math.sin(t * 2.4) * 0.018;
+            tail.rotation.z = Math.sin(t * 4.5) * 0.25;
+            head.rotation.y = Math.sin(t * 1.5) * 0.12;
+          }
+        });
+      }
+
+      // 3.6 Mèo mướp cam (Tabby Cat)
+      {
+        const g = new THREE.Group();
+        const stripeTex = createStripeTexture(C.catOrange, C.catStripe, 4, true);
+        const cMat = mat(C.white, 0.78, 0.04, { map: stripeTex });
+        const oMat = mat(C.catOrange);
+        const wMat = mat(C.white);
+
+        const body = new THREE.Group();
+        body.position.y = 0.52;
+        g.add(body);
+
+        box(body, 0.52, 0.48, 0.92, cMat, 0, 0.04, 0);
+        box(body, 0.44, 0.22, 0.94, wMat, 0, -0.08, 0.01);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.34, 0.42);
+        body.add(head);
+        box(head, 0.56, 0.48, 0.48, oMat, 0, 0.06, 0.06);
+        box(head, 0.26, 0.2, 0.5, wMat, 0, -0.04, 0.07);
+        box(head, 0.16, 0.2, 0.12, oMat, -0.2, 0.36, 0.04, 0.12, 0, 0.24);
+        box(head, 0.16, 0.2, 0.12, oMat, 0.2, 0.36, 0.04, 0.12, 0, -0.24);
+        box(head, 0.08, 0.09, 0.03, eyeMat, -0.16, 0.1, 0.305);
+        box(head, 0.08, 0.09, 0.03, eyeMat, 0.16, 0.1, 0.305);
+        box(head, 0.08, 0.06, 0.03, mat(C.pinkSnout), 0, -0.01, 0.325);
+        // Râu mèo
+        box(head, 0.26, 0.02, 0.02, wMat, -0.34, -0.03, 0.28, 0, 0, 0.08);
+        box(head, 0.26, 0.02, 0.02, wMat, 0.34, -0.03, 0.28, 0, 0, -0.08);
+
+        // Đuôi dựng đứng có vằn
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.18, -0.48);
+        body.add(tail);
+        box(tail, 0.11, 0.62, 0.11, cMat, 0, 0.28, -0.08, -0.22);
+
+        [
+          [-0.18, -0.2, 0.32],
+          [0.18, -0.2, 0.32],
+          [-0.18, -0.2, -0.32],
+          [0.18, -0.2, -0.32]
+        ].forEach(([lx, ly, lz]) => {
+          box(body, 0.14, 0.32, 0.14, oMat, lx, ly - 0.1, lz);
+          box(body, 0.15, 0.09, 0.15, wMat, lx, ly - 0.26, lz);
+        });
+
+        registerModel({
+          id: 'tabby_cat',
+          name: 'Mèo Mướp Cam (Tabby Cat)',
+          icon: '🐈',
+          category: 'sheet2',
+          categoryLabel: 'Thú bảng 2',
+          group: g,
+          dioramaPos: [3.6, 0, 0.6],
+          dioramaRotY: -0.45,
+          focusRadius: 1.85,
+          focusHeight: 0.78,
+          animFn: (t) => {
+            body.position.y = 0.52 + Math.sin(t * 2.2) * 0.015;
+            tail.rotation.z = Math.sin(t * 2.6) * 0.24;
+            head.rotation.y = Math.sin(t * 1.3) * 0.14;
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. ĐỒ NỘI THẤT & DỤNG CỤ TỪ BẢNG 3 (2073.png)
+    // =========================================================================
+    function buildSheet3Props() {
+      const woodLight = mat(C.woodLight);
+      const woodMid = mat(C.woodMid);
+      const woodDark = mat(C.woodDark);
+      const metalGrey = mat(C.metalGrey, 0.45, 0.55);
+      const metalDark = mat(C.metalDark, 0.5, 0.5);
+      const potTerra = mat(C.terracotta);
+      const potTerraDark = mat(C.terracottaDark);
+
+      // 4.1 Bếp gạch có củi (Brick Stove with Firewood)
+      {
+        const g = new THREE.Group();
+        const brickMat = mat(C.brickRed);
+        const mortarMat = mat(C.brickMortar);
+
+        // Khối bếp gạch với hốc củi phía trước
+        box(g, 1.56, 0.24, 1.18, brickMat, 0, 0.12, 0);
+        box(g, 0.28, 0.72, 1.14, brickMat, -0.62, 0.6, 0);
+        box(g, 0.28, 0.72, 1.14, brickMat, 0.62, 0.6, 0);
+        box(g, 1.56, 0.22, 1.18, brickMat, 0, 1.06, 0);
+        box(g, 1.6, 0.07, 1.22, mortarMat, 0, 1.19, 0);
+
+        // Củi xếp bên trong hốc
+        box(g, 0.16, 0.16, 0.76, woodDark, -0.14, 0.34, 0.04, 0.05);
+        box(g, 0.16, 0.16, 0.76, woodMid, 0.04, 0.34, 0.06, -0.04);
+        box(g, 0.16, 0.16, 0.72, woodLight, 0.2, 0.34, 0.02);
+        box(g, 0.16, 0.15, 0.68, woodMid, -0.04, 0.49, 0.05);
+
+        // Kiềng bếp & mâm đốt
+        cyl(g, 0.24, 0.26, 0.06, 20, metalDark, -0.28, 1.25, 0.05);
+        box(g, 0.56, 0.05, 0.56, metalDark, 0.32, 1.25, 0.05);
+
+        registerModel({
+          id: 'brick_stove',
+          name: 'Bếp Gạch Có Củi (Brick Stove)',
+          icon: '🔥',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-5.8, 0, -3.6],
+          dioramaRotY: 0.4,
+          focusRadius: 2.3,
+          focusHeight: 0.75
+        });
+      }
+
+      // 4.2 Nồi nấu ăn (Cooking Pot)
+      {
+        const g = new THREE.Group();
+        cyl(g, 0.56, 0.52, 0.68, 28, metalGrey, 0, 0.34, 0);
+        // Tay cầm hai bên
+        box(g, 0.18, 0.07, 0.12, metalDark, -0.62, 0.52, 0);
+        box(g, 0.18, 0.07, 0.12, metalDark, 0.62, 0.52, 0);
+        // Nắp nồi & núm cầm
+        cyl(g, 0.59, 0.59, 0.08, 28, metalGrey, 0, 0.72, 0);
+        box(g, 0.24, 0.12, 0.14, metalDark, 0, 0.82, 0);
+
+        registerModel({
+          id: 'cooking_pot',
+          name: 'Nồi Nấu Ăn (Cooking Pot)',
+          icon: '🍲',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-4.0, 0, -3.8],
+          dioramaRotY: 0.25,
+          focusRadius: 1.65,
+          focusHeight: 0.5
+        });
+      }
+
+      // 4.3 Bàn gỗ (Wooden Table)
+      {
+        const g = new THREE.Group();
+        box(g, 2.05, 0.14, 1.15, woodLight, 0, 0.92, 0);
+        box(g, 1.82, 0.12, 0.92, woodDark, 0, 0.81, 0);
+        [
+          [-0.86, 0.42, 0.44],
+          [0.86, 0.42, 0.44],
+          [-0.86, 0.42, -0.44],
+          [0.86, 0.42, -0.44]
+        ].forEach(([lx, ly, lz]) => {
+          box(g, 0.14, 0.84, 0.14, woodMid, lx, ly, lz);
+        });
+
+        registerModel({
+          id: 'wooden_table',
+          name: 'Bàn Gỗ (Wooden Table)',
+          icon: '🪵',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-1.4, 0, -3.7],
+          dioramaRotY: 0.18,
+          focusRadius: 2.5,
+          focusHeight: 0.58
+        });
+      }
+
+      // 4.4 Ghế đẩu gỗ (Wooden Stool)
+      {
+        const g = new THREE.Group();
+        box(g, 0.78, 0.11, 0.78, woodLight, 0, 0.56, 0);
+        [
+          [-0.28, 0.25, 0.28],
+          [0.28, 0.25, 0.28],
+          [-0.28, 0.25, -0.28],
+          [0.28, 0.25, -0.28]
+        ].forEach(([lx, ly, lz]) => {
+          box(g, 0.1, 0.5, 0.1, woodMid, lx, ly, lz);
+        });
+        // Thanh giằng ngang
+        box(g, 0.58, 0.07, 0.07, woodDark, 0, 0.22, 0.28);
+        box(g, 0.58, 0.07, 0.07, woodDark, 0, 0.22, -0.28);
+        box(g, 0.07, 0.07, 0.58, woodDark, -0.28, 0.22, 0);
+        box(g, 0.07, 0.07, 0.58, woodDark, 0.28, 0.22, 0);
+
+        registerModel({
+          id: 'wooden_stool',
+          name: 'Ghế Đẩu Gỗ (Wooden Stool)',
+          icon: '🪑',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [0.3, 0, -3.4],
+          dioramaRotY: -0.2,
+          focusRadius: 1.55,
+          focusHeight: 0.36
+        });
+      }
+
+      // 4.5 Giường gỗ có chăn & gối (Wooden Bed with Blanket & Pillow)
+      {
+        const g = new THREE.Group();
+        const blanketMat = mat(C.shortsTan);
+        const pillowMat = mat(C.cream);
+
+        // Khung giường & đầu giường
+        box(g, 1.52, 0.14, 2.25, woodMid, 0, 0.34, 0);
+        box(g, 1.56, 1.05, 0.14, woodLight, 0, 0.56, -1.06);
+        box(g, 1.56, 0.58, 0.14, woodLight, 0, 0.33, 1.06);
+        [
+          [-0.71, 0.56, -1.06],
+          [0.71, 0.56, -1.06],
+          [-0.71, 0.33, 1.06],
+          [0.71, 0.33, 1.06]
+        ].forEach(([lx, ly, lz]) => {
+          box(g, 0.16, ly * 2, 0.16, woodDark, lx, ly, lz);
+        });
+        // Nệm, gối & chăn
+        box(g, 1.36, 0.2, 1.98, pillowMat, 0, 0.48, 0);
+        box(g, 0.94, 0.18, 0.46, pillowMat, 0, 0.64, -0.68);
+        box(g, 1.4, 0.24, 1.24, blanketMat, 0, 0.56, 0.32);
+
+        registerModel({
+          id: 'wooden_bed',
+          name: 'Giường Gỗ (Wooden Bed)',
+          icon: '🛏️',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [3.2, 0, -3.8],
+          dioramaRotY: -0.55,
+          focusRadius: 2.8,
+          focusHeight: 0.65
+        });
+      }
+
+      // 4.6 Kệ treo tường có lọ & cốc (Wall Shelf with Jars & Mugs)
+      {
+        const g = new THREE.Group();
+        const glassMat = mat(0xdff4f8, 0.2, 0.1, { transparent: true, opacity: 0.65 });
+        const jarFill1 = mat(C.chickOrange);
+        const jarFill2 = mat(C.brickRed);
+        const mugMat = mat(C.cream);
+
+        box(g, 1.65, 0.11, 0.48, woodLight, 0, 0.16, 0);
+        box(g, 0.1, 0.22, 0.38, woodDark, -0.55, 0.02, -0.02);
+        box(g, 0.1, 0.22, 0.38, woodDark, 0.55, 0.02, -0.02);
+
+        // 2 lọ thủy tinh
+        cyl(g, 0.18, 0.18, 0.34, 18, jarFill1, -0.52, 0.39, 0.02);
+        cyl(g, 0.19, 0.19, 0.36, 18, glassMat, -0.52, 0.4, 0.02);
+        box(g, 0.4, 0.07, 0.4, woodDark, -0.52, 0.61, 0.02);
+
+        cyl(g, 0.16, 0.16, 0.28, 18, jarFill2, -0.12, 0.36, 0.02);
+        cyl(g, 0.17, 0.17, 0.3, 18, glassMat, -0.12, 0.37, 0.02);
+        box(g, 0.36, 0.07, 0.36, woodDark, -0.12, 0.55, 0.02);
+
+        // 2 chiếc cốc
+        cyl(g, 0.14, 0.12, 0.24, 18, mugMat, 0.32, 0.33, 0.02);
+        box(g, 0.08, 0.14, 0.06, mugMat, 0.47, 0.33, 0.02);
+        cyl(g, 0.14, 0.12, 0.24, 18, mugMat, 0.66, 0.33, 0.02);
+        box(g, 0.08, 0.14, 0.06, mugMat, 0.81, 0.33, 0.02);
+
+        registerModel({
+          id: 'wall_shelf',
+          name: 'Kệ Lọ & Cốc (Wall Shelf)',
+          icon: '🫙',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [5.8, 0, -2.5],
+          dioramaRotY: -0.75,
+          focusRadius: 2.0,
+          focusHeight: 0.42
+        });
+      }
+
+      // 4.7 Đèn lồng treo (Hanging Lantern)
+      {
+        const g = new THREE.Group();
+        const glowMat = new THREE.MeshStandardMaterial({
+          color: C.lanternGlow,
+          emissive: 0xff9d00,
+          emissiveIntensity: 1.35,
+          roughness: 0.3
+        });
+
+        // Xích treo
+        for (let i = 0; i < 4; i++) {
+          box(g, 0.07, 0.18, 0.12, metalDark, 0, 1.95 - i * 0.14, 0, 0, i % 2 === 0 ? 0 : Math.PI / 2);
+        }
+        cyl(g, 0.42, 0.54, 0.18, 8, metalDark, 0, 1.34, 0);
+        box(g, 0.54, 0.52, 0.54, glowMat, 0, 0.98, 0);
+        // Khung đèn
+        [
+          [-0.29, 0.98, 0.29],
+          [0.29, 0.98, 0.29],
+          [-0.29, 0.98, -0.29],
+          [0.29, 0.98, -0.29]
+        ].forEach(([lx, ly, lz]) => {
+          box(g, 0.06, 0.56, 0.06, metalDark, lx, ly, lz);
+        });
+        box(g, 0.72, 0.1, 0.72, metalDark, 0, 0.68, 0);
+
+        registerModel({
+          id: 'hanging_lantern',
+          name: 'Đèn Lồng Treo (Hanging Lantern)',
+          icon: '🏮',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [6.5, 0, -0.5],
+          dioramaRotY: -0.5,
+          focusRadius: 2.1,
+          focusHeight: 1.25,
+          animFn: (t) => {
+            glowMat.emissiveIntensity = 1.25 + Math.sin(t * 4.0) * 0.25;
+            g.rotation.z = Math.sin(t * 1.8) * 0.03;
+          }
+        });
+      }
+
+      // 4.8 Cây dương xỉ trong chậu (Potted Plant - Fern)
+      {
+        const g = new THREE.Group();
+        const fMat = mat(C.fernGreen);
+        const fBright = mat(C.fernBright);
+
+        cyl(g, 0.44, 0.32, 0.54, 20, potTerra, 0, 0.27, 0);
+        cyl(g, 0.48, 0.48, 0.1, 20, potTerraDark, 0, 0.52, 0);
+        cyl(g, 0.4, 0.4, 0.06, 20, mat(C.soilBrown), 0, 0.55, 0);
+
+        // Các tán dương xỉ xòe đều quanh chậu
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const frond = new THREE.Group();
+          frond.position.set(0, 0.58, 0);
+          frond.rotation.y = ang;
+          box(frond, 0.22, 0.05, 0.72, i % 2 === 0 ? fMat : fBright, 0, 0.14, 0.34, 0.36);
+          g.add(frond);
+        }
+
+        registerModel({
+          id: 'potted_fern',
+          name: 'Chậu Dương Xỉ (Fern)',
+          icon: '🌿',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-6.6, 0, -2.0],
+          dioramaRotY: 0.3,
+          focusRadius: 1.75,
+          focusHeight: 0.65,
+          animFn: (t) => {
+            g.rotation.z = Math.sin(t * 1.9) * 0.025;
+          }
+        });
+      }
+
+      // 4.9 Cây xương rồng trong chậu (Potted Plant - Cactus)
+      {
+        const g = new THREE.Group();
+        const cMat = mat(C.cactusGreen);
+        const cHi = mat(C.cactusHighlight);
+
+        cyl(g, 0.42, 0.3, 0.52, 20, potTerra, 0, 0.26, 0);
+        cyl(g, 0.46, 0.46, 0.1, 20, potTerraDark, 0, 0.5, 0);
+        cyl(g, 0.38, 0.38, 0.06, 20, mat(C.soilBrown), 0, 0.53, 0);
+
+        // Thân xương rồng chính & hai nhánh
+        box(g, 0.36, 0.88, 0.36, cMat, 0, 0.96, 0);
+        box(g, 0.12, 0.88, 0.38, cHi, 0.14, 0.96, 0);
+        // Nhánh trái
+        box(g, 0.18, 0.24, 0.22, cMat, -0.26, 0.86, 0);
+        box(g, 0.2, 0.34, 0.22, cMat, -0.34, 1.06, 0);
+        // Nhánh phải
+        box(g, 0.18, 0.24, 0.22, cMat, 0.26, 1.02, 0);
+        box(g, 0.2, 0.32, 0.22, cHi, 0.34, 1.2, 0);
+
+        registerModel({
+          id: 'potted_cactus',
+          name: 'Chậu Xương Rồng (Cactus)',
+          icon: '🌵',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-5.1, 0, -2.2],
+          dioramaRotY: 0.2,
+          focusRadius: 1.75,
+          focusHeight: 0.85
+        });
+      }
+
+      // 4.10 Thảm dệt nhỏ (Small Rug)
+      {
+        const g = new THREE.Group();
+        const rugTex = createStripeTexture(C.shortsTan, C.brickRed, 5, false);
+        const rugMat = mat(C.white, 0.9, 0.02, { map: rugTex });
+        const fringeMat = mat(C.cream);
+
+        box(g, 1.65, 0.04, 1.12, rugMat, 0, 0.02, 0);
+        for (let i = -7; i <= 7; i++) {
+          box(g, 0.05, 0.025, 0.16, fringeMat, i * 0.1, 0.015, 0.62);
+          box(g, 0.05, 0.025, 0.16, fringeMat, i * 0.1, 0.015, -0.62);
+        }
+
+        registerModel({
+          id: 'small_rug',
+          name: 'Thảm Dệt Nhỏ (Small Rug)',
+          icon: '🧶',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-0.4, 0, -1.5],
+          dioramaRotY: 0.12,
+          focusRadius: 2.1,
+          focusHeight: 0.2
+        });
+      }
+
+      // 4.11 Bàn làm việc gỗ có ngăn kéo (Wooden Desk)
+      {
+        const g = new THREE.Group();
+        box(g, 1.75, 0.13, 0.92, woodLight, 0, 0.88, 0);
+        // Hai bên hộc tủ
+        box(g, 0.44, 0.82, 0.84, woodMid, -0.62, 0.41, 0);
+        box(g, 0.44, 0.82, 0.84, woodMid, 0.62, 0.41, 0);
+        // Mặt ngăn kéo
+        box(g, 0.36, 0.22, 0.05, woodDark, -0.62, 0.66, 0.43);
+        box(g, 0.36, 0.22, 0.05, woodDark, -0.62, 0.38, 0.43);
+        box(g, 0.36, 0.22, 0.05, woodDark, 0.62, 0.66, 0.43);
+        box(g, 0.36, 0.22, 0.05, woodDark, 0.62, 0.38, 0.43);
+        // Núm kéo
+        box(g, 0.08, 0.04, 0.05, mat(C.buckleGold), -0.62, 0.66, 0.46);
+        box(g, 0.08, 0.04, 0.05, mat(C.buckleGold), 0.62, 0.38, 0.46);
+
+        registerModel({
+          id: 'wooden_desk',
+          name: 'Bàn Làm Việc Gỗ (Wooden Desk)',
+          icon: '🗄️',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [1.5, 0, -2.4],
+          dioramaRotY: -0.35,
+          focusRadius: 2.3,
+          focusHeight: 0.52
+        });
+      }
+
+      // 4.12 Bảng đen trên giá đỡ (Chalkboard on a Stand)
+      {
+        const g = new THREE.Group();
+        const slateMat = mat(C.chalkboardSlate, 0.85);
+        const chalkMat = mat(C.white);
+
+        // Chân chữ A
+        box(g, 0.1, 1.72, 0.1, woodMid, -0.56, 0.84, -0.14, -0.14);
+        box(g, 0.1, 1.72, 0.1, woodMid, 0.56, 0.84, -0.14, -0.14);
+        box(g, 0.1, 1.66, 0.1, woodDark, -0.56, 0.82, 0.22, 0.22);
+        box(g, 0.1, 1.66, 0.1, woodDark, 0.56, 0.82, 0.22, 0.22);
+
+        // Mặt bảng đen & khay phấn
+        const board = new THREE.Group();
+        board.position.set(0, 1.05, -0.06);
+        board.rotation.x = -0.14;
+        g.add(board);
+        box(board, 1.24, 1.02, 0.08, woodLight, 0, 0, 0);
+        box(board, 1.08, 0.86, 0.09, slateMat, 0, 0, 0.01);
+        box(board, 1.28, 0.07, 0.22, woodDark, 0, -0.54, 0.06);
+        box(board, 0.14, 0.04, 0.04, chalkMat, -0.24, -0.49, 0.12);
+        box(board, 0.12, 0.04, 0.04, mat(C.chickYellow), 0.12, -0.49, 0.12);
+
+        registerModel({
+          id: 'chalkboard',
+          name: 'Bảng Đen Giá Đỡ (Chalkboard)',
+          icon: '🖍️',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [4.8, 0, -2.6],
+          dioramaRotY: -0.6,
+          focusRadius: 2.25,
+          focusHeight: 0.95
+        });
+      }
+
+      // 4.13 Sổ nhật ký (Diary Notebook)
+      {
+        const g = new THREE.Group();
+        const coverMat = mat(C.notebookRed);
+        const pageMat = mat(C.cream);
+
+        box(g, 0.72, 0.05, 0.94, coverMat, 0, 0.025, 0);
+        box(g, 0.66, 0.08, 0.86, pageMat, 0, 0.07, 0);
+        box(g, 0.72, 0.05, 0.94, coverMat, 0, 0.13, 0);
+        // Dây khóa ngang
+        box(g, 0.75, 0.14, 0.12, woodDark, 0, 0.07, 0.06);
+
+        registerModel({
+          id: 'diary_notebook',
+          name: 'Sổ Nhật Ký (Diary Notebook)',
+          icon: '📓',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-2.8, 0, -2.4],
+          dioramaRotY: 0.35,
+          focusRadius: 1.4,
+          focusHeight: 0.2
+        });
+      }
+
+      // 4.14 Chổi quét (Broom)
+      {
+        const g = new THREE.Group();
+        const strawMat = mat(C.strawYellow, 0.88);
+
+        // Đầu chổi rơm
+        box(g, 0.56, 0.14, 0.42, strawMat, 0, 0.08, 0);
+        box(g, 0.46, 0.18, 0.34, strawMat, 0, 0.2, 0);
+        box(g, 0.34, 0.12, 0.24, woodDark, 0, 0.32, 0);
+        // Cán gỗ nghiêng nhẹ
+        box(g, 0.08, 1.38, 0.08, woodLight, 0, 0.95, -0.18, -0.22);
+
+        registerModel({
+          id: 'broom',
+          name: 'Chổi Quét (Broom)',
+          icon: '🧹',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-3.3, 0, -1.6],
+          dioramaRotY: 0.5,
+          focusRadius: 1.75,
+          focusHeight: 0.75
+        });
+      }
+
+      // 4.15 Bình tưới cây (Watering Can)
+      {
+        const g = new THREE.Group();
+        const canMat = mat(C.rangerGreenLight);
+        const canDark = mat(C.rangerGreenDark);
+
+        cyl(g, 0.34, 0.38, 0.54, 22, canMat, 0, 0.27, 0);
+        cyl(g, 0.22, 0.34, 0.12, 22, canMat, 0, 0.58, 0);
+        // Tay cầm phía sau
+        box(g, 0.08, 0.44, 0.08, canDark, 0, 0.52, -0.36, 0.25);
+        box(g, 0.08, 0.08, 0.44, canDark, 0, 0.72, -0.16);
+        // Vòi & vòi sen
+        box(g, 0.1, 0.1, 0.62, canMat, 0, 0.42, 0.52, -0.52);
+        cyl(g, 0.16, 0.09, 0.14, 18, canDark, 0, 0.64, 0.78, -0.52);
+
+        registerModel({
+          id: 'watering_can',
+          name: 'Bình Tưới Cây (Watering Can)',
+          icon: '🚿',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [-1.4, 0, -0.3],
+          dioramaRotY: 0.65,
+          focusRadius: 1.65,
+          focusHeight: 0.48
+        });
+      }
+
+      // 4.16 Xô gỗ (Wooden Bucket)
+      {
+        const g = new THREE.Group();
+        const bandMat = mat(C.metalDark, 0.5, 0.5);
+
+        cyl(g, 0.46, 0.36, 0.66, 20, woodMid, 0, 0.33, 0);
+        cyl(g, 0.42, 0.42, 0.06, 20, bandMat, 0, 0.52, 0);
+        cyl(g, 0.38, 0.38, 0.06, 20, bandMat, 0, 0.16, 0);
+        // Quai gỗ vòng qua miệng xô
+        box(g, 0.92, 0.06, 0.07, woodLight, 0, 0.78, 0);
+        box(g, 0.06, 0.16, 0.07, woodDark, -0.44, 0.7, 0);
+        box(g, 0.06, 0.16, 0.07, woodDark, 0.44, 0.7, 0);
+
+        registerModel({
+          id: 'wooden_bucket',
+          name: 'Xô Gỗ (Wooden Bucket)',
+          icon: '🪣',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [0.5, 0, -0.4],
+          dioramaRotY: -0.3,
+          focusRadius: 1.55,
+          focusHeight: 0.45
+        });
+      }
+
+      // 4.17 Búa (Hammer)
+      {
+        const g = new THREE.Group();
+        box(g, 0.11, 0.11, 0.96, woodLight, 0, 0.06, 0, 0, 0.35);
+        // Đầu búa thép & phần nhổ đinh
+        box(g, 0.16, 0.16, 0.34, metalGrey, 0.14, 0.13, 0.38, 0, 0.35);
+        box(g, 0.13, 0.13, 0.18, metalDark, 0.23, 0.13, 0.6, 0, 0.22);
+
+        registerModel({
+          id: 'hammer',
+          name: 'Búa Gỗ Thép (Hammer)',
+          icon: '🔨',
+          category: 'props',
+          categoryLabel: 'Nội thất & Dụng cụ',
+          group: g,
+          dioramaPos: [2.3, 0, -0.6],
+          dioramaRotY: -0.5,
+          focusRadius: 1.45,
+          focusHeight: 0.22
+        });
+      }
+    }
+
+    // =========================================================================
+    // NỀN DIORAMA TOÀN CẢNH & ÁNH SÁNG STUDIO RỰC RỠ
+    // =========================================================================
+    function buildGroundPlatform() {
+      worldGroundGroup = new THREE.Group();
+      scene.add(worldGroundGroup);
+
+      // Nền cỏ xanh & đất viền bo gọn gàng cho toàn bộ diorama
+      const grassMat = mat(0x5c9e3e, 0.88);
+      const trimMat = mat(0x3b6e26, 0.85);
+      const baseMat = mat(0x4a3525, 0.9);
+
+      const turf = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.28, 12.5), grassMat);
+      turf.position.set(0, -0.14, 0.4);
+      turf.receiveShadow = true;
+      worldGroundGroup.add(turf);
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(17.8, 0.14, 12.8), trimMat);
+      trim.position.set(0, -0.32, 0.4);
+      trim.receiveShadow = true;
+      worldGroundGroup.add(trim);
+
+      const subBase = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.22, 12.2), baseMat);
+      subBase.position.set(0, -0.48, 0.4);
+      subBase.receiveShadow = true;
+      worldGroundGroup.add(subBase);
+
+      // Lối đi đá/đất sáng màu nhẹ nhàng giữa sân
+      const pathMat = mat(0xd8c39e, 0.9);
+      const pathMesh = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.03, 5.4), pathMat);
+      pathMesh.position.set(0, 0.005, 1.3);
+      pathMesh.receiveShadow = true;
+      worldGroundGroup.add(pathMesh);
+    }
+
+    function setupLighting() {
+      // Ánh sáng bán cầu giữ vùng tối không bị bệt đen mà vẫn đậm màu
+      const hemi = new THREE.HemisphereLight(0xfffdf7, 0x8c7b65, 0.75);
+      hemi.position.set(0, 18, 0);
+      scene.add(hemi);
+
+      // Ánh sáng chính (Key Light) đổ bóng sắc nét
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.15);
+      key.position.set(11, 16, 12);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 2048;
+      key.shadow.mapSize.height = 2048;
+      key.shadow.camera.near = 2;
+      key.shadow.camera.far = 45;
+      const s = 12;
+      key.shadow.camera.left = -s;
+      key.shadow.camera.right = s;
+      key.shadow.camera.top = s;
+      key.shadow.camera.bottom = -s;
+      key.shadow.bias = -0.0005;
+      scene.add(key);
+
+      // Ánh sáng phụ & viền cân bằng sắc độ
+      const fill = new THREE.DirectionalLight(0xdbeafe, 0.35);
+      fill.position.set(-10, 8, 7);
+      scene.add(fill);
+
+      const rim = new THREE.DirectionalLight(0xffedd5, 0.35);
+      rim.position.set(-4, 9, -12);
+      scene.add(rim);
+    }
+
+    // =========================================================================
+    // ĐIỀU KHIỂN CHẾ ĐỘ XEM, GÓC NHÌN & GIAO DIỆN
+    // =========================================================================
+    function getCameraPresetOffsets(preset) {
+      switch (preset) {
+        case 'front':
+          return { dir: new THREE.Vector3(0, 0.36, 1.0), lift: 0.1 };
+        case 'side':
+          return { dir: new THREE.Vector3(1.0, 0.36, 0), lift: 0.1 };
+        case 'back':
+          return { dir: new THREE.Vector3(0, 0.36, -1.0), lift: 0.1 };
+        case 'reset':
+        case 'threeQuarter':
+        default:
+          return { dir: new THREE.Vector3(0.72, 0.56, 0.86), lift: 0.12 };
+      }
+    }
+
+    function updateCameraForCurrentState(instant = false) {
+      const { dir, lift } = getCameraPresetOffsets(currentPreset);
+      const normDir = dir.clone().normalize();
+
+      if (selectedModelId) {
+        const item = modelsRegistry.find((m) => m.id === selectedModelId);
+        if (item) {
+          const center = new THREE.Vector3(0, item.focusHeight, 0);
+          const dist = Math.max(2.6, item.focusRadius * 2.15);
+          desiredTarget.copy(center);
+          desiredCamPos.copy(center).addScaledVector(normDir, dist);
+          desiredCamPos.y = Math.max(0.7, desiredCamPos.y + lift);
+        }
+      } else {
+        // Chế độ Tất cả (Diorama)
+        const center = new THREE.Vector3(0, 1.15, 0.2);
+        const dist = currentPreset === 'side' ? 19.5 : 18.2;
+        desiredTarget.copy(center);
+        desiredCamPos.copy(center).addScaledVector(normDir, dist);
+        desiredCamPos.y = Math.max(2.2, desiredCamPos.y);
+      }
+
+      if (instant) {
+        camera.position.copy(desiredCamPos);
+        controls.target.copy(desiredTarget);
+        controls.update();
+        isCameraTransitioning = false;
+      } else {
+        isCameraTransitioning = true;
+      }
+    }
+
+    function setActivePresetButton(preset) {
+      currentPreset = preset === 'reset' ? 'threeQuarter' : preset;
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === preset);
+      });
+      updateCameraForCurrentState(false);
+    }
+
+    function selectModel(modelId) {
+      selectedModelId = modelId;
+
+      if (!modelId) {
+        // Quay lại chế độ Tất cả (Diorama)
+        activeBadgeEl.textContent = 'Tất cả (Diorama)';
+        quickSelectEl.value = '';
+        worldGroundGroup.visible = true;
+        modelsRegistry.forEach((m) => {
+          m.group.visible = true;
+          m.group.position.copy(m.dioramaPos);
+          m.group.rotation.y = m.dioramaRotY;
+        });
+      } else {
+        // Soi riêng 1 mô hình tại tâm sân
+        const targetItem = modelsRegistry.find((m) => m.id === modelId);
+        if (!targetItem) return;
+
+        activeBadgeEl.textContent = targetItem.name;
+        quickSelectEl.value = modelId;
+        worldGroundGroup.visible = true;
+
+        modelsRegistry.forEach((m) => {
+          const isTarget = m.id === modelId;
+          m.group.visible = isTarget;
+          if (isTarget) {
+            m.group.position.set(0, 0, 0);
+            m.group.rotation.y = 0.25;
+          }
+        });
+      }
+
+      renderModelList();
+      updateCameraForCurrentState(false);
+    }
+
+    function renderModelList() {
+      const filtered = modelsRegistry.filter((m) =>
+        currentCategory === 'all' ? true : m.category === currentCategory
+      );
+
+      modelListEl.innerHTML = '';
+
+      // Nút xem toàn cảnh Diorama ở đầu danh sách
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `item-chip w-full px-2.5 py-2 rounded-xl border border-white/10 bg-stone-800/70 hover:bg-stone-700/80 text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+        selectedModelId === null ? 'active' : 'text-stone-200'
+      }`;
+      allBtn.innerHTML = `<span>🗺️ Tất cả (Diorama)</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-lime-300">32</span>`;
+      allBtn.addEventListener('click', () => {
+        selectModel(null);
+        closeMobileDrawerIfNeeded();
+      });
+      modelListEl.appendChild(allBtn);
+
+      filtered.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `item-chip w-full px-2.5 py-1.5 rounded-xl border border-white/10 bg-stone-800/60 hover:bg-stone-700/80 text-xs flex items-center justify-between gap-2 transition cursor-pointer text-left ${
+          selectedModelId === item.id ? 'active font-semibold' : 'text-stone-200'
+        }`;
+        btn.innerHTML = `
+          <span class="truncate"><span class="mr-1.5">${item.icon}</span>${item.name}</span>
+          <span class="text-[10px] text-stone-400 shrink-0">${item.categoryLabel}</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectModel(item.id);
+          closeMobileDrawerIfNeeded();
+        });
+        modelListEl.appendChild(btn);
+      });
+    }
+
+    function populateQuickSelect() {
+      quickSelectEl.innerHTML = `<option value="">🗺️ Tất cả (Diorama)</option>`;
+      modelsRegistry.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = `${item.icon} ${item.name}`;
+        quickSelectEl.appendChild(opt);
+      });
+    }
+
+    function closeMobileDrawerIfNeeded() {
+      if (window.innerWidth < 1024 && !catalogPanel.classList.contains('hidden')) {
+        catalogPanel.classList.add('hidden');
+        catalogPanel.classList.remove('flex');
+      }
+    }
+
+    function bindEvents() {
+      // Các nút góc nhìn
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setActivePresetButton(btn.dataset.preset);
+        });
+      });
+
+      // Chuyển về toàn cảnh Diorama
+      document.getElementById('mode-diorama-btn').addEventListener('click', () => {
+        selectModel(null);
+      });
+
+      // Bật/tắt hoạt ảnh
+      const animBtn = document.getElementById('toggle-anim-btn');
+      animBtn.addEventListener('click', () => {
+        animEnabled = !animEnabled;
+        animBtn.setAttribute('aria-pressed', String(animEnabled));
+        animBtn.className = animEnabled
+          ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-emerald-700/80 text-emerald-100 hover:bg-emerald-600 cursor-pointer flex items-center gap-1.5'
+          : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-stone-800 text-stone-400 hover:bg-stone-700 cursor-pointer flex items-center gap-1.5';
+      });
+
+      // Bật/tắt tự xoay 360°
+      const rotBtn = document.getElementById('toggle-rotate-btn');
+      rotBtn.addEventListener('click', () => {
+        autoRotateEnabled = !autoRotateEnabled;
+        rotBtn.setAttribute('aria-pressed', String(autoRotateEnabled));
+        controls.autoRotate = autoRotateEnabled;
+        controls.autoRotateSpeed = 1.4;
+        if (autoRotateEnabled) isCameraTransitioning = false;
+        rotBtn.className = autoRotateEnabled
+          ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-amber-600 text-white hover:bg-amber-500 cursor-pointer flex items-center gap-1.5'
+          : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-stone-800 text-stone-200 hover:bg-stone-700 cursor-pointer flex items-center gap-1.5';
+      });
+
+      // Lọc danh mục
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.dataset.cat;
+          document.querySelectorAll('.cat-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.cat === currentCategory);
+          });
+          renderModelList();
+        });
+      });
+
+      // Dropdown chọn nhanh
+      quickSelectEl.addEventListener('change', (e) => {
+        const val = e.target.value || null;
+        selectModel(val);
+      });
+
+      // Ngăn kéo danh mục trên mobile
+      document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
+        const isHidden = catalogPanel.classList.contains('hidden');
+        if (isHidden) {
+          catalogPanel.classList.remove('hidden');
+          catalogPanel.classList.add('flex');
+        } else {
+          catalogPanel.classList.add('hidden');
+          catalogPanel.classList.remove('flex');
+        }
+      });
+
+      // Dừng nội suy camera khi người dùng tự kéo chuột/chạm
+      controls.addEventListener('start', () => {
+        isCameraTransitioning = false;
+      });
+
+      // Bấm/chạm trực tiếp vào mô hình để soi chi tiết
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos.set(e.clientX, e.clientY);
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        pointerMovePos.set(e.clientX, e.clientY);
+        if (pointerDownPos.distanceTo(pointerMovePos) > 6) return;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(dioramaGroup.children, true);
+        for (const hit of hits) {
+          const hitId = hit.object?.userData?.modelId;
+          if (hitId && hitId !== selectedModelId) {
+            selectModel(hitId);
+            break;
+          }
+        }
+      });
+
+      window.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      if (!camera || !renderer) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+
+    function init() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x23201d);
+        scene.fog = new THREE.FogExp2(0x23201d, 0.012);
+
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+
+        camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 150);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.065;
+        controls.minDistance = 1.8;
+        controls.maxDistance = 42;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+        setupLighting();
+        buildGroundPlatform();
+
+        dioramaGroup = new THREE.Group();
+        scene.add(dioramaGroup);
+
+        buildVoxelRanger();
+        buildSheet1Animals();
+        buildSheet2Animals();
+        buildSheet3Props();
+
+        populateQuickSelect();
+        renderModelList();
+        bindEvents();
+        updateCameraForCurrentState(true);
+      } catch (err) {
+        console.error(err);
+        showError('Không thể khởi tạo khung cảnh Three.js.');
+      }
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!renderer || !scene || !camera) return;
+
+      const elapsed = clock.getElapsedTime();
+
+      if (animEnabled) {
+        for (let i = 0; i < modelsRegistry.length; i++) {
+          const item = modelsRegistry[i];
+          if (item.group.visible && typeof item.animFn === 'function') {
+            item.animFn(elapsed);
+          }
+        }
+      }
+
+      if (isCameraTransitioning) {
+        camera.position.lerp(desiredCamPos, 0.08);
+        controls.target.lerp(desiredTarget, 0.08);
+        if (
+          camera.position.distanceTo(desiredCamPos) < 0.02 &&
+          controls.target.distanceTo(desiredTarget) < 0.02
+        ) {
+          camera.position.copy(desiredCamPos);
+          controls.target.copy(desiredTarget);
+          isCameraTransitioning = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', () => {
+      init();
+      animate();
+    });
+  </script>
+</body>
+</html>

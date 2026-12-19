@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nana — Blocky Voxel Character</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e9eef2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      touch-action: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      text-align: center;
+      background: rgba(255, 252, 245, 0.86);
+      backdrop-filter: blur(8px);
+      border: 2px solid #3c2a1e;
+      border-radius: 12px;
+      padding: 6px 14px;
+      box-shadow: 0 3px 0 #3c2a1e;
+    }
+    #hud-top h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #2b1d14;
+      text-transform: uppercase;
+    }
+    #hud-top p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #5a4332;
+      font-weight: 600;
+    }
+    #controls {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: calc(100vw - 16px);
+      padding: 8px;
+      background: rgba(255, 252, 245, 0.88);
+      backdrop-filter: blur(8px);
+      border: 2px solid #3c2a1e;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #3c2a1e;
+    }
+    button.cam-btn {
+      appearance: none;
+      border: 2px solid #3c2a1e;
+      background: #f5efe2;
+      color: #2b1d14;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #3c2a1e;
+      transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+      touch-action: manipulation;
+    }
+    button.cam-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #3c2a1e;
+    }
+    button.cam-btn.active {
+      background: #6c9a46;
+      color: #fffdf8;
+      box-shadow: 0 2px 0 #2e481b;
+      border-color: #2e481b;
+    }
+    @media (max-width: 480px) {
+      button.cam-btn {
+        font-size: 11px;
+        padding: 6px 9px;
+      }
+      #hud-top h1 {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="hud-top">
+    <h1>Nana</h1>
+    <p>Drag to orbit · Pinch / Scroll to zoom</p>
+  </div>
+
+  <div id="controls" role="group" aria-label="Camera views">
+    <button class="cam-btn" data-view="front">Front</button>
+    <button class="cam-btn active" data-view="threeQuarter">3/4</button>
+    <button class="cam-btn" data-view="side">Side</button>
+    <button class="cam-btn" data-view="back">Back</button>
+    <button class="cam-btn" id="btn-reset">Reset</button>
+    <button class="cam-btn" id="btn-autorotate">Auto-rotate</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- Renderer & Scene Setup ---
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#eaeff3');
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 14.0;
+    controls.maxPolarAngle = Math.PI * 0.56;
+
+    // --- Moderate Ambient + Crisp Directional Lighting (Rich Unwashed Colors) ---
+    const hemiLight = new THREE.HemisphereLight('#fffaf0', '#b8aba0', 0.42);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fffdf8', 1.15);
+    dirLight.position.set(4.5, 7.5, 5.5);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 22;
+    const d = 4.5;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight('#d8e6f5', 0.35);
+    fillLight.position.set(-4.0, 3.0, -3.5);
+    scene.add(fillLight);
+
+    // --- Flat Toon-like Shading Gradient Map ---
+    function createToonGradientMap() {
+      const data = new Uint8Array([
+        148, 148, 148, 255,
+        215, 215, 215, 255,
+        255, 255, 255, 255
+      ]);
+      const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const toonGradient = createToonGradientMap();
+
+    const matCache = new Map();
+    function getToonMat(hex, opts = {}) {
+      const key = `${hex}_${opts.roughness ?? ''}`;
+      if (matCache.has(key)) return matCache.get(key);
+      const m = new THREE.MeshToonMaterial({
+        color: new THREE.Color(hex),
+        gradientMap: toonGradient
+      });
+      matCache.set(key, m);
+      return m;
+    }
+
+    // --- Ground Shadow Disc ---
+    const groundGeo = new THREE.CircleGeometry(2.1, 48);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshBasicMaterial({
+      color: '#cfd7de',
+      transparent: true,
+      opacity: 0.72
+    });
+    const groundDisc = new THREE.Mesh(groundGeo, groundMat);
+    groundDisc.position.y = 0.001;
+    scene.add(groundDisc);
+
+    // Subtle voxel shadow blob underneath feet
+    const shadowPlaneCanvas = document.createElement('canvas');
+    shadowPlaneCanvas.width = 64;
+    shadowPlaneCanvas.height = 64;
+    const sctx = shadowPlaneCanvas.getContext('2d');
+    const grad = sctx.createRadialGradient(32, 32, 4, 32, 32, 28);
+    grad.addColorStop(0, 'rgba(42, 30, 22, 0.32)');
+    grad.addColorStop(1, 'rgba(42, 30, 22, 0.0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 64, 64);
+    const shadowTex = new THREE.CanvasTexture(shadowPlaneCanvas);
+    const contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 1.15).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+    );
+    contactShadow.position.y = 0.004;
+    scene.add(contactShadow);
+
+    // --- Helper to Build Voxel Boxes ---
+    function makeBox(w, h, d, matOrHex, x = 0, y = 0, z = 0, castShadow = true, receiveShadow = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = typeof matOrHex === 'string' ? getToonMat(matOrHex) : matOrHex;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+      return mesh;
+    }
+
+    // --- Pixel-Art Face Canvas Texture (16x16 grid) ---
+    function createFaceTexture() {
+      const size = 16;
+      const scale = 32; // 512x512 crisp nearest-neighbor canvas
+      const canvas = document.createElement('canvas');
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      // Palette sampled from turnaround drawing
+      const C_SKIN   = '#f6cba8';
+      const C_CHEEK  = '#f09e8c';
+      const C_EYE_W  = '#ffffff';
+      const C_EYE_BR = '#4f2c1a';
+      const C_MOUTH  = '#a85f4b';
+
+      // Base skin fill
+      ctx.fillStyle = C_SKIN;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      function px(gx, gy, col, gw = 1, gh = 1) {
+        ctx.fillStyle = col;
+        ctx.fillRect(gx * scale, gy * scale, gw * scale, gh * scale);
+      }
+
+      // Left eye (x: 3..5, y: 6..9)
+      px(3, 6, C_EYE_BR, 3, 1); // top lash/brow bar
+      px(3, 7, C_EYE_BR, 1, 2); // left dark edge
+      px(5, 7, C_EYE_BR, 1, 2); // right dark edge
+      px(4, 7, C_EYE_W, 1, 1);  // bright white catchlight
+      px(4, 8, C_EYE_BR, 1, 2); // rich brown iris/pupil
+      px(3, 9, C_EYE_BR, 3, 1); // bottom lash line
+
+      // Right eye (x: 10..12, y: 6..9)
+      px(10, 6, C_EYE_BR, 3, 1);
+      px(10, 7, C_EYE_BR, 1, 2);
+      px(12, 7, C_EYE_BR, 1, 2);
+      px(11, 7, C_EYE_W, 1, 1);
+      px(11, 8, C_EYE_BR, 1, 2);
+      px(10, 9, C_EYE_BR, 3, 1);
+
+      // Soft pink pixel cheeks (y: 10, x: 2..3 and 12..13)
+      px(2, 10, C_CHEEK, 2, 1);
+      px(12, 10, C_CHEEK, 2, 1);
+
+      // Small gentle smile (y: 11..12)
+      px(6, 11, C_MOUTH, 1, 1);
+      px(7, 12, C_MOUTH, 2, 1);
+      px(9, 11, C_MOUTH, 1, 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Paw-Print Badge Canvas Texture for Cap Front ---
+    function createPawBadgeTexture() {
+      const size = 12;
+      const scale = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const C_BADGE_BG = '#d8c59e';
+      const C_PAW      = '#6b4428';
+      const C_PAW_DARK = '#4d2f19';
+
+      ctx.fillStyle = C_BADGE_BG;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      function px(gx, gy, col, gw = 1, gh = 1) {
+        ctx.fillStyle = col;
+        ctx.fillRect(gx * scale, gy * scale, gw * scale, gh * scale);
+      }
+
+      // Main bottom pad
+      px(4, 6, C_PAW, 4, 3);
+      px(5, 5, C_PAW, 2, 1);
+      px(5, 9, C_PAW_DARK, 2, 1);
+
+      // Three top toe beans
+      px(2, 3, C_PAW, 2, 2);
+      px(5, 2, C_PAW, 2, 2);
+      px(8, 3, C_PAW, 2, 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Character Proportions & Colors ---
+    // Total character height ~ 3.56 units; cube head ~ 1.66 units (approx half her height)
+    const PAL = {
+      skin: '#f6cba8',
+      skinShade: '#e3b28c',
+      hair: '#8a5534',
+      hairDark: '#6b3f24',
+      hairLight: '#9e643f',
+      capGreen: '#75a34e',
+      capDark: '#527832',
+      capTrim: '#94bf68',
+      shirtCream: '#f3ebd8',
+      shirtShade: '#ddd2b9',
+      vestGreen: '#72a349',
+      vestDark: '#4f762f',
+      vestTrim: '#8db962',
+      beltBrown: '#6f472b',
+      buckleGold: '#d6ab4f',
+      shortsCream: '#efe4cb',
+      shortsShade: '#d8caa9',
+      sockCream: '#f5efe2',
+      bootBrown: '#8b5734',
+      bootDark: '#633c22',
+      whistleGrey: '#aeb5bc',
+      whistleDark: '#7b828a'
+    };
+
+    const characterRoot = new THREE.Group();
+    scene.add(characterRoot);
+
+    const bodyPivot = new THREE.Group();
+    characterRoot.add(bodyPivot);
+
+    // =========================================================
+    // 1. LEGS & BOOTS (Separate pivots for future animation)
+    // =========================================================
+    // Foot sole sits at y = 0.0
+    const soleH = 0.11;
+    const bootUpperH = 0.36;
+    const sockH = 0.16;
+    const shortsH = 0.44;
+    const legTotalH = soleH + bootUpperH + sockH + shortsH; // 1.07
+
+    function buildLeg(side) {
+      // side: -1 for left (viewer's right when facing front), +1 for right (viewer's left)
+      // Note: In Three.js right-handed coords, +Z is front; viewer looking at front sees +X on left, -X on right.
+      // Let's keep leg X at -0.24 and +0.24 symmetrically.
+      const legGroup = new THREE.Group();
+      const hipY = legTotalH;
+      legGroup.position.set(side * 0.235, hipY, 0);
+
+      // Leg core (skin / sock / shorts)
+      const skinLeg = makeBox(0.34, 0.68, 0.34, PAL.skin, 0, -0.52, 0);
+      legGroup.add(skinLeg);
+
+      // Cream sock band above boot
+      const sock = makeBox(0.365, sockH, 0.365, PAL.sockCream, 0, -soleH - bootUpperH - sockH * 0.5, 0);
+      legGroup.add(sock);
+
+      // Brown boot sole (extends slightly forward in +Z)
+      const sole = makeBox(0.41, soleH, 0.50, PAL.bootDark, 0, -hipY + soleH * 0.5, 0.05);
+      legGroup.add(sole);
+
+      // Brown boot upper shaft
+      const bootShaft = makeBox(0.39, bootUpperH, 0.41, PAL.bootBrown, 0, -hipY + soleH + bootUpperH * 0.5, 0.01);
+      legGroup.add(bootShaft);
+
+      // Boot front toe block
+      const bootToe = makeBox(0.38, 0.20, 0.14, PAL.bootBrown, 0, -hipY + soleH + 0.10, 0.24);
+      legGroup.add(bootToe);
+
+      // Boot lace-up / tongue & strap voxels on front (+Z)
+      const lace1 = makeBox(0.16, 0.06, 0.04, PAL.bootDark, 0, -hipY + soleH + 0.18, 0.22);
+      const lace2 = makeBox(0.16, 0.06, 0.04, PAL.bootDark, 0, -hipY + soleH + 0.28, 0.22);
+      const cuffStrap = makeBox(0.41, 0.06, 0.43, PAL.bootDark, 0, -hipY + soleH + bootUpperH - 0.02, 0.01);
+      legGroup.add(lace1, lace2, cuffStrap);
+
+      // Cream shorts leg & rolled cuff
+      const shortLeg = makeBox(0.40, shortsH - 0.08, 0.41, PAL.shortsCream, 0, -shortsH * 0.5 + 0.03, 0);
+      const rolledCuff = makeBox(0.43, 0.11, 0.44, PAL.shortsShade, 0, -shortsH + 0.04, 0);
+      legGroup.add(shortLeg, rolledCuff);
+
+      return legGroup;
+    }
+
+    const leftLeg = buildLeg(-1);
+    const rightLeg = buildLeg(1);
+    bodyPivot.add(leftLeg, rightLeg);
+
+    // =========================================================
+    // 2. TORSO, BELT, SHIRT, OPEN GREEN VEST & WHISTLE
+    // =========================================================
+    const torsoGroup = new THREE.Group();
+    const torsoBaseY = legTotalH; // 1.07
+    const torsoH = 0.84;
+    torsoGroup.position.set(0, torsoBaseY, 0);
+    bodyPivot.add(torsoGroup);
+
+    // Cream T-shirt torso core
+    const shirtTorso = makeBox(0.84, torsoH, 0.48, PAL.shirtCream, 0, torsoH * 0.5, 0);
+    torsoGroup.add(shirtTorso);
+
+    // Shorts waistband & brown belt around waist/hips
+    const waistband = makeBox(0.87, 0.12, 0.51, PAL.shortsCream, 0, 0.05, 0);
+    const belt = makeBox(0.89, 0.10, 0.53, PAL.beltBrown, 0, 0.14, 0);
+    const buckle = makeBox(0.14, 0.12, 0.04, PAL.buckleGold, 0, 0.14, 0.27);
+    torsoGroup.add(waistband, belt, buckle);
+
+    // Open Green Vest (left panel, right panel, and full back panel)
+    const vestH = 0.62;
+    const vestY = 0.20 + vestH * 0.5;
+
+    // Back of vest (full width)
+    const vestBack = makeBox(0.89, vestH, 0.07, PAL.vestGreen, 0, vestY, -0.245);
+    const vestBackHem = makeBox(0.90, 0.05, 0.08, PAL.vestDark, 0, 0.21, -0.245);
+    torsoGroup.add(vestBack, vestBackHem);
+
+    // Left & Right front panels (leaving cream shirt visible down center chest)
+    const panelW = 0.27;
+    const panelX = 0.305;
+    const leftVestPanel = makeBox(panelW, vestH, 0.07, PAL.vestGreen, -panelX, vestY, 0.245);
+    const rightVestPanel = makeBox(panelW, vestH, 0.07, PAL.vestGreen, panelX, vestY, 0.245);
+
+    // Vest front trim / lapels
+    const leftTrim = makeBox(0.04, vestH, 0.08, PAL.vestTrim, -panelX + panelW * 0.5, vestY, 0.248);
+    const rightTrim = makeBox(0.04, vestH, 0.08, PAL.vestTrim, panelX - panelW * 0.5, vestY, 0.248);
+
+    // Vest pockets on lower front panels
+    const leftPocket = makeBox(0.19, 0.18, 0.04, PAL.vestDark, -panelX, 0.32, 0.285);
+    const rightPocket = makeBox(0.19, 0.18, 0.04, PAL.vestDark, panelX, 0.32, 0.285);
+    const leftPocketFlap = makeBox(0.21, 0.04, 0.05, PAL.vestTrim, -panelX, 0.42, 0.29);
+    const rightPocketFlap = makeBox(0.21, 0.04, 0.05, PAL.vestTrim, panelX, 0.42, 0.29);
+
+    torsoGroup.add(
+      leftVestPanel, rightVestPanel,
+      leftTrim, rightTrim,
+      leftPocket, rightPocket,
+      leftPocketFlap, rightPocketFlap
+    );
+
+    // Brown Cord & Grey Whistle hanging on front (+Z)
+    const cordGroup = new THREE.Group();
+    cordGroup.position.set(0, torsoH - 0.04, 0);
+    // Cord straps angling from neck down to whistle
+    const cordL = makeBox(0.035, 0.40, 0.035, PAL.beltBrown, -0.10, -0.18, 0.255);
+    cordL.rotation.z = -0.26;
+    const cordR = makeBox(0.035, 0.40, 0.035, PAL.beltBrown, 0.10, -0.18, 0.255);
+    cordR.rotation.z = 0.26;
+    // Cord behind neck
+    const cordBack = makeBox(0.26, 0.04, 0.04, PAL.beltBrown, 0, -0.02, -0.255);
+
+    // Grey Whistle body & mouthpiece
+    const whistleBody = makeBox(0.15, 0.21, 0.10, PAL.whistleGrey, 0, -0.40, 0.29);
+    const whistleTopCap = makeBox(0.17, 0.05, 0.12, PAL.whistleDark, 0, -0.29, 0.29);
+    const whistleNozzle = makeBox(0.07, 0.10, 0.09, PAL.whistleDark, 0, -0.52, 0.30);
+    const whistlePea = makeBox(0.06, 0.06, 0.03, PAL.whistleDark, 0, -0.40, 0.34);
+
+    cordGroup.add(cordL, cordR, cordBack, whistleBody, whistleTopCap, whistleNozzle, whistlePea);
+    torsoGroup.add(cordGroup);
+
+    // =========================================================
+    // 3. ARMS & SHORT SLEEVES (Separate pivots for animation)
+    // =========================================================
+    function buildArm(side) {
+      // side: -1 (viewer's right) or +1 (viewer's left)
+      const armGroup = new THREE.Group();
+      const shoulderX = side * (0.42 + 0.14);
+      const shoulderY = torsoH - 0.16;
+      armGroup.position.set(shoulderX, shoulderY, 0);
+
+      // Slight natural outward splay like character turnaround
+      armGroup.rotation.z = side * -0.16;
+
+      const armLen = 0.74;
+      const armW = 0.26;
+
+      // Skin arm extending downward
+      const armMesh = makeBox(armW, armLen, armW, PAL.skin, 0, -armLen * 0.5 + 0.06, 0);
+      armGroup.add(armMesh);
+
+      // Short cream T-shirt sleeve at top of arm
+      const sleeve = makeBox(armW + 0.04, 0.26, armW + 0.04, PAL.shirtCream, 0, -0.03, 0);
+      const sleeveCuff = makeBox(armW + 0.05, 0.05, armW + 0.05, PAL.shirtShade, 0, -0.15, 0);
+      armGroup.add(sleeve, sleeveCuff);
+
+      return armGroup;
+    }
+
+    const leftArm = buildArm(-1);
+    const rightArm = buildArm(1);
+    torsoGroup.add(leftArm, rightArm);
+
+    // =========================================================
+    // 4. CUBE HEAD (~1.66 tall, ~half total height), STAIR-STEP HAIR, BUNS & GREEN CAP
+    // =========================================================
+    const headGroup = new THREE.Group();
+    const headSize = 1.66;
+    const headBaseY = torsoBaseY + torsoH + 0.02;
+    headGroup.position.set(0, headBaseY, 0);
+    bodyPivot.add(headGroup);
+
+    // Face texture on +Z front face of cube head
+    const faceTex = createFaceTexture();
+    const faceMat = new THREE.MeshToonMaterial({
+      map: faceTex,
+      gradientMap: toonGradient
+    });
+
+    // Cube head with face on +Z and skin on other 5 faces
+    const headMaterials = [
+      getToonMat(PAL.skin),     // +X (viewer left)
+      getToonMat(PAL.skin),     // -X (viewer right)
+      getToonMat(PAL.skin),     // +Y (top)
+      getToonMat(PAL.skinShade),// -Y (bottom)
+      faceMat,                  // +Z (front face)
+      getToonMat(PAL.skin)      // -Z (back)
+    ];
+    const headCube = makeBox(headSize, headSize, headSize, headMaterials, 0, headSize * 0.5, 0);
+    headGroup.add(headCube);
+
+    // --- Stair-Step Brown Fringe & Side Hair ---
+    const halfH = headSize * 0.5;
+    const crownTopY = headSize;
+
+    // Back hair slab covering back of head
+    const backHair = makeBox(headSize + 0.04, headSize * 0.86, 0.14, PAL.hair, 0, headSize * 0.54, -halfH - 0.04);
+    headGroup.add(backHair);
+
+    // Side hair panels (left & right of head)
+    const sideHairL = makeBox(0.10, 0.72, headSize * 0.85, PAL.hair, -halfH - 0.03, headSize * 0.60, -0.08);
+    const sideHairR = makeBox(0.10, 0.72, headSize * 0.85, PAL.hair, halfH + 0.03, headSize * 0.60, -0.08);
+    headGroup.add(sideHairL, sideHairR);
+
+    // Stair-stepped fringe along front (+Z) below cap rim
+    // Each step has slightly different vertical drop to match the blocky stair-step fringe
+    const fringeSteps = [
+      { x: -0.68, w: 0.22, drop: 0.34 },
+      { x: -0.46, w: 0.22, drop: 0.22 },
+      { x: -0.24, w: 0.24, drop: 0.30 },
+      { x:  0.00, w: 0.24, drop: 0.18 },
+      { x:  0.24, w: 0.24, drop: 0.32 },
+      { x:  0.46, w: 0.22, drop: 0.20 },
+      { x:  0.68, w: 0.22, drop: 0.30 }
+    ];
+    const fringeTopY = headSize - 0.42;
+    for (const s of fringeSteps) {
+      const piece = makeBox(s.w, s.drop, 0.07, PAL.hair, s.x, fringeTopY - s.drop * 0.5, halfH + 0.025);
+      headGroup.add(piece);
+    }
+
+    // --- Two Cube Hair Buns (Left & Right) ---
+    function buildHairBun(side) {
+      const bunGroup = new THREE.Group();
+      const bunSize = 0.54;
+      bunGroup.position.set(side * (halfH + 0.28), headSize * 0.76, -0.06);
+      bunGroup.rotation.z = side * -0.18;
+
+      const core = makeBox(bunSize, bunSize, bunSize, PAL.hair, 0, 0, 0);
+      // Step-bevel highlights & shading on the cube bun
+      const topCap = makeBox(bunSize * 0.78, 0.06, bunSize * 0.78, PAL.hairLight, 0, bunSize * 0.5 + 0.02, 0);
+      const outerCap = makeBox(0.06, bunSize * 0.76, bunSize * 0.76, PAL.hairDark, side * (bunSize * 0.5 + 0.02), 0, 0);
+      bunGroup.add(core, topCap, outerCap);
+      return bunGroup;
+    }
+    headGroup.add(buildHairBun(-1), buildHairBun(1));
+
+    // --- Green Cap with Visor & Cream Paw-Print Badge ---
+    const capGroup = new THREE.Group();
+    capGroup.position.set(0, crownTopY - 0.06, 0.02);
+    headGroup.add(capGroup);
+
+    const capW = headSize + 0.14;
+    const capD = headSize + 0.14;
+    const capH = 0.56;
+
+    // Main cap crown box
+    const capCrown = makeBox(capW, capH, capD, PAL.capGreen, 0, capH * 0.5, 0);
+    // Slightly raised top dome block
+    const capTopDome = makeBox(capW - 0.16, 0.10, capD - 0.16, PAL.capTrim, 0, capH + 0.04, 0);
+    // Cap brim / rim band
+    const capBand = makeBox(capW + 0.04, 0.10, capD + 0.04, PAL.capDark, 0, 0.05, 0);
+    // Back strap / arch detail on cap
+    const capBackStrap = makeBox(0.46, 0.14, 0.08, PAL.capDark, 0, 0.14, -capD * 0.5 - 0.02);
+
+    capGroup.add(capCrown, capTopDome, capBand, capBackStrap);
+
+    // Visor projecting forward (+Z)
+    const visor = makeBox(capW + 0.06, 0.09, 0.56, PAL.capGreen, 0, 0.05, capD * 0.5 + 0.24);
+    const visorEdge = makeBox(capW + 0.08, 0.05, 0.08, PAL.capDark, 0, 0.03, capD * 0.5 + 0.52);
+    const visorUnder = makeBox(capW + 0.02, 0.04, 0.50, PAL.capDark, 0, 0.00, capD * 0.5 + 0.22);
+    capGroup.add(visor, visorEdge, visorUnder);
+
+    // Cream Paw-Print Badge centered on front of cap
+    const pawTex = createPawBadgeTexture();
+    const pawMat = new THREE.MeshToonMaterial({
+      map: pawTex,
+      gradientMap: toonGradient
+    });
+    const badgeBorder = makeBox(0.46, 0.42, 0.05, PAL.capDark, 0, capH * 0.56, capD * 0.5 + 0.01);
+    const badgeFace = makeBox(0.40, 0.36, 0.06, pawMat, 0, capH * 0.56, capD * 0.5 + 0.015);
+    capGroup.add(badgeBorder, badgeFace);
+
+    // =========================================================
+    // 5. CAMERA PRESETS & SMOOTH TRANSITIONS
+    // =========================================================
+    const targetCenter = new THREE.Vector3(0, 1.78, 0);
+    controls.target.copy(targetCenter);
+
+    const VIEW_PRESETS = {
+      front:        { pos: new THREE.Vector3(0.0, 1.85, 6.2),  target: new THREE.Vector3(0, 1.78, 0) },
+      threeQuarter: { pos: new THREE.Vector3(3.6, 2.35, 5.0),  target: new THREE.Vector3(0, 1.78, 0) },
+      side:         { pos: new THREE.Vector3(6.2, 1.85, 0.0),  target: new THREE.Vector3(0, 1.78, 0) },
+      back:         { pos: new THREE.Vector3(0.0, 1.85, -6.2), target: new THREE.Vector3(0, 1.78, 0) }
+    };
+
+    // Start in 3/4 view
+    camera.position.copy(VIEW_PRESETS.threeQuarter.pos);
+    controls.update();
+
+    let isTransitioning = false;
+    const goalPos = new THREE.Vector3();
+    const goalTarget = new THREE.Vector3();
+    let autoRotate = false;
+
+    function setCameraView(name) {
+      const preset = VIEW_PRESETS[name];
+      if (!preset) return;
+      goalPos.copy(preset.pos);
+      goalTarget.copy(preset.target);
+      isTransitioning = true;
+
+      document.querySelectorAll('#controls button[data-view]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === name);
+      });
+    }
+
+    // Cancel camera tween immediately if user touches/drags/scrolls
+    controls.addEventListener('start', () => {
+      isTransitioning = false;
+    });
+
+    document.querySelectorAll('#controls button[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => setCameraView(btn.dataset.view));
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      autoRotate = false;
+      document.getElementById('btn-autorotate').classList.remove('active');
+      controls.autoRotate = false;
+      setCameraView('threeQuarter');
+    });
+
+    const autoBtn = document.getElementById('btn-autorotate');
+    autoBtn.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      controls.autoRotate = autoRotate;
+      controls.autoRotateSpeed = 2.0;
+      autoBtn.classList.toggle('active', autoRotate);
+    });
+
+    // =========================================================
+    // 6. GENTLE IDLE BREATHING ANIMATION LOOP
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Gentle idle breathing motion
+      const breath = Math.sin(elapsed * 2.1);
+      const breathSlow = Math.sin(elapsed * 1.05);
+
+      // Subtle vertical rise & torso expansion
+      bodyPivot.position.y = breath * 0.018;
+      torsoGroup.scale.set(1 + breath * 0.012, 1 + breath * 0.01, 1 + breath * 0.016);
+
+      // Subtle head counter-balance & gentle look
+      headGroup.position.y = headBaseY + breath * 0.014;
+      headGroup.rotation.x = -breath * 0.02;
+      headGroup.rotation.y = breathSlow * 0.04;
+
+      // Subtle arm sway (arms remain separate groups for easy animation)
+      leftArm.rotation.z = -0.16 - breath * 0.025;
+      rightArm.rotation.z = 0.16 + breath * 0.025;
+      leftArm.rotation.x = breath * 0.02;
+      rightArm.rotation.x = -breath * 0.02;
+
+      // Keep legs grounded while body breathes
+      leftLeg.position.y = legTotalH - breath * 0.018;
+      rightLeg.position.y = legTotalH - breath * 0.018;
+
+      if (isTransitioning) {
+        camera.position.lerp(goalPos, 0.1);
+        controls.target.lerp(goalTarget, 0.1);
+        if (camera.position.distanceTo(goalPos) < 0.015 && controls.target.distanceTo(goalTarget) < 0.01) {
+          camera.position.copy(goalPos);
+          controls.target.copy(goalTarget);
+          isTransitioning = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================
+    // 7. RESPONSIVE RESIZE
+    // =========================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

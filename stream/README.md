@@ -1,6 +1,10 @@
 # Nana stream
 
-The camera page (the game's resident page) is drawn ONCE on this machine (headless Chrome on the GPU) and sent out as video.
+The camera page (the game's resident page) is drawn ONCE on this machine and sent out as video.
+
+Default mode (`NANA_STREAM_MODE=x11`): Xvfb (:99, 1920x1080) -> real Google Chrome, kiosk, on the NVIDIA GPU (ANGLE over Vulkan: `gl` / `gl-egl` fall back to software llvmpipe under Xvfb; launch.js refuses to stream a software WebGL) -> ffmpeg x11grab 30 fps -> h264_nvenc (p5, CBR 8 Mbit, keyframe 2 s) + AAC 160k, through `-f tee` to MediaMTX (RTMP, path `nana`: LL-HLS preview, AAC) and path `nana-web` (RTSP, Opus: the :8889 WebRTC page `/nana-web`) and, with `NANA_RTMP_URL`, YouTube. Chrome's sound goes to a PulseAudio null sink `nana` (loaded and unloaded by launch.js) whose monitor ffmpeg records; with no PulseAudio the track is silent. Uses ONLY the NVENC ffmpeg in `bin/ffmpeg-n8.1/` (the system one has no NVENC). Everything (Xvfb, Chrome, ffmpeg) restarts together when one dies or no frames come for a minute; a status line every 30 s (fps, speed, drops, NVENC/GPU %, cpu). Settings: `NANA_BITRATE_K` (8000), `NANA_NVENC_PRESET` (p5), `NANA_DISPLAY_NUM` (99), `NANA_CHROME_FLAGS`.
+
+Old mode (`NANA_STREAM_MODE=whip`): headless Chrome encodes in the page and publishes with WHIP (the text below).
 
 ```
 game server  <-- camera-login (key, this machine only) --  launch.js

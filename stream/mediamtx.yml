@@ -18,7 +18,8 @@ playback: no
 rtsp: yes
 rtspAddress: 127.0.0.1:8554
 rtspTransports: [tcp]
-rtmp: no
+rtmp: yes
+rtmpAddress: 127.0.0.1:1935
 srt: no
 moq: no
 
@@ -50,15 +51,22 @@ authInternalUsers:
     permissions:
       - action: publish
         path: nana
+      - action: publish
+        path: nana-web
       - action: api
       - action: read
         path: nana
+      - action: read
+        path: nana-web
   - user: any
     pass:
     ips: []
     permissions:
       - action: read
         path: nana
+      - action: read
+        path: nana-web
 
 paths:
   nana:
+  nana-web:
