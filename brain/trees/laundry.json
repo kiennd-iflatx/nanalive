@@ -153,7 +153,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_stretch",
+                  "name": "life_hang_laundry",
                   "sec": 6,
                   "secMax": 7.5
                 },
@@ -189,7 +189,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_fold",
                   "sec": 10,
                   "secMax": 12.5
                 },
@@ -377,7 +377,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "life_stir",
+                      "name": "life_rinse",
                       "sec": 12,
                       "secMax": 15
                     },
@@ -564,7 +564,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_stretch",
+                          "name": "life_hang_laundry",
                           "sec": 8,
                           "secMax": 10
                         },
@@ -636,7 +636,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_stretch",
+                          "name": "life_hang_laundry",
                           "sec": 8,
                           "secMax": 10
                         },

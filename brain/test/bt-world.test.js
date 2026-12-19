@@ -59,7 +59,13 @@ test('24 h on the game clock: the season on each change, project steps start and
   for (const e of ends) assert.ok(starts.some((s) => s.project.id === e.project.id && s.project.day === e.project.day), `${e.project.id} ${e.project.day} started first`);
   const st = (k, v) => w.filter((c) => c.state && c.state[k] === v).length;
   assert.ok(st('steam', 1) >= 15 && Math.abs(st('steam', 1) - st('steam', 0)) <= 1, `steam on ${st('steam', 1)} off ${st('steam', 0)}`);
-  assert.ok(st('laundry', 1) >= 1 && st('eggs', 3) >= 5 && st('eggs', 0) >= 5, `laundry ${st('laundry', 1)} eggs ${st('eggs', 3)}/${st('eggs', 0)}`);
+  // eggs and washing: one world state for each such job (how many the day's picks hold varies: the egg round is one
+  // afternoon choice among many, 2..5 in these 16 game days), at least two egg rounds and one washing hung out
+  const rows = L.history.rows.filter((r) => r.at >= GAME6);
+  const ran = (id, ok = false) => rows.filter((r) => r.id === id && (!ok || r.result !== 'failed')).length + (!ok && L.job?.id === id ? 1 : 0);
+  assert.ok(ran('eggs') >= 2 && st('eggs', 3) === ran('eggs') && st('eggs', 0) === rows.filter((r) => r.id === 'eggs').length,
+    `eggs: ${ran('eggs')} rounds, world ${st('eggs', 3)}/${st('eggs', 0)}`);
+  assert.ok(ran('laundry', true) >= 1 && st('laundry', 1) === ran('laundry', true), `laundry: ${ran('laundry', true)} hung, world ${st('laundry', 1)}`);
   assert.equal(L.stats.world, w.length);
   // the page starts anew: the season and the projects as they stand come again (no other commands in between)
   const t1 = sim.now();

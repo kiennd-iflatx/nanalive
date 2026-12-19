@@ -467,7 +467,7 @@
               {
                 "id": "40",
                 "name": "Sequence",
-                "desc": "Tưới luống bắp cải",
+                "desc": "Múc gáo tưới luống bắp cải",
                 "args": {},
                 "input": [],
                 "output": [],
@@ -488,7 +488,7 @@
                     "name": "Activity",
                     "desc": "",
                     "args": {
-                      "text": "Tưới luống bắp cải",
+                      "text": "Múc gáo tưới luống bắp cải",
                       "cam": "WIDE",
                       "mood": "calm"
                     },
@@ -501,7 +501,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_water",
+                      "name": "life_water_dipper",
                       "sec": 12,
                       "secMax": 15
                     },
