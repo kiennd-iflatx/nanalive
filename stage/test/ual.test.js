@@ -50,7 +50,7 @@ test('with the library: walking uses it, idle and sitting stay hand-made (round 
   n.play('ual_idle', { fade: 0 }); n.talk(true); await frames(n, 2); assert.equal(n.motion, 'ual_idle_talk');
   n.talk(false); await frames(n, 2); assert.equal(n.motion, 'ual_idle');
   n.actor.act('life_read'); await frames(n, 90); assert.equal(n.motion, 'sit_read');
-  n.actor.act('home_water'); await frames(n, 90); assert.equal(n.motion, 'water');
+  n.actor.act('home_water'); await frames(n, 150); assert.equal(n.motion, 'water'); // (stage-motion2: up, one step out, then the act)
   for (const name of Object.keys(ACT_MAP)) { n.actor.act(name); await frames(n, 75); assert.ok(CLIPS[n.motion], `${name}: ${n.motion}`); }
   n.useLibrary = false; n.walkTo({ x: 1, z: 1 }, { speed: 0.5 }); assert.equal(n.walk.clip, 'walk_slow');
 });

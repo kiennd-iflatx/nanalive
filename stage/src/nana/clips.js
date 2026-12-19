@@ -73,12 +73,6 @@ clip('idle_shift', 'đứng đổi chân', 'base', 4, cycle(4, [
   merge(STAND, { Hips: [0, 0, -4], Spine: [0, 0, 5], Head: [0, 0, -3] }, leg('L', [-6, 0, 0], [10, 0, 0])),
 ]), { loop: true, root: cycle(4, [[0.04, 0, 0], [-0.04, 0, 0]]) });
 
-const walkPose = (k, knee, armS, fore, lean = 2) => [
-  merge(leg('L', [-k, 0, 0], [8, 0, 0]), leg('R', [k * 0.8, 0, 0], [knee, 0, 0]), arm('L', [armS, 0, 7], [fore, 0, 0]), arm('R', [-armS, 0, -7], [fore * 1.6, 0, 0]), { Spine: [lean, -4, 0], Spine2: [0, 6, 0] }),
-  merge(leg('L', [-4, 0, 0], [20, 0, 0]), leg('R', [-6, 0, 0], [knee * 1.4, 0, 0]), REST_ARMS, { Spine: [lean, 0, 0] }),
-  merge(leg('R', [-k, 0, 0], [8, 0, 0]), leg('L', [k * 0.8, 0, 0], [knee, 0, 0]), arm('R', [armS, 0, -7], [fore, 0, 0]), arm('L', [-armS, 0, 7], [fore * 1.6, 0, 0]), { Spine: [lean, 4, 0], Spine2: [0, -6, 0] }),
-  merge(leg('R', [-4, 0, 0], [20, 0, 0]), leg('L', [-6, 0, 0], [knee * 1.4, 0, 0]), REST_ARMS, { Spine: [lean, 0, 0] }),
-];
 const bob = (dur, h) => cycle(dur, [[0, 0, 0], [0, h, 0], [0, 0, 0], [0, h, 0]]);
 // stage-motion: a walk built from the gait cycle (per leg: heel down at 0, foot flat, mid-stance, heel off, toe off at
 // 0.6, the swing with the knee bent most at 0.75 so the foot clears the ground, the leg reaching forward at 0.9; the
@@ -88,15 +82,20 @@ const bob = (dur, h) => cycle(dur, [[0, 0, 0], [0, h, 0], [0, 0, 0], [0, h, 0]])
 const GAIT = (knee) => [ // phase, hip (× k: - = forward), knee (deg), foot (+ = toes down)
   [0, -1, 4, -6], [0.1, -0.72, 14, 0], [0.3, -0.12, 7, 0], [0.5, 0.62, 9, 8], [0.6, 0.86, 30, 18],
   [0.75, 0.15, knee, 4], [0.9, -0.92, knee * 0.35, -8], [1, -1, 4, -6]];
-const gaitAt = (ph, knee) => {
-  const G = GAIT(knee);
+// stage-motion2: the jog: a shorter stance (to 0.4), a flight (neither foot down) around 0.45 and 0.95, the knee
+// bent more through the stance (it takes the landing) and much more in the swing
+const JOG = (knee) => [
+  [0, -1, 12, -6], [0.08, -0.62, 30, 0], [0.2, 0.05, 22, 2], [0.34, 0.72, 20, 16], [0.42, 0.82, 52, 26],
+  [0.62, -0.05, knee, 6], [0.82, -0.98, knee * 0.45, -4], [1, -1, 12, -6]];
+const gaitAt = (ph, knee, table = GAIT) => {
+  const G = table(knee);
   ph = ((ph % 1) + 1) % 1;
   let i = 0; while (i < G.length - 2 && ph >= G[i + 1][0]) i += 1;
   const [a, b] = [G[i], G[i + 1]]; const u = (ph - a[0]) / (b[0] - a[0]);
   return a.slice(1).map((x, j) => x + (b[j + 1] - x) * u);
 };
-const gaitPose = ({ k, knee, armS, fore, lean = 2, twist = 4 }, ph) => {
-  const side = (p) => { const [h, kn, f] = gaitAt(p, knee); return [h * k, kn, f]; };
+const gaitPose = ({ k, knee, armS, fore, lean = 2, twist = 4, table = GAIT }, ph) => {
+  const side = (p) => { const [h, kn, f] = gaitAt(p, knee, table); return [h * k, kn, f]; };
   const [hL, kL, fL] = side(ph); const [hR, kR, fR] = side(ph + 0.5);
   const c = Math.cos(ph * 2 * Math.PI);
   return merge(leg('L', [hL, 0, 0], [kL, 0, 0], [fL, 0, 0]), leg('R', [hR, 0, 0], [kR, 0, 0], [fR, 0, 0]),
@@ -109,7 +108,8 @@ const gaitBob = (dur, h) => Array.from({ length: 9 }, (_, i) => [(dur * i) / 8, 
 // (speed: m/s at rate 1, the stance foot's speed measured on the skeleton: walkTo plays faster or slower to match)
 clip('walk', 'đi', 'base', 1.0, gaitKeys(1.0, { k: 24, knee: 62, armS: 20, fore: -14 }), { loop: true, root: gaitBob(1.0, 0.05), speed: 0.8 });
 clip('walk_slow', 'đi chậm', 'base', 1.4, gaitKeys(1.4, { k: 16, knee: 52, armS: 11, fore: -10, twist: 2 }), { loop: true, root: gaitBob(1.4, 0.03), speed: 0.35 });
-clip('jog', 'chạy nhẹ', 'base', 0.66, cycle(0.66, walkPose(40, 62, 34, -72, 9)), { loop: true, root: bob(0.66, 0.09), speed: 2.2 });
+clip('jog', 'chạy nhẹ', 'base', 0.66, gaitKeys(0.66, { k: 34, knee: 100, armS: 30, fore: -72, lean: 9, twist: 6, table: JOG }, 16), { loop: true,
+  root: Array.from({ length: 9 }, (_, i) => [(0.66 * i) / 8, [0, -0.09 * 0.5 * (1 + Math.cos(((i / 8) * 4 - 0.6) * Math.PI)), 0]]), speed: 2.2 }); // (lowest at mid-stance, up in the flight)
 clip('walk_carry', 'đi mang đồ', 'base', 1.1, gaitKeys(1.1, { k: 20, knee: 56, armS: 0, fore: 0, twist: 1 }).map(([t, p]) => [t, merge(p, HOLD)]), { loop: true, root: gaitBob(1.1, 0.04), speed: 0.45, prop: { name: 'basket', hand: 'Right' } });
 clip('turn', 'quay người (bước tại chỗ)', 'base', 0.8, cycle(0.8, [
   merge(STAND, leg('L', [-20, 0, 0], [40, 0, 0]), { Spine: [0, 6, 0] }), merge(STAND), merge(STAND, leg('R', [-20, 0, 0], [40, 0, 0]), { Spine: [0, -6, 0] }), merge(STAND)]), { loop: true, root: bob(0.8, 0.02) });
@@ -319,6 +319,13 @@ clip('balloon', 'thả bóng bay', 'expr', 3.0, [[0, STAND], [0.8, merge(STAND, 
 clip('point', 'chỉ tay', 'expr', 2.0, [[0, STAND], [0.5, merge(STAND, arm('R', [-120, 0, -6], [-6, 0, 0]), { Head: [-14, 0, 0] })], [1.5, merge(STAND, arm('R', [-122, 0, -6], [-6, 0, 0]), { Head: [-14, 0, 0] })], [2.0, STAND]], { then: 'back', layerable: true });
 clip('wish', 'chắp tay ước', 'expr', 3.0, [[0, STAND], [0.8, merge(both({ LeftArm: [-50, 0, -20], LeftForeArm: [-50, 0, -40] }), { Head: [12, 0, 0] })], [2.2, merge(both({ LeftArm: [-52, 0, -20], LeftForeArm: [-52, 0, -40] }), { Head: [14, 0, 0] })], [3.0, STAND]], { face: 'sleepy', then: 'back' });
 clip('hold_front', 'cầm đồ trước ngực (lớp tay)', 'layer', 2, cycle(2, [HOLD, merge(HOLD, both({ LeftForeArm: [-54, 0, -20] }))]), { loop: true, mask: ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], layerable: true });
+// stage-motion2: carrying while she walks (the arms still, the walk's swing gone): a tray level in both hands
+clip('carry_front', 'bê khay khi đi (lớp tay)', 'layer', 2, cycle(2, [both({ LeftArm: [-36, 0, -10], LeftForeArm: [-70, 0, -14], LeftHand: [-10, 0, 0] }), both({ LeftArm: [-37, 0, -10], LeftForeArm: [-69, 0, -14], LeftHand: [-10, 0, 0] })]),
+  { loop: true, mask: ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], layerable: true });
+const ARMS = ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
+// a bucket: the hand that holds it hangs still a little out from her side, the other arm held out for balance (no swing)
+clip('carry_bucket', 'xách xô khi đi, tay phải (lớp tay)', 'layer', 2, cycle(2, [merge(arm('R', [-4, 0, -16], [-8, 0, 0]), arm('L', [4, 0, 26], [-16, 0, 0])), merge(arm('R', [-4, 0, -17], [-9, 0, 0]), arm('L', [4, 0, 27], [-17, 0, 0]))]), { loop: true, mask: ARMS, layerable: true });
+clip('carry_bucket_left', 'xách xô khi đi, tay trái (lớp tay)', 'layer', 2, cycle(2, [merge(arm('L', [-4, 0, 16], [-8, 0, 0]), arm('R', [4, 0, -26], [-16, 0, 0])), merge(arm('L', [-4, 0, 17], [-9, 0, 0]), arm('R', [4, 0, -27], [-17, 0, 0]))]), { loop: true, mask: ARMS, layerable: true });
 clip('hold_low', 'xách đồ bên hông (lớp tay)', 'layer', 2, cycle(2, [arm('R', [-6, 0, -12], [-10, 0, 0]), arm('R', [-6, 0, -13], [-12, 0, 0])]), { loop: true, mask: ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], layerable: true });
 // --- more from NANA-SCRIPT §6.1 (#11–#20): wash face, taste, fold, brush hair, run for cover, fishing
 clip('wash_face', 'rửa mặt ở chậu', 'chore', 1.6, cycle(1.6, [

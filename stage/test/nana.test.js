@@ -76,7 +76,7 @@ test('walkTo turns in place first, then walks there and faces the spot', async (
   await frames(n, 3);
   assert.equal(n.motion, 'turn');
   assert.ok(Math.hypot(n.position.x, n.position.z) < 0.01, 'no walking while turning round');
-  await frames(n, 200);
+  await frames(n, 260); // (stage-motion2: the last step lands on the front foot, the closing step, the last cm)
   assert.equal(arrived, true);
   assert.ok(Math.hypot(n.position.x - 0, n.position.z + 3) < 0.07);
   assert.ok(Math.abs(Math.abs(n.heading) - Math.PI) < 0.03, `faces the stove (${n.heading})`);

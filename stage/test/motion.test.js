@@ -37,7 +37,7 @@ test('45 walks (0.3–6 m, straight / 60° / 150°, three speeds, a turn to face
     const s = footSlide(f, { from: 0.3 });
     over += s.steps.filter((x) => x.cm > 5).length; steps += s.steps.length; worst = Math.max(worst, s.max);
   }
-  assert.ok(over / steps <= 0.1, `${over}/${steps} steps over 5 cm`);
+  assert.ok(over / steps <= 0.06, `${over}/${steps} steps over 5 cm`); // (stage-motion2: was 37/570, now ~16/543)
   assert.ok(worst <= 20, `the worst ${worst.toFixed(1)} cm`);
 });
 
