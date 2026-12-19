@@ -32,6 +32,8 @@ export const VIEWS = {
   gardenNight: { label: 'đom đóm, vườn đêm', spot: 'bed_3', clip: 'look_around', cam: [-4.2, 2.2, 13.6], look: [-9.2, 0.6, 7.4] },
   coopNight: { label: 'gà đã vào chuồng', spot: 'feedBin', clip: 'look_around', cam: [7.4, 2.4, 1.3], look: [10.2, 0.4, 7.0], settle: 30, pets: 'dog' },
   readCat: { label: 'đọc sách, mèo cạnh', spot: 'armchair', clip: 'sit_read', cam: 'armchair:1', settle: 3, pets: 'cat' },
+  rainMed: { label: 'mưa, cận (Nana ngoài sân)', spot: 'yard', clip: 'look_around', cam: 'yard:0' },
+  snowMed: { label: 'tuyết, cận (Nana ngoài sân)', spot: 'yard', clip: 'look_around', cam: 'yard:0' },
   pondNight: { label: 'ao đêm', spot: 'bridge', clip: 'sit_edge', cam: [6, 2.4, 9], look: [10, 0.3, 13.8] },
 };
 
@@ -44,13 +46,14 @@ export const SHEET_HOME = [
   ['window', 16], ['table', 7.5], ['pond', 11], ['back', 17.5],
 ];
 
-// the weather and the yard's life (stage-life): rain, snow, wind, night with the animals (≤ 1600 px)
+// the weather and the yard's life (stage-life): rain, snow, wind, night with the animals, 2 close shots (≤ 1600 px)
 export const SHEET_LIFE = [
   ['wide', 10, { kind: 'rain', intensity: 0.8, wind: 0.4 }], ['porch', 16, { kind: 'rain', intensity: 0.6, wind: 0.2 }], ['pond', 11, { kind: 'rain', intensity: 0.9, wind: 0.1 }], ['window', 15, { kind: 'rain', intensity: 0.7 }],
   ['wide', 11, { kind: 'snow', intensity: 0.8, wind: 0.2 }], ['garden', 10, { kind: 'snow', intensity: 0.6 }], ['coop', 9, { kind: 'snow', intensity: 0.5 }], ['back', 15, { kind: 'snow', intensity: 1, wind: 0.5 }],
   ['laundryWind', 11, { kind: 'clear', wind: 0.9 }], ['swing', 12, { kind: 'clear', wind: 0.8 }], ['flowersDay', 10, { kind: 'clear', wind: 0.1 }], ['kitchenSmoke', 18, { kind: 'clear', wind: 0.3 }],
   ['coop', 8.5, { kind: 'clear', event: 'feed_hens' }], ['dogPorch', 17], ['catBed', 22.5], ['gardenNight', 21.5],
   ['wide', 21.5], ['coopNight', 21], ['readCat', 20], ['pondNight', 22],
+  ['rainMed', 14, { kind: 'rain', intensity: 0.85, wind: 0.3 }], ['snowMed', 10.5, { kind: 'snow', intensity: 0.85, wind: 0.2 }],
 ];
 
 // puts Nana at the view's spot doing its motion (instantly), sets the hour; returns { camera, target }

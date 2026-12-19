@@ -6,6 +6,19 @@ Chạy (trong `stage/`): `npm test` (57 test, đều đạt; thêm `test/life.te
 `npm run dev` → `http://127.0.0.1:5201/home-lab.html` (mục Thời tiết, Gọi chó, Gọi mèo, Cho gà ăn).
 Ảnh kiểm CPU (bố cục, không đèn/trong suốt): `node scripts/snap-home.js life /tmp/life.png`.
 
+## Vòng 2 (ảnh GPU `docs/review/stage-life-r1/life-sheet.png`, PR #1 comment 7873223629)
+1. **Mưa thấy rõ**: vệt dài 0.62 m, dày 2.2 cm, vật liệu không bóng (sáng trên nền trời xám và tường tối; tối đi theo
+   giờ nên đêm không phát sáng), mật độ dày gần máy và thưa dần (không có hạt trong 1.6 m sát ống kính để vệt không cắt
+   ngang hình); **nước bắn** trắng nhỏ nơi hạt chạm đất gần máy (≤ 9 m); gợn trên ao/vũng là **vòng vuông rỗng** to
+   hơn, nhiều hơn; **vệt nước chảy trên kính** mọi cửa sổ (4 vệt mỗi cửa, mặt ngoài); **sân tối và ướt** (một lớp cỏ
+   đậm 72% phủ cả bãi cỏ 140 m, không có mép) + 8 vũng nước lớn dần.
+2. **Tuyết trắng thật**: lớp tuyết sân giờ là mặt đục, vật liệu lambert (không qua bộ "nén trắng" của toon nên trắng thật,
+   tối theo đèn), phủ cả bãi cỏ 140 m, màu đi từ cỏ sang trắng khi tuyết dày; **luống rau, luống hoa, đá lát, đống ủ có
+   lớp tuyết trên mặt**; **ao đóng băng** (mặt băng xanh nhạt, tuyết không phủ mặt nước); **mái trắng đều** (đục, không
+   còn hồng xám); bông tuyết 7.5 cm (to gấp ~1.7), trắng không bóng, thấy trên nền trời.
+3. **Ảnh ghép**: thêm 2 ô cận MED, Nana ngoài sân (`rainMed` 14:00 mưa, `snowMed` 10:30 tuyết): `?sheet=life` giờ 22 ô
+   (6 hàng), cửa sổ chụp **1600×1350**.
+
 ## API mới (để phiên chính nối từ app/body)
 - `stage.setWeather({ kind: 'clear' | 'rain' | 'snow', intensity: 0..1, wind: 0..1 })`: chuyển mượt (~4 s cho mưa,
   tuyết, gió, trời; lớp tuyết dày lên ~90 s khi tuyết rơi hết cỡ, tan ~4 phút; vũng nước khô ~5 phút).
@@ -47,10 +60,10 @@ Chạy (trong `stage/`): `npm test` (57 test, đều đạt; thêm `test/life.te
 ## Chụp ảnh ghép (phiên chính, GPU)
 ```
 cd stage && npm run dev        # cổng 5201; dừng bằng đúng pid của vite khi xong
-chrome --headless=new --use-angle=vulkan --virtual-time-budget=20000 --window-size=1600,1125 --screenshot=/tmp/stage-life.png "http://127.0.0.1:5201/home-lab.html?sheet=life"
+chrome --headless=new --use-angle=vulkan --virtual-time-budget=20000 --window-size=1600,1350 --screenshot=/tmp/stage-life.png "http://127.0.0.1:5201/home-lab.html?sheet=life"
 #  hàng 1 mưa: nhà, hiên, ao (gợn), ghế cửa sổ; hàng 2 tuyết: nhà, vườn, chuồng gà, đồi; hàng 3: dây phơi trong gió,
 #  xích đu gió, bướm ở luống hoa, khói bếp 18:00; hàng 4: cho gà ăn, chó nằm hiên, mèo cạnh giường (đêm), đom đóm vườn;
-#  hàng 5: nhà đêm, gà đã vào chuồng, đọc sách có mèo, ao đêm
+#  hàng 5: nhà đêm, gà đã vào chuồng, đọc sách có mèo, ao đêm; hàng 6: mưa cận, tuyết cận (Nana ngoài sân)
 # xem động (mưa rơi, gió, thú đi): …/home-lab.html?view=wide&time=10 rồi chọn Thời tiết trong bảng
 ```
 
@@ -62,8 +75,9 @@ chrome --headless=new --use-angle=vulkan --virtual-time-budget=20000 --window-si
 ## Chưa làm / biết còn
 - **Chưa xem trên GPU** (Duet không có trình duyệt): ảnh CPU chỉ kiểm bố cục; độ trong của mưa/tuyết/khói/vũng nước,
   ánh đom đóm, trời xám cần phiên chính xem ảnh GPU. Nếu đom đóm quá sáng/tối thì chỉnh `flyMat` trong `life.js`.
-- Lớp tuyết trên mái là bản sao mái nâng lên 3.5 cm: cạnh mái có thể nhấp nháy (z-fight) ở góc nhìn sát.
-- Lớp tuyết trên sân là một tấm phẳng: luống, đá lát, cầu nhô qua; ao cũng bị phủ (chưa đóng băng riêng).
+- Lớp tuyết trên mái là bản sao mái nâng 6 cm (vòng 2): mép mái dày hơn một chút.
+- Lớp tuyết sân là một tấm phẳng (luống, đá lát có nắp tuyết riêng); hàng rào, cầu, giếng chưa có tuyết trên mặt.
+- Vòng 2 vẫn chưa xem trên GPU: ảnh CPU không có ánh sáng thật (tuyết, vệt mưa hiện xám trên CPU).
 - App chưa gọi `setWeather` (không sửa `app/` theo yêu cầu): phiên chính nối như gợi ý ở trên.
 - Mèo chưa leo lên giường (nằm dưới sàn cạnh giường). Gà chưa đẻ trứng tự động (vẫn `setState('eggs', n)`).
 - Gió chưa có hướng đổi theo thời gian (thổi từ đồi về phía ao, mạnh yếu theo cơn).

@@ -5,11 +5,15 @@
 //   const w = createWeather({ scene, built, data, rand });   w.set({ kind, intensity, wind });   w.update(dt, { focus })
 //   w.shade(look)  darkens / greys a lookAt(hour) for the clouds (stage's applyLight)   w.state (numbers, for tests)
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { toonMaterial } from '../nana/model.js';
+import { HOME_COLOURS } from './kinds.js';
 
 const KINDS = ['clear', 'rain', 'snow'];
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const GREY = new THREE.Color(0x9aa2aa);
 const GREY_NIGHT = new THREE.Color(0x232a36);
+const SNOW = new THREE.Color(0xf6f8fc);
 
 export function createWeather({ scene, built, data, rand = Math.random, rainN = 1400, snowN = 900 }) {
   const h = data.house;
@@ -21,46 +25,85 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   const now = { rain: 0, snow: 0, wind: 0.15, cover: 0, wet: 0, t: 0 };
   const dummy = new THREE.Object3D();
 
-  // --- falling things: one instanced mesh each, spread round the focus (the camera or Nana)
+  // --- falling things: one instanced mesh each, spread round the focus (the camera or Nana), thicker near it (the
+  // drops you see are the near ones: a wide shot sees the streaks before its lens, a close one the drops round her)
   const SPAN = 26; const TOP = 11;
+  const NEAR = 1.6; // (none right at the lens: a streak there would cross the whole picture)
+  const place = (P, o) => { const r = NEAR + (SPAN / 2 - NEAR) * Math.pow(rand(), 1.6); const a = rand() * 6.283; P[o] = Math.cos(a) * r; P[o + 2] = Math.sin(a) * r; };
   function fall(n, geo, mat, name) {
     const m = new THREE.InstancedMesh(geo, mat, n); m.name = name; m.frustumCulled = false; m.count = 0;
-    const P = new Float32Array(n * 4); // x, y, z, phase
-    for (let i = 0; i < n; i += 1) { P[i * 4] = (rand() - 0.5) * SPAN; P[i * 4 + 1] = rand() * TOP; P[i * 4 + 2] = (rand() - 0.5) * SPAN; P[i * 4 + 3] = rand() * 6.28; }
+    const P = new Float32Array(n * 4); // x, y, z (off the focus), phase
+    for (let i = 0; i < n; i += 1) { place(P, i * 4); P[i * 4 + 1] = rand() * TOP; P[i * 4 + 3] = rand() * 6.28; }
     group.add(m);
     return { m, P, n };
   }
-  const rain = fall(rainN, new THREE.BoxGeometry(0.012, 0.26, 0.012), new THREE.MeshToonMaterial({ color: 0xc8d4e0, transparent: true, opacity: 0.55 }), 'rain');
-  const snow = fall(snowN, new THREE.BoxGeometry(0.045, 0.045, 0.045), new THREE.MeshToonMaterial({ color: 0xffffff }), 'snow');
+  // (unlit: a streak reads on the grey sky and on dark walls; dimmed with the light of the hour in update)
+  const rainMat = new THREE.MeshBasicMaterial({ color: 0xdfe8f2, transparent: true, opacity: 0.55, depthWrite: false });
+  const rain = fall(rainN, new THREE.BoxGeometry(0.022, 0.62, 0.022), rainMat, 'rain');
+  const snowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const snow = fall(snowN, new THREE.BoxGeometry(0.075, 0.075, 0.075), snowMat, 'snow');
+  // splashes where the near drops land (ground, porch steps): a small white burst for a fifth of a second
+  const SPL = 160;
+  const splashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.03, 0.1), rainMat, SPL); splashes.name = 'splashes'; splashes.frustumCulled = false; splashes.count = 0;
+  const splP = Array.from({ length: SPL }, () => ({ x: 0, y: 0, z: 0, age: 1, live: false }));
+  group.add(splashes);
   // drips off the eaves (front and back of the roof, the porch roof's edge)
   const eaves = [];
   const eaveY = h.wallH - 0.1;
   for (let x = h.x0 - 0.3; x <= h.x1 + 0.3; x += 0.55) { eaves.push([x, eaveY, h.z0 - 0.55]); if (!h.porch || x < h.porch.x0 || x > h.porch.x1) eaves.push([x, eaveY, h.z1 + 0.55]); }
   if (h.porch) for (let x = h.porch.x0 - 0.2; x <= h.porch.x1 + 0.2; x += 0.5) eaves.push([x, h.wallH - 0.45, h.porch.z1 + 0.45]);
-  const drips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.07, 0.025), rain.m.material, eaves.length); drips.name = 'drips'; drips.frustumCulled = false; drips.count = 0;
+  const drips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.12, 0.03), rainMat, eaves.length); drips.name = 'drips'; drips.frustumCulled = false; drips.count = 0;
   const dripT = eaves.map(() => rand());
   group.add(drips);
-  // rings on the water: the pond and the puddles (a flat square that widens and goes)
+  // water on the window panes: thin runs sliding down the outer glass of every window
+  const panes = [];
+  for (const w of h.windows || []) {
+    const out = h.wallT / 2 + 0.012; const y0 = w.sill; const y1 = w.sill + w.h;
+    const at = (u) => (w.wall === 'front' ? [w.at + u, h.z1 + out] : w.wall === 'back' ? [w.at + u, h.z0 - out] : w.wall === 'left' ? [h.x0 - out, w.at + u] : [h.x1 + out, w.at + u]);
+    for (let k = 0; k < 4; k += 1) panes.push({ at, u: (rand() - 0.5) * (w.w - 0.2), y0, y1, t: rand(), sp: 0.15 + rand() * 0.2, side: w.wall });
+  }
+  const runs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.16, 0.014), rainMat, panes.length); runs.name = 'paneRuns'; runs.frustumCulled = false; runs.count = 0;
+  group.add(runs);
+  // rings on the water: the pond and the puddles (a square ring that widens and goes)
   const pond = data.items.find((it) => it.kind === 'pond');
-  const puddleAt = [[-1.4, 3.4, 1.0, 0.6], [2.2, 4.6, 0.8, 0.5], [-6.4, 6.4, 1.1, 0.7], [5.0, 9.6, 0.9, 0.6], [-1.0, 11.6, 1.2, 0.5], [7.6, 2.2, 0.7, 0.5]];
-  const puddleMat = new THREE.MeshToonMaterial({ color: 0x6c7a86, transparent: true, opacity: 0 });
-  for (const [x, z, w, d] of puddleAt) { const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.01, d), puddleMat); p.position.set(x, 0.008, z); p.name = 'puddle'; p.receiveShadow = true; group.add(p); }
-  const waters = [...(pond ? [[pond.at[0], pond.at[1], (pond.w || 5) - 1.0, (pond.dd || 3.4) - 1.0, 0.06]] : []), ...puddleAt.map(([x, z, w, d]) => [x, z, w * 0.8, d * 0.8, 0.016])];
-  const RINGS = 60;
-  const rings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.006, 1), new THREE.MeshToonMaterial({ color: 0xe8f0f8, transparent: true, opacity: 0.5 }), RINGS); rings.name = 'ripples'; rings.frustumCulled = false; rings.count = 0;
+  const puddleAt = [[-1.4, 3.4, 1.0, 0.6], [2.2, 4.6, 0.8, 0.5], [-6.4, 6.4, 1.1, 0.7], [5.0, 9.6, 0.9, 0.6], [-1.0, 11.6, 1.2, 0.5], [7.6, 2.2, 0.7, 0.5], [0.6, 7.4, 1.4, 0.8], [-4.4, 9.8, 0.9, 0.6]];
+  const puddleMat = new THREE.MeshToonMaterial({ color: 0x5c6e7c, gradientMap: toonMaterial().gradientMap });
+  for (const [x, z, w, d] of puddleAt) { const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), puddleMat); p.position.set(x, 0.01, z); p.name = 'puddle'; p.receiveShadow = true; group.add(p); }
+  const waters = [...(pond ? [[pond.at[0], pond.at[1], (pond.w || 5) - 1.0, (pond.dd || 3.4) - 1.0, 0.045]] : []), ...puddleAt.map(([x, z, w, d]) => [x, z, w * 0.8, d * 0.8, 0.02])];
+  const RINGS = 90;
+  const ringGeo = mergeGeometries([[0, 0.5], [0, -0.5], [0.5, 0], [-0.5, 0]].map(([x, z]) => { const g = new THREE.BoxGeometry(x ? 0.06 : 1.06, 0.008, x ? 1.06 : 0.06); g.translate(x, 0, z); return g; }));
+  const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xeaf2fa, transparent: true, opacity: 0.7, depthWrite: false }), RINGS); rings.name = 'ripples'; rings.frustumCulled = false; rings.count = 0;
   const ringP = Array.from({ length: RINGS }, () => ({ x: 0, y: 0, z: 0, age: rand(), live: false }));
   group.add(rings);
-  // snow cover: the yard (a sheet over the grass) and the roofs (their slopes again, white, a hair higher)
-  const coverMat = new THREE.MeshToonMaterial({ color: 0xf4f6fa, transparent: true, opacity: 0 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(fence.x1 - fence.x0 + 6, fence.z1 - fence.z0 + 6), coverMat);
-  ground.rotation.x = -Math.PI / 2; ground.position.set((fence.x0 + fence.x1) / 2, 0.004, (fence.z0 + fence.z1) / 2); ground.name = 'snowCover'; ground.receiveShadow = true;
+  // the ground: wet (a darker grass, opaque, over the whole lawn: no edge) and snowed (white, lit like snow, not toon)
+  const GRASS = new THREE.Color(HOME_COLOURS.grassDark); const WETG = GRASS.clone().multiplyScalar(0.72);
+  const wetMat = new THREE.MeshToonMaterial({ color: GRASS.clone(), gradientMap: toonMaterial().gradientMap });
+  const wetGround = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), wetMat);
+  wetGround.rotation.x = -Math.PI / 2; wetGround.position.y = 0.004; wetGround.name = 'wetGround'; wetGround.receiveShadow = true; wetGround.visible = false;
+  group.add(wetGround);
+  const snowWhite = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x1a1e26 });
+  const coverMat = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x1a1e26 }); // (the ground's: its colour goes from grass to white)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), coverMat);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = 0.007; ground.name = 'snowCover'; ground.receiveShadow = true; ground.visible = false;
   group.add(ground);
   for (const [grp, mname] of [[built.roof, 'roof:mesh'], [built.porchRoof, 'porchRoof:mesh']]) {
     const src = grp.getObjectByName(mname);
     if (!src) continue;
-    const m = new THREE.Mesh(src.geometry, coverMat); m.name = 'snowRoof'; m.position.copy(src.position); m.position.y += 0.035; m.rotation.copy(src.rotation); m.scale.copy(src.scale);
+    const m = new THREE.Mesh(src.geometry, snowWhite); m.name = 'snowRoof'; m.position.copy(src.position); m.position.y += 0.06; m.rotation.copy(src.rotation); m.scale.copy(src.scale); m.receiveShadow = true;
     grp.add(m); // (in the roof's group: cut away with it)
   }
+  // snow caps on what stands a little above the lawn: the beds, the stepping stones, the compost, the well's roof
+  const caps = [];
+  const cap = (it, w, d, y, rot = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d), snowWhite); m.position.set(0, y, 0); m.rotation.y = rot; m.name = 'snowCap'; m.receiveShadow = true; m.visible = false; it.group.add(m); caps.push(m); };
+  for (const it of Object.values(built.items)) {
+    if (it.kind === 'vegBed') cap(it, 0.98, 1.96, 0.18);
+    else if (it.kind === 'flowerBed') cap(it, 2.2, 0.78, 0.16);
+    else if (it.kind === 'stepStone') cap(it, 0.62, 0.52, 0.06, 0.2);
+    else if (it.kind === 'compost') cap(it, 1.1, 0.9, 0.38);
+  }
+  // the pond frozen under snow (the snow does not cover the water: ice does)
+  const ice = pond ? new THREE.Mesh(new THREE.BoxGeometry((pond.w || 5) - 0.7, 0.02, (pond.dd || 3.4) - 0.7), new THREE.MeshLambertMaterial({ color: 0xd8e8f0, emissive: 0x141a20 })) : null;
+  if (ice) { ice.position.set(pond.at[0], 0.04, pond.at[1]); ice.name = 'ice'; ice.visible = false; ice.receiveShadow = true; group.add(ice); }
   // wind: the trees (rock about their foot), the beds' plants and flowers, the laundry (swings about the line)
   const trees = Object.values(built.items).filter((it) => it.kind === 'fruitTree' || it.kind === 'bigTree' || it.kind === 'swing');
   const plants = Object.values(built.items).filter((it) => it.kind === 'vegBed' || it.kind === 'flowerBed');
@@ -118,12 +161,12 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
       let wx0 = focus.x + P[o]; let wz0 = focus.z + P[o + 2];
       // landed, gone round the span, or under a roof: again from the top, somewhere round the focus
       if (P[o + 1] < 0 || Math.abs(P[o]) > SPAN / 2 || Math.abs(P[o + 2]) > SPAN / 2 || (inside(wx0, wz0) && P[o + 1] < h.ridge + 0.5)) {
-        if (P[o + 1] < 0 && f === rain && rand() < 0.25) splash(wx0, wz0);
-        for (let k2 = 0; k2 < 6; k2 += 1) { P[o] = (rand() - 0.5) * SPAN; P[o + 2] = (rand() - 0.5) * SPAN; wx0 = focus.x + P[o]; wz0 = focus.z + P[o + 2]; if (!inside(wx0, wz0)) break; }
+        if (P[o + 1] < 0 && f === rain) splash(wx0, wz0);
+        for (let k2 = 0; k2 < 6; k2 += 1) { place(P, o); wx0 = focus.x + P[o]; wz0 = focus.z + P[o + 2]; if (!inside(wx0, wz0)) break; }
         P[o + 1] = TOP * (0.6 + rand() * 0.4);
       }
       dummy.position.set(wx0, P[o + 1], wz0);
-      dummy.rotation.set(wz * 0.06, 0, -wx * 0.06);
+      dummy.rotation.set(f === rain ? wz * 0.035 : 0, 0, f === rain ? -wx * 0.035 : 0);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       f.m.setMatrixAt(i, dummy.matrix);
@@ -133,15 +176,20 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   function splash(x, z) {
     for (const [cx, cz, w, d, y] of waters) {
       if (Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2) {
-        const r = ringP.find((q) => !q.live); if (!r) return;
-        Object.assign(r, { x, y, z, age: 0, live: true }); return;
+        if (rand() < 0.5) { const r = ringP.find((q) => !q.live); if (r) Object.assign(r, { x, y, z, age: 0, live: true }); }
+        return;
       }
     }
+    if (Math.hypot(x - focus.x, z - focus.z) > 9 || rand() < 0.4) return; // (a splash far off is too small to see)
+    const sp = splP.find((q) => !q.live); if (sp) Object.assign(sp, { x, y: 0.02, z, age: 0, live: true });
   }
 
-  function update(dt, { focus: at = null } = {}) {
+  function update(dt, { focus: at = null, light = 0.69 } = {}) {
     now.t += dt;
     if (at) focus.set(at.x, 0, at.z);
+    // the streaks and the flakes take the light of the hour (unlit, they would shine at night)
+    const lit = 0.3 + 0.7 * clamp01((light - 0.3) / 0.42);
+    rainMat.color.setRGB(0.87 * lit, 0.91 * lit, 0.95 * lit); snowMat.color.setRGB(lit, lit, lit * 1.02);
     // towards the wanted weather (about 4 s)
     const k = 1 - Math.exp(-dt / 4);
     now.rain += ((want.kind === 'rain' ? want.intensity : 0) - now.rain) * k;
@@ -163,7 +211,7 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     }
     drips.instanceMatrix.needsUpdate = true;
     // rings: a few on the water every second while it rains (more where it falls), each widening for 0.8 s
-    if (now.rain > 0.05) for (let n = 0; n < Math.round(now.rain * 40 * dt + rand() * now.rain); n += 1) {
+    if (now.rain > 0.05) for (let n = 0; n < Math.round(now.rain * 70 * dt + rand() * now.rain); n += 1) {
       const [cx, cz, w, d, y] = waters[Math.floor(rand() * waters.length)] || [];
       if (cx == null) break;
       const r = ringP.find((q) => !q.live); if (!r) break;
@@ -173,17 +221,41 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     for (const r of ringP) {
       if (!r.live) continue;
       r.age += dt / 0.8; if (r.age >= 1) { r.live = false; continue; }
-      const s = 0.04 + r.age * 0.3;
+      const s = 0.06 + r.age * 0.42;
       dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, 1, s); dummy.updateMatrix();
       rings.setMatrixAt(nR++, dummy.matrix);
     }
     rings.count = nR; rings.instanceMatrix.needsUpdate = true;
-    puddleMat.opacity = now.wet * 0.75;
-    coverMat.opacity = now.cover * 0.92;
-    for (const o of group.children) if (o.name === 'puddle') o.visible = now.wet > 0.02;
-    ground.visible = now.cover > 0.01;
-    built.roof.traverse((o) => { if (o.name === 'snowRoof') o.visible = now.cover > 0.01; });
-    built.porchRoof.traverse((o) => { if (o.name === 'snowRoof') o.visible = now.cover > 0.01; });
+    // the ground: darker when wet, puddles that grow; under snow white (grass to white as it settles), caps, ice, roofs
+    const wet = now.cover > 0.05 ? 0 : now.wet;
+    wetGround.visible = wet > 0.02;
+    wetMat.color.copy(GRASS).lerp(WETG, clamp01(wet * 1.4));
+    for (const o of group.children) if (o.name === 'puddle') { o.visible = wet > 0.15; const k = 0.35 + 0.65 * clamp01((wet - 0.15) / 0.5); o.scale.set(k, 1, k); }
+    ground.visible = now.cover > 0.04;
+    coverMat.color.copy(GRASS).lerp(SNOW, clamp01(now.cover * 1.6)); coverMat.emissive.setRGB(0.1, 0.12, 0.15).multiplyScalar(clamp01(now.cover * 1.6));
+    for (const c of caps) { c.visible = now.cover > 0.3; c.scale.y = clamp01((now.cover - 0.3) / 0.4) + 0.2; }
+    if (ice) ice.visible = now.cover > 0.25;
+    const roofSnow = now.cover > 0.25;
+    built.roof.traverse((o) => { if (o.name === 'snowRoof') o.visible = roofSnow; });
+    built.porchRoof.traverse((o) => { if (o.name === 'snowRoof') o.visible = roofSnow; });
+    // splashes widen and go in a fifth of a second; runs slide down the panes while wet
+    let nS = 0;
+    for (const sp of splP) {
+      if (!sp.live) continue;
+      sp.age += dt / 0.22; if (sp.age >= 1) { sp.live = false; continue; }
+      const k = 0.4 + sp.age * 1.4;
+      dummy.position.set(sp.x, sp.y + sp.age * 0.05, sp.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(k, 1 - sp.age * 0.8, k); dummy.updateMatrix();
+      splashes.setMatrixAt(nS++, dummy.matrix);
+    }
+    splashes.count = nS; splashes.instanceMatrix.needsUpdate = true;
+    runs.count = now.rain > 0.08 || now.wet > 0.4 ? panes.length : 0;
+    for (let i = 0; i < runs.count; i += 1) {
+      const pn = panes[i]; pn.t += dt * pn.sp * (0.5 + now.rain);
+      const u = pn.t % 1; const [x, z] = pn.at(pn.u + Math.sin(pn.t * 3) * 0.01);
+      dummy.position.set(x, pn.y1 - 0.08 - u * (pn.y1 - pn.y0 - 0.16), z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 0.6 + u, 1); dummy.updateMatrix();
+      runs.setMatrixAt(i, dummy.matrix);
+    }
+    runs.instanceMatrix.needsUpdate = true;
     // wind on the trees, the plants, the laundry (gusts: two slow waves)
     const gust = now.wind * (0.6 + 0.4 * Math.sin(now.t * 0.37) * Math.sin(now.t * 0.23 + 1));
     for (const [i, it] of trees.entries()) { const ph = now.t * 1.7 + i * 1.3; it.group.rotation.z = Math.sin(ph) * 0.035 * gust; it.group.rotation.x = Math.sin(ph * 0.8) * 0.02 * gust; }

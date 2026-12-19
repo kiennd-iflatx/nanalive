@@ -253,7 +253,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         if (zoo && act === 'life_hug_pet') zoo.event('pet', { nana: herNow() });
       }
       if (weather) {
-        weather.update(dt, { focus: camAt || nana.position });
+        weather.update(dt, { focus: camAt || nana.position, light: hemi.intensity });
         if (Math.abs(weather.state.clouds - cloudsLit) > 0.002) applyLight();
       }
       life?.update(dt, { hour, cooking: !!states.steam, rain: weather ? weather.state.rain : 0, snow: weather ? weather.state.snow : 0, wind: weather ? weather.state.wind : 0 });

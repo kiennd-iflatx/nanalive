@@ -208,7 +208,7 @@ export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens 
     if (name === 'call_dog' || name === 'pet_dog') {
       const b = (nana && besideHer(nana, 0.8)) || porch;
       dog.goTo(b.x, b.z); dog.called = true; dog.hold = false; dog.wag = 8;
-      dog.onArrive = () => { if (nana) dog.object3d.rotation.y = Math.atan2(nana.x - dog.pos.x, nana.z - dog.pos.z); dog.rest(10, false); dog.wag = 8; };
+      dog.onArrive = () => { if (nana) dog.object3d.rotation.y = Math.atan2(nana.x - dog.pos.x, nana.z - dog.pos.z); dog.rest(25, false); dog.wag = 10; };
       return true;
     }
     if (name === 'pet' || name === 'pet_cat') {

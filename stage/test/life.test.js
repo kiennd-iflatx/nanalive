@@ -30,6 +30,11 @@ test('rain comes in smoothly, greys the sky, falls outside the roofs, rings the 
   assert.ok(s.scene.getObjectByName('ripples').count > 0, 'rings on the water');
   assert.ok(s.weather.wet > 0.3, 'puddles');
   assert.ok(s.scene.getObjectByName('drips').count > 0, 'drips off the eaves');
+  assert.ok(s.scene.getObjectByName('paneRuns').count > 0, 'water running down the panes');
+  assert.ok(s.scene.getObjectByName('wetGround').visible, 'the lawn darker');
+  let splashed = 0; for (let i = 0; i < 30; i += 1) { s.update(1 / 30); splashed = Math.max(splashed, s.scene.getObjectByName('splashes').count); }
+  assert.ok(splashed > 0, 'splashes on the ground');
+  assert.ok(s.scene.getObjectsByProperty('name', 'puddle').every((p) => p.visible));
   s.setWeather({ kind: 'clear' }); run(s, 25);
   assert.ok(s.weather.rain < 0.01 && s.scene.getObjectByName('rain').visible === false);
 });
@@ -44,6 +49,10 @@ test('snow: flakes, a white cover that grows while it snows and melts after; ins
   assert.ok(s.scene.getObjectByName('snow').count > 500);
   assert.equal(s.scene.getObjectByName('snowCover').visible, true);
   assert.ok(s.home.roof.getObjectByName('snowRoof').visible, 'on the roof too');
+  assert.ok(s.scene.getObjectByName('ice').visible, 'the pond frozen');
+  assert.ok(s.scene.getObjectsByProperty('name', 'snowCap').every((c) => c.visible), 'the beds and the stones white');
+  const c = s.scene.getObjectByName('snowCover').material.color; assert.ok(c.r > 0.85 && c.g > 0.85 && c.b > 0.85, 'the lawn white');
+  assert.equal(s.home.roof.getObjectByName('snowRoof').material.type, 'MeshLambertMaterial', 'white roof, not toon grey');
   s.setWeather({ kind: 'clear' }); const c2 = s.weather.cover; run(s, 40);
   assert.ok(s.weather.cover < c2, 'melts');
   s.setWeather({ kind: 'snow', intensity: 0.8, instant: true });
