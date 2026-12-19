@@ -1,7 +1,8 @@
-// Brain v2 (BRAIN-V2-DEV): 24 h of the acting map, fast-forward, offline (no key, no network, no GPU). A fake body
-// answers every command like the app's body (goto a few seconds, an act its seconds). The mind behaves like the mock
-// but each call is billed like a real call of its kind (src/scene/sim.js EST_USAGE), so the cost is a fair estimate.
-// Prints the numbers of BRAIN-V2-NOP.md "Xong khi". Usage: node scripts/bt-sim.js [hours=24] [--seed N] [--rain]
+// Brain v2 (BRAIN-V2-DEV): 24 real hours of the acting map, fast-forward, offline (no key, no network, no GPU), on the
+// app's game clock (a game day = 90 real minutes: 16 game days). A fake body answers every command like the app's body
+// (goto a few seconds, an act its seconds). The mind behaves like the mock but each call is billed like a real call of
+// its kind and model (src/scene/sim.js EST_USAGE; Haiku for the next job and chatter, Sonnet for questions), so the
+// cost is a fair estimate. Prints the numbers of BRAIN-V2-NOP.md. Usage: node scripts/bt-sim.js [hours=24] [--seed N]
 import { makeSim, CostedMind, EST_USAGE } from '../src/scene/sim.js';
 import { callCost } from '../src/cost.js';
 
@@ -10,22 +11,25 @@ const hours = Number(args.find((a) => /^\d+$/.test(a))) || 24;
 const si = args.indexOf('--seed');
 const seed = si >= 0 ? Number(args[si + 1]) : 7;
 const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-const sim = makeSim({ layer: 'bt', mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start });
+const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start });
 const L = sim.brain.bt;
+if (args.includes('--log')) sim.brain.log = (s) => console.error(`${new Date(sim.now()).toTimeString().slice(0, 8)} game ${sim.hour().toFixed(2)} ${s}`);
 await sim.start();
 const viewers = ['Bin', 'Mia', 'Lan', 'Tú', 'Kha'];
 const asks = ['Nana múa đi', 'làm bánh flan đi', 'Nana vẫy tay đi', 'Nana đọc sách đi', 'Nana múa đi', 'Nana tưới luống bí nha'];
-const probes = { dance: [], answer: [] };
+const probes = { dance: [], answer: [], asleep: [] };
 let chats = 0;
 const firstAfter = (t0, fn) => sim.cmds(t0).find(fn);
 for (let m = 0; m < hours * 60; m += 5) {
   const h = new Date(sim.now()).getHours();
   const t0 = sim.now();
   let probe = null;
-  if (m % 25 === 0 && h >= 8 && h < 23) { const q = (m / 25) % 2; sim.chat(viewers[(m / 25) % 5], q ? 'Nana đang làm gì vậy?' : 'hôm nay trời đẹp ghê'); chats += 1; if (q) probe = 'answer'; }
-  if (m % 120 === 60 && h >= 8 && h < 22) { const k = Math.floor(m / 120); const a = asks[k % asks.length]; sim.chat(viewers[k % 5], a); chats += 1; if (/múa/.test(a)) probe = 'dance'; }
+  if (m % 25 === 0 && h >= 8 && h < 23 && !L.asleep()) { const q = (m / 25) % 2; sim.chat(viewers[(m / 25) % 5], q ? 'Nana đang làm gì vậy?' : 'hôm nay trời đẹp ghê'); chats += 1; if (q) probe = 'answer'; }
+  if (m % 120 === 60 && h >= 8 && h < 22) { const k = Math.floor(m / 120); const a = asks[k % asks.length]; sim.chat(viewers[k % 5], a); chats += 1; if (/múa/.test(a)) probe = L.asleep() ? 'asleep' : 'dance'; }
   sim.weather = h >= 14 && h < 15 ? 'rain' : 'clear';
+  if (m % 90 === 80 && m % 180 !== 80 && L.asleep()) { sim.chat(viewers[(m / 20) % 5], 'Nana múa đi'); probe = 'asleep'; }
   await sim.advance(5 * 60e3);
+  if (probe === 'asleep') { const s1 = firstAfter(t0, (x) => x.op === 'say'); const a1 = firstAfter(t0, (x) => x.op === 'act'); probes.asleep.push(s1 && a1 ? (Math.max(s1.at, a1.at) - t0) / 1000 : Infinity); }
   if (probe === 'dance') { const c = firstAfter(t0, (x) => x.op === 'act' && /dance/.test(x.name)); probes.dance.push(c ? (c.at - t0) / 1000 : Infinity); }
   if (probe === 'answer') { const c = firstAfter(t0, (x) => x.op === 'say'); probes.answer.push(c ? (c.at - t0) / 1000 : Infinity); }
 }
@@ -46,8 +50,8 @@ let repeats = 0;
 for (let i = 1; i < rows.length; i += 1) if (rows[i].tree === rows[i - 1].tree) repeats += 1;
 const mins = rows.map((r) => (r.end - r.at) / 6e4);
 const own = rows.filter((r) => !r.requestedBy && r.result === 'done').map((r) => (r.end - r.at) / 6e4);
-const model = sim.cfg.models.decide || sim.cfg.models.reply;
-const per = Object.fromEntries(['decide', 'answer'].map((k) => [k, callCost(sim.cfg.prices, model, EST_USAGE[k])]));
+const M = sim.cfg.models;
+const per = { 'decide (Haiku)': callCost(sim.cfg.prices, M.decide, EST_USAGE.decide), 'answer question (Sonnet)': callCost(sim.cfg.prices, M.reply, EST_USAGE.answer), 'answer chatter (Haiku)': callCost(sim.cfg.prices, M.answerQuick, EST_USAGE.answer) };
 const calls = Object.values(L.stats.calls).reduce((a, b) => a + b, 0);
 const hhmm = (t) => new Date(t).toTimeString().slice(0, 5);
 const max = (a) => (a.length ? Math.max(...a) : NaN);
@@ -56,9 +60,13 @@ console.log(`jobs: ${rows.length}, different jobs: ${new Set(rows.map((r) => r.i
 console.log(`job length: ${Math.min(...mins).toFixed(1)}-${Math.max(...mins).toFixed(1)} min (own jobs that ran to the end: ${Math.min(...own).toFixed(1)}-${Math.max(...own).toFixed(1)}), avg ${(mins.reduce((a, b) => a + b, 0) / mins.length).toFixed(1)} min`);
 console.log(`longest gap between body commands: awake ${worstDay.s.toFixed(1)} s (at ${hhmm(worstDay.at)}), asleep ${worstNight.s.toFixed(1)} s (at ${hhmm(worstNight.at)}); first command after start ${firstGap.toFixed(1)} s`);
 console.log(`"múa đi" -> act dance: ${probes.dance.map((x) => `${x.toFixed(1)} s`).join(', ')} (max ${max(probes.dance).toFixed(1)} s)`);
-console.log(`question -> say: ${probes.answer.map((x) => x.toFixed(1)).join(', ')} s (max ${max(probes.answer).toFixed(1)} s)`);
+console.log(`question -> say: ${probes.answer.length} questions, max ${max(probes.answer).toFixed(1)} s`);
+console.log(`"múa đi" while asleep -> a say and a motion: ${probes.asleep.map((x) => `${x.toFixed(1)} s`).join(', ')} (max ${max(probes.asleep).toFixed(1)} s)`);
+const byPhase = { morning: 0, afternoon: 0, evening: 0, night: 0 };
+console.log(`game days: ${L.gameDay}; jobs wrapped because the part of the day ended or a request waited: ${rows.filter((r) => r.result === 'wrapped').length}`);
+void byPhase;
 console.log(`AI calls: ${JSON.stringify(L.stats.calls)} = ${calls} (${(calls / hours).toFixed(1)}/h); next job by AI ${L.stats.aiDecides}, by code ${L.stats.codeDecides} (night, requests); holding lines ${L.stats.holds}`);
-console.log(`est. USD per call (${model}): ${Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(4)}`).join(', ')}`);
+console.log(`est. USD per call: ${Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(4)}`).join(', ')}`);
 console.log(`est. USD: ${L.stats.usd.toFixed(2)} for ${hours} h = ${(L.stats.usd / hours).toFixed(3)}/h, ${(L.stats.usd / hours * 24).toFixed(2)}/day (cap ${sim.cfg.budget.dailyUsd}/day)`);
 const says = sim.cmds(start).filter((c) => c.op === 'say');
 console.log(`body commands: ${body.length} (${(body.length / hours).toFixed(0)}/h), lines said: ${says.length} (${(says.length / hours).toFixed(0)}/h), activity cards: ${sim.cmds(start).filter((c) => c.op === 'activity').length}, goto fixes: ${L.fixes.length}`);

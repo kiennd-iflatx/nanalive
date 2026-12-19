@@ -43,7 +43,7 @@ export class ClaudeMind {
   async think(input) {
     const m = this.cfg.models;
     const r = await this.call({
-      model: m.reply, effort: input.effort || m.replyEffort, maxTokens: m.replyMaxTokens, schema: TURN_SCHEMA,
+      model: input.model || m.reply, effort: input.effort || m.replyEffort, maxTokens: m.replyMaxTokens, schema: TURN_SCHEMA,
       system: [
         { type: 'text', text: this.fixed, cache_control: { type: 'ephemeral' } },
         { type: 'text', text: `# Nana's memory\n${input.memoryBlock}`, cache_control: { type: 'ephemeral' } },

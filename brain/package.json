@@ -7,13 +7,17 @@
     "start": "node src/main.js",
     "test": "node --test test/*.test.js",
     "scenes:sim": "node scripts/scene-sim.js",
-    "bt:sim": "node scripts/bt-sim.js"
+    "bt:sim": "node scripts/bt-sim.js",
+    "vendor:behavior3": "node scripts/vendor-behavior3.js",
+    "bt:nodes": "node scripts/bt-nodes.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "behavior3": "3.0.0",
+    "esbuild": "0.28.2",
     "socket.io": "^4.8.4"
   }
 }
