@@ -8,9 +8,10 @@ const D2R = Math.PI / 180;
 // Where her face and her hands are above the spot's floor (measured on the model: the eyes of the standing Nana are at
 // ~1.02 m, the big head with the cap goes to 1.52 m; seated 0.86; lying on the bed ~0.5 over the mattress). stage-fix1:
 // the eye was 0.85 before (her chest), the cameras looked at her body, not her face.
-export const EYE = { stand: 1.02, seat: 0.86, lie: 0.5 };
-export const HANDS = { stand: 0.66, seat: 0.48, lie: 0.4 };
-const pose = (spot) => (spot.lie ? 'lie' : spot.seat ? 'seat' : 'stand');
+// low: work bent over the ground (a vegetable or flower bed, stage-fix2): her face ~0.62 m
+export const EYE = { stand: 1.02, seat: 0.86, lie: 0.5, low: 0.62 };
+export const HANDS = { stand: 0.66, seat: 0.48, lie: 0.4, low: 0.3 };
+const pose = (spot) => (spot.lie ? 'lie' : spot.seat ? 'seat' : spot.low ? 'low' : 'stand');
 
 // The angle of a camera point round her, from her front (0 = straight in front, ±90 = beside her, 180 = behind).
 export function camAngle(spot, c) {
@@ -40,9 +41,11 @@ export function spotCams(spot, { house, blocked, open = () => false, seen = ALWA
   // (lying: from higher up, looking down at the pillow; 3/4 views wider than 45° show the side buns of her hair, not
   // her face, so they are not made; the hands from a little farther and lower, so her big head is not in the way)
   const up = spot.lie ? 0.55 : 0.14;
+  // (bent low over a bed: the camera low too, ~0.6 m, looking a little up at her face, not down on her cap)
+  const camY = spot.low ? eye - 0.02 : eye + up; const lookY = spot.low ? eye + 0.1 : eye - 0.04;
   const want = [
-    ['MED', [0, 15, -15, 25, -25, 35, -35], [2.0, 1.7, 1.4, 1.2], eye + up, eye - 0.04],
-    ['MED34', [40, -40, 35, -35, 45, -45, 30, -30], [1.9, 1.6, 1.3, 1.1], eye + up + 0.02, eye - 0.06],
+    ['MED', [0, 15, -15, 25, -25, 35, -35], [2.0, 1.7, 1.4, 1.2], camY, lookY],
+    ['MED34', [40, -40, 35, -35, 45, -45, 30, -30], [1.9, 1.6, 1.3, 1.1], camY + 0.02, lookY - 0.02],
     ['INSERT', [25, -25, 35, -35, 15, -15, 45, -45, 55, -55], [1.4, 1.2, 1.0, 0.85], hands + 0.4, hands],
   ];
   if (!spot.indoor) want.push(['WIDE', [20, -20, 30, -30, 40, -40], [5.5, 4.5, 3.6], 1.55, eye * 0.8]);
@@ -50,8 +53,8 @@ export function spotCams(spot, { house, blocked, open = () => false, seen = ALWA
   // indoors, facing a wall with a window (the sink, the window seat): from outside, through the glass, at her face
   if (spot.indoor && house.windows && !out.some((c) => c.through)) {
     const face = [spot.x, y0 + eye - 0.04, spot.z];
-    for (const d of [2.6, 3.2, 2.2]) {
-      const a = [0, 12, -12, 22, -22].find((g) => { const p = at(g, d); return !inHouse(p.x, p.z) && !blocked(p.x, p.z) && throughWindow(house, [p.x, y0 + eye + 0.12, p.z], face) && clearFace([p.x, y0 + eye + 0.12, p.z], face, seen); });
+    for (const d of [1.8, 2.2, 2.6]) { // (stage-fix2: close to the glass, so she fills the frame, not the window bars)
+      const a = [0, 12, -12, 22, -22].find((g) => { const p = at(g, d); return !inHouse(p.x, p.z) && !blocked(p.x, p.z) && throughWindow(house, [p.x, y0 + eye + 0.12, p.z], face) && clearFace([p.x, y0 + eye + 0.12, p.z], face, seen, 'window'); });
       if (a == null) continue;
       const p = at(a, d);
       out.unshift({ shot: 'MED', pos: [+p.x.toFixed(2), +(y0 + eye + 0.12).toFixed(2), +p.z.toFixed(2)], look: face.map((v) => +v.toFixed(2)), through: 'window' });
@@ -66,20 +69,23 @@ export function spotCams(spot, { house, blocked, open = () => false, seen = ALWA
         const p = at(a, d);
         if (!okAt(p.x, p.z)) continue;
         const lookX = shot === 'INSERT' ? spot.x + Math.sin(f) * 0.3 : spot.x; const lookZ = shot === 'INSERT' ? spot.z + Math.cos(f) * 0.3 : spot.z;
-        if (!seen([p.x, y0 + y, p.z], [lookX, y0 + ly, lookZ], shot === 'INSERT' ? 'hands' : 'face')) continue;
+        // (her whole face clear, not just its middle: a well's posts, a bucket, a window bar; the hands: the middle)
+        if (shot === 'INSERT' ? !seen([p.x, y0 + y, p.z], [lookX, y0 + ly, lookZ], 'hands') : !clearFace([p.x, y0 + y, p.z], [lookX, y0 + ly, lookZ], seen, 'face')) continue;
         out.push({ shot, pos: [+p.x.toFixed(2), +(y0 + y).toFixed(2), +p.z.toFixed(2)], look: [+lookX.toFixed(2), +(y0 + ly).toFixed(2), +lookZ.toFixed(2)] });
         done = true; break;
       }
       if (done) break;
     }
   }
-  // facing a wall or a shelf (nothing free in front): from beside her, never from behind
-  if (out.length < 2) {
+  // facing a wall or a shelf (nothing free in front), or seen from the room only through a window (the desk): from
+  // beside her in the room, never from behind
+  const roomFace = out.some((c) => !c.through && (c.shot === 'MED' || c.shot === 'MED34'));
+  if (out.length < 2 || !roomFace) {
     for (const d of [1.5, 1.2, 1.0]) {
-      const a = [55, -55, 60, -60, 70, -70, 80, -80, 90, -90, 100, -100].find((g) => { const p = at(g, d); return okAt(p.x, p.z) && seen([p.x, y0 + eye + 0.16, p.z], [spot.x, y0 + eye - 0.06, spot.z]); });
+      const a = [55, -55, 60, -60, 70, -70, 80, -80, 90, -90, 100, -100].find((g) => { const p = at(g, d); return okAt(p.x, p.z) && clearFace([p.x, y0 + eye + 0.16, p.z], [spot.x, y0 + eye - 0.06, spot.z], seen); });
       if (a == null) continue;
       const p = at(a, d);
-      out.push({ shot: 'MED34', pos: [+p.x.toFixed(2), +(y0 + eye + 0.16).toFixed(2), +p.z.toFixed(2)], look: [spot.x, +(y0 + eye - 0.06).toFixed(2), spot.z] });
+      out.splice(roomFace ? out.length : Math.min(1, out.length), 0, { shot: 'MED34', pos: [+p.x.toFixed(2), +(y0 + eye + 0.16).toFixed(2), +p.z.toFixed(2)], look: [spot.x, +(y0 + eye - 0.06).toFixed(2), spot.z] });
       break;
     }
   }
@@ -104,9 +110,9 @@ export function spotCams(spot, { house, blocked, open = () => false, seen = ALWA
 const ALWAYS = () => true;
 
 // her whole face, not just its middle (a window's bars and shutters): three rays, the middle and 0.2 m to each side
-function clearFace(C, F, seen) {
+function clearFace(C, F, seen, what = 'face') {
   const dx = F[0] - C[0]; const dz = F[2] - C[2]; const l = Math.hypot(dx, dz) || 1; const sx = -dz / l * 0.2; const sz = dx / l * 0.2;
-  return [[0, 0], [sx, sz], [-sx, -sz]].every(([ox, oz]) => seen(C, [F[0] + ox, F[1] - 0.12, F[2] + oz], 'window') && seen(C, [F[0] + ox, F[1] + 0.1, F[2] + oz], 'window'));
+  return [[0, 0], [sx, sz], [-sx, -sz]].every(([ox, oz]) => seen(C, [F[0] + ox, F[1] - 0.12, F[2] + oz], what) && seen(C, [F[0] + ox, F[1] + 0.1, F[2] + oz], what));
 }
 
 // Does the line from a camera outside to a point inside cross the house wall through a window (inside its frame)?

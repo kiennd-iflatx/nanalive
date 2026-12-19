@@ -54,7 +54,7 @@ export function resolveSpots(data, built, nav) {
     let y = built ? built.heightAt(s.x, s.z) : 0;
     if (it?.def.sit && s.seat) y += Math.max(0, it.def.sit[1] - 0.24); // her sit pose's seat is 0.24 m
     if (it?.def.lie && s.lie) y += it.def.lie[1] - 0.08;
-    spots[name] = { name, ...s, y: +y.toFixed(3) };
+    spots[name] = { name, ...s, y: +y.toFixed(3), ...(it && /^(vegBed|flowerBed)$/.test(it.kind) ? { low: true } : {}) }; // (low: she works bent over the bed: cams.js)
   }
   for (const [alias, to] of Object.entries(data.aliases || {})) if (!spots[alias] && spots[to]) spots[alias] = spots[to];
   // a camera may hover over the pond (stage-fix1: the jetty and the bridge get a view from the front, over the water)

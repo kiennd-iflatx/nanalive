@@ -133,7 +133,7 @@ export function buildHome(data, { material = null } = {}) {
     const make = KINDS[it.kind];
     if (!make) throw new Error(`home: no kind "${it.kind}" (${it.id})`);
     const k = make(it);
-    const y = k.absolute ? 0 : heightAt(it.at[0], it.at[1]);
+    const y = k.absolute || k.floors ? 0 : heightAt(it.at[0], it.at[1]); // (stage-fix2: a thing that makes floors, the hill, stands on the ground, not on its own top)
     const g = new THREE.Group(); g.name = `item:${it.id}`;
     if (!k.absolute) { g.position.set(it.at[0], y, it.at[1]); g.rotation.y = it.rot || 0; }
     if (k.boxes.length) g.add(mesh(k.boxes, `item:${it.id}:mesh`));
