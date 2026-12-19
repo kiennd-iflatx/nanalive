@@ -9,45 +9,100 @@ const D2R = Math.PI / 180;
 const ease = (u) => u * u * (3 - 2 * u);
 const _e = new THREE.Euler();
 
-// A clip ready to sample: per bone a quaternion per key, the root offsets as vectors.
+// A clip ready to sample. Hand-made clips (keys of Euler degrees) go through their keys on a smooth curve
+// (stage-motion): a monotone cubic per angle (Fritsch–Carlson), so a joint keeps its speed through a key it passes on
+// the way and stops only where it turns back or holds (no overshoot, a held pose stays held); a loop's ends join; a
+// one-shot starts and ends at rest. clip.interp = 'ease' keeps the old way (each key eased in and out). Library clips
+// (dense samples, retarget.js) slerp straight between samples.
 export function compile(clip) {
-  if (clip._c) return clip._c;
+  if (clip._c) { if (!clip._c.mode) clip._c.mode = 'linear'; return clip._c; }
   const bones = new Set(clip.mask || []);
   for (const [, pose] of clip.keys) for (const b of Object.keys(pose)) bones.add(b);
   if (!clip.mask) for (const b of BONE_NAMES) bones.add(b); // a body motion owns every bone (unnamed = rest)
   const times = clip.keys.map((k) => k[0]);
-  const tracks = {};
+  const tracks = {}; const eul = {}; const tan = {};
+  const loop = !!clip.loop;
   for (const b of bones) {
-    tracks[b] = clip.keys.map(([, pose]) => {
-      const r = pose[b] || [0, 0, 0];
-      return new THREE.Quaternion().setFromEuler(_e.set(r[0] * D2R, r[1] * D2R, r[2] * D2R, 'XYZ'));
-    });
+    eul[b] = clip.keys.map(([, pose]) => pose[b] || [0, 0, 0]);
+    tracks[b] = eul[b].map((r) => new THREE.Quaternion().setFromEuler(_e.set(r[0] * D2R, r[1] * D2R, r[2] * D2R, 'XYZ')));
+    tan[b] = monotone(times, eul[b], loop);
   }
-  const root = clip.root ? { times: clip.root.map((k) => k[0]), v: clip.root.map((k) => new THREE.Vector3(...k[1])) } : null;
-  clip._c = { times, tracks, root, bones: [...bones] };
+  let root = null;
+  if (clip.root) {
+    const rt = clip.root.map((k) => k[0]); const rv = clip.root.map((k) => k[1]);
+    root = { times: rt, v: rv.map((x) => new THREE.Vector3(...x)), raw: rv, tan: monotone(rt, rv, loop && rt.length > 1 && rt[rt.length - 1] >= clip.dur - 1e-6) };
+  }
+  clip._c = { times, tracks, root, bones: [...bones], eul, tan, mode: clip.interp === 'ease' ? 'ease' : 'cubic' };
   return clip._c;
 }
 
-function segment(times, t) {
+// per key, per channel: the slope (units/s) of a monotone cubic through the points (Fritsch–Carlson)
+function monotone(times, vals, loop) {
+  const n = times.length; const ch = vals[0]?.length || 0;
+  const out = vals.map(() => new Array(ch).fill(0));
+  if (n < 2) return out;
+  for (let c = 0; c < ch; c += 1) {
+    const d = []; for (let k = 0; k < n - 1; k += 1) d.push((vals[k + 1][c] - vals[k][c]) / ((times[k + 1] - times[k]) || 1));
+    const m = new Array(n).fill(0);
+    for (let k = 1; k < n - 1; k += 1) m[k] = d[k - 1] * d[k] > 0 ? (d[k - 1] + d[k]) / 2 : 0;
+    // a loop whose last key is its first: the ends share a slope
+    if (loop && n > 2 && Math.abs(vals[0][c] - vals[n - 1][c]) < 1e-9) { const e = d[n - 2] * d[0] > 0 ? (d[n - 2] + d[0]) / 2 : 0; m[0] = e; m[n - 1] = e; }
+    for (let k = 0; k < n - 1; k += 1) {
+      if (d[k] === 0) { m[k] = 0; m[k + 1] = 0; continue; }
+      const a = m[k] / d[k]; const b = m[k + 1] / d[k];
+      if (a < 0) m[k] = 0; if (b < 0) m[k + 1] = 0;
+      const h = a * a + b * b;
+      if (h > 9) { const t = 3 / Math.sqrt(h); m[k] = t * a * d[k]; m[k + 1] = t * b * d[k]; }
+    }
+    for (let k = 0; k < n; k += 1) out[k][c] = m[k];
+  }
+  return out;
+}
+
+function hermite(times, vals, tan, i, j, u, c) {
+  const h = (times[j] - times[i]) || 1; const u2 = u * u; const u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * vals[i][c] + (u3 - 2 * u2 + u) * h * tan[i][c] + (-2 * u3 + 3 * u2) * vals[j][c] + (u3 - u2) * h * tan[j][c];
+}
+
+function segment(times, t, shape = ease) {
   if (t <= times[0]) return [0, 0, 0];
   const n = times.length;
   if (t >= times[n - 1]) return [n - 1, n - 1, 0];
   let i = 0;
   while (i < n - 2 && t >= times[i + 1]) i += 1;
-  return [i, i + 1, ease((t - times[i]) / (times[i + 1] - times[i] || 1))];
+  return [i, i + 1, shape((t - times[i]) / (times[i + 1] - times[i] || 1))];
 }
+const flat = (u) => u;
 
 // -> { q: { bone: Quaternion }, root: Vector3 (drawing units) }
 export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
   const c = compile(clip);
-  const [a, b, u] = segment(c.times, t);
-  for (const bone of c.bones) {
-    const tr = c.tracks[bone];
-    out.q[bone] = (out.q[bone] || new THREE.Quaternion()).copy(tr[a]).slerp(tr[b], u);
+  if (c.mode === 'cubic') {
+    const [a, b, u] = segment(c.times, t, flat);
+    for (const bone of c.bones) {
+      const E = c.eul[bone];
+      const x = a === b ? E[a][0] : hermite(c.times, E, c.tan[bone], a, b, u, 0);
+      const y = a === b ? E[a][1] : hermite(c.times, E, c.tan[bone], a, b, u, 1);
+      const z = a === b ? E[a][2] : hermite(c.times, E, c.tan[bone], a, b, u, 2);
+      (out.q[bone] = out.q[bone] || new THREE.Quaternion()).setFromEuler(_e.set(x * D2R, y * D2R, z * D2R, 'XYZ'));
+    }
+  } else {
+    const [a, b, u] = segment(c.times, t, c.mode === 'ease' ? ease : flat);
+    for (const bone of c.bones) {
+      const tr = c.tracks[bone];
+      out.q[bone] = (out.q[bone] || new THREE.Quaternion()).copy(tr[a]).slerp(tr[b], u);
+    }
   }
   if (c.root) {
-    const [ra, rb, ru] = segment(c.root.times, t);
-    out.root.copy(c.root.v[ra]).lerp(c.root.v[rb], ru);
+    const R = c.root;
+    if (c.mode === 'cubic' && R.raw) {
+      const [ra, rb, ru] = segment(R.times, t, flat);
+      if (ra === rb) out.root.copy(R.v[ra]);
+      else out.root.set(hermite(R.times, R.raw, R.tan, ra, rb, ru, 0), hermite(R.times, R.raw, R.tan, ra, rb, ru, 1), hermite(R.times, R.raw, R.tan, ra, rb, ru, 2));
+    } else {
+      const [ra, rb, ru] = segment(R.times, t, c.mode === 'ease' ? ease : flat);
+      out.root.copy(R.v[ra]).lerp(R.v[rb], ru);
+    }
   } else out.root.set(0, 0, 0);
   return out;
 }
@@ -89,6 +144,7 @@ export class Animator {
     this.pose = { q: {}, root: new THREE.Vector3() };
     this._tmp = { q: {}, root: new THREE.Vector3() };
     this.extra = {};        // bone -> Quaternion multiplied after blending (look-at)
+    this.adds = {};         // name -> { bone: Quaternion }: more of the same (stage-motion: breathing, the hand's dip)
   }
 
   get current() { const a = this.base.filter((x) => x.to > 0).at(-1); return a ? a.clip.name : null; }
@@ -101,6 +157,12 @@ export class Animator {
     if (!clip) return Promise.reject(new Error(`no motion "${name}"`));
     if (clip.mask) return this.layer(name, { fade: Math.min(fade, 0.25), once: true });
     const isLoop = loop ?? clip.loop;
+    // a big change of pose takes a little longer (no joint faster than ~300°/s on the way: stage-motion)
+    if (fade > 0 && this.base.length) {
+      const s0 = sample(clip, 0, this._tmp); let far = 0;
+      for (const b of BONE_NAMES) { const q = this.pose.q[b]; if (q && s0.q[b]) far = Math.max(far, q.angleTo(s0.q[b])); }
+      fade = Math.max(fade, Math.min(0.9, (far * 1.5) / 5.2));
+    }
     for (const a of this.base) { if (a.to > 0) { a.to = 0; a.rate = 1 / Math.max(0.01, fade); a.resolve?.(); a.resolve = null; } }
     let resolve;
     const p = new Promise((r) => { resolve = r; });
@@ -159,19 +221,21 @@ export class Animator {
     for (const a of this.base) {
       if (a.w <= 0) continue;
       const s = sample(a.clip, a.t, this._tmp);
-      wSum += a.w;
+      const w = ease(a.w); // (stage-motion: the cross-fade eases in and out: no sudden start of the joints' turning)
+      wSum += w;
       for (const b of BONE_NAMES) {
         const q = s.q[b];
         if (!q) continue;
-        if (first || acc[b] == null) { (P.q[b] = P.q[b] || new THREE.Quaternion()).copy(q); acc[b] = a.w; } else { P.q[b].slerp(q, a.w / (acc[b] + a.w)); acc[b] += a.w; }
+        if (first || acc[b] == null) { (P.q[b] = P.q[b] || new THREE.Quaternion()).copy(q); acc[b] = w; } else { P.q[b].slerp(q, w / (acc[b] + w)); acc[b] += w; }
       }
-      if (first) P.root.copy(s.root); else P.root.lerp(s.root, a.w / wSum);
+      if (first) P.root.copy(s.root); else P.root.lerp(s.root, w / wSum);
       first = false;
     }
     for (const l of this.layers) {
       if (l.w <= 0) continue;
       const s = sample(l.clip, l.t, this._tmp);
-      for (const b of l.mask) if (s.q[b]) (P.q[b] = P.q[b] || new THREE.Quaternion()).slerp(s.q[b], l.w);
+      const w = ease(l.w);
+      for (const b of l.mask) if (s.q[b]) (P.q[b] = P.q[b] || new THREE.Quaternion()).slerp(s.q[b], w);
     }
     // to the bones
     for (const b of BONE_NAMES) {
@@ -179,6 +243,7 @@ export class Animator {
       if (!bone) continue;
       if (P.q[b]) bone.quaternion.copy(P.q[b]); else bone.quaternion.identity();
       if (this.extra[b]) bone.quaternion.multiply(this.extra[b]);
+      for (const m of Object.values(this.adds)) if (m[b]) bone.quaternion.multiply(m[b]);
     }
     const h = this.bones.Hips;
     if (h) h.position.copy(this.rest.Hips).addScaledVector(P.root, SCALE);

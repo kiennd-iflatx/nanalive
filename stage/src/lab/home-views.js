@@ -116,6 +116,7 @@ export function placeView(stage, view, { hour = null, aspect = 16 / 9, at = 0.45
   nana.heading = s.facing || 0;
   nana.atSpot = v.spot;
   nana.hold(v.prop || null);
+  nana.model.props.settle(); // (stage-motion: in hand at once)
   const clip = preferClip(v.clip || 'idle', nana.useLibrary);
   nana.play(clip, { fade: 0 });
   const n = Math.round(at * (CLIPS[clip]?.dur || 2) * 30);
@@ -129,7 +130,7 @@ export function placeView(stage, view, { hour = null, aspect = 16 / 9, at = 0.45
   }
   const settle = v.settle || (extra && extra.event ? 2.5 : 0);
   for (let i = 0; i < settle * 30; i += 1) { stage.update(1 / 30); nana.position.set(s.x, s.y || 0, s.z); }
-  nana.model.face.blinking = false; nana.model.face.refresh?.();
+  nana.model.props.settle(); nana.model.face.blinking = false; nana.model.face.refresh?.();
   let pos; let look;
   if (typeof v.cam === 'string') {
     const [sp, k] = v.cam.split(':');
