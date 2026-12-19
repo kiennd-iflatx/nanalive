@@ -80,7 +80,7 @@ export function createDirector(o = {}) {
     const w = work || workOf(subj, m);
     for (const p of [...hands, w]) { const s = project(pose, p, aspect); if (s.behind || Math.abs(s.x) > 0.88 || Math.abs(s.y) > 0.88) return false; }
     if (headHides(pose.pos, m, subj.head)) return false;
-    if (sightOn(st) && sight(pose.pos, m)) return false;
+    if (sightOn(st) && (sight(pose.pos, m) || hands.some(h => sight(pose.pos, h)))) return false;
     return true;
   }
   /** The work her hands are on: a little ahead of them, a little lower (the pot, the page, the bed of the garden). */
@@ -101,12 +101,22 @@ export function createDirector(o = {}) {
     const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x), dy = Math.max(b.min.y - p.y, 0, p.y - b.max.y), dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
     return Math.hypot(dx, dy, dz);
   }
-  /** No thing at the lens: the sight test along the view axis from 0.6 m behind the lens to 0.5 m before it. */
+  /**
+   * No thing at the lens: an exact test when the sight has one (sight.near(p, r): a thing within r of p), else the sight
+   * test along 13 lines through the lens (the axes, the diagonals; each from 0.6 m off on one side to 0.6 m on the other:
+   * the page's sight leaves the first 0.35 m and the last 0.2 m of a line untested, so each line tests the lens ± 0.25 m).
+   */
+  const LENS_DIRS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1]]
+    .map(([x, y, z]) => { const l = Math.hypot(x, y, z); return { x: x / l, y: y / l, z: z / l }; });
   function lensClear(pose) {
-    const d = pose.target, p = pose.pos, l = Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) || 1;
-    const u = { x: (d.x - p.x) / l, y: (d.y - p.y) / l, z: (d.z - p.z) / l };
-    const back = { x: p.x - u.x * 0.6, y: p.y - u.y * 0.6, z: p.z - u.z * 0.6 }, front = { x: p.x + u.x * 0.5, y: p.y + u.y * 0.5, z: p.z + u.z * 0.5 };
-    return !sight(front, back);
+    const p = pose.pos;
+    if (typeof sight.near === 'function') return !sight.near(p, R.lensRoom || 0.15);
+    const d = pose.target, l = Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) || 1;
+    for (const u of [{ x: (d.x - p.x) / l, y: (d.y - p.y) / l, z: (d.z - p.z) / l }, ...LENS_DIRS]) {
+      const a = { x: p.x - u.x * 0.6, y: p.y - u.y * 0.6, z: p.z - u.z * 0.6 }, b = { x: p.x + u.x * 0.6, y: p.y + u.y * 0.6, z: p.z + u.z * 0.6 };
+      if (sight(a, b)) return false;
+    }
+    return true;
   }
   /** The share of the picture covered by something between the lens and her (the near coverReach of the way). */
   function coverOf(pose, subj, useSight) {
@@ -220,7 +230,7 @@ export function createDirector(o = {}) {
           if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
         }
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < R.minShare[type]) return no(`small ${Math.round(share * 100)}%`); }
-        if (type === 'INSERT' && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
+        if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
         if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');

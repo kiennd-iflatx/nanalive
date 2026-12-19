@@ -140,3 +140,110 @@ export function sightRoot(stage) {
   const porch = stage.home && stage.home.root && stage.home.root.getObjectByName ? stage.home.root.getObjectByName('porch') : null;
   return { traverse(fn) { for (const it of Object.values((stage.home && stage.home.items) || {})) it.group.traverse(fn); if (porch) porch.traverse(fn); } };
 }
+
+/**
+ * The new stage's sight, exact: every box the home is built of (stage/src/nana/model.js bake: 24 corners per box, in
+ * order) as an oriented box in the world, in a 1 m grid on the ground; the walls and the roofs are houseBlocker's. Read
+ * again when the drawn set changes (a crop grows, the snow caps show, a part of a project appears). No three: the
+ * meshes' own arrays and matrices.
+ *   blocked(from, to)  a thing between the lens (from) and her point (to): the first 0.15 m at her end untested, a thing
+ *                      that holds her point (the bed she lies in, the chair she sits on) is no cover of it
+ *   blocked.seg(a, b)  any thing on the segment (the picture's cover rays)
+ *   blocked.near(p, r) a thing within r of p (the lens in a thing)
+ */
+export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/ } = {}) {
+  const root = stage.home && stage.home.root;
+  let boxes = [], cells = new Map(), sig = -1, stamp = 0;
+  const CELL = 1, key = (i, k) => (i + 2048) * 4096 + (k + 2048);
+  const shown = (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.visible === false || (q.name && skip.test(q.name))) return false; return true; };
+  function meshes() { const list = []; if (root) root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position && shown(o)) list.push(o); }); return list; }
+  function rebuild(list) {
+    boxes = []; cells = new Map();
+    const c = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (const m of list) {
+      m.updateWorldMatrix(true, false);
+      const e = m.matrixWorld.elements, a = m.geometry.attributes.position.array, n = a.length / 3;
+      if (n % 24) continue; // (not baked boxes)
+      for (let b = 0; b < n; b += 24) {
+        // the box's 8 corners (a box is 6 faces of 4 corners), in the world
+        const pts = [];
+        for (let v = b; v < b + 24; v += 1) {
+          const x = a[v * 3], y = a[v * 3 + 1], z = a[v * 3 + 2];
+          const p = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+          if (!pts.some((q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + Math.abs(q[2] - p[2]) < 1e-4)) pts.push(p);
+        }
+        if (pts.length !== 8) continue;
+        const o = pts[0], vs = pts.slice(1).map((q) => [q[0] - o[0], q[1] - o[1], q[2] - o[2]]).sort((u, w) => Math.hypot(...u) - Math.hypot(...w));
+        const ax = [];
+        for (const v of vs) { const l = Math.hypot(...v); if (l < 1e-6) continue; if (ax.every((u) => Math.abs(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * l) < 0.02)) ax.push(v); if (ax.length === 3) break; }
+        if (ax.length !== 3) continue;
+        const ctr = [o[0] + (ax[0][0] + ax[1][0] + ax[2][0]) / 2, o[1] + (ax[0][1] + ax[1][1] + ax[2][1]) / 2, o[2] + (ax[0][2] + ax[1][2] + ax[2][2]) / 2];
+        const half = ax.map((u) => Math.hypot(...u) / 2), U = ax.map((u, i) => u.map((x) => x / (2 * half[i])));
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+        if (x1 - x0 > 24 || z1 - z0 > 24) continue; // (a ground plane is no blocker)
+        const box = { c: ctr, u: U, h: half, s: 0 };
+        boxes.push(box);
+        for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i += 1) for (let k = Math.floor(z0 / CELL); k <= Math.floor(z1 / CELL); k += 1) {
+          const kk = key(i, k); let l = cells.get(kk); if (!l) cells.set(kk, (l = [])); l.push(box);
+        }
+      }
+    }
+    c.length = 0;
+  }
+  let checkAt = 0;
+  function fresh() {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now < checkAt) return; checkAt = now + 1500;
+    const list = meshes(), s = list.reduce((n, m) => n + m.id * 7 + m.geometry.attributes.position.count, list.length);
+    if (s !== sig) { sig = s; rebuild(list); }
+  }
+  const local = (b, p) => { const d = [p.x - b.c[0], p.y - b.c[1], p.z - b.c[2]]; return b.u.map((u) => u[0] * d[0] + u[1] * d[1] + u[2] * d[2]); };
+  const holds = (b, p, g = 0) => local(b, p).every((v, i) => Math.abs(v) <= b.h[i] + g);
+  /** Does the segment p→q cross box b (slab test in the box's frame)? */
+  function crosses(b, p, q) {
+    const P = local(b, p), Q = local(b, q); let t0 = 0, t1 = 1;
+    for (let i = 0; i < 3; i += 1) {
+      const d = Q[i] - P[i], h = b.h[i];
+      if (Math.abs(d) < 1e-9) { if (Math.abs(P[i]) > h) return false; continue; }
+      let u = (-h - P[i]) / d, w = (h - P[i]) / d; if (u > w) [u, w] = [w, u];
+      t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) return false;
+    }
+    return true;
+  }
+  /** The boxes in the cells the segment's ground shadow passes (a 2D walk of the grid), each once. */
+  function along(p, q, fn) {
+    stamp += 1;
+    let i = Math.floor(p.x / CELL), k = Math.floor(p.z / CELL); const i1 = Math.floor(q.x / CELL), k1 = Math.floor(q.z / CELL);
+    const dx = q.x - p.x, dz = q.z - p.z, sx = Math.sign(dx), sz = Math.sign(dz);
+    let tx = dx ? ((sx > 0 ? (i + 1) * CELL - p.x : p.x - i * CELL) / Math.abs(dx)) : Infinity, tz = dz ? ((sz > 0 ? (k + 1) * CELL - p.z : p.z - k * CELL) / Math.abs(dz)) : Infinity;
+    const ddx = dx ? CELL / Math.abs(dx) : Infinity, ddz = dz ? CELL / Math.abs(dz) : Infinity;
+    for (let guard = 0; guard < 400; guard += 1) {
+      const l = cells.get(key(i, k));
+      if (l) for (const b of l) { if (b.s === stamp) continue; b.s = stamp; if (fn(b)) return true; }
+      if (i === i1 && k === k1) break;
+      if (tx < tz) { tx += ddx; i += sx; } else { tz += ddz; k += sz; }
+    }
+    return false;
+  }
+  function blocked(from, to) {
+    fresh();
+    const len = Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z); if (len < 0.2) return false;
+    const f = 0.15 / len, a = { x: to.x + (from.x - to.x) * f, y: to.y + (from.y - to.y) * f, z: to.z + (from.z - to.z) * f };
+    return along(a, from, (b) => !holds(b, to, 0.02) && crosses(b, a, from));
+  }
+  blocked.seg = (p, q) => { fresh(); return along(p, q, (b) => crosses(b, p, q)); };
+  blocked.near = (p, r) => {
+    fresh(); stamp += 1;
+    for (let i = Math.floor((p.x - r) / CELL); i <= Math.floor((p.x + r) / CELL); i += 1) for (let k = Math.floor((p.z - r) / CELL); k <= Math.floor((p.z + r) / CELL); k += 1) {
+      const l = cells.get(key(i, k)); if (!l) continue;
+      for (const b of l) {
+        if (b.s === stamp) continue; b.s = stamp;
+        const L = local(b, p), d = Math.hypot(...L.map((v, j) => Math.max(0, Math.abs(v) - b.h[j]))); if (d < r) return true;
+      }
+    }
+    return false;
+  };
+  blocked.count = () => { fresh(); return boxes.length; };
+  return blocked;
+}

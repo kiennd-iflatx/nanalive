@@ -6,21 +6,24 @@
  * The old world (./main.js, the game's homestead and character) stays the default until the stream switches to v2.
  *
  *   /?stage=v2&stream=1   the streaming machine's page      &hud=1  a small line of what runs (dev)
+ * Test switches (a daytime test at any hour; nana-ops): &hour=10 (a fixed game hour: the light, the film look, the hour
+ * and night the brain reads, the director's phase), &weather=clear|rain|snow (else the game clock's weather),
+ * &season=spring|summer|autumn|winter (else the home's own colours).
  * window.__nana (QA): as on the old page: state(), cmd(op, args), director, body, stage, cutlog, beat(), shape().
  * (The page's own parts (subtitles, music, the brain's commands, the dissolve, the cut log) are ./main.js's, copied:
  * when v2 is the only world, ./main.js goes and this file stays.)
  */
 import '../../stage/src/live-look.js'; // FIRST: the live's colours, lights and toon shading (as the game draws), before any colour
-import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Raycaster, Vector3, WebGLRenderer } from 'three';
 import gameData from '@shared/game-data';
 import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
-import { timeOfDay, weatherAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
+import { timeOfDay, weatherAt, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
 import { createStage } from '../../stage/src/index.js';
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
-import { readStageState, houseBlocker, sightRoot } from '../../director/live-v2.js';
+import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
 import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
 import { createBodyV2 } from './body-v2.js';
@@ -28,7 +31,18 @@ import { connectLink } from './link.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
-const hourNow = () => hourOfDayT(timeOfDay(worldNow()).t);
+// the test switches: a fixed hour, weather, season (none: the game clock's)
+const FIX_HOUR = Q.has('hour') && Number.isFinite(Number(Q.get('hour'))) ? ((Number(Q.get('hour')) % 24) + 24) % 24 : null;
+const FIX_WEATHER = ['clear', 'rain', 'snow'].includes(Q.get('weather')) ? Q.get('weather') : null;
+const FIX_SEASON = ['spring', 'summer', 'autumn', 'winter'].includes(Q.get('season')) ? Q.get('season') : null;
+const phaseOfHour = (h) => (h >= 6 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 20 ? 'evening' : 'night');
+const hourNow = () => (FIX_HOUR != null ? FIX_HOUR : hourOfDayT(timeOfDay(worldNow()).t));
+const phaseNow = () => (FIX_HOUR != null ? phaseOfHour(FIX_HOUR) : timeOfDay(worldNow()).phase);
+const weatherNow = () => {
+  if (FIX_WEATHER) return { kind: FIX_WEATHER, intensity: FIX_WEATHER === 'clear' ? 0 : 0.8, wind: FIX_WEATHER === 'clear' ? 0.1 : 0.4 };
+  const now = worldNow(), w = weatherAt(now);
+  return { kind: w.kind, intensity: w.intensity || 0, wind: windAt(now) || 0 };
+};
 
 /* ── The stage: renderer, the home and Nana, the camera the director moves ── */
 const stageEl = document.getElementById('stage');
@@ -37,6 +51,15 @@ stageEl.prepend(canvas);
 const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 const stage = await createStage(renderer, { timeOfDay: hourNow() });
+if (FIX_SEASON) stage.setSeason(FIX_SEASON, { instant: true });
+let weatherSet = '';
+/** The weather on the stage (the game clock's, or the test switch): set when it changes (it comes in over a few seconds). */
+function applyWeather(instant = false) {
+  const w = weatherNow(), key = `${w.kind}:${w.intensity.toFixed(1)}:${w.wind.toFixed(1)}`;
+  if (key === weatherSet) return;
+  weatherSet = key; stage.setWeather({ ...w, instant });
+}
+applyWeather(true);
 const camera = new PerspectiveCamera(45, 16 / 9, 0.15, 400);
 camera.position.set(6, 3, 9); camera.lookAt(0, 1, 0);
 /** The engine as the director and the film look know it (the game's engine/engine.js, the parts they use). */
@@ -52,11 +75,20 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine.
 canvas.addEventListener('webglcontextrestored', () => { engine.contextLost = false; });
 const fit = () => { const w = stageEl.clientWidth || 1280; const h = stageEl.clientHeight || 720; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
 new ResizeObserver(fit).observe(stageEl); fit();
-// the scene's sight test (the director's hidden check): a grid of the home's pieces and the porch (posts, rails), and
-// the walls and roofs as the stage cuts them for each camera (director/live-v2.js houseBlocker)
-const sightWorld = { staticRoot: sightRoot(stage) };
+// the scene's sight test (the director's hidden, cover and lens checks): every box of the home exactly (director/live-v2.js
+// boxSight: the items, the porch with its posts and rails, the door) and the walls and roofs as the stage cuts them for
+// each camera (houseBlocker); the director's own grid gets nothing to fold (an empty root: ready at once)
+const sightWorld = { staticRoot: { traverse() {} } };
 const houseBlocked = houseBlocker(stage);
-const sightWrap = (grid) => (from, to) => houseBlocked(from, to) || grid(from, to);
+const boxesBlocked = boxSight(stage);
+const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.7071, 0, 0.7071], [0.7071, 0, -0.7071]];
+const sightWrap = () => {
+  const sight = (from, to) => houseBlocked(from, to) || boxesBlocked(from, to);
+  sight.seg = (a, b) => houseBlocked(a, b) || boxesBlocked.seg(a, b);
+  // (a wall at the lens: a short line through it across the wall, as the stage cuts the walls for this camera)
+  sight.near = (p, r) => boxesBlocked.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
+  return sight;
+};
 
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
@@ -95,7 +127,7 @@ const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: 
 
 /* ── Body + the brain's link ── */
 let link = null, ctl = null;
-const clock = { hour: hourNow, night: () => timeOfDay(worldNow()).isNight, weather: () => weatherAt(worldNow()).kind };
+const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind };
 const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots) });
 body.spawn();
 const limiter = makeLimiter();
@@ -144,7 +176,7 @@ function dissolve(sec) {
 const hooks = [], cutlog = [];
 let spot = null, spotAt = 0;
 const film = createFilmLook(engine, { stream: STREAM, onFrame: (fn) => { hooks.push(fn); return () => hooks.splice(hooks.indexOf(fn), 1); } });
-const clockNow = () => { const now = worldNow(); return { day: Math.floor((now - DAY_OFFSET_MS) / DAY_MS), phase: timeOfDay(now).phase }; };
+const clockNow = () => { const now = worldNow(); return { day: Math.floor((now - DAY_OFFSET_MS) / DAY_MS), phase: phaseNow() }; };
 const readNow = () => {
   if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
   const shown = body.shown;
@@ -175,7 +207,7 @@ function frame(now) {
   body.tick(dt);
   stage.update(dt);
   ctl.step(dt);
-  if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); hourAt = now + 5000; }
+  if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
   if (hud && now > hudAt) {
@@ -186,10 +218,65 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+/* ── The picture's own measures (QA: __nana.camq(), the test runs sample it once a second): independent of the
+ * director's rules, by ray casts on the drawn meshes of the home (walls as cut for this camera) and of her ── */
+const ray = new Raycaster();
+const shown = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };
+const homeRoot = stage.home && stage.home.root;
+const nanaRoot = stage.nana.object3d;
+const _a = new Vector3(), _b = new Vector3();
+/** Hits of the segment p → p + d·len on the home and on her (visible meshes, front faces), nearest first. */
+function hitsOn(p, d, len) {
+  ray.set(p, d); ray.near = 0; ray.far = len;
+  return ray.intersectObjects([homeRoot, nanaRoot].filter(Boolean), true).filter((h) => h.object.isMesh && shown(h.object));
+}
+/** Is p inside a closed thing? Front faces seen from p minus from far away (three ways up): more from far = inside. */
+function insideThing(p) {
+  let votes = 0;
+  for (const dir of [[0, 1, 0], [0.6, 0.8, 0], [-0.3, 0.8, 0.52]]) {
+    const d = _a.set(...dir).normalize().clone(), far = p.clone().addScaledVector(d, 30);
+    const fwd = hitsOn(p, d, 30).length, back = hitsOn(far, d.clone().negate(), 30).length;
+    if (back > fwd) votes++;
+  }
+  return votes >= 2;
+}
+function camq() {
+  const st = readNow(), n = st.nana, cam = camera.position.clone(), b = n.box;
+  const boxD = b ? Math.hypot(Math.max(b.min.x - cam.x, 0, cam.x - b.max.x), Math.max(b.min.y - cam.y, 0, cam.y - b.max.y), Math.max(b.min.z - cam.z, 0, cam.z - b.max.z)) : null;
+  const headD = n.head ? Math.hypot(cam.x - n.head.x, cam.y - n.head.y, cam.z - n.head.z) - (n.head.r || 0.35) : null;
+  const focus = b ? _b.set((b.min.x + b.max.x) / 2, b.min.y + 0.5 * (b.max.y - b.min.y), (b.min.z + b.max.z) / 2).clone() : new Vector3(n.x, n.y + 0.7, n.z);
+  const dist = cam.distanceTo(focus);
+  // the cover: an 8 x 5 grid of rays over the picture; one whose first hit is a thing (not her) in the near 60 % of the way
+  camera.updateMatrixWorld();
+  let cover = 0, rays = 0;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
+    const ndc = new Vector3(-1 + (2 * i + 1) / 8, -1 + (2 * j + 1) / 5, 0.5).unproject(camera), d = ndc.sub(cam).normalize();
+    rays++;
+    const h = hitsOn(cam, d, 0.6 * dist)[0];
+    if (h && !h.object.name.startsWith('nana') && !(d.y < 0 && h.point.y < n.y + 0.3)) cover++; // (the floor, a rug: the ground)
+  }
+  // her hands in the picture and seen (no thing and not her own head between the lens and them)
+  const hands = (n.hands || []).map((p) => {
+    const v = new Vector3(p.x, p.y, p.z), s = v.clone().project(camera), inF = s.z < 1 && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.95;
+    const d = v.clone().sub(cam), l = d.length(); d.normalize();
+    const h = hitsOn(cam, d, Math.max(0, l - 0.12))[0];
+    return inF && !(h && (!h.object.name.startsWith('nana') || h.object.name === 'nana:Head'));
+  });
+  const faceS = n.head ? new Vector3(n.head.x, n.head.y - 0.2 * (n.head.r || 0.35), n.head.z).project(camera) : null;
+  return {
+    shot: ctl.director.current && ctl.director.current.type, boxD: boxD == null ? null : Math.round(boxD * 100) / 100, headD: headD == null ? null : Math.round(headD * 100) / 100,
+    inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, dist: Math.round(dist * 100) / 100,
+    hands: hands.length ? hands.filter(Boolean).length / hands.length : null, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
+    back: Math.round((Math.abs(Math.atan2(Math.sin(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))), Math.cos(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))))) * 180) / Math.PI),
+    act: n.act, moving: n.moving, place: st.place, spot: st.spot,
+  };
+}
+
 window.__nana = {
   ready: true, v: 2, engine, body, stage, nana: stage.nana, film,
   get director() { return ctl; },
   cutlog, beat: () => beatNow(), shape: () => readNow().nana, read: readNow, dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
+  camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
 };

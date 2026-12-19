@@ -75,11 +75,13 @@ export function coverShare(pose, blocked, reach, aspect = 16 / 9, cols = 8, rows
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const nx = -1 + (2 * i + 1) / cols, ny = -1 + (2 * j + 1) / rows;
     const dir = rayDir(pose, nx, ny, aspect);
-    // (a ray into the ground ends a little over it: a rug, a step stone, the porch deck are the ground, not a cover)
+    // (a ray into the ground ends 0.12 m over her feet: a rug, a step stone are the ground, not a cover; a plank or a crate from the ground up is)
     let r = reach;
-    if (groundY != null && dir.y < -1e-3) r = Math.min(r, (pose.pos.y - groundY - 0.3) / -dir.y);
+    if (groundY != null && dir.y < -1e-3) r = Math.min(r, (pose.pos.y - groundY - 0.12) / -dir.y);
     if (!(r > 0.4)) continue;
-    if (blocked(add(pose.pos, dir, r), pose.pos)) hit++;
+    // the whole ray from the lens: exact (blocked.seg) when the sight has it, else the sight test with its ends moved
+    // out (it leaves the first 0.35 m and the last 0.2 m of a line untested: a plank at the lens would slip by)
+    if (typeof blocked.seg === 'function' ? blocked.seg(pose.pos, add(pose.pos, dir, r)) : blocked(add(pose.pos, dir, r + 0.2), add(pose.pos, dir, -0.35))) hit++;
   }
   return hit / (cols * rows);
 }

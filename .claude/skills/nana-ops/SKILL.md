@@ -43,6 +43,11 @@ P=$(ss -ltnp | awk '/127.0.0.1:7792 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); [ 
 (nohup npm run app > logs/app.log 2>&1 &)         # = build app/dist + node app/server.js ; check: curl -s 127.0.0.1:7792/health
 # then the brain (below), then the stream with NANA_PAGE=app (below)
 ```
+Test switches on the v2 page (a daytime test at any hour, on the test instance; never on the live URL): `&hour=10` (fixed game hour:
+light, film look, the hour/night the brain reads, so the mock brain picks that hour's jobs), `&weather=clear|rain|snow`,
+`&season=spring|summer|autumn|winter`. E.g. `http://127.0.0.1:7793/?stage=v2&stream=1&hour=9&weather=clear`.
+QA over CDP: `__nana.camq()` = the picture's own measures (lens inside a thing, metres to her box/head, cover share of the
+near 60 %, hands seen, face in frame, back angle), `__nana.cutlog`, `__nana.director.director.stats()`.
 `?clock=game` is the only clock (the game day); the body state carries `hour`, `night`, `weather` for the brain. Debug: `/?stream=1&hud=1`; `window.__nana.state()` over CDP :9322.
 
 ## Restart the brain
