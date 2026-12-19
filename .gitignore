@@ -9,3 +9,4 @@ brain/data/
 bin/
 music/*.mp3
 youtube/
+logs/

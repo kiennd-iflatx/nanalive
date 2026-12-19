@@ -1,0 +1,57 @@
+---
+name: nana-ops
+description: Start, stop, restart and check Nana Live's running pieces on the home machine (game test server 3600 while v1 still uses it, the brain, the stream chain, the owner's page :7790), their ports, logs and health. Use before touching any running process.
+---
+
+# Nana Live operations
+
+Node: `export PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH`. Logs: write to `/home/kiennd/Xhouse_proj/nana-live/logs/`.
+Kill only exact pids found with `ps -eo pid,cmd | awk '/[n]ode brain\/src\/main.js/'` (bracket trick: never matches your own shell).
+Never `pkill -f <pattern>` (it has killed the controlling shell before).
+
+## Ports (LAN-visible ones are the only ones the owner should know)
+| Port | What | Scope |
+|---|---|---|
+| 7790 | owner's page: video + chat box (brain) | LAN |
+| 8888 | HLS preview `/nana/` (MediaMTX) | LAN |
+| 3600 | game test server (v1 only, ZooOnline) | LAN |
+| 3500 | zoosaga PROD — never touch | LAN |
+| 7788 | brain: /music, /health | local |
+| 1935 / 8554 / 9997 | MediaMTX RTMP / RTSP / API | local |
+| 9322 | stream Chrome DevTools | local |
+
+## Health
+```bash
+curl -s http://127.0.0.1:7788/health            # brain: link, mind, mood, costToday (USD)
+awk '/fps|restart/' logs/stream.log | tail -3   # stream: want "dup" steady (~10), fps ~30, speed ~1x
+curl -s http://127.0.0.1:9997/v3/paths/list     # MediaMTX paths ready
+```
+One frame of the stream (to LOOK at it before reporting):
+`bin/ffmpeg-n8.1/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg -loglevel error -y -i http://127.0.0.1:8888/nana/index.m3u8 -frames:v 1 logs/frame.png`
+
+## Restart the brain
+```bash
+cd /home/kiennd/Xhouse_proj/nana-live
+for p in $(ps -eo pid,cmd | awk '/[n]ode brain\/src\/main.js/{print $1}'); do kill $p; done
+(nohup npm run brain > logs/brain.log 2>&1 &)
+```
+Brain tests: `npm run brain:test` (set `NANA_TEST_PORT=0` if the live brain holds :7790).
+
+## Restart the stream chain
+```bash
+cd /home/kiennd/Xhouse_proj/nana-live
+for p in $(ps -eo pid,cmd | awk '/[n]ode stream\/launch.js/{print $1}'); do kill $p; done   # launcher stops Xvfb/Chrome/ffmpeg/MediaMTX
+(NANA_CHROME_FLAGS="--lang=vi" nohup npm run stream > logs/stream.log 2>&1 &)
+```
+Wait for a log line with `dup` ≤ ~12; if it says "clock race: restarting", wait one more 30 s cycle.
+Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_ANGLE` (vulkan default), `NANA_BITRATE_K`, `NANA_RTMP_URL` (YouTube, owner sets).
+
+## Game test server 3600 (v1 only — until app/ replaces it)
+```bash
+cd /home/kiennd/Xhouse_proj/ZooOnline && git -C .claude/worktrees/ui-v2-kit checkout -q --detach ui-v2-kit
+cd .claude/worktrees/ui-v2-kit && npm run build > /home/kiennd/Xhouse_proj/nana-live/logs/build.log 2>&1
+P=$(ss -ltnp | awk '/:3600 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); kill $P
+(set -a; . /home/kiennd/Xhouse_proj/grok-work/the-viec/ui-v2/.env3600; set +a; nohup node server/src/index.js > /home/kiennd/Xhouse_proj/nana-live/logs/3600.log 2>&1 &)
+```
+Never print the env file. The game repo has its own rules (ZooOnline/CLAUDE.md): read them before editing there.
+After restarting 3600 the brain reconnects by itself; restart the stream so its Chrome reloads the camera page.
