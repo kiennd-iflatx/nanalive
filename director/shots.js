@@ -187,7 +187,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     bodyClear: 0.45,    // … and from her body's box (bent over the hens, an insert stood in her legs)
     lensClear: true,    // … and not inside a thing (a box, the coop: the cover rays start off the lens)
     indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85] },
-    indoorOut: 0.6,     // she is inside: the camera at most this far outside the house (the establishing shot aside)
+    indoorOut: 0.05,    // she is inside: the camera in the house (the establishing shot aside): from outside a cut wall the next wall's end stood across the picture (the night desk test: half the picture a wall)
     faceMax: { MED: 60, INSERT: 95 }, // a medium shot sees her face (from further round, her big head is only hair); an insert no further round than her side (the test sheet: her trousers from behind)
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
     walkAhead: 8,       // a walk's shot sees her along her path this far ahead (a point a metre) …
@@ -212,6 +212,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     walkBackSec: 4,     // she walks away from the lens longer than this: a cut (a walk away is fine for a moment) …
     walkBackDeg: 135,   // … the lens more than this behind her way
     medHideK: 1.3,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
-    medLowDeg: 9,       // … and each side also tried this much lower    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
+    medLowDeg: 9,       // … and each side also tried this much lower
+    medHandsSight: true, // … and one hand at least not behind a thing (the desk top from a low lens)    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),
 });

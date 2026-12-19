@@ -20,7 +20,7 @@ import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { timeOfDay, weatherAt, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
-import { createStage } from '../../stage/src/index.js';
+import { createStage, ACT_MAP } from '../../stage/src/index.js';
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
@@ -142,7 +142,13 @@ function onCmd(raw) {
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
   if (world.ops.includes(raw.op)) return world.run(raw, done); // (not the game's ops: checked in world-v2.js)
-  const c = checkCmd(String(raw.op || ''), raw);
+  let c = checkCmd(String(raw.op || ''), raw);
+  // the new stage's own acts (the brain's kitchen and housework: life_chop, life_rinse, life_stoke …) are not in the
+  // game's list: an act the stage's act map knows is taken (its seconds as the game's: 0.5–60, else 6)
+  if (!c.ok && c.why === 'unknown act' && raw.op === 'act' && typeof raw.name === 'string' && Object.hasOwn(ACT_MAP, raw.name)) {
+    const sec = Number(raw.sec);
+    c = { ok: true, args: { name: raw.name, sec: Number.isFinite(sec) ? Math.min(60, Math.max(0.5, sec)) : 6 } };
+  }
   if (!c.ok) return done(false, c.why);
   const a = c.args;
   switch (raw.op) {

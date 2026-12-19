@@ -90,11 +90,13 @@ export function createDirector(o = {}) {
     return { x: m.x + f.x * ahead, y: m.y - 0.06, z: m.z + f.z * ahead };
   }
   /** A medium shot shows her hands (the work), not only her big head: both hands within the picture. */
-  function medSees(pose, subj, k = R.headHideK) {
+  function medSees(pose, subj, k = R.headHideK, st = null) {
     if (!subj.hands || !subj.hands.length) return true;
     for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
     // (and one hand at least not behind her own big head: a picture of her hat over her lap is her face only)
     if (k && subj.head && subj.hands.every(h => headHides(pose.pos, h, subj.head, k))) return false;
+    // (and one hand at least not behind a thing: the desk top before her hands from a low lens, the night desk test)
+    if (st && R.medHandsSight && sightOn(st) && subj.hands.every(h => sight(pose.pos, h))) return false;
     return true;
   }
   /** Points along her walk (from where she is, along her path's corners), one a metre, up to `ahead` metres. */
@@ -272,7 +274,7 @@ export function createDirector(o = {}) {
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
         if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
-        if (type === 'MED' && R.medHands && !medSees(pose, subj, R.medHideK || R.headHideK)) return no('face only');
+        if (type === 'MED' && R.medHands && !medSees(pose, subj, R.medHideK || R.headHideK, st)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
         if (behindHead(pose.pos, subj)) return no('behind her head'); // (the live sheet: a close shot from right behind her head)
@@ -807,7 +809,7 @@ export function createDirector(o = {}) {
       mon.backMax = Math.max(mon.backMax, mon.backT);
     }
     // she walks away from the lens (the camera more than walkBackDeg behind her way), any shot
-    if (cur && R.walkBackSec) {
+    if (cur && R.walkBackSec && cur.type !== 'EST') { // (the establishing shot: she walks away small in the whole yard, no back of her)
       const wb = n.moving && angleDeg(azOf(n, cur.pose.pos), facingAz(n.walkHeading != null ? n.walkHeading : n.heading || 0)) > (R.walkBackDeg || 135);
       mon.walkBackT = wb ? (mon.walkBackT || 0) + dt : 0;
     }
@@ -830,7 +832,7 @@ export function createDirector(o = {}) {
       cur.handsOut = ok ? 0 : cur.handsOut + dt; // (her hands left the picture: a cut, as an empty frame)
     }
     if (cur.type === 'MED' && subj.hands && subj.hands.length) {
-      const ok = medSees(cur.pose, subj); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; }
+      const ok = medSees(cur.pose, subj, R.headHideK, st); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; }
       cur.handsOut = ok || !R.medHands ? 0 : cur.handsOut + dt; // (her hat over her hands: her face only, a cut as an insert's lost hands)
     }
     // the picture covered near the lens (a post the pan swung onto): measured twice a second
