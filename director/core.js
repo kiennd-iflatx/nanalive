@@ -119,6 +119,8 @@ export function createDirector(o = {}) {
     const h = subj.head;
     if (!R.behindHeadM || !h) return false;
     if (Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z) - (h.r || 0.35) > R.behindHeadM) return false;
+    // (lying, her face looks up: a lens over her face is no back of her head (her facing is her feet's way))
+    if (subj.lying && p.y > h.y + 0.3) return false;
     const az = azOf(subj, p), lim = R.behindHeadDeg || 110;
     return angleDeg(az, facingAz(subj.heading || 0)) > lim && (subj.walkHeading == null || angleDeg(az, facingAz(subj.walkHeading)) > lim);
   }
@@ -459,10 +461,10 @@ export function createDirector(o = {}) {
     stats.cuts++;
     stats.byType[c.type] = (stats.byType[c.type] || 0) + 1;
     // the script's log: the shot that ends (how long it held, its range, its longest back / hidden stretch), the bar
-    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}), ...(was.orbit && was.orbit.deg ? { orbit: Math.round(was.orbit.deg) } : {}), ...(mon.massMax ? { mass: r2(mon.massMax) } : {}) } : {};
+    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}), ...(was.orbit && was.orbit.deg ? { orbit: Math.round(was.orbit.deg) } : {}), ...(mon.massMax ? { mass: r2(mon.massMax) } : {}), ...(mon.coverWalls ? { coverWalls: r2(mon.coverWalls) } : {}) } : {};
     let bar = null;
     if (SCRIPT && clock) { bar = clock.onBar ? (clock.real ? 'y' : 'v') : 'n'; if (clock.onBar) stats.onBar++; else stats.offBar++; }
-    mon.backT = 0; mon.walkBackT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0; mon.massMax = 0;
+    mon.backT = 0; mon.walkBackT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0; mon.massMax = 0; mon.coverWalls = 0;
     if (c.type === 'EST') lastEstT = T;
     lastOf[c.type] = { pos: { ...c.pose.pos }, at: T };
     const scr = SCRIPT ? (SCR[jobKind()] || SCR.idle) : null;
@@ -868,6 +870,8 @@ export function createDirector(o = {}) {
       const cv = coverOf(cur.pose, subj, sightOn(st));
       mon.coverMax = Math.max(mon.coverMax, cv); stats.cover.n++; if (cv > R.coverMax) stats.cover.over++;
       cur.coverT = cv > R.coverMax ? (cur.coverT || 0) + 0.5 : 0;
+      // (QA: how much of it is the house's walls and roofs: the cut log's coverWalls)
+      if (cv > R.coverMax && sight && typeof sight.walls === 'function') { const f = cur.pose.focus || subj, d = Math.hypot(f.x - cur.pose.pos.x, f.y - cur.pose.pos.y, f.z - cur.pose.pos.z); mon.coverWalls = Math.max(mon.coverWalls || 0, coverShare(cur.pose, { seg: sight.walls }, Math.min(R.fgReach || 10, R.coverFar != null ? Math.max(0.6 * d, Math.min(0.85 * d, d - R.coverFar)) : 0.6 * d), aspect, 8, 5, subj.y || 0)); }
       cur.coverHeavy = cv >= (R.coverHeavy || 0.4) ? (cur.coverHeavy || 0) + 0.5 : 0; // (the lens behind a wall, in a roof: no picture)
       // (the house's mass in a wide picture: a pan onto the roof, an orbit; a little more than at the pick, for a while)
       const mm = R.massMax && R.massMax[cur.type];

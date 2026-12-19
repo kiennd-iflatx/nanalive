@@ -215,7 +215,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     walkBackDeg: 135,   // … the lens more than this behind her way
     medHideK: 1.3,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
     medLowDeg: 9,       // … and each side also tried this much lower
-    lieFeetDeg: 50,     // lying: never the lens within this of her feet's end round her head (her boots big before her face)
+    lieFeetDeg: 70,     // lying: never the lens within this of her feet's end round her head (her boots big before her face; the bed's foot board across her in a WIDE at 50°)
     lieYaw: [40, 65, 90, 115, 140, 165], // … all round her (her facing is her feet's way), each side
     liePitch: { MED: 30, CLOSE: 34, WIDE: 30 }, // … from higher up onto her face on the pillow
     repeatM: 1.0,       // a shot type again from within this of where it stood last time …

@@ -35,7 +35,7 @@ function sleepShots(rules = {}, seeds = 8) {
 test('asleep: no shot from her feet\'s end (her boots before her face); with the rule off there are', () => {
   const on = sleepShots().filter(s => s.type === 'MED');
   assert.ok(on.length >= 8, `MED shots ${on.length}`);
-  assert.deepEqual(on.filter(s => feetDeg(s.pos) < 50).map(s => `${s.seed}:${feetDeg(s.pos).toFixed(0)}`), []);
+  assert.deepEqual(on.filter(s => feetDeg(s.pos) < 70).map(s => `${s.seed}:${feetDeg(s.pos).toFixed(0)}`), []);
   const off = sleepShots({ lieFeetDeg: 0, lieYaw: null }).filter(s => s.type === 'MED');
   assert.ok(off.some(s => feetDeg(s.pos) < 50), 'rule off: the old yaws round her facing (her feet) give feet-end shots');
 });

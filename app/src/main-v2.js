@@ -91,6 +91,7 @@ const sightWrap = () => {
   sight.near = (p, r) => boxesBlocked.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
   // (the house alone: its walls and roofs as a mass before her in a wide picture, core.js massOf)
   sight.house = (a, b) => houseBlocked(a, b, true);
+  sight.walls = (a, b) => houseBlocked(a, b); // (QA: the cover's share that is the house, core.js measure)
   return sight;
 };
 
@@ -204,7 +205,7 @@ ctl = startDirector({
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
     if (e && e.transition !== 'none') {
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass });
       if (cutlog.length > 300) cutlog.shift();
     }
   },
