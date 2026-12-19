@@ -5,8 +5,8 @@
   "dataDir": "data",
   "personaDir": "persona",
   "models": {
-    "reply": "claude-opus-5-5",
-    "reflect": "claude-opus-5-5",
+    "reply": "claude-sonnet-5-5",
+    "reflect": "claude-sonnet-5-5",
     "replyEffort": "medium",
     "reflectEffort": "high",
     "replyMaxTokens": 6000,
@@ -33,7 +33,7 @@
     }
   },
   "budget": {
-    "dailyUsd": 10.0,
+    "dailyUsd": 5.0,
     "frugalEveryMin": 15
   },
   "gate": {
