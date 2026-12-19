@@ -113,6 +113,7 @@ export function createPlanner({ rand = Math.random } = {}) {
   const hand = { y: null, v: 0, hi: -Infinity, sp: 0, last: null };
   let gust = 0.5; let gustTo = 0.5; let gustAt = 0;
   const meowAt = { t: null };
+  const birds = [0, 1, 2, 3].map(() => [rand(), rand(), rand()]); // (three of each kind)
   const tukAt = { t: null };
 
   function step(s, t, dt) {
@@ -136,7 +137,11 @@ export function createPlanner({ rand = Math.random } = {}) {
     poisson('bird', BIRD_RATE(s.hour) * bySeason('birds', s.season) * (1 - 0.85 * wet) * (1 - snow) * day, t, dt, (at) => {
       const a = rand() * Math.PI * 2; const d = 5 + 20 * rand(); const p = { x: s.cam.x + Math.cos(a) * d, y: 4, z: s.cam.z + Math.sin(a) * d };
       const k = s.hour < 9.5 && rand() < 0.22 ? 'coo' : 'bird';
-      events.push({ kind: k, t: at, g: distanceGain(d, 6) * (s.camIn ? WALL : 1), m: outM, pan: panOf(s, p), song: Math.floor(rand() * 4), seed: rand() });
+      // which bird (polish-1): the magpie robin sings most at dawn, the sparrows all day; each one of a few birds living
+      // round the home, who sing their own phrase again and again (as real ones do)
+      const W = s.hour < 9.5 ? [0.42, 0.25, 0.2, 0.13] : [0.18, 0.37, 0.22, 0.23];
+      let u = rand(); let song = 0; while (song < 3 && u > W[song]) { u -= W[song]; song += 1; }
+      events.push({ kind: k, t: at, g: distanceGain(d, 6) * (s.camIn ? WALL : 1), m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
     });
     const pond = near(s.pond, 6);
     poisson('frog', 0.9 * night * bySeason('frogs', s.season) * (1 + 0.6 * wet) * (1 - snow) * (pond.g > 0.02 ? 1 : 0), t, dt, (at) => {
@@ -307,11 +312,63 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
   const BED_TAU = { sweep: 0.05, water: 0.25 };
 
   // the one-shot sounds
+  // (polish-1) a creature's voice: a source gliding along a pitch path (with its overtones), a slow wobble of pitch
+  // (vibrato) and of level (a burr), shaped by formants that move (a mouth, a beak, a throat) and a breath of noise
+  //   path: [[s, Hz], …] from t;  harm: [[×, level], …];  vib/am: [rate Hz, depth];  formants: [{ f: [[s, Hz], …], q, g }]
+  function voice(t, { type = 'sine', path, dur, a = 0.01, rel = null, g = 1, pan = 0, m = 0, harm = [[1, 1]], vib = null, am = null, formants = null, breath = 0 }) {
+    const end = t + dur; const env = ctx.createGain(); env.gain.value = 0;
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + a); env.gain.setValueAtTime(1, Math.max(t + a, end - (rel ?? dur * 0.3)));
+    env.gain.linearRampToValueAtTime(0, end);
+    let into = env;
+    if (formants) { const sum = ctx.createGain(); sum.gain.value = 1; for (const fm of formants) { const bp = filt('bandpass', fm.f[0][1], fm.q || 4); bp.frequency.setValueAtTime(fm.f[0][1], t); for (const [s1, f] of fm.f.slice(1)) bp.frequency.linearRampToValueAtTime(f, t + s1); const k = ctx.createGain(); k.gain.value = fm.g ?? 1; sum.connect(bp).connect(k).connect(env); } into = sum; }
+    let amp = null;
+    if (am) { amp = ctx.createGain(); amp.gain.value = 1 - am[1] / 2; const lfo = ctx.createOscillator(); lfo.frequency.value = am[0]; const d = ctx.createGain(); d.gain.value = am[1] / 2; lfo.connect(d).connect(amp.gain); lfo.start(t); lfo.stop(end + 0.05); amp.connect(into); into = amp; }
+    let vibG = null;
+    if (vib) { const lfo = ctx.createOscillator(); lfo.frequency.value = vib[0]; vibG = ctx.createGain(); vibG.gain.value = vib[1]; lfo.connect(vibG); lfo.start(t); lfo.stop(end + 0.05); }
+    for (const [mul, hg] of harm) {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(path[0][1] * mul, t);
+      for (const [s1, f] of path.slice(1)) o.frequency.linearRampToValueAtTime(f * mul, t + s1);
+      if (vibG) { const vm = ctx.createGain(); vm.gain.value = mul; vibG.connect(vm).connect(o.frequency); }
+      const hgN = ctx.createGain(); hgN.gain.value = hg; o.connect(hgN).connect(into); o.start(t); o.stop(end + 0.05);
+    }
+    if (breath > 0) { const src = ctx.createBufferSource(); src.buffer = N.white; const bg = ctx.createGain(); bg.gain.value = breath; src.connect(bg).connect(into); src.start(t, rand() * 1.5); src.stop(end + 0.05); }
+    env.connect(outlet(t, g, pan, m));
+  }
+  const pick = (seed, k) => { const x = Math.sin((seed * 9301 + k * 49297) * 0.0137) * 43758.5453; return x - Math.floor(x); }; // (an individual's own choices, the same each time it sings)
+  // the birds (each a real kind, its phrase from its seed with a little variation every time)
   const SONGS = [
-    (t, e) => { for (let k = 0; k < 2 + (e.seed * 3 | 0); k += 1) { tone(t + k * 0.24, { f0: 5200, f1: 4700, dur: 0.07, g: e.g, pan: e.pan, m: e.m }); tone(t + k * 0.24 + 0.09, { f0: 3900, f1: 3600, dur: 0.06, g: e.g * 0.8, pan: e.pan, m: e.m }); } }, // tee-chu tee-chu
-    (t, e) => { const n = 6 + (e.seed * 6 | 0); for (let k = 0; k < n; k += 1) { const f = 2600 + 2400 * rand(); tone(t + k * 0.075, { f0: f, f1: f * (0.85 + 0.3 * rand()), dur: 0.05, g: e.g * (0.6 + 0.4 * rand()), pan: e.pan, m: e.m }); } }, // a warble
-    (t, e) => { for (let k = 0; k < 3; k += 1) tone(t + k * 0.11, { f0: 3000, f1: 4800, dur: 0.035, g: e.g, pan: e.pan, m: e.m }); }, // chirps
-    (t, e) => { tone(t, { f0: 4200, f1: 2600, dur: 0.35, g: e.g * 0.8, pan: e.pan, m: e.m }); tone(t + 0.42, { f0: 4300, f1: 2500, dur: 0.3, g: e.g * 0.6, pan: e.pan, m: e.m }); }, // a falling whistle
+    // chích chòe (magpie robin): a clear, varied whistled phrase: 5–9 notes over 1.8–4.4 kHz, slides, a trill, vibrato
+    (t, e) => {
+      const n = 5 + Math.floor(pick(e.seed, 1) * 5); let at = t;
+      for (let k = 0; k < n; k += 1) {
+        const f = 1800 + 2600 * pick(e.seed, k + 2); const to = f * (0.75 + 0.6 * pick(e.seed, k + 20)); const d = 0.08 + 0.17 * pick(e.seed, k + 40) * (0.85 + 0.3 * rand());
+        if (pick(e.seed, k + 60) < 0.18) { for (let j = 0; j < 5; j += 1) voice(at + j * 0.035, { path: [[0, f * 1.1], [0.025, f]], dur: 0.028, a: 0.003, g: e.g * 0.7, pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.08]] }); at += 0.2; continue; }
+        voice(at, { path: [[0, f], [d * 0.6, (f + to) / 2], [d, to]], dur: d, a: 0.012, g: e.g * (0.7 + 0.3 * pick(e.seed, k + 80)), pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.12]], vib: [28 + 10 * pick(e.seed, k), f * 0.012] });
+        at += d + 0.03 + 0.09 * pick(e.seed, k + 100);
+      }
+    },
+    // chim sẻ (sparrow): 'chilp chilp': short buzzy chirps, a quick rise and fall with overtones, uneven spacing
+    (t, e) => {
+      const n = 3 + Math.floor(pick(e.seed, 3) * 4); let at = t;
+      for (let k = 0; k < n; k += 1) {
+        const f = 3000 + 900 * pick(e.seed, 7) + 250 * (rand() - 0.5); const d = 0.06 + 0.04 * rand();
+        voice(at, { type: 'triangle', path: [[0, f * 0.8], [d * 0.35, f * 1.25], [d, f * 0.9]], dur: d, a: 0.004, rel: d * 0.5, g: e.g * (0.75 + 0.25 * rand()), pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.35], [3, 0.12]], am: [90, 0.5] });
+        at += d + 0.08 + 0.17 * rand();
+      }
+    },
+    // chào mào (bulbul): a bright liquid 'chéo-chào-mào' of three or four rounded notes, the middle one the highest
+    (t, e) => {
+      const base = 1700 + 500 * pick(e.seed, 5); const notes = [[1, 0.13], [1.45, 0.16], [1.2, 0.12], [1.32, 0.2]].slice(0, 3 + Math.floor(pick(e.seed, 6) * 2));
+      let at = t;
+      for (const [r, d] of notes) { const f = base * r; voice(at, { path: [[0, f * 0.9], [d * 0.3, f * 1.05], [d, f * 0.97]], dur: d, a: 0.015, g: e.g, pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.2], [3, 0.06]], vib: [18, f * 0.01] }); at += d + 0.04; }
+    },
+    // a flock of sparrows bickering in the hedge: many quick chirps, overlapping, from two or three birds
+    (t, e) => {
+      for (let k = 0; k < 10 + Math.floor(rand() * 8); k += 1) {
+        const f = 2800 + 1400 * rand(); const d = 0.04 + 0.04 * rand();
+        voice(t + rand() * 1.6, { type: 'triangle', path: [[0, f], [d * 0.4, f * 1.2], [d, f * 0.85]], dur: d, a: 0.003, g: e.g * (0.35 + 0.4 * rand()), pan: Math.max(-1, Math.min(1, e.pan + (rand() - 0.5) * 0.4)), m: e.m, harm: [[1, 1], [2, 0.3]], am: [70, 0.4] });
+      }
+    },
   ];
   const STEP = {
     wood: (t, g, e) => { tone(t, { f0: 150, f1: 95, dur: 0.08, g: g * 0.5, pan: e.pan, m: e.m }); burst(t, { buf: 'pink', type: 'bandpass', f: 520, q: 0.9, a: 0.003, d: 0.05, g: g * 1.2, pan: e.pan, m: e.m }); if (e.seed < 0.08) tone(t + 0.03, { type: 'sawtooth', f0: 290, f1: 330, dur: 0.18, g: g * 0.08, pan: e.pan, m: e.m, filter: ['bandpass', 900, 6] }); },
@@ -321,17 +378,38 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
   };
   const ONE = {
     bird: (e) => SONGS[e.song % SONGS.length](e.t, { ...e, g: e.g * dB(LEVEL.bird) }),
-    coo: (e) => { const g = e.g * dB(LEVEL.coo); tone(e.t, { f0: 540, f1: 620, f2: 560, dur: 0.32, a: 0.05, g, pan: e.pan, m: e.m }); tone(e.t + 0.45, { f0: 600, f1: 650, f2: 520, dur: 0.6, a: 0.08, g, pan: e.pan, m: e.m }); tone(e.t + 1.15, { f0: 560, f1: 600, f2: 500, dur: 0.38, a: 0.05, g: g * 0.8, pan: e.pan, m: e.m }); },
-    frog: (e) => { const g = e.g * dB(LEVEL.frog); const f = 210 + 120 * e.seed; for (let k = 0; k < 2 + (e.seed * 2 | 0); k += 1) tone(e.t + k * 0.1, { type: 'sawtooth', f0: f, f1: f * 0.92, dur: 0.06, a: 0.008, g, pan: e.pan, m: e.m, filter: ['bandpass', 800 + 500 * e.seed, 3] }); },
+    // cu gáy (spotted dove): a soft breathy 'cúc cu… cù' low in the throat
+    coo: (e) => { const g = e.g * dB(LEVEL.coo); const b = 480 + 60 * pick(e.seed, 1); for (const [at, d, r0, r1] of [[0, 0.22, 1, 1.12], [0.34, 0.46, 1.1, 0.98], [1.0, 0.3, 1.02, 0.86]]) voice(e.t + at, { type: 'triangle', path: [[0, b * r0], [d * 0.4, b * (r0 + r1) / 2 * 1.04], [d, b * r1]], dur: d, a: 0.06, rel: d * 0.5, g, pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.15]], formants: [{ f: [[0, 600]], q: 1.2, g: 1 }], breath: 0.25 }); },
+    // ếch đồng (a paddy frog): 'ộp ộp': a croak is a fast train of pulses (a low buzz) through the throat's resonance,
+    // twice or three times; now and then a small tree frog's 'kéc kéc'
+    frog: (e) => {
+      const g = e.g * dB(LEVEL.frog) * 3;
+      if (pick(e.seed, 9) < 0.25) { for (let k = 0; k < 3; k += 1) voice(e.t + k * 0.13, { type: 'square', path: [[0, 1300], [0.04, 1150]], dur: 0.045, a: 0.003, g: g * 0.5, pan: e.pan, m: e.m, formants: [{ f: [[0, 2200]], q: 5 }] }); return; }
+      const f = 95 + 40 * pick(e.seed, 2); const reso = 520 + 260 * pick(e.seed, 4);
+      for (let k = 0; k < 2 + Math.floor(pick(e.seed, 5) * 2); k += 1) voice(e.t + k * (0.32 + 0.1 * pick(e.seed, 6)), { type: 'sawtooth', path: [[0, f * 1.15], [0.05, f], [0.17, f * 0.88]], dur: 0.17, a: 0.01, rel: 0.08, g, pan: e.pan, m: e.m, am: [f * 0.5, 0.9], formants: [{ f: [[0, reso], [0.17, reso * 0.85]], q: 6, g: 1.4 }, { f: [[0, reso * 2.3]], q: 5, g: 0.4 }] });
+    },
     drop: (e) => { const g = e.g * dB(LEVEL.drop); if (e.roof) burst(e.t, { buf: 'brown', type: 'lowpass', f: 1100, q: 1, d: 0.04, g, pan: e.pan }); else burst(e.t, { buf: 'white', type: 'bandpass', f: 2500 + 2500 * e.seed, q: 1.4, d: 0.015, g: g * 0.8, pan: e.pan }); },
     crackle: (e) => { const g = e.g * dB(LEVEL.crackle); burst(e.t, { buf: 'white', type: 'highpass', f: e.big ? 900 : 1800, q: 0.7, a: 0.0008, d: e.big ? 0.03 : 0.008, g: e.big ? g * 1.3 : g, pan: e.pan, m: e.m }); },
     bubble: (e) => tone(e.t, { f0: e.f, f1: e.f * 1.7, dur: 0.03, a: 0.002, g: e.g * dB(LEVEL.bubble), pan: e.pan, m: e.m }),
     splash: (e) => { tone(e.t, { f0: e.f, f1: e.f * 1.5, dur: 0.025, a: 0.002, g: e.g * dB(LEVEL.splash), pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2200, q: 0.8, d: 0.04, g: e.g * dB(LEVEL.splash) * 0.7, pan: e.pan, m: e.m }); },
     knock: (e) => { const g = e.g * dB(LEVEL.knock); tone(e.t, { type: 'triangle', f0: 230, f1: 150, dur: 0.07, a: 0.001, g, pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2400, q: 1.2, a: 0.0005, d: 0.01, g: g * 0.5, pan: e.pan, m: e.m }); },
     step: (e) => { const g = e.g * dB(LEVEL.step); (STEP[e.surface] || STEP.grass)(e.t, g, e); if (e.wet > 0.3 && e.surface === 'grass') burst(e.t + 0.02, { buf: 'white', type: 'bandpass', f: 900, q: 2, d: 0.05, g: g * 0.3 * e.wet, pan: e.pan, m: e.m }); },
-    tuk: (e) => { const g = e.g * dB(LEVEL.tuk); for (let k = 0; k < e.n; k += 1) tone(e.t + k * 0.16 + 0.03 * rand(), { type: 'sawtooth', f0: 420, f1: 380, dur: 0.06, a: 0.006, g, pan: e.pan, m: e.m, filter: ['bandpass', 950, 4] }); },
-    cluck: (e) => tone(e.t, { type: 'sawtooth', f0: 450, f1: 760, f2: 600, dur: 0.22, a: 0.01, g: e.g * dB(LEVEL.cluck), pan: e.pan, m: e.m, filter: ['bandpass', 1150, 3] }),
-    meow: (e) => { const g = e.g * dB(LEVEL.meow); for (const [f, q, k] of [[850, 2.5, 1], [2100, 4, 0.5]]) tone(e.t, { type: 'sawtooth', f0: 520, f1: 780, f2: 600, dur: 0.7, a: 0.08, g: g * k, pan: e.pan, m: e.m, filter: ['bandpass', f, q] }); },
+    // a hen murmuring: 'tộc tộc': short low throat clucks, the pitch dropping fast, nasal
+    tuk: (e) => { const g = e.g * dB(LEVEL.tuk) * 1.4; for (let k = 0; k < e.n; k += 1) { const f = 300 + 60 * rand(); voice(e.t + k * (0.15 + 0.06 * rand()), { type: 'sawtooth', path: [[0, f * 1.3], [0.03, f], [0.07, f * 0.85]], dur: 0.07, a: 0.004, g, pan: e.pan, m: e.m, formants: [{ f: [[0, 900]], q: 3 }, { f: [[0, 2300]], q: 5, g: 0.4 }], breath: 0.15 }); } },
+    // a hen excited at the feed: 'cục cục… cục tác': quick clucks then a longer rough rising call
+    cluck: (e) => {
+      const g = e.g * dB(LEVEL.cluck); const f = 360 + 80 * pick(e.seed, 1);
+      if (pick(e.seed, 2) < 0.6) { for (let k = 0; k < 3; k += 1) voice(e.t + k * 0.12, { type: 'sawtooth', path: [[0, f * 1.4], [0.03, f * 1.1], [0.07, f]], dur: 0.07, a: 0.004, g: g * 0.8, pan: e.pan, m: e.m, formants: [{ f: [[0, 1000]], q: 3 }, { f: [[0, 2500]], q: 5, g: 0.45 }] }); return; }
+      voice(e.t, { type: 'sawtooth', path: [[0, f], [0.05, f * 1.05]], dur: 0.08, a: 0.004, g: g * 0.8, pan: e.pan, m: e.m, formants: [{ f: [[0, 950]], q: 3 }] });
+      voice(e.t + 0.14, { type: 'sawtooth', path: [[0, f * 1.3], [0.12, f * 2], [0.32, f * 1.6]], dur: 0.32, a: 0.02, g, pan: e.pan, m: e.m, am: [32, 0.5], formants: [{ f: [[0, 800], [0.15, 1300], [0.32, 1100]], q: 3 }, { f: [[0, 2600]], q: 5, g: 0.5 }], breath: 0.1 });
+    },
+    // the cat: a soft 'mi-ao': the mouth opening (i → a → o: its two formants move), the pitch up then down, a little
+    // vibrato and breath
+    meow: (e) => {
+      const g = e.g * dB(LEVEL.meow); const f = 560 + 120 * pick(e.seed, 1); const d = 0.65 + 0.3 * pick(e.seed, 2);
+      voice(e.t, { type: 'sawtooth', path: [[0, f], [d * 0.35, f * 1.3], [d, f * 0.82]], dur: d, a: 0.06, rel: d * 0.4, g, pan: e.pan, m: e.m, vib: [6, f * 0.02], breath: 0.12,
+        formants: [{ f: [[0, 450], [d * 0.4, 850], [d, 650]], q: 3, g: 1.1 }, { f: [[0, 2300], [d * 0.4, 1500], [d, 1000]], q: 4, g: 0.7 }] });
+    },
   };
 
   function apply(plan, t) {

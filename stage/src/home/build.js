@@ -113,7 +113,14 @@ export function buildHome(data, { material = null } = {}) {
   // bedroom's: the moon comes in), 'none': no curtains. Each panel is pleated (light and dark strips), its outer edge
   // fixed: it is scaled across.
   const curtains = [];
-  const pleat = (H) => { const n = 6; const out = []; for (let i = 0; i < n; i += 1) out.push(box(1 / n, H, 0.02, i % 2 ? 'curtainDark' : 'curtain', (i + 0.5) / n, 0, i % 2 ? 0.012 : -0.012)); return out; };
+  // (polish-1: 10 folds, the deep ones darker, a heading tape on top and a hem at the bottom; the folds deepen as the
+  // panel bunches up: night.js scales them in depth)
+  const pleat = (H) => {
+    const n = 10; const out = [];
+    for (let i = 0; i < n; i += 1) { const deep = i % 2; out.push(box(1 / n + 0.004, H - 0.06, 0.016, deep ? 'curtainDark' : 'curtain', (i + 0.5) / n, 0.01, deep ? 0.014 : -0.014)); }
+    out.push(box(1, 0.05, 0.03, 'curtainDark', 0.5, H / 2 - 0.025, 0), box(1, 0.04, 0.03, 'curtainDark', 0.5, -H / 2 + 0.02, 0));
+    return out;
+  };
   for (const [name, w] of Object.entries(hp.walls)) {
     const sign = name === 'back' || name === 'right' ? -1 : 1;
     for (const o of w.openings) {
@@ -123,7 +130,7 @@ export function buildHome(data, { material = null } = {}) {
       const rod = mesh([box(o.w + 0.44, 0.035, 0.035, 'woodDark', 0, y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', -(o.w / 2 + 0.22), y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', o.w / 2 + 0.22, y1 + 0.17, 0)], `curtains:${name}:rod`);
       g.add(rod);
       const panels = [-1, 1].map((sd) => { const m = mesh(pleat(Hc), `curtains:${name}:panel`); m.position.set(sd * (o.w / 2 + 0.18), yc, 0); if (sd > 0) m.rotation.y = Math.PI; m.castShadow = true; g.add(m); return m; });
-      curtains.push({ wall: name, at: o.at, group: g, panels, open: 0.16, closed: o.w / 2 + 0.2, fixed: o.curtain === 'open' ? 'open' : null, moon: !!o.moon });
+      curtains.push({ wall: name, at: o.at, group: g, panels, open: 0.16, closed: o.w / 2 + 0.165, fixed: o.curtain === 'open' ? 'open' : null, moon: !!o.moon, w: o.w, y0, y1, yc, Hc }); // (closed: a 3 cm gap in the middle, polish-1)
     }
   }
   const door = mesh([hp.walls.front.door], 'door'); door.position.set(h.door.at - (h.door.w - 0.1) / 2, (h.door.h - 0.05) / 2, h.z1 - 0.05);

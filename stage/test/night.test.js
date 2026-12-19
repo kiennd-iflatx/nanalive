@@ -154,3 +154,40 @@ test('the bed made again: folding the blanket by the bed, or a while after she i
   for (let i = 0; i < 100; i += 1) s.update(1);
   assert.equal(s.states.blanket, 'made');
 });
+
+test('polish-1: the bed lamp glows warm when on (its shade, a halo, a pool on the nightstand, a patch on the wall), none when off', async () => {
+  const s = await stageP; const night = s.night;
+  s.setTimeOfDay(23, { instant: true });
+  const q = night.glows[0];
+  assert.ok(q && q.wall, 'the bed lamp, the wall behind it');
+  s.setState('bedLamp', 1); for (let i = 0; i < 30; i += 1) s.update(1 / 30);
+  assert.ok(q.l.light.intensity >= 1.0, `the lamp's light ${q.l.light.intensity.toFixed(2)}`);
+  assert.ok(q.shade.visible && q.shade.material.opacity > 0.9 && q.haloMat.opacity > 0.4 && q.pool.material.opacity > 0.4 && q.wall.material.opacity > 0.35, 'lit');
+  s.setState('bedLamp', 0); for (let i = 0; i < 30; i += 1) s.update(1 / 30);
+  assert.ok(!q.shade.visible && !q.halo.visible && !q.pool.visible && !q.wall.visible, 'off');
+  s.setState('bedLamp', 'auto');
+});
+
+test('polish-1: drawn curtains at night: deep folds when open, a gap in the middle with the night\'s light through it, the cloth faintly lit from behind', async () => {
+  const s = await stageP; const night = s.night;
+  s.setTimeOfDay(23, { instant: true });
+  const b = night.behind[0]; const c = b.c;
+  s.setState('curtains', 0); night.settle(); s.update(1 / 30);
+  assert.ok(c.panels[0].scale.z > 2.5 && !b.gap.visible, `open: bunched (folds ×${c.panels[0].scale.z.toFixed(1)}), no light behind`);
+  s.setState('curtains', 1); night.settle(); s.update(1 / 30);
+  assert.ok(Math.abs(c.panels[0].scale.z - 1) < 1e-6, 'drawn: the folds hang');
+  const gap = c.w + 0.36 - 2 * c.closed; assert.ok(gap > 0.02 && gap < 0.05, `a gap in the middle: ${(gap * 100).toFixed(1)} cm`);
+  assert.ok(b.gap.visible && b.gap.material.opacity > 0.4 && b.streak.visible, 'the light through the gap and on the floor');
+  assert.ok(c.panels[0].material.emissiveIntensity > 0.1 && c.panels[0].material !== c.panels[1].material, 'the cloth lit from behind');
+  s.setTimeOfDay(12, { instant: true }); s.update(1 / 30);
+  assert.ok(!b.gap.visible && c.panels[0].material.emissiveIntensity === 0, 'by day: nothing');
+  s.setState('curtains', 0); night.settle();
+});
+
+test('polish-1: the blanket\'s edges round, a soft mound over her when it is pulled up, none when it is made', async () => {
+  const s = await stageP; const g = s.night.blanket.group;
+  const mound = g.children.find((o) => o.name === 'blanket:mound'); const rolls = g.children.filter((o) => o.name === 'blanket:roll');
+  assert.equal(rolls.length, 4);
+  s.setState('blanket', 1); s.night.settle(); assert.ok(mound.visible && mound.scale.y > 0.06, `over her: ${mound.scale.y.toFixed(2)}`);
+  s.setState('blanket', 'made'); s.night.settle(); assert.ok(!mound.visible, 'made: flat');
+});

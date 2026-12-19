@@ -1,5 +1,5 @@
 // app-sound: 60 s of the place's sound, rendered offline on the real stage (no browser, no GPU), with its loudness.
-//   cd app && npm i --no-save node-web-audio-api && node scripts/sound-wav.mjs [out.wav]
+//   cd app && npm i --no-save node-web-audio-api && node scripts/sound-wav.mjs [out.wav] [--creatures]
 // (node-web-audio-api needs libpipewire-0.3 on Linux; without it the stream's recording is the way: nana-ops.)
 // The story (the camera beside her, as a medium shot): a spring morning in the yard (birds, the hens fed), her walk in
 // over the stepping stones and the porch to the kitchen, the knife on the board by the boiling pot and the stove, the
@@ -13,6 +13,15 @@ import { sense, createPlanner, createVoices, mulberry } from '../src/sound-v2.js
 let WA;
 try { WA = await import('node-web-audio-api'); } catch (e) { console.error('node-web-audio-api is not here:', e.message.split('\n')[0], '\n  npm i --no-save node-web-audio-api'); process.exit(2); }
 const out = process.argv[2] || 'ambience-60s.wav';
+// --creatures: each creature's voice once, 2.5 s apart (robin, sparrow, bulbul, a flock, the dove, the frog, a tree frog,
+// a hen murmuring, clucking, calling, the cat), at full level, to listen to them one by one
+if (process.argv.includes('--creatures')) {
+  const SRc = 48000; const items = [['bird', 0], ['bird', 1], ['bird', 2], ['bird', 3], ['coo'], ['frog', 0, 0.37], ['frog', 0, 0.05], ['tuk'], ['cluck', 0, 0.1], ['cluck', 0, 0.9], ['meow']];
+  const c = new WA.OfflineAudioContext({ numberOfChannels: 2, length: SRc * items.length * 2.5, sampleRate: SRc });
+  const v = createVoices(c, c.destination, { rand: mulberry(3) });
+  items.forEach(([k, song, seed], i) => v.apply({ beds: {}, events: [{ kind: k, t: 0.3 + i * 2.5, g: 1, pan: 0, m: 0, song: song ?? 0, seed: seed ?? 0.37, n: 3 }], soft: 1 }, 0.3 + i * 2.5));
+  const b = await c.startRendering(); writeWav(out, b.getChannelData(0), b.getChannelData(1), SRc, 3); console.log('wrote', out, items.map((x) => x[0]).join(' ')); process.exit(0);
+}
 const SR = 48000; const SEC = 60; const FPS = 30;
 const ctx = new WA.OfflineAudioContext({ numberOfChannels: 2, length: SR * SEC, sampleRate: SR });
 const voices = createVoices(ctx, ctx.destination, { rand: mulberry(7) });
@@ -75,10 +84,14 @@ for (let k = 0; k < PARTS.length; k += 1) {
 console.log(rows.join('\n'));
 console.log(`all   ${lufs(L, R).toFixed(1)} LUFS  peak ${peak(L, R).toFixed(1)} dBFS`);
 
-// 16-bit stereo WAV
-const N = L.length; const wav = Buffer.alloc(44 + N * 4);
-wav.write('RIFF', 0); wav.writeUInt32LE(36 + N * 4, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
-wav.writeUInt32LE(SR, 24); wav.writeUInt32LE(SR * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(N * 4, 40);
-for (let i = 0; i < N; i += 1) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i])) * 32767), 44 + i * 4); wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, R[i])) * 32767), 46 + i * 4); }
-writeFileSync(out, wav); console.log('wrote', out);
+writeWav(out, L, R, SR, 1); console.log('wrote', out);
 process.exit(0);
+
+// 16-bit stereo WAV (gain: the creatures' sheet is played louder to listen to)
+function writeWav(file, L, R, sr, gain) {
+  const N = L.length; const wav = Buffer.alloc(44 + N * 4);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + N * 4, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(N * 4, 40);
+  for (let i = 0; i < N; i += 1) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i] * gain)) * 32767), 44 + i * 4); wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, R[i] * gain)) * 32767), 46 + i * 4); }
+  writeFileSync(file, wav);
+}

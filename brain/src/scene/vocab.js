@@ -106,6 +106,24 @@ const ACT_NEAREST = [
   [/stretch|duỗi|vươn/, 'home_stretch'],
 ];
 
+// What she is doing, as the activity card says it (polish-1): a short natural line for each work act (the kitchen, the
+// house, the night, the projects). A job tree's Activity node says it its own way first; these are for an act that
+// comes with no card of its own (a scene beat without one, the second act under one card). Reactions (a wave, a
+// shock…) and sleep have none: they leave the card as it is.
+export const ACT_LABELS = {
+  life_cook: 'Nana đứng bếp nấu ăn', life_stir: 'Nana khuấy nồi', home_stir: 'Nana khuấy nồi', life_sweep: 'Nana quét sân', life_sweep_in: 'Nana quét nhà',
+  life_water: 'Nana tưới cây', home_water: 'Nana tưới cây', life_feed_hens: 'Nana cho gà ăn', life_write: 'Nana viết nhật ký', life_read: 'Nana đọc sách',
+  life_hug_pet: 'Nana vuốt ve mèo', life_sit_porch: 'Nana ngồi hiên nghỉ', home_tea: 'Nana nhâm nhi trà', home_pick: 'Nana hái lượm', home_look: 'Nana ngắm nghía',
+  home_stretch: 'Nana vươn vai', home_crank: 'Nana quay tay quay', home_ring: 'Nana rung chuông',
+  life_knit: 'Nana đan len', life_shovel_snow: 'Nana xúc tuyết', life_roll_snow: 'Nana lăn cầu tuyết', life_pour_honey: 'Nana rót mật ong', life_knead: 'Nana nhào bột',
+  life_reap: 'Nana gặt lúa', life_bundle_wheat: 'Nana bó lúa',
+  life_chop: 'Nana thái rau', life_peel: 'Nana gọt vỏ', life_rinse: 'Nana vo gạo, rửa rau', life_wash_dishes: 'Nana rửa bát', life_taste: 'Nana nếm canh',
+  life_serve: 'Nana múc canh ra bát', life_carry_tray: 'Nana bưng khay', life_wipe: 'Nana lau bàn', life_water_dipper: 'Nana múc nước', life_fold: 'Nana gấp đồ',
+  life_hang_laundry: 'Nana phơi đồ', life_stoke: 'Nana thêm củi vào bếp', life_blow_fire: 'Nana thổi lửa',
+  home_wake: 'Nana thức dậy', home_curtains_open: 'Nana kéo rèm ra', home_curtains_close: 'Nana kéo rèm lại', sit_chair: 'Nana ngồi nghỉ',
+};
+export const actLabel = (act) => ACT_LABELS[act] || null;
+
 // What each act puts in her hand (SCENES-DEV §4: props follow the act).
 export const ACT_PROPS = {
   life_water: 'watering_can', home_water: 'watering_can', life_sweep: 'broom', life_stir: 'ladle', home_stir: 'ladle',

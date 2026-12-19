@@ -152,7 +152,7 @@ function nightstand() {
 }
 function tableLamp({ y = 0.42, state = null } = {}) {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.1, 0.16, 0.1, 'cream', 0, y + 0.08), B(0.24, 0.16, 0.24, 'fabricCream', 0, y + 0.24), B(0.12, 0.03, 0.12, 'glow', 0, y + 0.17)],
-    lights: [{ at: [0, y + 0.2, 0], colour: 'glow', power: 0.5, range: 2.4, kind: 'lamp', ...(state ? { state } : {}) }], hooks: { switch: [-0.06, y + 0.1, -0.02] } }; // (stage-night: the switch on its base, on the side toward the bed)
+    lights: [{ at: [0, y + 0.2, 0], colour: 'glow', power: 1.1, range: 3.2, kind: 'lamp', ...(state ? { state } : {}) }], hooks: { switch: [-0.06, y + 0.1, -0.02] }, shade: { y: y + 0.24, w: 0.24, h: 0.16 } }; // (stage-night: the switch on its base, on the side toward the bed; polish-1: the shade, where night.js lights it up, power 0.5 -> 1.1)
 }
 function foldedBlanket() { return { size: [0.01, 0.01], walk: true, boxes: [B(0.9, 0.08, 0.3, 'fabricRed', 0, 0.44), B(0.88, 0.04, 0.28, 'fabricCream', 0, 0.5)] }; }
 

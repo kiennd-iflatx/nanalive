@@ -312,6 +312,7 @@ export class BtLayer {
     const t = clip(text, this.cfg.limits.activityMaxChars);
     if (!t || !this.b.safety.sayIsSafe(t)) return;
     const c = { op: 'activity', text: t, cam: normCam(cam), mood: ['calm', 'happy', 'emotional'].includes(mood) ? mood : 'calm' };
+    this.cardUsed = false; this.cardMood = c.mood; // (a fresh card: the next act is the one it tells; nodes.js Act)
     const key = `${c.text}|${c.cam}|${c.mood}`;
     if (key === this.lastActivity) return; // the same card again: nothing new for the page or the camera
     this.worldMid(t);

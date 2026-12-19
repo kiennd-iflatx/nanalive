@@ -6,6 +6,7 @@
 // A tree's owner is { layer, job?, side? }. A node keeps what it needs between ticks with tree.setState (cleared by the
 // library when the node ends or is aborted).
 import { Node } from '../../vendor/behavior3.mjs';
+import { actLabel } from '../scene/vocab.js';
 
 const L = (tree) => tree.owner.layer;
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -67,7 +68,10 @@ export class Act extends Node {
       const b = num(this.args.secMax, a);
       const sec = lay.clampSec(st ? Math.max(2, (st.until - now) / 1000) : a + (b - a) * lay.rand());
       if (this.args.face && !st) lay.light({ op: 'face', name: this.args.face, sec: Math.max(4, Math.round(sec)) });
-      const id = lay.heavy('act', { name: lay.fill(this.args.name, tree.owner), sec });
+      const name = lay.fill(this.args.name, tree.owner);
+      // (polish-1) a second work act under the same card: the card says what she does now (its own short line)
+      if (!st) { if (lay.cardUsed && actLabel(name)) lay.activity(actLabel(name), null, lay.cardMood || null); lay.cardUsed = true; }
+      const id = lay.heavy('act', { name, sec });
       if (!id) return R;
       st = { id, gen: lay.bodyGen, sec, sentAt: now, until: now + sec * 1000 };
       lay.curAct = { busy: !!this.args.busy, until: st.until }; // hands busy (pouring, a knife, a pot): a chat waits for the end of the beat

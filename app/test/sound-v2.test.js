@@ -51,6 +51,15 @@ test('the hour, the season and the weather: birds in the morning, insects and fr
   assert.ok(snow.beds.wind.g < runPlan(scene({ hour: 8, weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.3, cover: 0 } })).beds.wind.g, 'the wind softer in the snow');
 });
 
+test('the birds: the magpie robin most at dawn, the sparrows by day; a few birds that sing their own phrase again', () => {
+  const count = (hour) => { const p = createPlanner({ rand: mulberry(8) }); const by = [0, 0, 0, 0]; const seeds = [new Set(), new Set(), new Set(), new Set()];
+    for (let i = 0; i < 600 * 30; i += 1) for (const e of p.step(scene({ hour, season: 'spring' }), i / 30, 1 / 30).events) if (e.kind === 'bird') { by[e.song] += 1; seeds[e.song].add(e.seed); }
+    return { by, seeds }; };
+  const dawn = count(6.5); const day = count(13);
+  assert.ok(dawn.by[0] > dawn.by[1] && day.by[1] > day.by[0], `robin, sparrow, bulbul, flock: dawn ${dawn.by.join('/')}, noon ${day.by.join('/')}`);
+  assert.ok(dawn.seeds.every((x) => x.size <= 3), 'three birds of each kind, each its own phrase');
+});
+
 test('near and far by the camera: full within 1.5 m, -6 dB a doubling, gone by 32 m; a wall between: lower and dull', () => {
   assert.equal(distanceGain(1), 1); assert.equal(distanceGain(REF), 1);
   assert.ok(Math.abs(20 * Math.log10(distanceGain(2 * REF)) + 6.02) < 0.1 && Math.abs(20 * Math.log10(distanceGain(4 * REF)) + 12.04) < 0.1);
