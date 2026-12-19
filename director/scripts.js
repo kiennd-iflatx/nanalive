@@ -19,7 +19,7 @@ export const JOBS = Object.freeze({
   act: {
     life_cook: 'cook', life_stir: 'cook', home_stir: 'cook', life_read: 'read', life_write: 'write', life_sweep: 'sweep',
     life_feed_hens: 'hens', life_water: 'water', home_crank: 'water', home_water: 'water', home_tea: 'tea',
-    home_sleep: 'sleep', life_sit_porch: 'porch',
+    home_sleep: 'sleep', sleep: 'sleep', life_sit_porch: 'porch',
   },
   spot: {
     stove: 'cook', coop: 'hens', coopGate: 'hens', coopNest: 'hens', shed: 'hens',

@@ -29,6 +29,7 @@ import { attachHomestead } from '../game-copy/client/src/game/homestead/index.js
 import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/paint.js';
 import { app } from '../game-copy/client/src/game/player.js';
 import { characterLook } from '../game-copy/client/src/game/characters/character-model.js';
+import { Box3, Vector3 } from 'three';
 import { timeOfDay } from '@shared/world-clock';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { startDirector, readGameState, STREAM_STYLE } from '../../director/live.js';
@@ -139,17 +140,69 @@ link = connectLink({
 
 /* ── The director and the film look ── */
 let ctl = null;
+/**
+ * Nana as the camera frames her (director/frame.js): the world box of her body's meshes (right seated or lying), her two
+ * hands (the ends of her arms) and her head (a ball): the inserts aim between her hands and the work, never behind her head.
+ */
+const _box = new Box3(), _v = new Vector3(), BODY = /^(body|limb|head|hat)$/;
+function nanaShape() {
+  _box.makeEmpty();
+  let headM = null;
+  nana.g.updateMatrixWorld(true);
+  nana.g.traverseVisible((o) => { if (o.isMesh && BODY.test(o.name)) { _box.expandByObject(o); if (o.name === 'head') headM = o; } });
+  if (_box.isEmpty()) return {};
+  const pt = (v) => ({ x: v.x, y: v.y, z: v.z });
+  const hands = [];
+  for (const arm of nana.arms || []) {
+    const limb = arm.children.find((c) => c.isMesh);
+    if (!limb) continue;
+    if (!limb.geometry.boundingBox) limb.geometry.computeBoundingBox();
+    hands.push(pt(limb.localToWorld(_v.set(0, limb.geometry.boundingBox.min.y + 0.06, 0))));
+  }
+  let head = null;
+  if (headM) {
+    if (!headM.geometry.boundingBox) headM.geometry.computeBoundingBox();
+    const b = headM.geometry.boundingBox, c = headM.localToWorld(b.getCenter(_v));
+    head = { ...pt(c), r: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) * 0.5 * (headM.matrixWorld.getMaxScaleOnAxis() || 1) };
+  }
+  return { box: { min: pt(_box.min), max: pt(_box.max) }, hands, head };
+}
+/** A dissolve: the last picture of the old shot drawn on a sheet over the stage, faded out over the new one. */
+const dissolveEl = document.createElement('canvas');
+Object.assign(dissolveEl.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '2', opacity: '0' });
+dissolveEl.hidden = true;
+stage.append(dissolveEl);
+let dissolveAnim = null;
+function dissolve(sec) {
+  const src = engine.renderer.domElement;
+  engine.render(); // (the old shot, drawn again now: the canvas keeps no picture between frames)
+  if (dissolveEl.width !== src.width || dissolveEl.height !== src.height) { dissolveEl.width = src.width; dissolveEl.height = src.height; }
+  dissolveEl.getContext('2d').drawImage(src, 0, 0);
+  dissolveEl.hidden = false;
+  if (dissolveAnim) dissolveAnim.cancel();
+  dissolveAnim = dissolveEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sec * 1000, easing: 'ease-in-out', fill: 'forwards' });
+  dissolveAnim.onfinish = () => { dissolveEl.hidden = true; };
+}
 const hooks = [], cutlog = [];
 let spot = null, spotAt = 0; // (her nearest spot, read twice a second: the director's job by place)
 const film = createFilmLook(engine, { stream: STREAM, onFrame: (fn) => { hooks.push(fn); return () => hooks.splice(hooks.indexOf(fn), 1); } });
 ctl = startDirector({
   seed: Math.floor(Math.random() * 1e6), engine, world, stage, hook: false, wire: false,
   ...(STREAM ? { style: STREAM_STYLE } : {}),
-  read: () => { const st = readGameState({ me: nana, world, inRoom: app.inRoom }); if (st && performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; } return st && { ...st, spot, beat: beatNow() }; },
+  dissolve,
+  read: () => {
+    const st = readGameState({ me: nana, world, inRoom: app.inRoom });
+    if (!st) return null;
+    if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
+    // her shape (box, hands, head); a posture (asleep) is her act too; lying, her facing means nothing to the back rule
+    const lying = /sleep|lie/.test(nana.posture || '');
+    Object.assign(st.nana, nanaShape(), { act: st.nana.act || nana.posture || null, lying });
+    return { ...st, spot, beat: beatNow() };
+  },
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
     if (e && e.transition !== 'none') { // the compact cut log (QA: __nana.cutlog): time, from→to, reason, on the bar, her act and job, the shot that ended
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), from: e.from, to: e.to, why: e.reason, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, dis: e.dissolve });
       if (cutlog.length > 300) cutlog.shift();
     }
   },
@@ -185,7 +238,7 @@ requestAnimationFrame(frame);
 window.__nana = {
   ready: true, engine, body, nana, film,
   get director() { return ctl; },
-  cutlog, beat: () => beatNow(),
+  cutlog, beat: () => beatNow(), shape: () => nanaShape(), dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
 };
