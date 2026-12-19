@@ -86,6 +86,7 @@ export class Brain {
       this.state = m;
       this.mood.setHour(m.hour);
       if (m.spot) this.seenSpots.add(m.spot);
+      if (m.spots && typeof m.spots === 'object') { for (const k of Object.keys(m.spots).slice(0, 200)) this.seenSpots.add(k); if (this.scenes) this.scenes.vocab.setWorld(m); }
       if (prevWeather && m.weather && prevWeather !== m.weather) this.onEvent({ t: 'event', kind: 'weather', from: prevWeather, to: m.weather }, now);
       return;
     }

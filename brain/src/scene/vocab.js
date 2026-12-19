@@ -99,11 +99,25 @@ export class Vocab {
   constructor(cfg, { seenSpots = new Set() } = {}) {
     this.cfg = cfg;
     this.seenSpots = seenSpots; // live set from the brain (state.spot / hello)
+    this.live = null;           // the game's own yard: { spots: {name:[x,z]}, things: [{id,kind,spot}] } (first state after connect)
   }
+
+  // The first state of a connection carries the real spots and yard things: they replace the copied spots file.
+  setWorld(m) {
+    if (!m || !m.spots || typeof m.spots !== 'object') return;
+    const spots = {};
+    for (const [k, v] of Object.entries(m.spots)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = v;
+    if (!Object.keys(spots).length) return;
+    const things = Array.isArray(m.things) ? m.things.filter((t) => t && typeof t.kind === 'string' && spots[t.spot]).slice(0, 80).map((t) => ({ id: String(t.id), kind: t.kind, spot: t.spot })) : [];
+    this.live = { spots, things };
+  }
+
+  xz(id) { return (this.live && this.live.spots[id]) || spotXZ(id); }
 
   knownSpots() {
     const s = new Set([...(this.cfg.spots || []), ...this.seenSpots]);
-    if (this.cfg.scenes?.homesteadSpots !== false) for (const k of HOMESTEAD_SPOTS) s.add(k);
+    if (this.live) for (const k of Object.keys(this.live.spots)) s.add(k);
+    else if (this.cfg.scenes?.homesteadSpots !== false) for (const k of HOMESTEAD_SPOTS) s.add(k);
     return s;
   }
 
@@ -131,10 +145,10 @@ export class Vocab {
     if (ok(raw)) return { spot: raw, wish: null };
     const alias = SPOT_ALIAS[normalize(raw)] || SPOT_ALIAS[raw.toLowerCase()];
     if (ok(alias)) return { spot: alias, wish: null };
-    const target = spotXZ(alias || raw) || (failed.size ? spotXZ([...failed][0]) : null);
+    const target = this.xz(alias || raw) || (failed.size ? this.xz([...failed][0]) : null);
     if (target) {
       const near = this.nearestSpot(target, (s) => ok(s));
-      if (near) return { spot: near, wish: spotXZ(raw) || alias ? null : `chỗ: ${raw.slice(0, 40)}` };
+      if (near) return { spot: near, wish: this.xz(raw) || alias ? null : `chỗ: ${raw.slice(0, 40)}` };
     }
     return { spot: null, wish: `chỗ: ${raw.slice(0, 40)}` };
   }
@@ -142,7 +156,7 @@ export class Vocab {
   nearestSpot([x, z], pred) {
     let best = null; let bd = Infinity;
     for (const id of this.knownSpots()) {
-      const p = spotXZ(id);
+      const p = this.xz(id);
       if (!p || !pred(id)) continue;
       const d = (p[0] - x) ** 2 + (p[1] - z) ** 2;
       if (d < bd) { bd = d; best = id; }
@@ -152,7 +166,7 @@ export class Vocab {
 
   // Another spot close to a spot that failed (goto done ok:false): never the failed ones.
   alternativeSpot(failedSpot, failed) {
-    const p = spotXZ(failedSpot);
+    const p = this.xz(failedSpot);
     if (!p) return null;
     return this.nearestSpot(p, (s) => s !== failedSpot && !failed.has(s));
   }
@@ -179,6 +193,7 @@ export class Vocab {
     const acts = [...this.cfg.acts, 'home_tea', 'home_sleep', 'home_look', 'home_stretch', 'home_water', 'home_pick', 'home_stir', 'home_crank', 'home_ring'];
     return [
       `spots: ${[...this.knownSpots()].join(', ')} (indoors: ${[...this.knownSpots()].filter(isIndoor).join(', ')})`,
+      ...(this.live && this.live.things.length ? [`yard things (kind@spot): ${this.live.things.map((t) => `${t.kind}@${t.spot}`).join(', ')}`] : []),
       `acts: ${[...new Set(acts)].join(', ')}`,
       `faces: ${this.cfg.faces.join(', ')}`,
       `props that come with acts: ${Object.entries(ACT_PROPS).map(([a, p]) => `${a}->${p}`).join(', ')}`,

@@ -218,3 +218,14 @@ test('24 hours fast-forward: no scene repeated, never standing still a minute, A
   t.diagnostic(`scenes ${rows.length}, kinds ${[...new Set(rows.map((r) => r.kind))].join(',')}, calls ${JSON.stringify(L.stats.calls)}, ~${(usd).toFixed(2)} USD/day, ~${(usd / 24).toFixed(3)} USD/h, longest idle ${idle.ms / 1000} s`);
   assert.ok(sigs.length === new Set(rows.map((r) => sceneSignature({ title: r.title, beats: [] }) + r.sig)).size);
 });
+
+test('the game sends its real spots and yard things: the vocab uses them, not the copied file', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'config.json'), 'utf8'));
+  const v = new Vocab(cfg);
+  v.setWorld({ spots: { swing: [16.8, -9.6], zzNew: [1, 2], 'bad name': [0, 0] }, things: [{ id: 'swing', kind: 'swing', spot: 'swing' }, { id: 'x', kind: 'x', spot: 'nope' }] });
+  assert.ok(v.knownSpots().has('zzNew'), 'a live spot is known');
+  assert.ok(!v.knownSpots().has('bad name'), 'a bad spot name is dropped');
+  assert.ok(!v.knownSpots().has('porch'), 'the copied spots are not used once the game has sent its own');
+  assert.match(v.promptText(), /swing@swing/);
+  assert.ok(!/x@nope/.test(v.promptText()), 'a thing at an unknown spot is dropped');
+});
