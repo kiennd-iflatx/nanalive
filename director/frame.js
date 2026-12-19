@@ -153,12 +153,12 @@ export function handsOf(subj, ahead = 0.3) {
   return [{ x: subj.x + f.x * ahead, y: subj.y + 0.42 * H, z: subj.z + f.z * ahead }];
 }
 /** Does her own head (a ball: the app's `subj.head` { x, y, z, r }) stand between the lens and point p? */
-export function headHides(pos, p, head) {
+export function headHides(pos, p, head, k = 0.85) {
   if (!head) return false;
   const d = sub(p, pos), l2 = dot(d, d) || 1e-9, t = Math.max(0, Math.min(1, dot(sub(head, pos), d) / l2));
   if (t >= 0.97) return false;
   const c = add(pos, d, t);
-  return Math.hypot(c.x - head.x, c.y - head.y, c.z - head.z) < (head.r || 0.35) * 0.85;
+  return Math.hypot(c.x - head.x, c.y - head.y, c.z - head.z) < (head.r || 0.35) * k;
 }
 
 /**

@@ -167,7 +167,8 @@ export const STREAM_STYLE_V2 = Object.freeze({
     WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
   }),
   // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
-  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 0.3, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 1 } }),
+  // (and from high up, the establishing shot: it sees her walk over the home's things)
+  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 1 } }),
   rules: Object.freeze({
     ...STREAM_STYLE.rules,
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },
@@ -190,6 +191,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     groundClear: 0.35,  // the lens at least this far over the ground under it (a hill's slope)
     faceCone: 65,       // a medium shot sees her face: her face in the picture, and bent over her work the lens within this of where her face looks
     spotCoverReach: 0.85, // a home camera point: nothing covering the picture over most of the way to her (a well post, a bucket mid-picture)
+    headHideK: 1.1,     // her head as a ball this much of its half size hides her hands (the hat brim, the hair)
+    coverFar: 0.8,      // from afar, the cover counts up to this many metres before her (see core.js coverOf)
+    medSideDeg: 95,     // a medium shot that sees her from further round than this (her side, her hair) is cut like her back
     walkInM: 2.5,       // her way passes the lens within this many metres ahead: a cut at once (never the lens in her)
   }),
 });

@@ -173,5 +173,5 @@ test('the home\'s bad camera points are passed over: at standing face height ove
   const wellCam = { shot: 'MED', pos: [2.6, 1.0, 0.9] };
   const post = [box(1.07, -0.16, 0.4, 0.4, 1.5)]; // (35 % of the way from her, 0.5 m off the line to her)
   assert.equal(run(stand, wellCam, post), false, 'took the point with the post mid-picture');
-  assert.equal(run(stand, wellCam, post, {}, { spotCoverReach: null }), true, '(the rule off: taken)');
+  assert.equal(run(stand, wellCam, post, {}, { spotCoverReach: null, coverFar: null }), true, '(the rules off: taken)');
 });

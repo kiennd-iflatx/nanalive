@@ -79,7 +79,8 @@ export function createDirector(o = {}) {
     for (const h of hands) { m.x += h.x / hands.length; m.y += h.y / hands.length; m.z += h.z / hands.length; }
     const w = work || workOf(subj, m);
     for (const p of [...hands, w]) { const s = project(pose, p, aspect); if (s.behind || Math.abs(s.x) > 0.88 || Math.abs(s.y) > 0.88) return false; }
-    if (headHides(pose.pos, m, subj.head)) return false;
+    const hk = R.headHideK || 0.85; // (the new Nana's hat brim and hair stand out of her head's ball)
+    if (headHides(pose.pos, m, subj.head, hk) || hands.some(h => headHides(pose.pos, h, subj.head, hk))) return false;
     if (sightOn(st) && (sight(pose.pos, m) || hands.some(h => sight(pose.pos, h)))) return false;
     return true;
   }
@@ -92,6 +93,8 @@ export function createDirector(o = {}) {
   function medSees(pose, subj) {
     if (!subj.hands || !subj.hands.length) return true;
     for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
+    // (and one hand at least not behind her own big head: a picture of her hat over her lap is her face only)
+    if (R.headHideK && subj.head && subj.hands.every(h => headHides(pose.pos, h, subj.head, R.headHideK))) return false;
     return true;
   }
   /** Points along her walk (from where she is, along her path's corners), one a metre, up to `ahead` metres. */
@@ -133,7 +136,10 @@ export function createDirector(o = {}) {
   /** The share of the picture covered by something between the lens and her (the near coverReach of the way). */
   function coverOf(pose, subj, useSight, reach = R.coverReach || 0.6) {
     const f = pose.focus || subj, d = Math.hypot(f.x - pose.pos.x, f.y - pose.pos.y, f.z - pose.pos.z);
-    return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, reach * d), aspect, 8, 5, subj.y || 0);
+    // (coverFar: from afar the cover counts to that many metres before her: a wall round the door she stands in, the
+    // coop's roof are a cover, not the scene; near, the near coverReach of the way: what she works at is the scene)
+    const r = R.coverFar != null ? Math.max(reach * d, Math.min(0.85 * d, d - R.coverFar)) : reach * d;
+    return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, r), aspect, 8, 5, subj.y || 0);
   }
   /**
    * A shot from one of the home's camera points of her spot ({ shot, pos: [x, y, z] }): the camera stands there, her focus
@@ -647,7 +653,7 @@ export function createDirector(o = {}) {
     }
     // her back to the lens during hand work (the camera more than backDeg round from her facing)
     if (cur && cur.type !== 'FOLLOW') {
-      const back = angleDeg(azOf(n, cur.pose.pos), facingAz(n.heading || 0)) > (R.backDeg || 120);
+      const back = angleDeg(azOf(n, cur.pose.pos), facingAz(n.heading || 0)) > (cur.type === 'MED' && R.medSideDeg ? R.medSideDeg : (R.backDeg || 120)); // (a medium shot from her side: her big head's hair only)
       mon.backT = back && !n.moving && !n.lying && n.act ? mon.backT + dt : 0; // (any work in place, not only hand work)
       mon.backMax = Math.max(mon.backMax, mon.backT);
     }
