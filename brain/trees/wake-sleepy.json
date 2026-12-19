@@ -1,0 +1,73 @@
+{
+  "version": "1.0.0",
+  "name": "wake-sleepy",
+  "desc": "Lời nhờ lúc đang ngủ: ngồi dậy, dụi mắt, nói nhỏ hẹn mai (câu nói ở layer), rồi nằm ngủ lại.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "ngái ngủ",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Ngái ngủ",
+          "cam": "CLOSE",
+          "mood": "calm"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Act",
+        "desc": "ngồi dậy, dụi mắt",
+        "args": {
+          "name": "life_yawn",
+          "sec": 3,
+          "secMax": 4,
+          "face": "sleepy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "nhìn quanh",
+        "args": {
+          "name": "home_look",
+          "sec": 3,
+          "secMax": 4,
+          "face": "sleepy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Act",
+        "desc": "nằm lại",
+        "args": {
+          "name": "sleep",
+          "sec": 8,
+          "secMax": 10,
+          "face": "sleepy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

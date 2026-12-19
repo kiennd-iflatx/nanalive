@@ -75,13 +75,18 @@ Health: `http://127.0.0.1:7788/health` (link up, mind, mood, cost today).
 
 With `config.json` `bt.enabled` (default on; off = the scene layer below) Nana is played by behaviour trees in the
 format of the **Behavior3 Editor** (VS Code extension `codetypess.vscode-behavior3`; open `brain/trees/`, node list
-`trees/nana-nodes.b3-setting`). `src/bt/core.js` is a small runner for that format, `src/bt/nana-nodes.js` Nana's nodes
-(Goto, Act, Face, Say, Activity, Music, AskAI, conditions), `src/bt/layer.js` plugs it into the brain.
-`trees/nana.json` = the root: mouth (answer chat) and body side by side; the body by priority: safety > greet a visitor >
-a viewer's request > rain / khịa > the current job > choose the next job > background. Each job is a tree
-(`trees/cook.json`…): an opening, a `Loop` of small motions (≤ 15 s each, random order), a closing. Which job when:
-`bt-jobs.json`. The model is called only at `AskAI`: the next job (pick + opening line) and answers to chat.
-`npm run bt:sim` = 24 h fast-forward with the numbers of `docs/BRAIN-V2-NOP.md`.
+`trees/nana-nodes.b3-setting`, rewritten by `npm run bt:nodes`). The runtime is the library **behavior3** 3.0.0 (npm,
+github.com/codetypess/behavior3-ts, MIT) in `vendor/behavior3.mjs`: the package ships decorators Node 22 cannot parse,
+so `npm run vendor:behavior3` lowers them once with esbuild (devDependencies); nothing is built at run time.
+`src/bt/nodes.js` = Nana's nodes (Goto, Act, Face, Say, Activity, Music, AskAI, conditions, Weighted / Shuffle / Loop),
+`src/bt/context.js` = the library context, `src/bt/layer.js` = the layer in the brain.
+`trees/nana.json` = the root: mouth (answer chat) and body side by side; the body is a priority Selector whose branches
+cut in with abort-lower conditions: safety > greet a visitor > a viewer's request > rain on an outdoor job > khịa >
+the current job > start the chosen job > background. Each job is a tree (`trees/cook.json`…): an opening, a `Loop` of
+small motions (≤ 15 s each, random by weight), a closing. Which job when: `bt-jobs.json`, in **game hours** (`state.hour`
+from the app; a game day is 90 real minutes): a job wraps up when its part of the day is over. The model is called
+only at `AskAI`: the next job (Haiku, `models.decide`), chatter (Haiku, `models.answerQuick`), questions (Sonnet,
+`models.reply`); code at night and over budget. `npm run bt:sim` = 24 h fast-forward on the game clock.
 
 ## Scene layer (SCENES-DEV.md, `src/scene/`)
 

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "night-wake",
-  "desc": "Thức giấc giữa đêm: trở mình, dậy uống nước, ra hiên ngắm trăng, rồi về giường.",
+  "desc": "Thức giấc giữa đêm (trong nhà): trở mình, dậy uống nước, ngắm trăng qua cửa sổ, rồi về giường.",
   "group": [
     "Nana"
   ],
@@ -152,7 +152,7 @@
               {
                 "id": "13",
                 "name": "Sequence",
-                "desc": "ngắm trăng",
+                "desc": "ngắm trăng qua cửa sổ",
                 "args": {},
                 "input": [],
                 "output": [],
@@ -162,7 +162,7 @@
                     "name": "Goto",
                     "desc": "",
                     "args": {
-                      "spot": "porch"
+                      "spot": "doorInside"
                     },
                     "input": [],
                     "output": [],
@@ -173,7 +173,7 @@
                     "name": "Activity",
                     "desc": "",
                     "args": {
-                      "text": "Ngắm trăng",
+                      "text": "Ngắm trăng qua cửa sổ",
                       "cam": "WIDE",
                       "mood": "calm"
                     },
@@ -199,9 +199,9 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "life_sit_porch",
-                      "sec": 10,
-                      "secMax": 12
+                      "name": "sit_chair",
+                      "sec": 8,
+                      "secMax": 10
                     },
                     "input": [],
                     "output": [],
@@ -212,7 +212,7 @@
               {
                 "id": "18",
                 "name": "Sequence",
-                "desc": "nhìn ra cửa sổ",
+                "desc": "ngồi bên giường",
                 "args": {},
                 "input": [],
                 "output": [],
@@ -222,7 +222,7 @@
                     "name": "Goto",
                     "desc": "",
                     "args": {
-                      "spot": "doorInside"
+                      "spot": "bedSide"
                     },
                     "input": [],
                     "output": [],
@@ -233,9 +233,22 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
+                      "name": "sit_chair",
+                      "sec": 8,
+                      "secMax": 10
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "21",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
                       "name": "home_look",
-                      "sec": 6,
-                      "secMax": 9
+                      "sec": 5,
+                      "secMax": 7
                     },
                     "input": [],
                     "output": [],
@@ -244,7 +257,7 @@
                 ]
               },
               {
-                "id": "21",
+                "id": "22",
                 "name": "Sequence",
                 "desc": "ngáp",
                 "args": {},
@@ -252,7 +265,7 @@
                 "output": [],
                 "children": [
                   {
-                    "id": "22",
+                    "id": "23",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -265,7 +278,7 @@
                     "children": []
                   },
                   {
-                    "id": "23",
+                    "id": "24",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -284,7 +297,7 @@
         ]
       },
       {
-        "id": "24",
+        "id": "25",
         "name": "Sequence",
         "desc": "đóng",
         "args": {},
@@ -292,7 +305,7 @@
         "output": [],
         "children": [
           {
-            "id": "25",
+            "id": "26",
             "name": "Goto",
             "desc": "",
             "args": {
@@ -303,7 +316,7 @@
             "children": []
           },
           {
-            "id": "26",
+            "id": "27",
             "name": "Act",
             "desc": "",
             "args": {

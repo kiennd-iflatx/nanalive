@@ -4,11 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BTree, CORE_NODES, parseTree, loadTreeDir, walk, SUCCESS, FAILURE, RUNNING } from '../src/bt/core.js';
-import { checkTrees, DAY_ACT_MAX_SEC } from '../src/bt/check.js';
-import { NANA_NODES } from '../src/bt/nana-nodes.js';
+import { Node, Tree } from '../vendor/behavior3.mjs';
+import { NanaContext, readTreeDir } from '../src/bt/context.js';
+import { checkTrees, walk, DAY_ACT_MAX_SEC } from '../src/bt/check.js';
+import { NANA_NODES, Weighted, Shuffle, Loop } from '../src/bt/nodes.js';
 import { Vocab } from '../src/scene/vocab.js';
-import { makeSim, CostedMind } from '../src/scene/sim.js';
+import { makeSim, CostedMind, gameHourAt } from '../src/scene/sim.js';
 import { MockMind } from '../src/mind/mock.js';
 import { BRAIN_DIR } from '../src/config.js';
 import { seededRandom } from '../src/util.js';
@@ -19,120 +20,106 @@ const JOBS = JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, 'bt-jobs.json'), 'u
 const MORNING = new Date(2026, 11, 19, 9, 0, 0).getTime();
 const body = (cmds) => cmds.filter((c) => ['act', 'goto', 'face', 'say'].includes(c.op));
 
-// ---------- the runner ----------
+// ---------- Nana's nodes on the Behavior3 library ----------
 
-// A leaf that answers from a script: S/F/R strings, one per tick; counts ticks and halts.
-function scripted(log) {
-  return {
-    type: 'Action',
-    tick(node, inst, mem) { mem.k ??= 0; const s = node.args.seq[Math.min(mem.k, node.args.seq.length - 1)]; mem.k += 1; log.push(`${node.args.tag}:${s}`); return { S: SUCCESS, F: FAILURE, R: RUNNING }[s]; },
-    halt(node, inst, mem) { log.push(`${node.args.tag}:halt`); mem.k = 0; },
-  };
+// A leaf for the tests: answers from a script (S/F/R, one per tick), logs ticks and aborts.
+class Leaf extends Node {
+  onTick(tree) {
+    const k = tree.getState(this) ?? 0;
+    const s = this.args.seq[Math.min(k, this.args.seq.length - 1)];
+    tree.owner.log.push(`${this.args.tag}:${s}`);
+    if (s === 'R') { tree.setState(this, k + 1); return 'running'; }
+    return s === 'S' ? 'success' : 'failure';
+  }
+
+  onAbort(tree) { tree.owner.log.push(`${this.args.tag}:abort`); }
+  static get descriptor() { return { name: 'Leaf', type: 'Action', group: ['Test'], desc: 'test', status: ['success', 'failure', 'running'] }; }
 }
-const leaf = (tag, seq) => ({ name: 'Leaf', args: { tag, seq } });
-const tree = (root) => parseTree({ name: 't', root });
+let nid = 0;
+const n = (name, args = {}, children = [], conditions) => ({ id: String((nid += 1)), name, desc: '', args, input: [], output: [], children, ...(conditions ? { conditions } : {}) });
+const leaf = (tag, seq) => n('Leaf', { tag, seq });
+function testTree(root, owner) {
+  const ctx = new NanaContext(new Map());
+  ctx.registerNode(Leaf);
+  ctx.data = new Map([['t', { version: '1.0.0', name: 't', desc: '', group: [], root }]]);
+  return new Tree(ctx, owner, 't');
+}
 
-test('runner: Sequence resumes at its running child, Selector (Priority) lets a higher branch take over and halts the lower one', () => {
-  const log = [];
-  const nodes = { ...CORE_NODES, Leaf: scripted(log) };
-  const t = tree({ name: 'Selector', children: [
-    { name: 'Sequence', children: [leaf('high?', ['F', 'F', 'S', 'F']), leaf('high', ['R', 'S'])] },
-    { name: 'Sequence', children: [leaf('low1', ['S']), leaf('low2', ['R', 'R', 'R', 'R'])] },
-  ] });
-  const bt = new BTree(t, { nodes, ctx: { now: () => 0 } });
-  assert.equal(bt.tick(), RUNNING);
-  assert.equal(bt.tick(), RUNNING);
-  assert.deepEqual(log.slice(-2), ['high?:F', 'low2:R'], 'the running Sequence resumed at low2 (low1 not ticked again)');
-  log.length = 0;
-  assert.equal(bt.tick(), RUNNING); // high? succeeds: the higher branch takes over
-  assert.deepEqual(log, ['high?:S', 'high:R', 'low2:halt']);
-});
-
-test('runner: suspend keeps the place of every composite (a job resumes where it was), reset starts over', () => {
-  const log = [];
-  const nodes = { ...CORE_NODES, Leaf: scripted(log) };
-  const t = tree({ name: 'Sequence', children: [leaf('a', ['S']), { name: 'Sequence', children: [leaf('b', ['S']), leaf('c', ['R', 'R', 'S'])] }, leaf('d', ['R'])] });
-  const bt = new BTree(t, { nodes, ctx: { now: () => 0 } });
-  bt.tick();
-  assert.deepEqual(log, ['a:S', 'b:S', 'c:R']);
-  log.length = 0;
-  bt.suspend();
-  bt.tick();
-  assert.deepEqual(log, ['c:halt', 'c:R'], 'after suspend: c starts again, a and b are not replayed');
-  log.length = 0;
-  bt.reset();
-  bt.tick();
-  assert.equal(log.filter((x) => x === 'a:S').length, 1, 'after reset: from the top');
-});
-
-test('runner: Loop repeats until its time is up or the job is asked to wrap up; Weighted, Shuffle, Cooldown, Parallel', () => {
+test('library: the priority Selector lets a branch with an abort-lower condition cut in, then Weighted / Shuffle / Loop (Nana\'s composites)', () => {
   let t = 0;
   let wrap = false;
-  let ends = 0;
-  const log = [];
-  const nodes = { ...CORE_NODES, Leaf: scripted(log) };
-  const ctx = { now: () => t, wrapUp: () => wrap, onLoopEnd: () => { ends += 1; } };
-  const lp = new BTree(tree({ name: 'Loop', args: { minMin: 1, maxMin: 1 }, children: [leaf('x', ['S'])] }), { nodes, ctx });
-  assert.equal(lp.tick(), RUNNING);
-  t = 30e3; assert.equal(lp.tick(), RUNNING);
-  t = 61e3; assert.equal(lp.tick(), SUCCESS, 'one minute is up');
-  assert.equal(ends, 1);
-  t = 70e3; assert.equal(lp.tick(), RUNNING);
-  wrap = true; assert.equal(lp.tick(), SUCCESS, 'wrap-up asked');
-  // Weighted: never the same child twice in a row when the others weigh enough
-  const picks = [];
-  const w = { Pick: { type: 'Action', tick: (n) => { picks.push(n.args.i); return SUCCESS; } } };
-  const wt = new BTree(tree({ name: 'Weighted', args: { weights: [1, 1, 1], repeatFactor: 0 }, children: [0, 1, 2].map((i) => ({ name: 'Pick', args: { i } })) }), { nodes: { ...CORE_NODES, ...w }, ctx, rand: seededRandom(3) });
-  for (let i = 0; i < 60; i += 1) wt.tick();
-  assert.ok(picks.every((p, i) => i === 0 || p !== picks[i - 1]));
-  assert.equal(new Set(picks).size, 3);
+  let prefetch = 0;
+  const flags = { hi: false };
+  const layer = { rand: seededRandom(3), now: () => t, wrapUp: () => wrap, prefetchNext: () => { prefetch += 1; }, hasSide: () => flags.hi };
+  const owner = { layer, log: [] };
+  // priority: the high branch (condition HasRequest, abort lower) takes over the running low branch
+  const pr = testTree(n('Selector', {}, [n('Sequence', {}, [leaf('high', ['R', 'S'])], [{ abort: 'lower', root: n('HasRequest') }]), leaf('low', ['R', 'R', 'R', 'R', 'R'])]), owner);
+  pr.tick(); pr.tick();
+  assert.deepEqual(owner.log, ['low:R', 'low:R']);
+  flags.hi = true; owner.log.length = 0;
+  pr.tick();
+  assert.deepEqual(owner.log, ['low:abort', 'high:R'], 'the request cut in');
+  // Weighted: one child per run, never the same twice in a row with repeatFactor 0
+  owner.log.length = 0;
+  const w = testTree(n('Weighted', { weights: [1, 1, 1], repeatFactor: 0 }, [leaf('a', ['S']), leaf('b', ['S']), leaf('c', ['S'])]), owner);
+  for (let i = 0; i < 60; i += 1) w.tick();
+  assert.equal(owner.log.length, 60);
+  assert.ok(owner.log.every((x, i) => i === 0 || x !== owner.log[i - 1]));
+  assert.equal(new Set(owner.log).size, 3);
   // Shuffle: every child once, in a varying order
   const orders = new Set();
-  const sh = new BTree(tree({ name: 'Shuffle', children: [0, 1, 2, 3].map((i) => ({ name: 'Pick', args: { i } })) }), { nodes: { ...CORE_NODES, ...w }, ctx, rand: seededRandom(5) });
-  for (let i = 0; i < 8; i += 1) { picks.length = 0; sh.tick(); assert.deepEqual([...picks].sort(), [0, 1, 2, 3]); orders.add(picks.join()); }
+  const sh = testTree(n('Shuffle', {}, ['a', 'b', 'c', 'd'].map((x) => leaf(x, ['S']))), owner);
+  for (let i = 0; i < 8; i += 1) { owner.log.length = 0; sh.tick(); assert.deepEqual([...owner.log].sort(), ['a:S', 'b:S', 'c:S', 'd:S']); orders.add(owner.log.join()); }
   assert.ok(orders.size > 3);
-  // Cooldown and Parallel
-  const cd = new BTree(tree({ name: 'Cooldown', args: { sec: 10 }, children: [leaf('y', ['S'])] }), { nodes, ctx });
-  t = 0; assert.equal(cd.tick(), SUCCESS); t = 5e3; assert.equal(cd.tick(), FAILURE); t = 11e3; assert.equal(cd.tick(), SUCCESS);
-  const par = new BTree(tree({ name: 'Parallel', children: [leaf('p', ['R', 'S']), leaf('q', ['S'])] }), { nodes, ctx });
-  assert.equal(par.tick(), RUNNING); assert.equal(par.tick(), SUCCESS);
+  // Loop: repeats until its minutes are up or the job must wrap up, then asks for the next job
+  const lp = testTree(n('Loop', { minMin: 1, maxMin: 1 }, [leaf('x', ['S'])]), owner);
+  assert.equal(lp.tick(), 'running');
+  t = 30e3; assert.equal(lp.tick(), 'running');
+  t = 61e3; assert.equal(lp.tick(), 'success', 'one minute is up');
+  assert.equal(prefetch, 1);
+  t = 70e3; assert.equal(lp.tick(), 'running');
+  wrap = true; assert.equal(lp.tick(), 'success', 'wrap-up asked');
+  assert.ok([Weighted, Shuffle, Loop].every((c) => NANA_NODES.includes(c)));
 });
 
 // ---------- the tree files ----------
 
-test('tree files: Behavior3 Editor format, every node / act / spot / face real, no daytime act over 15 s, catalog ok', () => {
+test('tree files: Behavior3 Editor format built by the library, every node / act / spot / face real, no daytime act over 15 s, catalog ok', () => {
   const cfg = tmpCfg();
-  const lib = loadTreeDir(TREES);
-  assert.deepEqual(checkTrees(lib, { cfg, vocab: new Vocab(cfg), jobs: JOBS }), []);
-  for (const f of fs.readdirSync(TREES).filter((x) => x.endsWith('.json'))) {
-    const raw = JSON.parse(fs.readFileSync(path.join(TREES, f), 'utf8'));
-    assert.ok(raw.version && raw.name === f.replace(/\.json$/, '') && raw.root, `${f}: version, name, root`);
+  const data = readTreeDir(TREES);
+  const ctx = new NanaContext(data); // the library builds (and checks) every tree
+  assert.equal(Object.keys(ctx.trees).length, data.size);
+  assert.deepEqual(checkTrees(data, { cfg, vocab: new Vocab(cfg), jobs: JOBS, defs: ctx.nodeDefs }), []);
+  for (const [name, raw] of data) {
+    assert.ok(raw.version && raw.name === name && raw.root, `${name}: version, name, root`);
     const ids = [];
-    const visit = (n) => { assert.ok(typeof n.id === 'string' && n.name && n.args && Array.isArray(n.children), `${f}: node fields`); ids.push(n.id); n.children.forEach(visit); };
-    visit(raw.root);
-    assert.equal(new Set(ids).size, ids.length, `${f}: ids unique`);
+    walk(raw.root, (x) => { assert.ok(typeof x.id === 'string' && x.name && x.args && Array.isArray(x.children), `${name}: node fields`); ids.push(x.id); });
+    assert.equal(new Set(ids).size, ids.length, `${name}: ids unique`);
   }
-  // the editor's node list knows every node the trees use
+  // the editor's node list (written by scripts/bt-nodes.js) knows every node the trees use
   const defs = JSON.parse(fs.readFileSync(path.join(TREES, 'nana-nodes.b3-setting'), 'utf8')).map((d) => d.name);
-  for (const t of lib.values()) walk(t.root, (n) => assert.ok(defs.includes(n.name), `${n.name} in nana-nodes.b3-setting`));
-  for (const k of Object.keys(NANA_NODES)) assert.ok(defs.includes(k), `${k} described for the editor`);
-  // at least the jobs of the brief
+  for (const raw of data.values()) walk(raw.root, (x) => assert.ok(defs.includes(x.name), `${x.name} in nana-nodes.b3-setting`));
+  for (const c of NANA_NODES) assert.ok(defs.includes(c.descriptor.name), `${c.descriptor.name} described for the editor`);
   for (const tr of ['cook', 'water-garden', 'feed-hens', 'sweep-yard', 'tea', 'read', 'write-diary', 'craft', 'porch-sky', 'sleep', 'sleep-deep', 'night-wake', 'idle-house']) assert.ok(JOBS.some((j) => j.tree === tr), tr);
-  // the priority order of the body branch
-  const bodyBranch = lib.get('nana').root.children[1];
-  assert.deepEqual(bodyBranch.children.map((c) => c.desc), ['an toàn: dừng tay, nhìn quan tâm', 'chào khách', 'lời nhờ ngắn (múa, vẫy…)', 'mưa khi đang làm ngoài trời', 'khịa / thú', 'việc đang làm', 'chọn việc tiếp (AI hoặc code)', 'sinh hoạt nền trong lúc chờ quyết định']);
+  // the priority order of the body branch, each branch guarded by an abort-lower condition
+  const bodyBranch = data.get('nana').root.children[1].children[0];
+  assert.deepEqual(bodyBranch.children.map((c) => c.desc), ['an toàn: dừng tay, nhìn quan tâm', 'chào khách', 'lời nhờ (múa, vẫy…; lúc ngủ: ngồi dậy, hẹn mai)', 'mưa khi đang làm ngoài trời: trú hiên rồi bỏ việc', 'khịa / thú', 'việc đang làm', 'bắt đầu việc đã chọn (AI Haiku hoặc code)', 'sinh hoạt nền trong lúc chờ quyết định']);
+  assert.ok(bodyBranch.children.slice(0, 7).every((c) => c.conditions?.[0]?.abort === 'lower'));
+  // sleeping happens in bed, inside
+  const sleep = JSON.stringify(data.get('sleep'));
+  assert.ok(sleep.includes('"spot":"doorInside"') && sleep.includes('"spot":"bedSide"') && !sleep.includes('"spot":"steps"'));
   // a bad file is reported, not run
-  const bad = new Map([['nana', parseTree({ name: 'nana', root: { name: 'Sequence', children: [{ name: 'Act', args: { name: 'life_fly', sec: 40 } }, { name: 'Goto', args: { spot: 'moon' } }, { name: 'Dance' }] } })]]);
-  const p = checkTrees(bad, { cfg, vocab: new Vocab(cfg), jobs: [{ id: 'x', tree: 'nope' }] });
+  const bad = new Map([['nana', { name: 'nana', root: { id: '1', name: 'Sequence', children: [{ id: '2', name: 'Act', args: { name: 'life_fly', sec: 40 } }, { id: '3', name: 'Goto', args: { spot: 'moon' } }, { id: '4', name: 'Dance' }] } }]]);
+  const p = checkTrees(bad, { cfg, vocab: new Vocab(cfg), jobs: [{ id: 'x', tree: 'nope' }], defs: ctx.nodeDefs });
   assert.equal(p.length, 5, p.join('\n'));
   assert.ok(DAY_ACT_MAX_SEC <= 15);
 });
 
 // ---------- plugged into the brain ----------
 
-test('24 h simulated: never still > 15 s awake (≤ 60 s asleep, still turning), no job twice in a row, ≥ 10 different jobs, the AI only at decision nodes', async () => {
+test('24 h on the game clock (16 game days): never still > 15 s awake (≤ 60 s asleep, still turning), no job twice in a row, ≥ 10 different jobs, the AI only at decision nodes', async () => {
   const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-  const sim = makeSim({ layer: 'bt', mind: (cfg) => new CostedMind(cfg), stepMs: 500, start });
+  const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg), stepMs: 500, start });
   const L = sim.brain.bt;
   assert.ok(L, 'bt.enabled: the brain runs the trees');
   await sim.start();
@@ -142,7 +129,7 @@ test('24 h simulated: never still > 15 s awake (≤ 60 s asleep, still turning),
     await sim.advance(3600e3);
   }
   const rows = L.history.rows;
-  const asleep = (t) => rows.some((r) => /^sleep/.test(r.tree) && t >= r.at && t < r.end);
+  const asleep = (t) => rows.some((r) => /^sleep/.test(r.tree) && t >= r.at && t < r.end) || (L.asleep() && t >= L.job.startedAt);
   const cmds = body(sim.cmds(start));
   let day = 0; let night = 0;
   for (let i = 1; i < cmds.length; i += 1) {
@@ -154,11 +141,20 @@ test('24 h simulated: never still > 15 s awake (≤ 60 s asleep, still turning),
   for (let i = 1; i < rows.length; i += 1) assert.notEqual(rows[i].tree, rows[i - 1].tree, `${rows[i].title} twice in a row`);
   assert.ok(new Set(rows.map((r) => r.id)).size >= 10, 'at least 10 different jobs');
   assert.ok(rows.filter((r) => r.result === 'done' && !r.requestedBy).every((r) => r.end - r.at >= 4.5 * 60e3 && r.end - r.at <= 31 * 60e3), 'own jobs 5-30 min');
+  assert.ok(L.gameDay >= 15, `game days: ${L.gameDay}`);
+  // jobs follow the game hour: each one started inside its hours (a little early at most)
+  for (const r of rows.filter((x) => !x.requestedBy && !x.fallback)) {
+    const j = L.jobs.find((x) => x.id === r.id);
+    const h = gameHourAt(r.at - start);
+    const ok = j.hours[0] <= j.hours[1] ? h >= j.hours[0] - 0.6 && h < j.hours[1] : h >= j.hours[0] - 0.6 || h < j.hours[1];
+    assert.ok(ok, `${r.title} started at game ${h.toFixed(2)} (hours ${j.hours})`);
+  }
+  assert.ok(rows.some((r) => r.result === 'wrapped'), 'some jobs wrapped up when their part of the day ended');
   // the acting itself never calls the model: calls = one per decided job + one per answered question
   const calls = L.stats.calls;
   assert.ok(calls.decide <= L.stats.jobs && calls.answer <= 8, JSON.stringify(calls));
   assert.equal(Object.keys(calls).filter((k) => !['decide', 'answer'].includes(k) && calls[k]).length, 0);
-  assert.ok(L.stats.usd < 2, `${L.stats.usd.toFixed(2)} USD`);
+  assert.ok(L.stats.usd < sim.cfg.budget.dailyUsd, `${L.stats.usd.toFixed(2)} USD`);
   assert.ok(rows.some((r) => /^sleep/.test(r.tree)) && rows.some((r) => r.tree === 'cook'));
 });
 
@@ -314,6 +310,65 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   L.decision.ready = null;
   L.requestDecision(sim.now());
   assert.equal(seen.length, n, 'no model call over budget');
+});
+
+test('a request while she sleeps: a soft line and a motion within 5 s (sit up, rub eyes, lie down again), no dance, the night goes on', async () => {
+  const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
+  const sim = makeSim({ layer: 'bt', gameClock: true, start });
+  const L = sim.brain.bt;
+  await sim.start();
+  await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);
+  assert.ok(L.asleep(), 'asleep');
+  assert.equal(sim.spot, 'bedSide', 'in bed, inside');
+  const job = L.job;
+  for (const text of ['Nana múa đi', 'làm bánh flan đi']) {
+    const t0 = sim.now();
+    sim.chat('Bin', text);
+    await sim.advance(5000);
+    const c = sim.cmds(t0);
+    const say = c.find((x) => x.op === 'say');
+    const move = c.find((x) => x.op === 'act');
+    assert.ok(say && say.at - t0 <= 5000 && /Bin/.test(say.text) && /mai|khuya/i.test(say.text), `${text}: a soft line (${say?.text})`);
+    assert.ok(move && move.at - t0 <= 5000, `${text}: a motion`);
+    assert.ok(!c.some((x) => x.op === 'act' && /dance/.test(x.name)), 'no dance at night');
+    await sim.advance(30_000);
+  }
+  assert.equal(L.job, job, 'still the same night');
+  assert.equal(L.queue.length, 0, 'not kept for the morning');
+});
+
+test('the game hour: a job wraps up cleanly when its part of the day is over, and the next one fits the new hour', async () => {
+  const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
+  const sim = makeSim({ layer: 'bt', gameClock: true, start });
+  const L = sim.brain.bt;
+  await sim.start();
+  await sim.advance(5 * 60e3, () => L.job);
+  L.endJob('test');
+  L.decision.ready = L.codeDecision([{ id: 'feed-hens', score: 1 }], null); // 6-10 h
+  await sim.advance(60_000, () => L.job?.id === 'feed-hens');
+  await sim.advance(30 * 60e3, () => L.history.rows.some((r) => r.id === 'feed-hens'));
+  const row = L.history.rows.find((r) => r.id === 'feed-hens');
+  const endHour = gameHourAt(row.end - start);
+  assert.ok(row.result === 'wrapped' || endHour < 10.75, `ended at game ${endHour.toFixed(2)} (${row.result})`);
+  assert.ok(endHour < 11.5, 'not long after its hours');
+  await sim.advance(60_000, () => L.job);
+  const next = L.jobs.find((j) => j.id === L.job.id);
+  const h = sim.hour();
+  assert.ok(h >= next.hours[0] - 0.6 && h < next.hours[1], `${next.id} fits game ${h.toFixed(2)}`);
+});
+
+test('models by need: the next job and chatter on Haiku, questions on Sonnet; the daily cap is 5 USD', async () => {
+  const seen = [];
+  const mind = (cfg) => { const m = new CostedMind(cfg); const t = m.think.bind(m); m.think = (input) => { seen.push(input.model); return t(input); }; return m; };
+  const sim = await busyOnAJob({ mind });
+  assert.equal(sim.cfg.budget.dailyUsd, 5);
+  assert.match(sim.cfg.models.decide, /haiku/);
+  sim.chat('Mia', 'Nana thích con gì nhất?');
+  await sim.advance(6000);
+  for (let i = 0; i < 9; i += 1) sim.chat(`V${i}`, 'trời đẹp ghê');
+  await sim.advance(25_000);
+  assert.match(seen[0], /sonnet/, 'question: Sonnet');
+  assert.match(seen[1], /haiku/, 'chatter: Haiku');
 });
 
 test('the old scene layer is still there: bt.enabled false -> SceneLayer', () => {

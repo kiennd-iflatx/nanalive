@@ -18,7 +18,9 @@
     "researchEffort": "low",
     "researchMaxTokens": 6000,
     "answerEffort": "low",
-    "decide": "claude-sonnet-5-5",
+    "answerQuick": "claude-haiku-5-5",
+    "answerQuickEffort": "low",
+    "decide": "claude-haiku-5-5",
     "decideEffort": "low",
     "decideMaxTokens": 1500
   },

@@ -23,22 +23,33 @@ export class CostedMind {
     this.kind = 'claude';
     this.mock = new MockMind(cfg, { seed });
     this.model = cfg.models.plan || cfg.models.reply;
+    this.decideModel = cfg.models.decide || cfg.models.reply;
   }
 
-  async think(input) { const r = await this.mock.think(input); return { ...r, usage: EST_USAGE.answer, model: this.model }; }
+  async think(input) { const r = await this.mock.think(input); return { ...r, usage: EST_USAGE.answer, model: input.model || this.model }; }
 
   // the plan's content comes from the built-in planner (data null), its cost is a real call's
   async plan() { return { error: 'sim: built-in plan', data: null, usage: EST_USAGE.plan, model: this.model, ms: 1 }; }
 
   // brain v2: the pick is the mock's (the code's best candidate), the cost is a real call's
-  async decide(input) { const r = await this.mock.decide(input); return { ...r, usage: EST_USAGE.decide, model: this.model }; }
+  async decide(input) { const r = await this.mock.decide(input); return { ...r, usage: EST_USAGE.decide, model: this.decideModel }; }
 
   async research() { return { error: 'sim: no web', data: null, usage: EST_USAGE.research, model: this.model, ms: 1 }; }
 
   async reflect(x) { return this.mock.reflect(x); }
 }
 
-export function makeSim({ layer = 'scenes', cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
+// The app's game clock (app/game-copy/shared/world-clock.ts + director/film/rules.js hourOfDayT): one game day =
+// 90 real minutes, phases morning 20' (6-12 h), afternoon 20' (12-17 h), evening 20' (17-20 h), night 30' (20-6 h).
+const PHASES = [[20, 6, 12], [20, 12, 17], [20, 17, 20], [30, 20, 30]];
+export function gameHourAt(ms) {
+  const day = 90 * 60e3;
+  let x = ((ms % day) + day) % day / 60e3;
+  for (const [min, h0, h1] of PHASES) { if (x < min) return (h0 + (h1 - h0) * (x / min)) % 24; x -= min; }
+  return 6;
+}
+
+export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));
   const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, ...cfgOverrides });
   let t = start;
@@ -56,7 +67,10 @@ export function makeSim({ layer = 'scenes', cfgOverrides = {}, mind = null, seed
     } else if (cmd.op === 'act') at = t + (cmd.sec || 5) * 1000;
     pending.push({ at, id: cmd.id, ok });
   });
-  const state = () => ({ t: 'state', place: 'home', hour: new Date(t).getHours() + new Date(t).getMinutes() / 60, weather: sim.weather, night: new Date(t).getHours() >= 19 || new Date(t).getHours() < 6, spot: sim.spot, people: [] });
+  // gameClock: the hour comes from the app's 90-minute game day (starting at 6:00 game time at `start`), else the wall clock
+  const hourAt = (ms) => (gameClock ? gameHourAt(ms - start) : new Date(ms).getHours() + new Date(ms).getMinutes() / 60);
+  sim.hour = () => hourAt(t);
+  const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [] }; };
   let nextState = t;
   sim.send = (m) => brain.onMessage(m);
   sim.chat = (from, text) => brain.onMessage({ t: 'event', kind: 'chat', from, text, src: 'dev' });
