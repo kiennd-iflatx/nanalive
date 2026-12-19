@@ -5,7 +5,8 @@
 // Extra (named in the NOPs): stage.scene, stage.renderer, stage.render(camera, target?) (cuts the walls in the way),
 // stage.setWeather({ kind, intensity, wind }) (rain, snow, wind: stage-life), stage.event(name) (the yard answers her),
 // stage.cams(spot) (1–3 camera points), stage.cutaway(camera, target), stage.setState(name, value) (laundry, eggs,
-// steam, deskLamp, lamps; stage-season: snowman 0..3, knit 0..1, honey 0..3, wheat 0..4, flour 0..2, bread 0..4),
+// steam, deskLamp, lamps; stage-season: snowman 0..3, knit 0..1, honey 0..3, wheat 0..4, flour 0..2, bread 0..4;
+// stage-polish: snowmanMelt 0..1, the snowman melts by itself when it stops snowing),
 // stage.setSeason(s) (stage-season), PROJECT_STEPS (the brain's projects day by day -> the states), stage.feedHens(point?), stage.hooks / stage.addHook (for nana.reach), stage.heightAt(x, z),
 // stage.nav (paths), stage.home (the built parts), stage.obstacles, stage.dispose(), stage.nana.actor (act-map.js).
 // home: the home's data (default data/home.json); a plain { spots, obstacles } (no house) or false: bare ground.
@@ -102,6 +103,8 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     ];
     nav = createNav({ bounds: { x0: fence.x0 - 0.5, z0: fence.z0 - 0.5, x1: fence.x1 + 0.5, z1: fence.z1 + 0.5 }, walls, obstacles: built.obstacles, fences: built.fences, passes: built.passes });
     pen = built.fences.find((f) => f.id === 'coopFence') || null;
+    // things in the way only while they stand (stage-polish): as their states are now
+    for (const it of Object.values(built.items)) for (const [st, fn] of Object.entries(it.def.toggle || {})) nav.setObstacle(it.id, fn(built.parts[st]?.value ?? 0));
   }
   const spots = built ? resolveSpots(home, built, nav) : { ...DEFAULT_SPOTS, ...(home?.spots || {}) };
   const obstacles = built ? [] : [...(home?.obstacles || [])]; // (the house uses paths, not steering)
@@ -156,7 +159,11 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     steam.position.set(...p); st.group.add(steam);
   }
   // things that change: laundry, eggs (item parts), steam, the desk lamp, the lamps ('auto' by the hour, 0, 1)
-  const states = { laundry: 0, eggs: 0, steam: 0, deskLamp: 0, lamps: 'auto' };
+  const states = { laundry: 0, eggs: 0, steam: 0, deskLamp: 0, lamps: 'auto', snowmanMelt: 0 };
+  // the snowman melts when it no longer snows: MELT_HOURS game hours from whole to gone (stage-polish)
+  const MELT_HOURS = 3;
+  let meltHour = null;
+  const applyMelt = () => { const g = built?.items.snowman?.group; if (!g) return; const k = states.snowmanMelt; g.scale.set(1 - 0.35 * k, Math.max(0.02, 1 - 0.7 * k), 1 - 0.35 * k); };
 
   let hour = timeOfDay;
   let hourTo = timeOfDay;
@@ -185,11 +192,17 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     if (p) {
       const v = Number(value) || 0;
       const i = Math.max(0, Math.min(p.steps - 1, p.unit ? Math.round(Math.max(0, Math.min(1, v)) * (p.steps - 1)) : Math.trunc(v)));
-      for (const set of p.sets) set.meshes.forEach((m, k) => { m.visible = k === i; });
+      for (const set of p.sets) {
+        set.meshes.forEach((m, k) => { m.visible = k === i; });
+        const fn = built.items[set.item].def.toggle?.[name];
+        if (fn && nav) nav.setObstacle(set.item, fn(i)); // (in the way only while it stands)
+      }
       p.value = i;
+      if (name === 'snowman') { states.snowmanMelt = 0; applyMelt(); }
       states[name] = p.unit ? Math.max(0, Math.min(1, v)) : i;
     }
     if (name === 'steam' && steam) steam.visible = !!value;
+    if (name === 'snowmanMelt') { states.snowmanMelt = Math.max(0, Math.min(1, Number(value) || 0)); applyMelt(); }
     applyLight();
   }
   // the weather and the small life (stage-life): rain, snow, wind; smoke, fireflies, butterflies
@@ -281,7 +294,18 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         if (zoo && act === 'life_feed_hens') { const h = nana.heading; zoo.event('feed_hens', { point: { x: nana.position.x + Math.sin(h) * 1.2, z: nana.position.z + Math.cos(h) * 1.2 } }); }
         if (zoo && act === 'life_hug_pet') zoo.event('pet', { nana: herNow() });
       }
-      if (season && season.update(dt)) weather?.setGrass(season.grass());
+      if (season && season.update(dt, { cover: weather ? weather.state.cover : 0 })) weather?.setGrass(season.grass());
+      // the snowman melts away over a few game hours once it stops snowing (a new snowfall stops the melt)
+      if (built?.parts.snowman) {
+        if (built.parts.snowman.value > 0 && meltHour != null) {
+          let dh = (((hour - meltHour) % 24) + 24) % 24; if (dh > 12) dh = 0; // (the clock set back: no melt)
+          if (dh > 0 && (!weather || weather.state.snow < 0.05)) {
+            states.snowmanMelt = Math.min(1, states.snowmanMelt + dh / MELT_HOURS); applyMelt();
+            if (states.snowmanMelt >= 1) setState('snowman', 0);
+          }
+        }
+        meltHour = hour;
+      }
       if (weather) {
         weather.update(dt, { focus: camAt || nana.position, light: hemi.intensity, fall: season ? season.fall() : 0, leafTones: season ? season.leafTones() : null });
         if (Math.abs(weather.state.clouds - cloudsLit) > 0.002) applyLight();

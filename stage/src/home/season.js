@@ -86,6 +86,8 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
     }
   }
   // blossoms on the crowns (spring), branches in the crowns (seen when the leaves are gone), per tree
+  const branchSnow = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x1a1e26 }); // (lit like the snow layers)
+  const branchSnows = [];
   for (const it of trees) {
     const fruit = it.kind === 'fruitTree';
     const [w, h, cy] = fruit ? [1.9, 1.2, 2.2] : [3.4, 1.8, 3.6];
@@ -108,6 +110,11 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
       br.push(B(0.04, l * 0.45, 0.04, 'bark', dx * 1.6, top + dy * 1.7, dz * 1.6, [Math.sin(a + 0.6) * 0.6, 0, -Math.cos(a + 0.6) * 0.6]));
     }
     const brm = new THREE.Mesh(bake(br, HOME_COLOURS, [0, 0, 0], 1), mat); brm.name = `branches:${it.id}`; brm.castShadow = true; it.group.add(brm);
+    // snow lying on the bare branches (winter, the ground under snow): a white strip on top of each (stage-polish)
+    const sn = br.map(([w, l, d, , x, y, z, rot]) => B(w * 1.15, l * 0.86, d * 0.9, 'snow', x, y + 0.04, z, rot));
+    sn.push(...br.filter((_, k) => k % 2 === 0).map(([, l, , , x, y, z]) => B(0.1, 0.05, 0.1, 'snow', x * 2, y + (l / 2) * 0.9 + 0.02, z * 2)));
+    const snm = new THREE.Mesh(bake(sn, HOME_COLOURS, [0, 0, 0], 1), branchSnow); snm.name = `branchSnow:${it.id}`; snm.visible = false; snm.receiveShadow = true; it.group.add(snm);
+    branchSnows.push(snm);
   }
   // fallen leaves lying round the trees and on the lawn (autumn; a few in winter)
   const LITTER = 260;
@@ -173,6 +180,7 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
   const state = {
     get season() { return want; },
     get weights() { return { ...w }; },
+    get branchSnow() { return branchSnows.some((m) => m.visible); },
     get litter() { return litter.visible ? Math.round(blend(Object.fromEntries(KEYS.map((k) => [k, LIFE[k].litter]))) * LITTER) : 0; },
   };
   return {
@@ -184,7 +192,9 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
       dirty = true;
     },
     // -> true when the picture changed (the lawn's colour too)
-    update(dt) {
+    update(dt, { cover = 0 } = {}) {
+      const snowy = w.winter > 0.6 && cover > 0.3;
+      for (const m of branchSnows) m.visible = snowy;
       if (!dirty) return false;
       const k = 1 - Math.exp(-dt / 2);
       let left = 0;

@@ -13,6 +13,8 @@ export const PROP_COLOURS = {
   straw: 0xe3c26e, strawDark: 0xb99442, white: 0xf6f3ec, cream: 0xf1e2c2, teaBrown: 0x9c5a2a, red: 0xd9534f, redDark: 0xa83a37,
   green: 0x5c9a46, greenDark: 0x3f7431, leaf: 0x6fb04f, yellow: 0xf2d24b, pink: 0xf27fa0, blue: 0x6a8fd6, paper: 0xfaf3df,
   ink: 0x2b2b38, yarn: 0xd77fa1, flame: 0xffc95a, glass: 0xfff1c1, egg: 0xf4e4cf, seed: 0xc9a25a, soil: 0x6e4a2c, ribbon: 0xe85a7a,
+  // stage-polish
+  snow: 0xf7f9fc, snowShade: 0xdfe8f0, honey: 0xe8a93a, honeyDark: 0xc98420, wheat: 0xe6c25a, wheatDark: 0xb99442, scarf: 0xd9473f,
 };
 
 const FRONT = [Math.PI / 2, 0, 0];
@@ -53,9 +55,19 @@ export const PROPS = {
   cloth: { rot: FRONT, at: [0, -0.24, 0.12], boxes: [[0.5, 0.06, 0.36, 'white', 0, 0, 0.16], [0.5, 0.02, 0.06, 'pink', 0, 0.04, 0.02]] },
   bucket: { hooks: { handle: [0, 0.05, 0] }, rot: DOWN, at: [0, -0.16, 0.05], boxes: [[0.04, 0.3, 0.04, 'metalDark', 0, -0.1, -0.2], [0.04, 0.3, 0.04, 'metalDark', 0, -0.1, 0.2], [0.04, 0.04, 0.44, 'metalDark', 0, 0.05, 0],
     [0.46, 0.4, 0.46, 'wood', 0, -0.46, 0], [0.48, 0.05, 0.48, 'woodDark', 0, -0.36, 0], [0.48, 0.05, 0.48, 'woodDark', 0, -0.58, 0], [0.38, 0.02, 0.38, 'tin', 0, -0.28, 0]] },
+  // stage-polish: the new jobs' things
+  // a sickle: a short wooden handle in the fist, the curved blade (in three pieces) bending to her left
+  sickle: { hooks: { blade: [-0.3, 0, 0.5] }, rot: FRONT, at: GRIP, boxes: [[0.06, 0.06, 0.3, 'woodDark', 0, 0, 0.1], [0.04, 0.05, 0.2, 'metal', 0, 0, 0.34],
+    [0.04, 0.05, 0.2, 'metal', -0.08, 0, 0.5, [0, 0.7, 0]], [0.04, 0.05, 0.2, 'metal', -0.24, 0, 0.56, [0, 1.6, 0]], [0.04, 0.05, 0.14, 'metalDark', -0.36, 0, 0.5, [0, 2.3, 0]]] },
+  // a sheaf of wheat held upright against her front, its straw band round the middle
+  sheaf: { rot: FRONT, at: [0, -0.24, 0.18], boxes: [[0.3, 0.7, 0.26, 'wheat', 0.7, 0.05, 0.16], [0.4, 0.24, 0.34, 'wheat', 0.7, 0.5, 0.16], [0.32, 0.06, 0.28, 'wheatDark', 0.7, 0.06, 0.16], [0.26, 0.14, 0.22, 'wheatDark', 0.7, -0.34, 0.16]] },
+  // the snowball she rolls (in front of her hands, near the ground)
+  snowball: { rot: FRONT, at: [0, -0.3, 0.3], boxes: [[0.72, 0.66, 0.72, 'snow', 0.4, -0.12, 0.26], [0.6, 0.74, 0.6, 'snow', 0.4, -0.12, 0.26], [0.76, 0.1, 0.62, 'snowShade', 0.4, -0.44, 0.26]] },
+  // a honey pot with a lip, tipped by the hand's turn (pour_honey); the honey shows at its mouth
+  honey_pot: { hooks: { lip: [0.18, 0.12, 0.24] }, rot: FRONT, at: [0, -0.22, 0.1], boxes: [[0.32, 0.34, 0.32, 'honeyDark', 0, -0.06, 0.22], [0.26, 0.04, 0.26, 'honey', 0, 0.12, 0.22], [0.1, 0.06, 0.12, 'honeyDark', 0.18, 0.1, 0.22], [0.06, 0.04, 0.08, 'honey', 0.2, 0.13, 0.22]] },
 };
 
 // The game's prop names (the brain's vocab, scene/vocab.js) and the brief's list -> ours.
 export const PROP_ALIAS = { 'bình tưới': 'watering_can', 'chổi': 'broom', 'muôi': 'ladle', 'bát': 'bowl', 'sách': 'book', 'bút': 'diary_pen', pen: 'diary_pen',
-  'kim chỉ': 'needle', 'tách trà': 'teacup', 'giỏ': 'basket', 'xẻng': 'shovel', cup: 'teacup', 'cần câu': 'rod', fishing_rod: 'rod', 'lược': 'comb', 'khăn': 'cloth', towel: 'cloth', 'đèn': 'lantern', 'xô': 'bucket', 'chậu': 'bucket', 'trứng': 'egg', 'hoa': 'flower' };
+  'kim chỉ': 'needle', 'tách trà': 'teacup', 'giỏ': 'basket', 'xẻng': 'shovel', cup: 'teacup', 'cần câu': 'rod', fishing_rod: 'rod', 'lược': 'comb', 'khăn': 'cloth', towel: 'cloth', 'đèn': 'lantern', 'xô': 'bucket', 'chậu': 'bucket', 'trứng': 'egg', 'hoa': 'flower', 'liềm': 'sickle', 'bó lúa': 'sheaf', 'cầu tuyết': 'snowball', 'hũ mật': 'honey_pot' };
 export const propName = (n) => (n == null ? null : PROPS[n] ? n : PROPS[PROP_ALIAS[n]] ? PROP_ALIAS[n] : null);

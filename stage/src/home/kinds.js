@@ -246,7 +246,8 @@ function snowman() {
     B(0.04, 0.04, 0.14, 'orange', 0, 1.0, 0.2), ...[-0.06, -0.02, 0.02, 0.06].map((x, i) => B(0.025, 0.025, 0.02, 'ink', x, 0.95 - (i === 1 || i === 2 ? 0.015 : 0), 0.145)),
     B(0.38, 0.06, 0.36, 'red', 0, 0.86), B(0.08, 0.2, 0.05, 'red', 0.1, 0.76, 0.17), B(0.32, 0.03, 0.32, 'ironDark', 0, 1.15), B(0.2, 0.12, 0.2, 'ironDark', 0, 1.22),
     B(0.36, 0.025, 0.025, 'woodDark', 0.32, 0.78, 0, [0, 0, 0.5]), B(0.36, 0.025, 0.025, 'woodDark', -0.32, 0.78, 0, [0, 0, -0.5]), B(0.1, 0.02, 0.02, 'woodDark', 0.47, 0.88, 0, [0, 0, 1.1])];
-  return { size: [0.6, 0.6], boxes: [], parts: { snowman: [[], base, [...base, ...mid], [...base, ...mid, ...head]] }, hooks: { snow: [0, 0.5, 0.3] } };
+  // (a thing in the way only while it stands: toggle, stage.setState('snowman') sets it)
+  return { size: [0.6, 0.6], toggle: { snowman: (i) => i > 0 }, boxes: [], parts: { snowman: [[], base, [...base, ...mid], [...base, ...mid, ...head]] }, hooks: { snow: [0, 0.5, 0.3] } };
 }
 // the knitting on the desk (knit 0..1, 6 steps): yarn and needles, the red scarf longer each day (it hangs over the
 // desk's front edge), at 1 the scarf is done and hangs by the door (scarfHook); y on the desk's top (0.47)
@@ -288,7 +289,7 @@ function wheatPatch({ w = 3.0, dd = 2.2 } = {}) {
   };
   const stubble = []; for (let i = 0; i < 12; i += 1) for (let j = 0; j < 8; j += 1) stubble.push(B(0.025, 0.07, 0.025, 'strawDark', -w / 2 + 0.15 + i * ((w - 0.3) / 11), 0.095, -dd / 2 + 0.15 + j * ((dd - 0.3) / 7)));
   const sheaf = (x, z) => [B(0.2, 0.55, 0.2, 'wheatGold', x, 0.33, z), B(0.28, 0.16, 0.28, 'wheatGold', x, 0.66, z), B(0.22, 0.05, 0.22, 'strawDark', x, 0.36, z)];
-  return { size: [w, dd], boxes: frame,
+  return { size: [w, dd], toggle: { wheat: (i) => i <= 2 }, boxes: frame, // (in the way while the wheat or the sheaves stand: wheat 0..2)
     parts: { wheat: [stalks('wheatGreen', 'leafLight', 0.5), stalks('wheatGold', 'wheatGold', 0.62), [...stubble, ...sheaf(-0.7, 0.3), ...sheaf(0, -0.2), ...sheaf(0.75, 0.25)], stubble, stubble] },
     hooks: { wheat: [0, 0.6, dd / 2 - 0.3] } };
 }

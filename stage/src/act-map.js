@@ -51,6 +51,15 @@ export const ACT_MAP = {
   life_shock: { clip: 'shock' },
   life_cover_face: { clip: 'cover_face' },
 
+  // --- stage-polish: the brain's new jobs (BRAIN-CONTENT-NOP), their own motions; the old stand-ins still work
+  life_knit: { clip: 'knit', start: 'sit_down', prop: 'knitting', face: 'focus', sprinkle: { clips: ['knit_check'], everySec: [10, 18], body: true } },
+  life_shovel_snow: { clip: 'shovel_snow', prop: 'shovel' },
+  life_roll_snow: { clip: 'roll_snow', prop: 'snowball', face: 'happy' },
+  life_pour_honey: { clip: 'pour_honey', prop: 'honey_pot', face: 'focus' },
+  life_knead: { clip: 'knead_dough', alt: ['knead'], face: 'focus' },
+  life_reap: { clip: 'reap', prop: 'sickle', face: 'focus' },
+  life_bundle_wheat: { clip: 'bundle_wheat', prop: 'sheaf', face: 'focus' },
+
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
@@ -97,6 +106,8 @@ export function pose(name) {
 const REST_LOOP = { stand: 'idle', low: 'idle', sit: 'sit_chair', floor: 'sit_floor', lie: 'sleep' };
 
 export const ACT_NAMES = Object.keys(ACT_MAP);
+// the acts added for the brain's new jobs (stage-polish): the names the brain can send for them
+export const NEW_ACTS = ['life_knit', 'life_shovel_snow', 'life_roll_snow', 'life_pour_honey', 'life_knead', 'life_reap', 'life_bundle_wheat'];
 export const POSTURE_NAMES = Object.keys(POSTURE_MAP);
 
 // an act / posture / plain clip name -> its entry (or null)

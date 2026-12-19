@@ -155,7 +155,7 @@ export function buildHome(data, { material = null } = {}) {
       if (k.units?.[state]) parts[state].unit = true; // (its value is 0..1, spread over the steps)
     }
     if (k.pass) passes.push({ x: it.at[0], z: it.at[1], w: k.pass[0], d: k.pass[1], rot: it.rot || 0 }); // (a bridge: walkable over the water)
-    if (!k.walk && !k.absolute && !k.fence) obstacles.push({ id: it.id, kind: it.kind, x: it.at[0], z: it.at[1], w: k.size[0], d: k.size[1], rot: it.rot || 0, sit: !!k.sit });
+    if (!k.walk && !k.absolute && !k.fence) obstacles.push({ id: it.id, kind: it.kind, x: it.at[0], z: it.at[1], w: k.size[0], d: k.size[1], rot: it.rot || 0, sit: !!k.sit, toggle: !!k.toggle });
     if (k.fence) fences.push({ id: it.id, ...(k.absolute ? k.fence : { ...k.fence, x0: k.fence.x0 + it.at[0], x1: k.fence.x1 + it.at[0], z0: k.fence.z0 + it.at[1], z1: k.fence.z1 + it.at[1], gates: [[it.at[0] + k.fence.gate[0], it.at[1] + k.fence.gate[1], k.fence.gate[2]]], rot: it.rot || 0 }) });
     items[it.id] = { ...it, group: g, kind: it.kind, def: k, matrix: M, y };
   }

@@ -20,10 +20,27 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
     });
   };
   for (const w of walls) segment(w.ax, w.az, w.bx, w.bz, w.t ?? 0.16, w.gaps);
+  // things that come and go (stage-polish: the snowman, the standing wheat) are kept apart: setObstacle(id, on)
+  const dyn = new Uint8Array(W * H);
+  const toggles = new Map(); // id -> { cells, on }
   for (const o of obstacles) {
     if (o.sit) continue; // (seats: she walks onto them to sit)
     const c = Math.cos(o.rot || 0); const s = Math.sin(o.rot || 0);
-    mark((x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + radius && Math.abs(v) <= o.d / 2 + radius; });
+    const inside = (x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + radius && Math.abs(v) <= o.d / 2 + radius; };
+    if (o.toggle) {
+      const cells = [];
+      for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) if (inside(cx(i), cz(j))) cells.push(j * W + i);
+      toggles.set(o.id, { cells, on: false });
+      continue;
+    }
+    mark(inside);
+  }
+  function setObstacle(id, on) {
+    const t = toggles.get(id);
+    if (!t || t.on === !!on) return !!t;
+    t.on = !!on;
+    for (const k of t.cells) dyn[k] += on ? 1 : -1;
+    return true;
   }
   for (const f of fences) {
     const gaps = (f.gates || []).map(([gx, gz, gw]) => ({ gx, gz, gw }));
@@ -34,7 +51,7 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
     };
     side(f.x0, f.z0, f.x1, f.z0); side(f.x1, f.z0, f.x1, f.z1); side(f.x1, f.z1, f.x0, f.z1); side(f.x0, f.z1, f.x0, f.z0);
   }
-  // passes (a bridge): walkable whatever is under them
+  // passes (a bridge): walkable whatever is under them (the fixed grid only)
   for (const o of passes) {
     const c = Math.cos(o.rot || 0); const s = Math.sin(o.rot || 0);
     for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) {
@@ -42,7 +59,7 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
       if (Math.abs(u) <= o.w / 2 && Math.abs(v) <= Math.max(cell, o.d / 2 - 0.12)) grid[j * W + i] = 0;
     }
   }
-  const free = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !grid[j * W + i];
+  const free = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !grid[j * W + i] && !dyn[j * W + i];
   const blocked = (x, z) => !free(ix(x), iz(z));
 
   // the nearest free cell to (x, z)
@@ -106,5 +123,5 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
     if (!end || Math.hypot(end.x - tx, end.z - tz) > 1e-3) out.push({ x: tx, z: tz });
     return out;
   }
-  return { cell, size: [W, H], bounds, blocked, path, clear, nearestFree: (x, z) => { const c = nearestFree(x, z); return c && { x: cx(c.i), z: cz(c.j) }; } };
+  return { cell, size: [W, H], bounds, blocked, path, clear, setObstacle, obstacleOn: (id) => !!toggles.get(id)?.on, nearestFree: (x, z) => { const c = nearestFree(x, z); return c && { x: cx(c.i), z: cz(c.j) }; } };
 }
