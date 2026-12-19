@@ -162,7 +162,8 @@ export const STREAM_STYLE_V2 = Object.freeze({
     MED: Object.freeze({ ...STREAM_STYLE.shots.MED, focusH: 0.56, third: [0.3, 0], fill: 1.0, push: 0.03, yaw: [20, 35, 50] }),
     // her hands and the work from the side and a little above, her face out of the picture (her chin at most): her big
     // head over her hands hides them from the front-above of the old insert
-    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.66, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90, 105] }),
+    // (0.8 m of picture round her hands: a pick, a reach, a scatter keeps both in it)
+    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90, 105] }),
     WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
   }),
   // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
@@ -184,5 +185,8 @@ export const STREAM_STYLE_V2 = Object.freeze({
     indoorOut: 0.6,     // she is inside: the camera at most this far outside the house (the establishing shot aside)
     faceMax: { MED: 60 }, // a medium shot sees her face (from further round, her big head is only hair)
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
+    walkAhead: 8,       // a walk's shot sees her along her path this far ahead (a point a metre) …
+    walkLost: 0.2,      // … hidden at no more than this share of the points
+    walkInM: 2.5,       // her way passes the lens within this many metres ahead: a cut at once (never the lens in her)
   }),
 });

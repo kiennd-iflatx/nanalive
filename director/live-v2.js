@@ -68,6 +68,8 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     id: 'nana', x: p.x, y: p.y, z: p.z, heading: shape.heading != null ? shape.heading : toGameHeading(n.heading),
     height: Math.max(0.5, h),
     act: act || null, moving: !!n.walk, talking: !!talking, lying, ...shape,
+    // where her walk goes (the corners of her path, then the goal): the camera of a walk sees her along it
+    ...(n.walk && Array.isArray(n.walk.points) ? { path: n.walk.points.map((q) => ({ x: q.x, z: q.z })) } : {}),
   };
   const house = stage.data && stage.data.house;
   const indoor = insideHouse(house, p.x, p.z);

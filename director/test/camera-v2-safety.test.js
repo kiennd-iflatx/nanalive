@@ -70,7 +70,7 @@ function yard(seed) {
   if (r() < 0.4) { const a = h + Math.PI + (r() - 0.5), d = 0.9 + r() * 0.6; boxes.push(Math.abs(Math.sin(a)) > 0.7 ? box(Math.sin(a) * d, 0, 0.08, 4, 1.8) : box(0, Math.cos(a) * d, 4, 0.08, 1.8)); }
   const spotCams = [];
   if (r() < 0.5) { const b = boxes[Math.floor(r() * boxes.length)]; if (b) spotCams.push({ shot: r() < 0.5 ? 'MED' : 'WIDE', pos: [(b.min.x + b.max.x) / 2, Math.min(b.max.y - 0.05, 1.1), (b.min.z + b.max.z) / 2] }); }
-  if (r() < 0.3) spotCams.push({ shot: 'MED', pos: [n.x + Math.cos(h) * 0.7, 0.9, n.z - Math.sin(h) * 0.7] });
+  if (r() < 0.3) spotCams.push({ shot: 'MED', pos: [n.x + (Math.cos(h) + Math.sin(h)) * 0.6, 1.0, n.z + (-Math.sin(h) + Math.cos(h)) * 0.6] }); // (at her, 45° round)
   if (r() < 0.6) spotCams.push({ shot: 'INSERT', pos: [n.x + Math.cos(h) * 0.3, 2.0, n.z - Math.sin(h) * 0.3] }); // (right over her: bent, her head over her hands)
   return { n, boxes, spotCams };
 }
@@ -119,7 +119,7 @@ function survey(rules = {}, yards = 120) {
 }
 
 test('120 cluttered yards: the camera never in a thing, never at her, never covered, the insert shows her hands, the medium shot her hands and face', () => {
-  const { found, poses } = survey();
+  const { found, poses } = survey({ spotLens: [5, 120] }); // (any lens for the home's points: only the rules keep the near ones out)
   assert.ok(poses >= 300, `only ${poses} shots taken`);
   for (const [k, v] of Object.entries(found)) assert.fail(`${k}: ${v.length} shots (${v.slice(0, 4).join(', ')})`);
 });
@@ -127,8 +127,27 @@ test('120 cluttered yards: the camera never in a thing, never at her, never cove
 test('each rule is load-bearing: turned off, the same yards show its fault', () => {
   const off = (rules, fault) => { const { found } = survey(rules); assert.ok((found[fault] || []).length > 0, `${fault} not caught with ${JSON.stringify(rules)} off`); };
   off({ lensClear: false }, 'inside');
-  off({ bodyClear: null, headClear: null }, 'near');
+  off({ bodyClear: null, headClear: null, spotLens: [5, 120] }, 'near'); // (any lens: the home's points next to her are takeable)
   off({ coverMax: null }, 'cover');
   off({ insertHands: false }, 'insert-hands');
   off({ medHands: false }, 'med-face-only');
+});
+
+test('she walks at the lens: the shot is cut before the lens is within 0.45 m of her, and the next one is not in her way', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const d = createDirector({ seed, sight: sightOf([]), ...STREAM_STYLE_V2 });
+    let n = nanaAt(0, 0, 0, false); n.act = 'home_look';
+    const st = () => ({ people: [], room: null, openAz: null, day: 0, phase: 'day', place: 'yard', indoor: false, spot: 'bed_1', beat: null, nana: n });
+    d.tick(st(), 1 / 30); d.force('MED'); let out = d.tick(st(), 1 / 30);
+    // she turns to the lens and walks through it (1 m/s), on to 3 m beyond it
+    const cam = out.pose.pos, h = Math.atan2(-(cam.z - n.z), cam.x - n.x), far = { x: cam.x + Math.cos(h) * 3, z: cam.z - Math.sin(h) * 3 };
+    let minD = Infinity, x = n.x, z = n.z;
+    for (let t = 0; t < 6; t += 1 / 30) {
+      x += Math.cos(h) / 30; z -= Math.sin(h) / 30;
+      n = { ...nanaAt(x, z, h, false), moving: true, act: null, path: [far] };
+      out = d.tick(st(), 1 / 30);
+      const p = out.pose.pos; minD = Math.min(minD, boxDist(p, n.box));
+    }
+    assert.ok(minD >= 0.45, `seed ${seed}: the lens came ${minD.toFixed(2)} m from her`);
+  }
 });

@@ -260,13 +260,13 @@ function camq() {
     const v = new Vector3(p.x, p.y, p.z), s = v.clone().project(camera), inF = s.z < 1 && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.95;
     const d = v.clone().sub(cam), l = d.length(); d.normalize();
     const h = hitsOn(cam, d, Math.max(0, l - 0.12))[0];
-    return inF && !(h && (!h.object.name.startsWith('nana') || h.object.name === 'nana:Head'));
+    return !inF ? 'out' : h && (!h.object.name.startsWith('nana') || h.object.name === 'nana:Head') ? `hid:${h.object.name}` : 'ok';
   });
   const faceS = n.head ? new Vector3(n.head.x, n.head.y - 0.2 * (n.head.r || 0.35), n.head.z).project(camera) : null;
   return {
     shot: ctl.director.current && ctl.director.current.type, boxD: boxD == null ? null : Math.round(boxD * 100) / 100, headD: headD == null ? null : Math.round(headD * 100) / 100,
     inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, dist: Math.round(dist * 100) / 100,
-    hands: hands.length ? hands.filter(Boolean).length / hands.length : null, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
+    hands: hands.length ? hands.filter((x) => x === 'ok').length / hands.length : null, handsWhy: hands.filter((x) => x !== 'ok').join(',') || undefined, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
     back: Math.round((Math.abs(Math.atan2(Math.sin(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))), Math.cos(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))))) * 180) / Math.PI),
     act: n.act, moving: n.moving, place: st.place, spot: st.spot,
   };

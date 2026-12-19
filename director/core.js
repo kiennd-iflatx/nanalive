@@ -94,6 +94,18 @@ export function createDirector(o = {}) {
     for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
     return true;
   }
+  /** Points along her walk (from where she is, along her path's corners), one a metre, up to `ahead` metres. */
+  function pathPoints(n, ahead, step = 1) {
+    const out = []; let px = n.x, pz = n.z, left = ahead, carry = step;
+    for (const q of n.path) {
+      const dx = q.x - px, dz = q.z - pz, l = Math.hypot(dx, dz);
+      let t = carry;
+      while (t <= l && left > 0) { out.push({ x: px + dx * t / l, z: pz + dz * t / l }); t += step; left -= step; }
+      carry = t - l; px = q.x; pz = q.z;
+      if (left <= 0) break;
+    }
+    return out;
+  }
   /** Metres from p to her measured box (0 inside it). */
   function boxDist(p, subj) {
     const b = subj.box;
@@ -244,6 +256,16 @@ export function createDirector(o = {}) {
         for (const [dx, dz] of R.robustSteps || []) fragile = Math.max(fragile, blockedShare(pose.pos, { ...subj, x: subj.x + dx, z: subj.z + dz }, sight, [], [subjId]));
         if (fragile > (R.robustMax == null ? 0.4 : R.robustMax)) return no(`fragile ${Math.round(fragile * 100)}%`);
       }
+      // the stream: a walk is seen along her way (her path's points every metre, up to walkAhead m): a shot that loses her
+      // behind the coop or a tree half way is refused (relaxed: taken, scored lower)
+      let lost = 0;
+      if (SCRIPT && n.moving && subjId === 'nana' && sight && Array.isArray(n.path) && n.path.length && R.walkAhead) {
+        const pts = pathPoints(n, R.walkAhead);
+        for (const q of pts) if (blockedShare(pose.pos, { ...subj, x: q.x, z: q.z, box: null, y: subj.y }, sight, [], [subjId]) > R.hiddenShare) lost++;
+        lost = pts.length ? lost / pts.length : 0;
+        if (type !== 'FOLLOW' && R.walkInM && pathPoints(n, 2 * R.walkInM, 0.25).some(q => Math.hypot(q.x - pose.pos.x, q.z - pose.pos.z) < (R.bodyClear || 0.45) + 0.45)) return no('in her way');
+        if (!relax && lost > (R.walkLost == null ? 0.2 : R.walkLost)) return no(`walk lost ${Math.round(lost * 100)}%`);
+      }
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
       const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
@@ -255,7 +277,7 @@ export function createDirector(o = {}) {
       // an insert: the hands and the work themselves in sight (not only her body)
       if (type === 'INSERT' && !SCRIPT && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');
       out.push({ type, spec: extra.spec || spec, pose, share, cover, work: extra.work || null, subject: subjId, onto: extra.onto || null, side: extra.side || 0, spotCam: !!extra.spotCam,
-        score: (turn >= R.angleMin ? 1 : 0) - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
+        score: (turn >= R.angleMin ? 1 : 0) - lost * 3 - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
     };
     if (type === 'OTS') {
       if (!g) return out;
@@ -681,11 +703,19 @@ export function createDirector(o = {}) {
     if (locked || T < retryAt) return;
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
+    // she walks at the lens (her way passes it within the next walkInM metres, or she is at it): a cut at once, off the bar
+    // if need be (never the lens in her)
+    if (R.walkInM && cur.type !== 'FOLLOW' && cur.subject === 'nana') {
+      const P = cur.pose.pos, room = (R.bodyClear || 0.45) + 0.35;
+      const at = boxDist(P, n) < (R.bodyClear || 0.45) * 0.8;
+      const coming = n.moving && Array.isArray(n.path) && P.y < n.y + (n.height || 1.5) + 0.3 && pathPoints(n, R.walkInM, 0.25).some(q => Math.hypot(q.x - P.x, q.z - P.z) < room);
+      if ((at || coming) && T - lastCutT >= 1 && !(due && due.reason === 'walk-in')) due = { reason: 'walk-in', hard: true, now: true, want: 'WIDE' };
+    }
     const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : (cur.coverT || 0) >= (R.coverSec || 1) ? 'covered' : mon.backT >= (R.backSec || 1) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
     // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
     // (a hidden or empty picture overrides a hard cut that waits for its bar: never a hidden shot over ~2 s)
-    if (hard && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
+    if (hard && !(due && due.now) && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
@@ -702,8 +732,8 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered)/.test(due.reason)))) return;
-    if (T - lastCutT < (due.hard ? 2 : R.minGap)) return;
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered|walk-in)/.test(due.reason)))) return;
+    if (T - lastCutT < (due.now ? 1 : due.hard ? 2 : R.minGap)) return;
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
       const scr = SCR[kind] || SCR.idle, next = scr.cycle[cycleIdx % scr.cycle.length];
@@ -711,7 +741,7 @@ export function createDirector(o = {}) {
     }
     // (an empty frame may wait a little longer for its bar than a hidden one: exitBarWait)
     const wait = due.reason === 'exit-frame' ? (R.exitBarWait || R.hardBarWait || 1.5) : (R.hardBarWait || 1.5);
-    const go = due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > wait)) : clock.bar;
+    const go = due.now || (due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > wait)) : clock.bar);
     if (!go) return;
     if (due.job) cycleIdx = 0;
     if (due.since == null) due.since = T;
