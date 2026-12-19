@@ -10,16 +10,19 @@ import { camAngle, EYE } from '../src/home/cams.js';
 const stageP = createStage(null, { library: false });
 const front = (sp, c) => c.shot !== 'WIDE' && Math.abs(camAngle(sp, c)) <= 45;
 
-test('the sink and the bookshelf: a 3/4 view from the room (not through a window, not beside her)', async () => {
+test('the sink and the bookshelf: a 3/4 view from the room (not beside her)', async () => {
   const s = await stageP;
   for (const n of ['sink', 'basin', 'bookshelf']) {
     const sp = s.spots[n];
-    assert.ok(s.cams(n).some((c) => front(sp, c) && !c.through && c.shot !== 'INSERT'), n);
+    assert.ok(s.cams(n).some((c) => front(sp, c) && c.through !== 'window' && c.shot !== 'INSERT'), n);
     for (const c of s.cams(n)) assert.ok(Math.hypot(c.pos[0] - sp.x, c.pos[2] - sp.z) >= 0.85, `${n} ${c.shot}: not in her arm`);
   }
-  // the washstand stands out from the wall, between her and the room's side of the kitchen; she still reaches its water
+  // stage-fix3: the washstand under the left window again (no mirror), she looks out over it; seen from outside
+  // through the glass, and from the room at 3/4 (the wall cut away)
   const basin = s.home.items.basin;
-  assert.ok(basin.at[0] > s.spots.sink.x + 0.4, 'the basin in front of her');
+  assert.ok(basin.at[0] < s.spots.sink.x - 0.4, 'the basin in front of her, under the window');
+  assert.ok(s.cams('sink').some((c) => c.through === 'window' && c.shot === 'MED'), 'through the window');
+  assert.ok(s.cams('sink').some((c) => c.cut && Math.abs(camAngle(s.spots.sink, c)) <= 45 && c.pos[1] <= 1.05), 'a low 3/4 from the room');
   assert.ok(!s.nav.blocked(s.spots.sink.x, s.spots.sink.z) && !s.nav.blocked(s.spots.bookshelf.x, s.spots.bookshelf.z));
 });
 

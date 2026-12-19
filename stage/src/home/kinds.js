@@ -51,11 +51,11 @@ function cuttingBoard() {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.4, 0.03, 0.26, 'woodLight', 0, 0.545), B(0.06, 0.04, 0.05, 'green', -0.08, 0.58, 0.02), B(0.05, 0.04, 0.05, 'orange', 0.02, 0.58, -0.03),
     B(0.18, 0.01, 0.03, 'metal', 0.12, 0.565, 0.06)], hooks: { board: [0, 0.57, 0] } };
 }
-function basin() { // a washstand with a basin and a jug, against the wall
+function basin() { // a washstand with a basin and a jug, under the window (stage-fix3: no mirror, she looks out over it)
   return {
     size: [0.8, 0.5],
     boxes: [B(0.8, 0.46, 0.5, 'woodDark'), B(0.84, 0.04, 0.54, 'wood', 0, 0.48), B(0.44, 0.1, 0.34, 'white', 0, 0.55, 0.02), B(0.36, 0.02, 0.26, 'water', 0, 0.59, 0.02),
-      B(0.1, 0.2, 0.1, 'blue', 0.3, 0.6, -0.12), B(0.5, 0.5, 0.04, 'wood', 0, 1.1, -0.23), B(0.4, 0.4, 0.02, 'glass', 0, 1.1, -0.205)],
+      B(0.1, 0.2, 0.1, 'blue', 0.3, 0.6, -0.12)],
     hooks: { water: [0, 0.6, 0.02], jug: [0.3, 0.68, -0.12] },
   };
 }

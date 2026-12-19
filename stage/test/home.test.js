@@ -79,7 +79,7 @@ test('every spot has 1–3 camera points; indoor ones stand inside the house unl
     assert.ok(c.length >= 1 && c.length <= 3, `${s.name}: ${c.length} cams`);
     for (const k of c) {
       assert.ok(['MED', 'MED34', 'INSERT', 'WIDE'].includes(k.shot));
-      if (s.indoor && !k.through) assert.ok(k.pos[0] > h.x0 && k.pos[0] < h.x1 && k.pos[2] > h.z0 && k.pos[2] < h.z1, `${s.name} ${k.shot} inside`);
+      if (s.indoor && !k.through && !k.cut) assert.ok(k.pos[0] > h.x0 && k.pos[0] < h.x1 && k.pos[2] > h.z0 && k.pos[2] < h.z1, `${s.name} ${k.shot} inside`);
     }
   }
   assert.ok(stage.cams('desk').some((k) => k.through), 'the desk is seen through the back window');

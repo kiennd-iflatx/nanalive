@@ -29,9 +29,9 @@ test('a 3/4 view from the front (≤ 45°) at every spot but the tool shed (stag
   const s = await stageP;
   const without = [];
   for (const sp of new Set(Object.values(s.spots))) if (!s.cams(sp).some((c) => c.shot !== 'WIDE' && Math.abs(camAngle(sp, c)) <= 45)) without.push(sp.name);
-  assert.deepEqual(without.sort(), ['shed']);
+  assert.deepEqual(without.sort(), ['shed', 'well']); // (the well: from either side at 55°, past its posts and bucket, stage-fix3)
   // the work spots of the jobs: each has one
-  for (const n of ['stove', 'kitchenCounter', 'table', 'coop', 'feedBin', 'laundry', 'well', 'bedCarrot', 'jetty', 'workbench', 'sewing', 'bed', 'sink', 'bookshelf', 'hillTop', 'bedCarrot']) {
+  for (const n of ['stove', 'kitchenCounter', 'table', 'coop', 'feedBin', 'laundry', 'bedCarrot', 'jetty', 'workbench', 'sewing', 'bed', 'sink', 'bookshelf', 'hillTop', 'bedCarrot', 'desk']) {
     assert.ok(s.cams(n).some((c) => c.shot !== 'WIDE' && Math.abs(camAngle(s.spots[n], c)) <= 45), n);
   }
   // facing a window (the window seat inside, the workbench): one point from outside, through the glass
