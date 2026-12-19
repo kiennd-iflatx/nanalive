@@ -1,0 +1,697 @@
+{
+  "version": "1.0.0",
+  "name": "water",
+  "desc": "§3.3 Kéo nước giếng & tưới luống (sáng 6–10, chiều 15–18; không khi mưa). Mang bước dự án (tưới luống hoa).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "water",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ra giếng",
+              "cam": "EST",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Mấy luống rau chờ Nana nãy giờ.",
+                "Ra giếng kéo nước tưới vườn nha."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "Đi tới giếng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "7",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "wellFront"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đi tới giếng",
+                  "cam": "FOLLOW",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 3,
+                  "secMax": 4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "Thả gầu xuống giếng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Thả gầu xuống giếng",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_crank",
+                  "sec": 6,
+                  "secMax": 7.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "13",
+            "name": "Sequence",
+            "desc": "Quay tời kéo gầu lên",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "14",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Quay tời kéo gầu lên",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "15",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_crank",
+                  "sec": 10,
+                  "secMax": 12.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "16",
+            "name": "Sequence",
+            "desc": "Đổ nước vào bình tưới",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "17",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đổ nước vào bình tưới",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "18",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_water",
+                  "sec": 6,
+                  "secMax": 7.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "19",
+            "name": "Sequence",
+            "desc": "Xách bình ra vườn, mở cổng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "20",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "gardenGate"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "21",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Xách bình ra vườn, mở cổng",
+                  "cam": "FOLLOW",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "22",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 3,
+                  "secMax": 4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "23",
+            "name": "RunProject",
+            "desc": "bước dự án nhiều ngày hôm nay (nếu việc này mang một bước)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "24",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2,
+          "maxMin": 4
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "25",
+            "name": "Shuffle",
+            "desc": "A: tưới các luống",
+            "args": {
+              "wrap": true
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "26",
+                "name": "Sequence",
+                "desc": "Tưới gốc luống cà rốt",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "27",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedCarrot"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "28",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Tưới gốc luống cà rốt",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "29",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_water",
+                      "sec": 12,
+                      "secMax": 15
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "30",
+                "name": "Sequence",
+                "desc": "Bước dọc luống, tưới tiếp",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "31",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Bước dọc luống, tưới tiếp",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "32",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_water",
+                      "sec": 12,
+                      "secMax": 15
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "33",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Uống nước nè các bạn rau.",
+                        "Mát quá~"
+                      ],
+                      "chance": 0.25
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "34",
+                "name": "Sequence",
+                "desc": "Chạm lá, nhìn kỹ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "35",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Chạm lá, nhìn kỹ",
+                      "cam": "CLOSE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "36",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 6,
+                      "secMax": 7.5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "37",
+                "name": "Sequence",
+                "desc": "Lau mồ hôi trán",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "38",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Lau mồ hôi trán",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "39",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_stretch",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "40",
+                "name": "Sequence",
+                "desc": "Tưới luống bắp cải",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "41",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedCabbage"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "42",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Tưới luống bắp cải",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "43",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_water",
+                      "sec": 12,
+                      "secMax": 15
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "44",
+                "name": "Sequence",
+                "desc": "Tưới luống củ dền",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "45",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedBeet"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "46",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Tưới luống củ dền",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "47",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_water",
+                      "sec": 12,
+                      "secMax": 15
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "48",
+                "name": "AlwaysSuccess",
+                "desc": "★ nhịp hiếm",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "49",
+                    "name": "Sequence",
+                    "desc": "★ vẩy nước lên trời",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "50",
+                        "name": "Chance",
+                        "desc": "",
+                        "args": {
+                          "p": 0.07
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "51",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Vẩy nước lên trời",
+                          "cam": "WIDE",
+                          "mood": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "52",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_cheer",
+                          "sec": 5,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "53",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "54",
+            "name": "Sequence",
+            "desc": "Đặt bình, ngắm vườn ướt",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "55",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "gardenGate"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "56",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đặt bình, ngắm vườn ướt",
+                  "cam": "EST",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "57",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 8,
+                  "secMax": 10,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "58",
+            "name": "Say",
+            "desc": "câu kết việc",
+            "args": {
+              "text": [
+                "Vườn uống no nước rồi nè.",
+                "Tưới xong rồi, mai rau lớn thêm xíu."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

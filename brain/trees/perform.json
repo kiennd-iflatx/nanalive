@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "perform",
-  "desc": "Lời nhờ ngắn của người xem: múa / vẫy / vỗ tay / ôm thú ({act} từ lời nhờ), rồi quay lại việc dở.",
+  "desc": "Lời nhờ ngắn (§5.3): \"múa đi\" = vỗ tay phản ứng rồi nhịp 2–6 của music (≤ 40 s); lời nhờ khác ({act}: vẫy, vỗ tay, ôm thú). Đặt đồ xuống trước, xong thì quay về đúng nhịp đang dở của việc.",
   "group": [
     "Nana"
   ],
@@ -15,68 +15,265 @@
     "children": [
       {
         "id": "2",
-        "name": "Activity",
+        "name": "AlwaysSuccess",
         "desc": "",
-        "args": {
-          "text": "Biểu diễn cho {who}",
-          "cam": "MED",
-          "mood": "happy"
-        },
+        "args": {},
         "input": [],
         "output": [],
-        "children": []
-      },
-      {
-        "id": "3",
-        "name": "Act",
-        "desc": "",
-        "args": {
-          "name": "{act}",
-          "sec": 9,
-          "secMax": 11,
-          "face": "happy"
-        },
-        "input": [],
-        "output": [],
-        "children": []
-      },
-      {
-        "id": "4",
-        "name": "Act",
-        "desc": "",
-        "args": {
-          "name": "{act}",
-          "sec": 6,
-          "secMax": 8
-        },
-        "input": [],
-        "output": [],
-        "children": []
-      },
-      {
-        "id": "5",
-        "name": "Say",
-        "desc": "",
-        "args": {
-          "text": [
-            "Xong rồi nè {who}, thích không?",
-            "Hihi, tặng {who} đó!",
-            "Nana múa dở lắm mà {who} cứ nhờ hoài~"
-          ],
-          "chance": 0.9
-        },
-        "input": [],
-        "output": [],
-        "children": []
+        "children": [
+          {
+            "id": "3",
+            "name": "Sequence",
+            "desc": "đang làm việc: đặt đồ xuống",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "4",
+                "name": "HasJob",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "5",
+                "name": "Act",
+                "desc": "đặt đồ xuống",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 2
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "6",
+        "name": "Selector",
+        "desc": "múa hay việc khác",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "7",
+            "name": "Sequence",
+            "desc": "múa (nhịp 2–6 của music)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "8",
+                "name": "SideIs",
+                "desc": "",
+                "args": {
+                  "act": "life_dance"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Múa cho {who}",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "10",
+                "name": "Act",
+                "desc": "vỗ tay theo nhịp",
+                "args": {
+                  "name": "life_clap",
+                  "sec": 3,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "11",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Múa cho {who}",
+                  "cam": "WIDE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Act",
+                "desc": "múa",
+                "args": {
+                  "name": "life_dance",
+                  "sec": 10,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "13",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Xoay một vòng",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "14",
+                "name": "Act",
+                "desc": "xoay một vòng",
+                "args": {
+                  "name": "life_dance",
+                  "sec": 7
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "15",
+                "name": "Act",
+                "desc": "reo vui",
+                "args": {
+                  "name": "life_cheer",
+                  "sec": 3,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "16",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cúi chào",
+                  "cam": "CLOSE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "17",
+                "name": "Act",
+                "desc": "cúi chào, cười ngượng",
+                "args": {
+                  "name": "life_cover_face",
+                  "sec": 3,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "18",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "text": [
+                    "Xong rồi nè {who}, thích không?",
+                    "Hihi, tặng {who} đó!"
+                  ],
+                  "chance": 0.5,
+                  "kind": "reply"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "19",
+            "name": "Sequence",
+            "desc": "lời nhờ khác",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "20",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Làm cho {who}",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "21",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "{act}",
+                  "sec": 6,
+                  "secMax": 8,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "22",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "{act}",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "23",
         "name": "Act",
-        "desc": "",
+        "desc": "quay về việc đang làm",
         "args": {
-          "name": "home_stretch",
-          "sec": 3,
-          "secMax": 4
+          "name": "home_look",
+          "sec": 2
         },
         "input": [],
         "output": [],

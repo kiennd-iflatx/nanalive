@@ -70,6 +70,7 @@ export class Act extends Node {
       const id = lay.heavy('act', { name: lay.fill(this.args.name, tree.owner), sec });
       if (!id) return R;
       st = { id, gen: lay.bodyGen, sec, sentAt: now, until: now + sec * 1000 };
+      lay.curAct = { busy: !!this.args.busy, until: st.until }; // hands busy (pouring, a knife, a pot): a chat waits for the end of the beat
       tree.setState(this, st);
       return R;
     }
@@ -79,7 +80,7 @@ export class Act extends Node {
   }
 
   static get descriptor() {
-    return def('Act', 'Action', 'Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại.', { args: [arg('name', 'string', 'home_* / life_* / sit_chair / sleep / dance'), arg('sec', 'float', 'giây'), arg('secMax', 'float?', 'giây tối đa'), arg('face', 'string?', 'mặt kèm theo')], status: ['success', 'running'] });
+    return def('Act', 'Action', 'Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại. busy: tay bận, không bị chen ngang giữa nhịp.', { args: [arg('name', 'string', 'home_* / life_* / sit_chair / sleep / dance'), arg('sec', 'float', 'giây'), arg('secMax', 'float?', 'giây tối đa'), arg('face', 'string?', 'mặt kèm theo'), arg('busy', 'bool?', 'tay bận (rót, dao, nồi): lời nhờ chờ hết nhịp này')], status: ['success', 'running'] });
   }
 }
 
@@ -95,12 +96,12 @@ export class Say extends Node {
     const lay = L(tree);
     if (lay.rand() >= num(this.args.chance, 1)) return S;
     const list = this.args.key ? lay.lines(this.args.key) : [].concat(this.args.text || []);
-    if (list.length) lay.say(lay.fill(list[Math.floor(lay.rand() * list.length)], tree.owner), { reply: !!this.args.reply });
+    if (list.length) lay.say(lay.fill(list[Math.floor(lay.rand() * list.length)], tree.owner), { kind: this.args.kind || (this.args.reply ? 'reply' : 'own') });
     return S;
   }
 
   static get descriptor() {
-    return def('Say', 'Action', 'Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói. Không bao giờ thất bại.', { args: [arg('text', 'string[]?', 'các câu'), arg('key', 'string?', 'bảng câu: greet, rainOut, sleepyNo…'), arg('chance', 'float?', '0..1, mặc định 1'), arg('reply', 'bool?', 'là câu đáp chat')], status: ['success'] });
+    return def('Say', 'Action', 'Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói. Ngân sách câu nói ở layer (≤ 3 câu/phút, cách ≥ 10 s; câu tự nói ≤ 1 câu / 4 phút; ngủ: im). Không bao giờ thất bại.', { args: [arg('text', 'string[]?', 'các câu'), arg('key', 'string?', 'bảng câu: greet, rainOut, sleepyNo…'), arg('chance', 'float?', '0..1, mặc định 1'), arg('kind', 'string?', 'own (câu tự nói: ≤ 1 câu / 4 phút) | event (mưa, chúc ngủ ngon…) | reply (đáp người xem) | sleep (nói mớ)')], status: ['success'] });
   }
 }
 
@@ -158,6 +159,18 @@ export class Clear extends Node {
   static get descriptor() { return def('Clear', 'Action', 'Xoá sự kiện đã xử lý (what=visitor).', { args: [arg('what', 'string', 'visitor')], status: ['success'] }); }
 }
 
+// The step of a multi-day project the job carries today (NANA-SCRIPT §4): its own tree project-<id>.json.
+export class RunProject extends Node {
+  onTick(tree) { return L(tree).tickProject(tree.owner); }
+  static get descriptor() { return def('RunProject', 'Action', 'Bước dự án nhiều ngày của hôm nay (luống hoa, bí đỏ…) nếu việc này mang một bước: chạy cây project-<id> (chọn ngày bằng ProjectDay). Không mang bước: xong ngay. Tiến độ lưu trong memory.', { status: ['success', 'running'] }); }
+}
+
+// The diary line of the game day (NANA-SCRIPT §3.12, §7.5): one model call a game day (Haiku), else a line by code.
+export class Diary extends Node {
+  onTick(tree) { L(tree).diary(tree.owner); return S; }
+  static get descriptor() { return def('Diary', 'Action', 'Dòng nhật ký hôm nay: AI viết 1–2 câu về ngày (1 lần / ngày game), hiện trên thẻ khi INSERT trang giấy; không nói ra.', { status: ['success'] }); }
+}
+
 // ---------- small composites the library has no equivalent of ----------
 
 // Picks one child by weight (args.weights) and runs it; the child just played weighs x args.repeatFactor (default
@@ -186,16 +199,20 @@ export class Weighted extends Node {
 // A Sequence in a random order (shuffled on every start).
 export class Shuffle extends Node {
   onTick(tree) {
-    const st = tree.getState(this) || { order: shuffle(this.children.map((_, i) => i), L(tree).rand), i: 0 };
+    const lay = L(tree);
+    const st = tree.getState(this) || { order: shuffle(this.children.map((_, i) => i), lay.rand), i: 0, child: false };
     for (; st.i < st.order.length; st.i += 1) {
+      // a group of a job's loop: between two beats, stop when the job wraps up or the loop's time is over
+      if (this.args.wrap && !st.child && (lay.wrapUp(tree.owner) || (tree.owner.loopUntil && lay.now() >= tree.owner.loopUntil))) return S;
       const s = this.children[st.order[st.i]].tick(tree);
+      st.child = s === R;
       if (s === R) { tree.setState(this, st); return R; }
       if (s !== S) return s;
     }
     return S;
   }
 
-  static get descriptor() { return def('Shuffle', 'Composite', 'Như Sequence nhưng thứ tự ngẫu nhiên mỗi lần bắt đầu.', { children: -1, status: ['|success', '|failure', '|running'] }); }
+  static get descriptor() { return def('Shuffle', 'Composite', 'Như Sequence nhưng thứ tự ngẫu nhiên mỗi lần bắt đầu (một nhóm A/B/W của bảng nhịp). wrap: giữa hai nhịp, dừng (thành công) khi việc phải kết thúc gọn hoặc vòng lặp đã hết giờ.', { children: -1, args: [arg('wrap', 'bool?', 'dừng giữa hai nhịp khi việc kết thúc / hết giờ vòng lặp')], status: ['|success', '|failure', '|running'] }); }
 }
 
 // The middle of a job: repeats its child until a random time between args.minMin and args.maxMin real minutes has
@@ -206,8 +223,9 @@ export class Loop extends Node {
     const lay = L(tree);
     const now = lay.now();
     const st = tree.getState(this) || { until: now + (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
+    tree.owner.loopUntil = st.until;
     for (let guard = 0; guard < 50; guard += 1) {
-      if (!st.child && (now >= st.until || lay.wrapUp(tree.owner))) { lay.prefetchNext(); return S; }
+      if (!st.child && (now >= st.until || lay.wrapUp(tree.owner))) { tree.owner.loopUntil = null; lay.prefetchNext(); return S; }
       const s = this.children[0].tick(tree);
       if (s === R) { st.child = true; tree.setState(this, st); return R; }
       if (s === 'error') return s;
@@ -231,22 +249,27 @@ const cond = (name, desc, fn, args = []) => class extends Node {
 };
 
 export const Hour = cond('Hour', 'Giờ trong game trong [from, to) (to < from: qua nửa đêm).', (a, lay) => inHours(lay.hour(), num(a.from, 0), num(a.to, 24)), [arg('from', 'float', 'giờ'), arg('to', 'float', 'giờ')]);
-export const Weather = cond('Weather', 'Thời tiết: is = rain | clear.', (a, lay) => (a.is === 'rain' ? lay.raining() : !lay.raining()), [arg('is', 'string', 'rain | clear')]);
+export const Weather = cond('Weather', 'Thời tiết: is = rain | storm | snow | clear.', (a, lay) => lay.weatherIs(a.is || 'clear'), [arg('is', 'string', 'rain | storm | snow | clear')]);
 export const IsNight = cond('IsNight', 'Đang là đêm (theo game).', (a, lay) => lay.night());
 export const Asleep = cond('Asleep', 'Nana đang ngủ (việc hiện tại là cây sleep*).', (a, lay) => lay.asleep());
 export const HasChat = cond('HasChat', 'Có chat chờ đáp: kind = question (câu hỏi / gọi tên) | chatter (chuyện phiếm, gom đủ 20 s).', (a, lay) => lay.hasChat(a.kind || 'question'), [arg('kind', 'string?', 'question | chatter')]);
-export const HasRequest = cond('HasRequest', 'Có lời nhờ ngắn đang chờ.', (a, lay) => lay.hasSide('request'));
+export const HasRequest = cond('HasRequest', 'Có lời nhờ ngắn đang chờ và tay không bận (nhịp tay bận còn > 3 s thì chờ hết nhịp).', (a, lay) => lay.hasSide('request') && lay.canCut());
 export const HasReaction = cond('HasReaction', 'Có phản ứng đang chờ (khịa…).', (a, lay) => lay.hasSide('reaction'));
 export const HasVisitor = cond('HasVisitor', 'Có khách mới tới (chưa chào trong 10 phút).', (a, lay) => !!lay.visitor);
 export const HasJob = cond('HasJob', 'Đang có việc.', (a, lay) => !!lay.job);
 export const DecisionReady = cond('DecisionReady', 'Không có việc và việc tiếp đã được chọn xong.', (a, lay) => !lay.job && !!lay.decision.ready);
-export const RainOnJob = cond('RainOnJob', 'Trời mưa khi việc hiện tại ở ngoài trời.', (a, lay) => lay.rainOnJob());
+export const RainOnJob = cond('RainOnJob', 'Trời mưa khi việc hiện tại ở ngoài trời (hết nhịp tay bận trước).', (a, lay) => lay.rainOnJob() && lay.canCut());
 export const Near = cond('Near', 'Đang đứng ở chỗ spot.', (a, lay) => lay.isAt(lay.spotOf(a.spot)), [arg('spot', 'string', 'chỗ')]);
 export const Crisis = cond('Crisis', 'Đang tạm dừng vì có người nói lời nguy hiểm (an toàn).', (a, lay) => lay.crisis());
+export const CrisisStart = cond('CrisisStart', 'Lần đầu thấy khủng hoảng (chỉ đúng một lần mỗi lần khủng hoảng).', (a, lay) => lay.takeCrisisStart());
+export const JobIs = cond('JobIs', 'Việc hiện tại là cây tree.', (a, lay) => lay.job?.tree === a.tree, [arg('tree', 'string', 'tên cây việc')]);
+export const Variant = cond('Variant', 'Biến thể của việc này (catalog bt-jobs.json: variant), ví dụ eggs, collect, bed.', (a, lay, tree) => (tree.owner.job?.variant || null) === a.is, [arg('is', 'string', 'tên biến thể')]);
+export const SideIs = cond('SideIs', 'Lời nhờ đang chạy là động tác act.', (a, lay, tree) => tree.owner.side?.act === a.act, [arg('act', 'string', 'life_dance…')]);
+export const ProjectDay = cond('ProjectDay', 'Bước dự án hôm nay là ngày day.', (a, lay, tree) => tree.owner.job?.project?.day === num(a.day, 0), [arg('day', 'int', 'ngày thứ mấy của dự án')]);
 export const Chance = cond('Chance', 'Thành công với xác suất p.', (a, lay) => lay.rand() < num(a.p, 0.5), [arg('p', 'float', '0..1')]);
 
-export const NANA_NODES = [Goto, Act, Face, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, Weighted, Shuffle, Loop,
-  Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, Chance];
+export const NANA_NODES = [Goto, Act, Face, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+  Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------
 

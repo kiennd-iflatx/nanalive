@@ -1,0 +1,518 @@
+{
+  "version": "1.0.0",
+  "name": "project-luong-hoa",
+  "desc": "P1 Luống hoa cạnh chuồng gà (5 ngày). Mỗi ngày game một bước, gắn vào việc thường: 1 dọn cỏ (garden) · 2 xới + tưới (water) · 3 gieo hạt (garden) · 4 tưới, mầm nhú (water) · 5 hoa nở, hái 1 bông cắm bình (harvest). Tiến độ lưu trong memory.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "luống hoa",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "ngày 1: dọn cỏ",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Act",
+            "desc": "nhổ cỏ chỗ đất trống",
+            "args": {
+              "name": "home_pick",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Chỗ này làm luống hoa nè, dọn cỏ trước đã."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "8",
+            "name": "Act",
+            "desc": "ngắm đất trống",
+            "args": {
+              "name": "home_look",
+              "sec": 4,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "2.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 1
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Sequence",
+        "desc": "ngày 2: xới đất, tưới ướt",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "xới đất",
+            "args": {
+              "name": "home_pick",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "13",
+            "name": "Act",
+            "desc": "tưới đất cho mềm",
+            "args": {
+              "name": "home_water",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "14",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Đất mềm rồi, mai gieo hạt nha."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "9.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 2
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "15",
+        "name": "Sequence",
+        "desc": "ngày 3: gieo hạt",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "16",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "17",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "18",
+            "name": "Act",
+            "desc": "gieo hạt",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "19",
+            "name": "Act",
+            "desc": "phủ đất",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_water",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Gieo hạt rồi nè, mau lên nha mấy bạn hoa."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "15.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 3
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "22",
+        "name": "Sequence",
+        "desc": "ngày 4: tưới, mầm nhú",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "23",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "24",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "25",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_water",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "26",
+            "name": "Act",
+            "desc": "ngắm mầm non",
+            "args": {
+              "name": "home_look",
+              "sec": 6,
+              "face": "love"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "27",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Mầm nhú lên rồi nè, xinh ghê!"
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "22.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 4
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "28",
+        "name": "Sequence",
+        "desc": "ngày 5: hoa nở, hái một bông cắm bình",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "29",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "30",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "31",
+            "name": "Act",
+            "desc": "ngắm luống hoa nở",
+            "args": {
+              "name": "home_look",
+              "sec": 6,
+              "face": "love"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "32",
+            "name": "Act",
+            "desc": "hái một bông",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "33",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "teaNorth"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "34",
+            "name": "Act",
+            "desc": "cắm bình trên bàn nhật ký",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "35",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Luống hoa nở rồi! Bình hoa này để trên bàn nhật ký nha."
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "28.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 5
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

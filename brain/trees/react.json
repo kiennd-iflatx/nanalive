@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "react",
-  "desc": "Phản ứng ngắn (khịa: thua, thắng, bị nhắm).",
+  "desc": "Phản ứng ngắn ({act}: khịa, nhìn mưa qua cửa sổ, vẫy chào gộp).",
   "group": [
     "Nana"
   ],
@@ -20,7 +20,7 @@
         "args": {
           "name": "{act}",
           "sec": 5,
-          "secMax": 7
+          "secMax": 6
         },
         "input": [],
         "output": [],
@@ -32,8 +32,8 @@
         "desc": "",
         "args": {
           "name": "home_look",
-          "sec": 3,
-          "secMax": 4
+          "sec": 2,
+          "secMax": 3
         },
         "input": [],
         "output": [],

@@ -18,6 +18,7 @@ import { tmpCfg } from './helpers.js';
 const TREES = path.join(BRAIN_DIR, 'trees');
 const JOBS = JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, 'bt-jobs.json'), 'utf8')).jobs;
 const MORNING = new Date(2026, 11, 19, 9, 0, 0).getTime();
+const AFTERNOON = new Date(2026, 11, 19, 14, 0, 0).getTime();
 const body = (cmds) => cmds.filter((c) => ['act', 'goto', 'face', 'say'].includes(c.op));
 
 // ---------- Nana's nodes on the Behavior3 library ----------
@@ -50,7 +51,7 @@ test('library: the priority Selector lets a branch with an abort-lower condition
   let wrap = false;
   let prefetch = 0;
   const flags = { hi: false };
-  const layer = { rand: seededRandom(3), now: () => t, wrapUp: () => wrap, prefetchNext: () => { prefetch += 1; }, hasSide: () => flags.hi };
+  const layer = { rand: seededRandom(3), now: () => t, wrapUp: () => wrap, prefetchNext: () => { prefetch += 1; }, hasSide: () => flags.hi, canCut: () => true };
   const owner = { layer, log: [] };
   // priority: the high branch (condition HasRequest, abort lower) takes over the running low branch
   const pr = testTree(n('Selector', {}, [n('Sequence', {}, [leaf('high', ['R', 'S'])], [{ abort: 'lower', root: n('HasRequest') }]), leaf('low', ['R', 'R', 'R', 'R', 'R'])]), owner);
@@ -100,10 +101,11 @@ test('tree files: Behavior3 Editor format built by the library, every node / act
   const defs = JSON.parse(fs.readFileSync(path.join(TREES, 'nana-nodes.b3-setting'), 'utf8')).map((d) => d.name);
   for (const raw of data.values()) walk(raw.root, (x) => assert.ok(defs.includes(x.name), `${x.name} in nana-nodes.b3-setting`));
   for (const c of NANA_NODES) assert.ok(defs.includes(c.descriptor.name), `${c.descriptor.name} described for the editor`);
-  for (const tr of ['cook', 'water-garden', 'feed-hens', 'sweep-yard', 'tea', 'read', 'write-diary', 'craft', 'porch-sky', 'sleep', 'sleep-deep', 'night-wake', 'idle-house']) assert.ok(JOBS.some((j) => j.tree === tr), tr);
+  // the 19 jobs of docs/NANA-SCRIPT.md §3, each with its tree in the catalog
+  for (const tr of ['wake', 'hens', 'water', 'garden', 'harvest', 'cook', 'bake', 'tea', 'sweep', 'laundry', 'read', 'write', 'fish', 'rainwatch', 'walk', 'stargaze', 'music', 'bedtime', 'sleep', 'idle-house']) assert.ok(JOBS.some((j) => j.tree === tr), tr);
   // the priority order of the body branch, each branch guarded by an abort-lower condition
   const bodyBranch = data.get('nana').root.children[1].children[0];
-  assert.deepEqual(bodyBranch.children.map((c) => c.desc), ['an toàn: dừng tay, nhìn quan tâm', 'chào khách', 'lời nhờ (múa, vẫy…; lúc ngủ: ngồi dậy, hẹn mai)', 'mưa khi đang làm ngoài trời: trú hiên rồi bỏ việc', 'khịa / thú', 'việc đang làm', 'bắt đầu việc đã chọn (AI Haiku hoặc code)', 'sinh hoạt nền trong lúc chờ quyết định']);
+  assert.deepEqual(bodyBranch.children.map((c) => c.desc.split(':')[0].split(' (')[0]), ['an toàn', 'chào khách', 'lời nhờ', 'mưa khi đang làm ngoài trời', 'phản ứng ngắn', 'việc đang làm', 'bắt đầu việc đã chọn', 'sinh hoạt nền trong lúc chờ quyết định']);
   assert.ok(bodyBranch.children.slice(0, 7).every((c) => c.conditions?.[0]?.abort === 'lower'));
   // sleeping happens in bed, inside
   const sleep = JSON.stringify(data.get('sleep'));
@@ -139,21 +141,29 @@ test('24 h on the game clock (16 game days): never still > 15 s awake (≤ 60 s 
   assert.ok(day <= 15e3, `awake: longest gap ${day / 1000} s`);
   assert.ok(night <= 60e3, `asleep: longest gap ${night / 1000} s`);
   for (let i = 1; i < rows.length; i += 1) assert.notEqual(rows[i].tree, rows[i - 1].tree, `${rows[i].title} twice in a row`);
-  assert.ok(new Set(rows.map((r) => r.id)).size >= 10, 'at least 10 different jobs');
-  assert.ok(rows.filter((r) => r.result === 'done' && !r.requestedBy).every((r) => r.end - r.at >= 4.5 * 60e3 && r.end - r.at <= 31 * 60e3), 'own jobs 5-30 min');
+  assert.ok(new Set(rows.map((r) => r.id)).size >= 15, 'at least 15 different jobs');
+  // short jobs on a 90-minute game day (§2.2: open, a loop, a close ≤ 40 s); the night is one sleep
+  assert.ok(rows.filter((r) => r.result === 'done' && !r.requestedBy && r.tree !== 'sleep').every((r) => r.end - r.at >= 0.4 * 60e3 && r.end - r.at <= 9 * 60e3), 'own jobs 0.5-9 min');
+  // the anchors of the day (§2.1): every game day wake → hens … bedtime → sleep
+  for (let d = 1; d < L.gameDay; d += 1) {
+    const ids = rows.filter((r) => r.gameDay === d).map((r) => r.id);
+    for (const a of ['wake', 'hens', 'cook-lunch', 'cook-dinner', 'bedtime', 'sleep']) assert.ok(ids.includes(a), `game day ${d}: ${a} (${ids.join(' ')})`);
+    assert.ok(ids.indexOf('wake') < ids.indexOf('hens') && ids.indexOf('bedtime') < ids.indexOf('sleep'), `game day ${d}: order`);
+  }
   assert.ok(L.gameDay >= 15, `game days: ${L.gameDay}`);
   // jobs follow the game hour: each one started inside its hours (a little early at most)
   for (const r of rows.filter((x) => !x.requestedBy && !x.fallback)) {
     const j = L.jobs.find((x) => x.id === r.id);
     const h = gameHourAt(r.at - start);
-    const ok = j.hours[0] <= j.hours[1] ? h >= j.hours[0] - 0.6 && h < j.hours[1] : h >= j.hours[0] - 0.6 || h < j.hours[1];
+    const end = j.endAt ?? j.hours[1];
+    const ok = j.hours[0] <= end ? h >= j.hours[0] - 0.6 && h < end : h >= j.hours[0] - 0.6 || h < end;
     assert.ok(ok, `${r.title} started at game ${h.toFixed(2)} (hours ${j.hours})`);
   }
   assert.ok(rows.some((r) => r.result === 'wrapped'), 'some jobs wrapped up when their part of the day ended');
   // the acting itself never calls the model: calls = one per decided job + one per answered question
   const calls = L.stats.calls;
-  assert.ok(calls.decide <= L.stats.jobs && calls.answer <= 8, JSON.stringify(calls));
-  assert.equal(Object.keys(calls).filter((k) => !['decide', 'answer'].includes(k) && calls[k]).length, 0);
+  assert.ok(calls.decide <= L.stats.jobs && calls.answer <= 8 && (calls.diary || 0) <= L.gameDay + 1, JSON.stringify(calls));
+  assert.equal(Object.keys(calls).filter((k) => !['decide', 'answer', 'diary'].includes(k) && calls[k]).length, 0);
   assert.ok(L.stats.usd < sim.cfg.budget.dailyUsd, `${L.stats.usd.toFixed(2)} USD`);
   assert.ok(rows.some((r) => /^sleep/.test(r.tree)) && rows.some((r) => r.tree === 'cook'));
 });
@@ -165,18 +175,19 @@ async function busyOnAJob(over = {}) {
   return sim;
 }
 
-test('"múa đi" in the middle of a job: act life_dance within 5 s, then the same job goes on where it was', async () => {
+test('"múa đi" in the middle of a job: a reaction within 5 s, a dance ≤ 40 s, then the same job goes on where it was', async () => {
   const sim = await busyOnAJob();
   const L = sim.brain.bt;
   const job = L.job;
   assert.ok(job, 'busy with a job');
   const t0 = sim.now();
   sim.chat('Bin', 'Nana múa đi');
-  await sim.advance(5000, () => sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)));
-  const dance = sim.cmds(t0).find((c) => c.op === 'act' && /dance/.test(c.name));
-  assert.ok(dance && dance.at - t0 <= 5000, 'dance within 5 s');
-  assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /Bin/.test(c.text)), 'a line for Bin');
+  await sim.advance(5000, () => sim.cmds(t0).some((c) => c.op === 'act' && /clap|dance/.test(c.name)));
+  const react = sim.cmds(t0).find((c) => c.op === 'act' && /clap|dance/.test(c.name));
+  assert.ok(react && react.at - t0 <= 5000, 'a reaction within 5 s');
   await sim.advance(60_000, () => !L.side.request.length);
+  const dances = sim.cmds(t0).filter((c) => c.op === 'act' && /dance/.test(c.name));
+  assert.ok(dances.length && dances.at(-1).at + dances.at(-1).sec * 1000 - t0 <= 45_000, 'the dance is short');
   assert.equal(L.side.request.length, 0, 'the dance is over');
   assert.equal(L.job, job, 'the same job, not a new one');
   const after = sim.now();
@@ -184,21 +195,21 @@ test('"múa đi" in the middle of a job: act life_dance within 5 s, then the sam
   assert.ok(body(sim.cmds(after)).some((c) => c.op === 'act' && !/dance/.test(c.name)), 'back to the job');
 });
 
-test('a question gets a say within 6 s: mock, a real mind, and a slow real mind (holding line, then the answer)', async () => {
+test('a question gets a line within 6 s: mock, a real mind, and a slow real mind (a canned line at 6 s, the late answer dropped)', async () => {
   // mock
   let sim = await busyOnAJob();
   let t0 = sim.now();
   sim.chat('Mia', 'Nana đang làm gì vậy?');
-  await sim.advance(6000, () => sim.cmds(t0).some((c) => c.op === 'say'));
+  await sim.advance(12_000, () => sim.cmds(t0).some((c) => c.op === 'say'));
   let say = sim.cmds(t0).find((c) => c.op === 'say');
-  assert.ok(say && say.at - t0 <= 6000 && /Mia/.test(say.text), 'mock answer');
+  assert.ok(say && say.at - t0 <= 10_500 && /Mia/.test(say.text), 'mock answer (within the speech budget: ≥ 10 s after her last line)');
   // a real mind (answers at once)
   sim = await busyOnAJob({ mind: (cfg) => new CostedMind(cfg) });
   t0 = sim.now();
   sim.chat('Lan', 'Nana thích con gì nhất?');
-  await sim.advance(6000, () => sim.cmds(t0).some((c) => c.op === 'say'));
+  await sim.advance(12_000, () => sim.cmds(t0).some((c) => c.op === 'say'));
   say = sim.cmds(t0).find((c) => c.op === 'say');
-  assert.ok(say && say.at - t0 <= 6000, 'real answer');
+  assert.ok(say && say.at - t0 <= 10_500, 'real answer');
   assert.ok(sim.brain.bt.stats.calls.answer >= 1);
   // a slow real mind: the call only comes back when we let it
   let release;
@@ -209,16 +220,17 @@ test('a question gets a say within 6 s: mock, a real mind, and a slow real mind 
     return m;
   };
   sim = await busyOnAJob({ mind: slow });
+  await sim.advance(12_000); // nothing said lately: the 6 s are hers
   t0 = sim.now();
   sim.chat('Tú', 'Nana ơi hôm nay ăn gì?');
-  await sim.advance(6000, () => sim.cmds(t0).some((c) => c.op === 'say'));
+  await sim.advance(7000, () => sim.cmds(t0).some((c) => c.op === 'say'));
   say = sim.cmds(t0).find((c) => c.op === 'say');
-  assert.ok(say && say.at - t0 <= 6000 && /Tú/.test(say.text), 'a holding line within 6 s');
+  assert.ok(say && say.at - t0 <= 6500 && /Tú/.test(say.text), `a canned line at 6 s (${say?.text})`);
   assert.equal(sim.brain.bt.stats.holds, 1);
   const n = sim.cmds(t0).filter((c) => c.op === 'say').length;
   release();
-  await sim.advance(5000);
-  assert.ok(sim.cmds(t0).filter((c) => c.op === 'say').length > n, 'then the answer');
+  await sim.advance(15_000);
+  assert.equal(sim.cmds(t0).filter((c) => c.op === 'say' && /Tú/.test(c.text)).length, n, 'the late answer is dropped');
 });
 
 test('rain on an outdoor job: under the porch at once, the job ends, the next one is not outdoors', async () => {
@@ -227,15 +239,19 @@ test('rain on an outdoor job: under the porch at once, the job ends, the next on
   await sim.start();
   await sim.advance(90_000, () => L.job);
   L.endJob('test');
-  L.decision.ready = L.codeDecision([{ id: 'sweep-yard', score: 1 }], null);
-  await sim.advance(60_000, () => L.job && L.job.tree === 'sweep-yard' && sim.now() - L.job.startedAt > 30_000);
+  L.decision.ready = L.codeDecision([{ id: 'sweep', score: 1 }], null);
+  await sim.advance(60_000, () => L.job && L.job.tree === 'sweep' && sim.now() - L.job.startedAt > 30_000);
   const t0 = sim.now();
   sim.weather = 'rain';
-  await sim.advance(20_000, () => sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'));
+  await sim.advance(25_000, () => sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'));
   assert.ok(sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'), 'to the porch');
+  const look = sim.cmds(t0).findIndex((c) => c.op === 'act' && c.name === 'home_look');
+  const cover = sim.cmds(t0).findIndex((c) => c.op === 'act' && c.name === 'life_cover_face');
+  assert.ok(look >= 0 && cover > look, 'a look at the sky, then covering her head (§5.3)');
+  await sim.advance(10_000);
   assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /mưa/i.test(c.text)), 'a rain line');
   await sim.advance(120_000, () => L.history.rows.at(-1)?.result === 'rain');
-  assert.equal(L.history.rows.at(-1).tree, 'sweep-yard');
+  assert.equal(L.history.rows.at(-1).tree, 'sweep');
   await sim.advance(30_000, () => L.job);
   const next = L.jobs.find((j) => j.id === L.job.id);
   assert.ok(!next.outdoor || next.rainOnly, `next: ${L.job.title}`);
@@ -246,37 +262,46 @@ test('a visitor is greeted with a wave; a long request is promised, her own job 
   const L = sim.brain.bt;
   let t0 = sim.now();
   sim.send({ t: 'event', kind: 'visitor', who: { id: 'u9', name: 'Kha' } });
-  await sim.advance(6000, () => sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave'));
+  await sim.advance(20_000, () => sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave') && sim.cmds(t0).some((c) => c.op === 'say' && /Kha/.test(c.text)));
   assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /Kha/.test(c.text)), 'greeting line');
   assert.ok(sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave'), 'a wave');
   t0 = sim.now();
   const own = L.job;
   sim.chat('Bin', 'Nana ơi làm bánh bông lan đi');
-  await sim.advance(3000, () => sim.cmds(t0).some((c) => c.op === 'say' && /Bin|bánh bông lan/.test(c.text)));
+  await sim.advance(12_000, () => sim.cmds(t0).some((c) => c.op === 'say' && /Bin|bánh bông lan/.test(c.text)));
   assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /bánh bông lan|Bin/.test(c.text)), 'promise line');
   assert.equal(own.wrap, true, 'her own job wraps up');
   await sim.advance(5 * 60e3, () => L.job && L.job.requestedBy === 'Bin');
   assert.equal(L.job?.requestedBy, 'Bin');
-  assert.equal(L.job.tree, 'cook');
+  assert.equal(L.job.tree, 'bake');
   assert.equal(L.history.rows.at(-1).result, 'wrapped');
 });
 
-test('crisis words: the fixed reply, her hands stop a while (gentle look); khịa: a short reaction', async () => {
+test('crisis words: the fixed reply and a gentle line, her hands down and still, then calm (no dance) and tea; khịa: a short reaction', async () => {
   const sim = await busyOnAJob();
   const L = sim.brain.bt;
   const t0 = sim.now();
   sim.chat('Lan', 'mình muốn chết');
   await sim.advance(15_000);
-  const c = sim.cmds(t0);
-  assert.ok(c.some((x) => x.op === 'say' && x.text === sim.cfg.safety.crisisReply.vi));
+  assert.ok(sim.cmds(t0).some((x) => x.op === 'say' && x.text === sim.cfg.safety.crisisReply.vi), 'the fixed support line');
+  const c = sim.cmds(t0 + 500); // (a command already on its way is not hers to stop)
+  assert.equal(sim.cmds(t0).filter((x) => x.op === 'say' && /Nana ở đây|Nana nghe bạn nè/.test(x.text)).length, 1, 'one gentle line of hers');
   assert.ok(L.crisis());
-  assert.ok(c.filter((x) => x.op === 'act').every((x) => x.name === 'home_look'), 'only a gentle look while paused');
-  assert.ok(c.some((x) => x.op === 'face' && x.name === 'sad'));
-  await sim.advance(90_000);
+  assert.ok(c.filter((x) => x.op === 'act').every((x) => ['home_look', 'home_pick'].includes(x.name)), `only putting down and a still look: ${c.filter((x) => x.op === 'act').map((x) => x.name)}`);
+  assert.ok(sim.cmds(t0).some((x) => x.op === 'face' && x.name === 'sad'), 'face: sad, then neutral');
+  assert.ok(!c.some((x) => x.op === 'face' && ['happy', 'angry'].includes(x.name)), 'no joking face');
+  await sim.advance(60_000);
+  assert.ok(!L.crisis() && L.calm(), 'still for a minute, then calm');
   const t1 = sim.now();
+  sim.chat('Bin', 'Nana múa đi');
+  await sim.advance(45_000);
+  assert.ok(!sim.cmds(t1).some((x) => x.op === 'act' && /dance/.test(x.name)), 'no dance in the calm after a crisis');
+  await sim.advance(3 * 60e3, () => L.job?.tree === 'tea');
+  assert.equal(L.job?.tree, 'tea', 'the next job is tea');
+  const t2 = sim.now();
   sim.send({ t: 'event', kind: 'khia', what: 'lost' });
-  await sim.advance(8000, () => sim.cmds(t1).some((x) => x.op === 'act' && x.name === 'life_sulk'));
-  assert.ok(sim.cmds(t1).some((x) => x.op === 'act' && x.name === 'life_sulk'));
+  await sim.advance(8000, () => sim.cmds(t2).some((x) => x.op === 'act' && x.name === 'life_sulk'));
+  assert.ok(sim.cmds(t2).some((x) => x.op === 'act' && x.name === 'life_sulk'));
 });
 
 test('the decision node: the model picks among the code\'s candidates; a wrong pick or unsafe line falls back to code; asleep or over budget: code only', async () => {
@@ -286,7 +311,7 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
     m.decide = async (input) => { seen.push(input); return { data: seen.length === 1 ? { pick: 'no-such-job', topic: null, title: null, open: null, close: null, why: 'x' } : { pick: input.candidates[1].id, topic: 'bánh chuối', title: 'Thử làm bánh chuối', open: 'xem www.abc.com nè', close: 'Xong rồi!', why: 'y' }, usage: { input_tokens: 10, output_tokens: 10 }, model: 'claude-sonnet-5-5' }; };
     return m;
   };
-  const sim = makeSim({ layer: 'bt', mind, start: MORNING });
+  const sim = makeSim({ layer: 'bt', mind, start: AFTERNOON }); // no anchor job due: a real choice
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(60_000, () => L.job);
@@ -303,7 +328,7 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   const n = seen.length;
   L.endJob('test'); // asks for the next job
   assert.equal(seen.length, n, 'no model call at night');
-  assert.ok(/^(sleep|night)/.test(L.decision.ready.entry.tree));
+  assert.equal(L.decision.ready.entry.tree, 'sleep');
   // over budget: code only
   sim.send({ t: 'state', place: 'home', hour: 10, night: false, weather: 'clear', spot: 'porch', people: [] });
   sim.brain.cost.sum.usd = sim.cfg.budget.dailyUsd + 1;
@@ -312,7 +337,7 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   assert.equal(seen.length, n, 'no model call over budget');
 });
 
-test('a request while she sleeps: a soft line and a motion within 5 s (sit up, rub eyes, lie down again), no dance, the night goes on', async () => {
+test('chat while she sleeps (§5.3): she does not wake, no line; the card says it (≤ 1 / 5 min); a long request waits for the day', async () => {
   const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
   const sim = makeSim({ layer: 'bt', gameClock: true, start });
   const L = sim.brain.bt;
@@ -321,20 +346,14 @@ test('a request while she sleeps: a soft line and a motion within 5 s (sit up, r
   assert.ok(L.asleep(), 'asleep');
   assert.equal(sim.spot, 'bedSide', 'in bed, inside');
   const job = L.job;
-  for (const text of ['Nana múa đi', 'làm bánh flan đi']) {
-    const t0 = sim.now();
-    sim.chat('Bin', text);
-    await sim.advance(5000);
-    const c = sim.cmds(t0);
-    const say = c.find((x) => x.op === 'say');
-    const move = c.find((x) => x.op === 'act');
-    assert.ok(say && say.at - t0 <= 5000 && /Bin/.test(say.text) && /mai|khuya/i.test(say.text), `${text}: a soft line (${say?.text})`);
-    assert.ok(move && move.at - t0 <= 5000, `${text}: a motion`);
-    assert.ok(!c.some((x) => x.op === 'act' && /dance/.test(x.name)), 'no dance at night');
-    await sim.advance(30_000);
-  }
+  const t0 = sim.now();
+  for (const text of ['Nana múa đi', 'làm bánh flan đi', 'Nana ơi dậy đi']) { sim.chat('Bin', text); await sim.advance(20_000); }
+  const c = sim.cmds(t0);
+  assert.ok(!c.some((x) => x.op === 'say'), `no line: ${c.filter((x) => x.op === 'say').map((x) => x.text)}`);
+  assert.ok(c.filter((x) => x.op === 'act').every((x) => /sleep|yawn|water/.test(x.name)), `still asleep: ${c.filter((x) => x.op === 'act').map((x) => x.name)}`);
+  assert.equal(c.filter((x) => x.op === 'activity' && /ngủ… zzz/.test(x.text)).length, 1, 'the card once');
   assert.equal(L.job, job, 'still the same night');
-  assert.equal(L.queue.length, 0, 'not kept for the morning');
+  assert.equal(L.queue.length, 1, 'the cake waits for the day');
 });
 
 test('the game hour: a job wraps up cleanly when its part of the day is over, and the next one fits the new hour', async () => {
@@ -344,10 +363,10 @@ test('the game hour: a job wraps up cleanly when its part of the day is over, an
   await sim.start();
   await sim.advance(5 * 60e3, () => L.job);
   L.endJob('test');
-  L.decision.ready = L.codeDecision([{ id: 'feed-hens', score: 1 }], null); // 6-10 h
-  await sim.advance(60_000, () => L.job?.id === 'feed-hens');
-  await sim.advance(30 * 60e3, () => L.history.rows.some((r) => r.id === 'feed-hens'));
-  const row = L.history.rows.find((r) => r.id === 'feed-hens');
+  L.decision.ready = L.codeDecision([{ id: 'hens', score: 1 }], null); // 5-10 h
+  await sim.advance(60_000, () => L.job?.id === 'hens');
+  await sim.advance(30 * 60e3, () => L.job?.id !== 'hens');
+  const row = L.history.rows.findLast((r) => r.id === 'hens');
   const endHour = gameHourAt(row.end - start);
   assert.ok(row.result === 'wrapped' || endHour < 10.75, `ended at game ${endHour.toFixed(2)} (${row.result})`);
   assert.ok(endHour < 11.5, 'not long after its hours');

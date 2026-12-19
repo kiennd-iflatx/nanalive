@@ -1,21 +1,21 @@
 {
   "version": "1.0.0",
   "name": "sleep",
-  "desc": "Đi ngủ: ngáp, vươn vai, lên giường (đang ở giường thì nằm xuống luôn); khi ngủ vẫn trở mình (đổi tư thế ≤ 60 s), không đứng im.",
+  "desc": "§3.19 Ngủ cả đêm trong giường (bedSide), tới 5.4 h. Mỗi tư thế ≤ 60 s rồi một cử động nhỏ; 2/3 thời gian máy ở cảnh vật (env). Không nói (trừ nói mớ ★).",
   "group": [
     "Nana"
   ],
   "root": {
     "id": "1",
     "name": "Sequence",
-    "desc": "ngủ",
+    "desc": "sleep",
     "args": {},
     "input": [],
     "output": [],
     "children": [
       {
         "id": "2",
-        "name": "Selector",
+        "name": "Sequence",
         "desc": "mở",
         "args": {},
         "input": [],
@@ -23,209 +23,39 @@
         "children": [
           {
             "id": "3",
-            "name": "Sequence",
-            "desc": "đang ở giường: nằm lại",
+            "name": "Selector",
+            "desc": "lên giường",
             "args": {},
             "input": [],
             "output": [],
             "children": [
               {
                 "id": "4",
-                "name": "Near",
-                "desc": "",
-                "args": {
-                  "spot": "bedSide"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "5",
-                "name": "Activity",
-                "desc": "",
-                "args": {
-                  "text": "{title}",
-                  "cam": "WIDE",
-                  "mood": "calm"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "6",
-                "name": "Act",
-                "desc": "",
-                "args": {
-                  "name": "sleep",
-                  "sec": 15,
-                  "secMax": 20,
-                  "face": "sleepy"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              }
-            ]
-          },
-          {
-            "id": "7",
-            "name": "Sequence",
-            "desc": "đi ngủ: vào nhà, tới giường",
-            "args": {},
-            "input": [],
-            "output": [],
-            "children": [
-              {
-                "id": "8",
-                "name": "Activity",
-                "desc": "",
-                "args": {
-                  "text": "{title}",
-                  "cam": "WIDE",
-                  "mood": "calm"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "9",
-                "name": "Music",
-                "desc": "",
-                "args": {
-                  "mood": "night"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "10",
-                "name": "Goto",
-                "desc": "",
-                "args": {
-                  "spot": "doorInside"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "11",
-                "name": "Goto",
-                "desc": "",
-                "args": {
-                  "spot": "bedSide"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "12",
-                "name": "Act",
-                "desc": "",
-                "args": {
-                  "name": "life_yawn",
-                  "sec": 4,
-                  "secMax": 5,
-                  "face": "sleepy"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "13",
-                "name": "Say",
-                "desc": "",
-                "args": {
-                  "text": [
-                    "Nana buồn ngủ rồi… chúc mọi người ngủ ngon nha.",
-                    "Khuya rồi, Nana đi ngủ đây.",
-                    "Tắt đèn thôi, ngủ ngon cả nhà."
-                  ],
-                  "chance": 0.6
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "14",
-                "name": "Act",
-                "desc": "",
-                "args": {
-                  "name": "home_stretch",
-                  "sec": 4,
-                  "secMax": 5
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "15",
-                "name": "Act",
-                "desc": "lên giường",
-                "args": {
-                  "name": "sleep",
-                  "sec": 20,
-                  "secMax": 25,
-                  "face": "sleepy"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "16",
-        "name": "Loop",
-        "desc": "phần chính",
-        "args": {
-          "minMin": 20,
-          "maxMin": 27
-        },
-        "input": [],
-        "output": [],
-        "children": [
-          {
-            "id": "17",
-            "name": "Weighted",
-            "desc": "trở mình",
-            "args": {
-              "weights": [
-                3,
-                3,
-                1
-              ]
-            },
-            "input": [],
-            "output": [],
-            "children": [
-              {
-                "id": "18",
                 "name": "Sequence",
-                "desc": "ngủ say",
+                "desc": "đang ở giường",
                 "args": {},
                 "input": [],
                 "output": [],
                 "children": [
                   {
-                    "id": "19",
-                    "name": "Act",
+                    "id": "5",
+                    "name": "Near",
                     "desc": "",
                     "args": {
-                      "name": "home_sleep",
-                      "sec": 40,
-                      "secMax": 55,
-                      "face": "sleepy"
+                      "spot": "bedSide"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "6",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngủ",
+                      "cam": "WIDE",
+                      "mood": "calm"
                     },
                     "input": [],
                     "output": [],
@@ -234,21 +64,187 @@
                 ]
               },
               {
-                "id": "20",
+                "id": "7",
                 "name": "Sequence",
-                "desc": "trở mình",
+                "desc": "vào giường",
                 "args": {},
                 "input": [],
                 "output": [],
                 "children": [
                   {
-                    "id": "21",
+                    "id": "8",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngủ",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "9",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "doorInside"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "10",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedSide"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "11",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "night"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "nằm xuống",
+            "args": {
+              "name": "sleep",
+              "sec": 20,
+              "secMax": 25,
+              "face": "sleepy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "13",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 40,
+          "maxMin": 60
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "14",
+            "name": "Weighted",
+            "desc": "đêm",
+            "args": {
+              "weights": [
+                3,
+                2,
+                3,
+                2,
+                2,
+                2,
+                2,
+                0.3,
+                0.3
+              ]
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "15",
+                "name": "Sequence",
+                "desc": "A1 nằm ngửa, thở đều",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "16",
                     "name": "Activity",
                     "desc": "",
                     "args": {
                       "text": "Ngủ say",
                       "cam": "WIDE",
                       "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "17",
+                    "name": "Face",
+                    "desc": "",
+                    "args": {
+                      "name": "sleepy",
+                      "sec": 60
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "18",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 50,
+                      "secMax": 60
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "19",
+                "name": "Sequence",
+                "desc": "A2 trở mình, nằm nghiêng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "20",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Trở mình",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "21",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_sleep",
+                      "sec": 3,
+                      "face": "sleepy"
                     },
                     "input": [],
                     "output": [],
@@ -272,18 +268,19 @@
               {
                 "id": "23",
                 "name": "Sequence",
-                "desc": "trở mình sang bên",
+                "desc": "A4 kéo chăn lên cằm",
                 "args": {},
                 "input": [],
                 "output": [],
                 "children": [
                   {
                     "id": "24",
-                    "name": "Face",
+                    "name": "Activity",
                     "desc": "",
                     "args": {
-                      "name": "sleepy",
-                      "sec": 30
+                      "text": "Kéo chăn",
+                      "cam": "INSERT",
+                      "mood": "calm"
                     },
                     "input": [],
                     "output": [],
@@ -295,8 +292,300 @@
                     "desc": "",
                     "args": {
                       "name": "home_sleep",
+                      "sec": 3
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "26",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 40,
+                      "secMax": 55,
+                      "face": "sleepy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "27",
+                "name": "Sequence",
+                "desc": "Mèo cuộn ở chân giường",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "28",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Mèo cuộn ở chân giường",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "29",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
                       "sec": 30,
+                      "secMax": 40
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "30",
+                "name": "Sequence",
+                "desc": "Đom đóm ngoài cửa sổ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "31",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Đom đóm ngoài cửa sổ",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "32",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 35,
                       "secMax": 45
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "33",
+                "name": "Sequence",
+                "desc": "Gà ngủ trên sào",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "34",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Gà ngủ trên sào",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "35",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 30,
+                      "secMax": 40
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "36",
+                "name": "Sequence",
+                "desc": "Trăng trên mặt hồ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "37",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Trăng trên mặt hồ",
+                      "cam": "EST",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "38",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 35,
+                      "secMax": 45
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "39",
+                "name": "Sequence",
+                "desc": "★ nói mớ, cười trong mơ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "40",
+                    "name": "Face",
+                    "desc": "",
+                    "args": {
+                      "name": "happy",
+                      "sec": 4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "41",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "…hihi",
+                        "…ưm, bánh flan…"
+                      ],
+                      "kind": "sleep"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "42",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 20,
+                      "secMax": 30
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "43",
+                "name": "Sequence",
+                "desc": "★ thức giấc uống nước rồi ngủ lại",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "44",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Dậy uống nước",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "45",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_yawn",
+                      "sec": 4,
+                      "face": "sleepy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "46",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "stove"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "47",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_water",
+                      "sec": 6,
+                      "face": "sleepy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "48",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedSide"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "49",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sleep",
+                      "sec": 20,
+                      "secMax": 30,
+                      "face": "sleepy"
                     },
                     "input": [],
                     "output": [],
@@ -309,21 +598,21 @@
         ]
       },
       {
-        "id": "26",
+        "id": "50",
         "name": "Sequence",
-        "desc": "đóng",
+        "desc": "kết",
         "args": {},
         "input": [],
         "output": [],
         "children": [
           {
-            "id": "27",
+            "id": "51",
             "name": "Act",
-            "desc": "",
+            "desc": "sắp sáng",
             "args": {
               "name": "sleep",
-              "sec": 15,
-              "secMax": 20
+              "sec": 4,
+              "face": "sleepy"
             },
             "input": [],
             "output": [],

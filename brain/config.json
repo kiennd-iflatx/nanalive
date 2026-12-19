@@ -83,11 +83,18 @@
     "root": "nana",
     "jobsFile": "bt-jobs.json",
     "aiDecide": true,
-    "holdLineSec": 5,
-    "lateAnswerSec": 25,
+    "projectsFile": "bt-projects.json",
+    "answerMaxSec": 6,
     "chatterBatchSec": 20,
     "requestsPerHour": 3,
-    "crisisPauseSec": 90
+    "crisisStillSec": 60,
+    "crisisCalmSec": 180,
+    "sayPerMin": 3,
+    "sayGapSec": 10,
+    "ownGapSec": 240,
+    "nightOwnGapSec": 120,
+    "greetBatchSec": 30,
+    "danceGapMin": 10
   },
   "limits": {
     "maxCmdsPerCall": 6,

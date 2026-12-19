@@ -1,0 +1,374 @@
+{
+  "version": "1.0.0",
+  "name": "music",
+  "desc": "§3.17 Khoảnh khắc nhạc (ngắn, ≤ 1 lần/30 phút tự phát; lúc vui hoặc bài mới).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "music",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Nghe nhạc",
+              "cam": "MED",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Sequence",
+            "desc": "Nghe nhạc, gật gù",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "6",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "spawn"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Nghe nhạc, gật gù",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 4,
+                  "secMax": 5,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 0.5,
+          "maxMin": 1
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Shuffle",
+            "desc": "A: múa",
+            "args": {
+              "wrap": true
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Sequence",
+                "desc": "Vỗ tay theo nhịp",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "12",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Vỗ tay theo nhịp",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "13",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_clap",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "14",
+                "name": "Sequence",
+                "desc": "Múa",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "15",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Múa",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "16",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_dance",
+                      "sec": 12,
+                      "secMax": 15,
+                      "face": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "17",
+                "name": "Sequence",
+                "desc": "Xoay một vòng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "18",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Xoay một vòng",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "19",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_dance",
+                      "sec": 8,
+                      "secMax": 10
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "20",
+                "name": "Sequence",
+                "desc": "Reo vui",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "21",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Reo vui",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "22",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_cheer",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "23",
+                "name": "AlwaysSuccess",
+                "desc": "★ nhịp hiếm",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "24",
+                    "name": "Sequence",
+                    "desc": "★ thả bóng bay",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "25",
+                        "name": "Chance",
+                        "desc": "",
+                        "args": {
+                          "p": 0.15
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "26",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Thả bóng bay",
+                          "cam": "WIDE",
+                          "mood": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "27",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_balloon",
+                          "sec": 6,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "28",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "29",
+            "name": "Sequence",
+            "desc": "Cúi chào, cười ngượng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "30",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cúi chào, cười ngượng",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "31",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_cover_face",
+                  "sec": 4,
+                  "secMax": 5,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

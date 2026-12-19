@@ -1,0 +1,57 @@
+{
+  "_doc": "Multi-day projects (docs/NANA-SCRIPT.md §4): one step a game day, inside a regular job (days[i].job = the job's tree; the job carries the step and plays its tree project-<id>.json at RunProject). Progress in memory (meta.btProjects), the card shows 'Ngày 2/5'. At most maxActive at once; rain on an outdoor step: tomorrow. result = what stays in the house (memory home notes). A finished project starts a new round a few game days later.",
+  "maxActive": 2,
+  "projects": [
+    {
+      "id": "luong-hoa",
+      "title": "Luống hoa",
+      "result": "Bình hoa trên bàn nhật ký",
+      "days": [
+        {
+          "job": "garden",
+          "text": "Dọn cỏ chỗ luống hoa"
+        },
+        {
+          "job": "water",
+          "text": "Xới đất, tưới ướt"
+        },
+        {
+          "job": "garden",
+          "text": "Gieo hạt hoa"
+        },
+        {
+          "job": "water",
+          "text": "Tưới, mầm nhú lên"
+        },
+        {
+          "job": "harvest",
+          "text": "Hoa nở, hái một bông cắm bình"
+        }
+      ]
+    },
+    {
+      "id": "bi-do",
+      "title": "Bí đỏ",
+      "result": "Bát canh bí mời người xem",
+      "days": [
+        {
+          "job": "garden",
+          "text": "Bấm ngọn dây bí"
+        },
+        {
+          "job": "garden",
+          "text": "Kê trái bí lên rơm"
+        },
+        {
+          "job": "harvest",
+          "text": "Hái trái bí to nhất"
+        },
+        {
+          "job": "cook",
+          "text": "Nấu canh bí",
+          "topic": "canh bí"
+        }
+      ]
+    }
+  ]
+}

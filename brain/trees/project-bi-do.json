@@ -1,0 +1,366 @@
+{
+  "version": "1.0.0",
+  "name": "project-bi-do",
+  "desc": "P2 Bí đỏ từ dây tới nồi canh (4 ngày): 1 bấm ngọn dây (garden) · 2 kê trái lên rơm (garden) · 3 hái trái to nhất (harvest) · 4 nấu canh bí (cook), mời người xem.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "bí đỏ",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "ngày 1: bấm ngọn dây bí",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "bedPumpkin"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Act",
+            "desc": "bấm ngọn",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_look",
+              "sec": 5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Bấm ngọn cho dây bí ra trái nha."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "2.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 1
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "8",
+        "name": "Sequence",
+        "desc": "ngày 2: kê trái lên rơm",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "9",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "10",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "bedPumpkin"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Act",
+            "desc": "kê trái bí lên rơm",
+            "args": {
+              "name": "home_pick",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_look",
+              "sec": 5,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "13",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Trái bí lớn rồi nè, kê lên rơm cho khỏi thối."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "8.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 2
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "14",
+        "name": "Sequence",
+        "desc": "ngày 3: hái trái bí to nhất",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "15",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "16",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "bedPumpkin"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "17",
+            "name": "Act",
+            "desc": "hái trái bí",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "18",
+            "name": "Act",
+            "desc": "khoe trái bí",
+            "args": {
+              "name": "life_cheer",
+              "sec": 4,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "19",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Trái này to nhất nè! Mai nấu canh bí."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "14.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 3
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "20",
+        "name": "Sequence",
+        "desc": "ngày 4: nấu canh bí",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "21",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "22",
+            "name": "Act",
+            "desc": "cho bí vào nồi",
+            "args": {
+              "name": "life_stir",
+              "sec": 10,
+              "secMax": 12
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "23",
+            "name": "Act",
+            "desc": "nếm canh bí",
+            "args": {
+              "name": "home_tea",
+              "sec": 5,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "24",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Canh bí từ dây bí nhà mình đó, mời mọi người nha~"
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "20.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 4
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

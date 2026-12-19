@@ -1,0 +1,636 @@
+{
+  "version": "1.0.0",
+  "name": "stargaze",
+  "desc": "§3.16 Ngắm sao trên đồi (20–24, trời quang).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "stargaze",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Lên đồi ngắm sao",
+              "cam": "FOLLOW",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "night"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Trời quang ghê, lên đồi ngắm sao nha."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "Cầm đèn lồng lên đồi",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "7",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "hillTop"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cầm đèn lồng lên đồi",
+                  "cam": "FOLLOW",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 3,
+                  "secMax": 4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "Đặt đèn xuống",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đặt đèn xuống",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "13",
+            "name": "Sequence",
+            "desc": "Trải chăn",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "14",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Trải chăn",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "15",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 6,
+                  "secMax": 7.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "16",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2,
+          "maxMin": 3.5
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "17",
+            "name": "Sequence",
+            "desc": "vòng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "18",
+                "name": "Shuffle",
+                "desc": "A: ngắm",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "19",
+                    "name": "Sequence",
+                    "desc": "Ngước nhìn trời",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "20",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngước nhìn trời",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "21",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 10,
+                          "secMax": 12.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "22",
+                    "name": "Sequence",
+                    "desc": "Chỉ tay đếm sao",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "23",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Chỉ tay đếm sao",
+                          "cam": "OTS",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "24",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_wave",
+                          "sec": 6,
+                          "secMax": 7.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "25",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "text": [
+                            "Sao hôm nay sáng quá."
+                          ],
+                          "chance": 0.3
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "26",
+                    "name": "Sequence",
+                    "desc": "Nhìn qua kính viễn vọng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "27",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "telescope"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "28",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nhìn qua kính viễn vọng",
+                          "cam": "OTS",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "29",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 10,
+                          "secMax": 12.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30",
+                    "name": "Sequence",
+                    "desc": "Ồ lên, vỗ tay khẽ",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "31",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ồ lên, vỗ tay khẽ",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "32",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_clap",
+                          "sec": 4,
+                          "secMax": 5,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "33",
+                "name": "Shuffle",
+                "desc": "B: nằm ngắm",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "34",
+                    "name": "Sequence",
+                    "desc": "Nằm ngắm bầu trời đầy sao",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "35",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "hillTop"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "36",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nằm ngắm bầu trời đầy sao",
+                          "cam": "EST",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "37",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 12,
+                          "secMax": 15
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "38",
+                    "name": "Sequence",
+                    "desc": "Ngáp",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "39",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngáp",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "40",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_yawn",
+                          "sec": 5,
+                          "secMax": 6.5,
+                          "face": "sleepy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "41",
+                    "name": "AlwaysSuccess",
+                    "desc": "★ nhịp hiếm",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "42",
+                        "name": "Sequence",
+                        "desc": "★ sao băng: chắp tay ước",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "43",
+                            "name": "Chance",
+                            "desc": "",
+                            "args": {
+                              "p": 0.08
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "44",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Sao băng!",
+                              "cam": "CLOSE",
+                              "mood": "emotional"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "45",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "home_look",
+                              "sec": 6,
+                              "face": "love"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "46",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "47",
+            "name": "Sequence",
+            "desc": "Gom chăn, cầm đèn",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "48",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Gom chăn, cầm đèn",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "49",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 5,
+                  "secMax": 6.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "50",
+            "name": "Sequence",
+            "desc": "Cầm đèn đi về",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "51",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "porch"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "52",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cầm đèn đi về",
+                  "cam": "EST",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "53",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 3,
+                  "secMax": 4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

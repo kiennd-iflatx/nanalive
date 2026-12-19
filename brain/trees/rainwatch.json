@@ -1,0 +1,734 @@
+{
+  "version": "1.0.0",
+  "name": "rainwatch",
+  "desc": "§3.14 Ngồi hiên nghe mưa (chỉ khi mưa, 6–22). Nhóm C (sấm) chỉ khi bão.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "rainwatch",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Mưa rồi, pha trà ngồi nghe mưa",
+              "cam": "EST",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "rain"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Mưa rồi, thôi Nana pha trà ngồi nghe mưa.",
+                "Mưa rơi lộp độp nghe thích ghê."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "Pha trà",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "7",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "stove"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Pha trà",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_water",
+                  "sec": 6,
+                  "secMax": 7.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "Rót trà",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Rót trà",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_tea",
+                  "sec": 6,
+                  "secMax": 7.5,
+                  "busy": true
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "13",
+            "name": "Sequence",
+            "desc": "Ngồi ghế bập bênh ngoài hiên",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "14",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "rocker"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "15",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Ngồi ghế bập bênh ngoài hiên",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "16",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "sit_chair",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "17",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2.5,
+          "maxMin": 5
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "18",
+            "name": "Sequence",
+            "desc": "vòng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "19",
+                "name": "Shuffle",
+                "desc": "A: nghe mưa",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "20",
+                    "name": "Sequence",
+                    "desc": "Nhìn mưa",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "21",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nhìn mưa",
+                          "cam": "OTS",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "22",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 10,
+                          "secMax": 12.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "23",
+                    "name": "Sequence",
+                    "desc": "Chìa tay hứng giọt mưa",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "24",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Chìa tay hứng giọt mưa",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "25",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 6,
+                          "secMax": 7.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "26",
+                    "name": "Sequence",
+                    "desc": "Nhấp trà",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "27",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nhấp trà",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "28",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_tea",
+                          "sec": 6,
+                          "secMax": 7.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "29",
+                    "name": "Sequence",
+                    "desc": "Ngân nga, đung đưa",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "30",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngân nga, đung đưa",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "31",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 8,
+                          "secMax": 10,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "32",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "text": [
+                            "Hừm hừm hừm~ ♪"
+                          ],
+                          "chance": 0.15
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "33",
+                "name": "Shuffle",
+                "desc": "B: chăn, mèo, sách",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "34",
+                    "name": "Sequence",
+                    "desc": "Kéo chăn đắp chân",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "35",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Kéo chăn đắp chân",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "36",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "37",
+                    "name": "Sequence",
+                    "desc": "Mèo tới, ôm mèo",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "38",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Mèo tới, ôm mèo",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "39",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_hug_pet",
+                          "sec": 8,
+                          "secMax": 10,
+                          "face": "love"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40",
+                    "name": "Sequence",
+                    "desc": "Đọc vài trang",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "41",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Đọc vài trang",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "42",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_read",
+                          "sec": 12,
+                          "secMax": 15
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "43",
+                    "name": "Sequence",
+                    "desc": "Gà gật, ngáp",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "44",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Gà gật, ngáp",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "45",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_yawn",
+                          "sec": 5,
+                          "secMax": 6.5,
+                          "face": "sleepy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "46",
+                "name": "AlwaysSuccess",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "47",
+                    "name": "Sequence",
+                    "desc": "C: sấm (chỉ khi bão)",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "48",
+                        "name": "Weather",
+                        "desc": "",
+                        "args": {
+                          "is": "storm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "49",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Sấm!",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "50",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_shock",
+                          "sec": 3,
+                          "face": "scared"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "51",
+                        "name": "Face",
+                        "desc": "",
+                        "args": {
+                          "name": "happy",
+                          "sec": 4
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "52",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 2
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "53",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "54",
+            "name": "Sequence",
+            "desc": "Mưa nhỏ dần, nhìn trời",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "55",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Mưa nhỏ dần, nhìn trời",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "56",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 6,
+                  "secMax": 7.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "57",
+            "name": "AlwaysSuccess",
+            "desc": "★ nhịp hiếm",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "58",
+                "name": "Sequence",
+                "desc": "★ thấy cầu vồng, chỉ tay",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "59",
+                    "name": "Chance",
+                    "desc": "",
+                    "args": {
+                      "p": 0.1
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "60",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cầu vồng kìa!",
+                      "cam": "EST",
+                      "mood": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "61",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_cheer",
+                      "sec": 5,
+                      "face": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
