@@ -98,7 +98,10 @@ export function buildModel({ look = 'ranger', hat = true, material = null } = {}
     const mesh = new THREE.Mesh(bake(list, data.palette, restWorld(bone)), mat);
     mesh.name = `nana:${bone}`;
     mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    // the head (face, hair, cap) takes no shadow of her own: the cap and the hair laid a dark diagonal over half the
+    // face in the live light (round 3 GPU shots); the body still does (arms on the vest)
+    mesh.receiveShadow = bone !== 'Head';
+    mesh.userData.noSelfShadow = bone === 'Head';
     sk.bones[bone].add(mesh);
     parts[bone] = mesh;
     boxes += countBoxes(list);
@@ -129,6 +132,7 @@ export class FaceRig {
   mesh(key, list) {
     if (!this.cache.has(key)) {
       const m = new THREE.Mesh(bake(list, this.colours, this.offset), this.mat);
+      m.receiveShadow = false; m.userData.noSelfShadow = true; // (the face: no shadow of the cap)
       m.name = `nana:face:${key}`;
       m.visible = false;
       this.root.add(m);

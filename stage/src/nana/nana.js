@@ -48,6 +48,8 @@ export class Nana {
     this.lookTarget = null;
     this.look = { yaw: 0, pitch: 0 };
     this.walk = null;
+    this.planner = null;  // (from, to) => [{x,z}…] (the stage sets it: paths round walls and furniture)
+    this.atSpot = null;   // the spot she walked to and stands at (null while walking or after walking to a point)
     this.time = 0;
   }
 
@@ -151,15 +153,24 @@ export class Nana {
   walkTo(target, { speed = 1.0, fade = 0.35, carry = null } = {}) {
     const goal = this.resolveTarget(target);
     this.stopWalk();
+    this.atSpot = null;
+    const spotName = typeof target === 'string' ? target : null;
+    // the home's paths (stage: this.planner, through the door, round the furniture): corners to walk through, then the goal
+    let points = [goal];
+    if (this.planner) {
+      const path = this.planner({ x: this.position.x, z: this.position.z }, goal);
+      if (path && path.length) points = [...path.slice(0, -1).map((q) => ({ x: q.x, z: q.z })), goal];
+    }
     if (typeof carry === 'string') this.hold(carry);
     const gait = speed < 0.8 ? 'walk_slow' : speed > 1.7 ? 'jog' : carry ? 'walk_carry' : 'walk';
     let clip = preferClip(gait, this.useLibrary);
     if ((CLIPS[clip].speed || 1) * 1.4 < speed) clip = gait; // the library's gait is too slow for this: the hand-made one
     let resolve;
     const p = new Promise((r) => { resolve = r; });
-    this.walk = { goal, speed, clip, phase: 'turn', resolve, fade, stuck: 0 };
+    this.walk = { goal, speed, clip, phase: 'turn', resolve, fade, stuck: 0, points, spotName };
+    const first = points[0];
     const d = Math.hypot(goal.x - this.position.x, goal.z - this.position.z);
-    if (d < 0.05) { this.walk.phase = 'face'; } else if (Math.abs(this.angleTo(goal)) > 0.7) this.anim.play('turn', { fade: 0.25 });
+    if (d < 0.05) { this.walk.phase = 'face'; } else if (Math.abs(this.angleTo(first)) > 0.7) this.anim.play('turn', { fade: 0.25 });
     else { this.walk.phase = 'go'; this.anim.play(clip, { fade }); }
     return p;
   }
@@ -174,17 +185,20 @@ export class Nana {
     const turnRate = 3.2; // rad/s
     const turn = (to) => { const d = wrap(to - this.heading); this.heading = this.heading + Math.sign(d) * Math.min(Math.abs(d), turnRate * dt); return Math.abs(d); };
     if (w.phase === 'turn') {
-      if (turn(this.heading + this.angleTo(w.goal)) < 0.25) { w.phase = 'go'; this.anim.play(w.clip, { fade: w.fade }); }
+      if (turn(this.heading + this.angleTo(w.points[0])) < 0.25) { w.phase = 'go'; this.anim.play(w.clip, { fade: w.fade }); }
       return;
     }
     if (w.phase === 'go') {
-      const dx = w.goal.x - this.position.x;
-      const dz = w.goal.z - this.position.z;
-      const dist = Math.hypot(dx, dz);
       const natural = CLIPS[w.clip].speed || 1;
       const v = Math.min(w.speed, natural * 1.4);
       this.anim.setSpeed(v / natural);
-      if (dist <= Math.max(0.06, v * dt)) {
+      // a corner of the path: walk on to the next one without stopping (turning as she goes)
+      while (w.points.length > 1 && Math.hypot(w.points[0].x - this.position.x, w.points[0].z - this.position.z) < Math.max(0.3, v * dt * 2)) w.points.shift();
+      const aim = w.points[0];
+      const dx = aim.x - this.position.x;
+      const dz = aim.z - this.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (w.points.length === 1 && dist <= Math.max(0.06, v * dt)) {
         this.position.x = w.goal.x; this.position.z = w.goal.z;
         w.phase = 'face';
         this.anim.play(this.anim.lastLoop && !/^(ual_)?(walk|jog|turn|crouch_walk)/.test(this.anim.lastLoop) ? this.anim.lastLoop : preferClip('idle', this.useLibrary), { fade: 0.4 });
@@ -192,7 +206,7 @@ export class Nana {
       }
       // steer: toward the goal, away from what is in the way (a circle within 1.2 m ahead)
       let ax = dx / dist; let az = dz / dist;
-      for (const o of this.obstacles) {
+      for (const o of this.planner ? [] : this.obstacles) {
         const ox = o.x - this.position.x; const oz = o.z - this.position.z;
         const od = Math.hypot(ox, oz);
         const clear = (o.r || 0.4) + 0.3;
@@ -213,7 +227,7 @@ export class Nana {
       return;
     }
     if (w.phase === 'face') {
-      if (w.goal.facing == null || turn(w.goal.facing) < 0.02) { const r = w.resolve; this.walk = null; r(true); }
+      if (w.goal.facing == null || turn(w.goal.facing) < 0.02) { const r = w.resolve; this.walk = null; this.atSpot = w.spotName; r(true); }
     }
   }
 

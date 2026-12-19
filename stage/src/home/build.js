@@ -1,0 +1,158 @@
+// Builds the home from data/home.json: the house (floor, walls with their doors and windows, roof, porch, chimney), every
+// item (kinds.js), the lights, the things that change (crops, eggs, laundry, steam, lamps), the floors her feet follow.
+// Walls and the roof are separate meshes so the camera can cut them away (cutaway.js).
+import * as THREE from 'three';
+import { bake, toonMaterial } from '../nana/model.js';
+import { KINDS, HOME_COLOURS } from './kinds.js';
+
+const box = (w, h, d, c, x, y, z, rot) => (rot ? [w, h, d, c, x, y, z, rot] : [w, h, d, c, x, y, z]);
+
+// ---------- the house ----------
+// A wall: a run along x (front/back) or z (left/right) with openings; -> boxes in the wall's own frame (u along it,
+// y up, v across: + = outside) plus the openings for cutaway's window test.
+function wallBoxes(len, H, T, openings, colours) {
+  const out = [];
+  const ops = [...openings].sort((a, b) => a.at - b.at);
+  let u = -len / 2;
+  const piece = (u0, u1, y0, y1) => { if (u1 - u0 > 0.01 && y1 - y0 > 0.01) out.push(box(u1 - u0, y1 - y0, T, colours.wall, (u0 + u1) / 2, (y0 + y1) / 2, 0)); };
+  for (const o of ops) {
+    const a = o.at - o.w / 2; const b = o.at + o.w / 2;
+    piece(u, a, 0, H);
+    const y0 = o.sill ?? 0; const y1 = y0 + o.h;
+    piece(a, b, 0, y0); piece(a, b, y1, H);
+    // frame (trim) and sill
+    out.push(box(o.w + 0.12, 0.08, T + 0.06, colours.trim, o.at, y1 + 0.04, 0));
+    if (y0 > 0) out.push(box(o.w + 0.16, 0.06, T + 0.14, colours.trim, o.at, y0 - 0.03, 0.03));
+    out.push(box(0.06, o.h, T + 0.06, colours.trim, a + 0.03, y0 + o.h / 2, 0), box(0.06, o.h, T + 0.06, colours.trim, b - 0.03, y0 + o.h / 2, 0));
+    if (y0 > 0) out.push(box(o.w - 0.06, 0.04, T * 0.5, colours.trim, o.at, y0 + o.h / 2, 0), box(0.04, o.h - 0.04, T * 0.5, colours.trim, o.at, y0 + o.h / 2, 0)); // the cross bars
+    u = b;
+  }
+  piece(u, len / 2, 0, H);
+  // a skirting board outside and the corner trim
+  out.push(box(len, 0.16, 0.04, colours.wallDark, 0, 0.08, T / 2 + 0.02));
+  return out;
+}
+
+function houseParts(h) {
+  const T = h.wallT; const H = h.wallH;
+  const W = h.x1 - h.x0; const D = h.z1 - h.z0;
+  const cx = (h.x0 + h.x1) / 2; const cz = (h.z0 + h.z1) / 2;
+  const colours = { wall: 'wall', wallDark: 'wallDark', trim: 'wallTrim' };
+  const open = (wall) => [...(h.door.wall === wall ? [{ at: h.door.at, w: h.door.w, h: h.door.h, sill: 0, door: true }] : []), ...h.windows.filter((w) => w.wall === wall)];
+  // each wall: where it stands, its outward normal, its axis; u runs along +x (front/back) or +z (left/right)
+  const walls = {
+    front: { pos: [cx, 0, h.z1], rotY: 0, len: W + T, normal: [0, 0, 1], axis: 'x', centre: cx },
+    back: { pos: [cx, 0, h.z0], rotY: Math.PI, len: W + T, normal: [0, 0, -1], axis: 'x', centre: cx },
+    left: { pos: [h.x0, 0, cz], rotY: -Math.PI / 2, len: D + T, normal: [-1, 0, 0], axis: 'z', centre: cz },
+    right: { pos: [h.x1, 0, cz], rotY: Math.PI / 2, len: D + T, normal: [1, 0, 0], axis: 'z', centre: cz },
+  };
+  const out = {};
+  for (const [name, w] of Object.entries(walls)) {
+    // openings in the wall's own u (its local +x): front: u = x - cx; back (turned π): u = -(x - cx); left (-π/2): u = z - cz;
+    // right (+π/2): u = -(z - cz)
+    const sign = name === 'back' || name === 'right' ? -1 : 1;
+    const ops = open(name).map((o) => ({ ...o, at: sign * (o.at - w.centre) }));
+    const boxes = wallBoxes(w.len, H, T, ops, colours);
+    if (name === 'left' || name === 'right') { // the gable above it, in steps
+      const n = 8;
+      for (let i = 0; i < n; i += 1) {
+        const y0 = H + ((h.ridge - H) * i) / n; const y1 = H + ((h.ridge - H) * (i + 1)) / n;
+        boxes.push(box(w.len * (1 - (i + 0.5) / n), y1 - y0, T, 'wall', 0, (y0 + y1) / 2, 0));
+      }
+    }
+    out[name] = { ...w, boxes, openings: open(name).map((o) => ({ ...o })), glass: ops.filter((o) => !o.door).map((o) => box(o.w - 0.08, o.h - 0.06, 0.02, 'glass', o.at, (o.sill ?? 0) + o.h / 2, 0)) };
+  }
+  // the door itself (open a little), in the front wall
+  out.front.door = box(h.door.w - 0.1, h.door.h - 0.05, 0.06, 'woodDark', 0, 0, 0);
+  // roof: two slopes along x with eaves, the ridge along x
+  const over = 0.5; const half = D / 2 + over; const rise = h.ridge - H;
+  const slope = Math.atan2(rise, D / 2); const len = Math.hypot(D / 2 + over, rise * (D / 2 + over) / (D / 2));
+  const roof = [];
+  for (const s of [1, -1]) {
+    const zc = cz + s * (D / 2 + over) / 2; const yc = H + rise - rise * ((D / 2 + over) / 2) / (D / 2);
+    roof.push({ pos: [cx, yc, zc], rot: [s * slope, 0, 0], boxes: [box(W + 2 * over, 0.14, len, 'roof', 0, 0, 0), ...[-0.35, 0, 0.35].map((f) => box(W + 2 * over + 0.02, 0.05, 0.08, 'roofDark', 0, 0.08, f * len))] });
+  }
+  roof.push(box(W + 2 * over + 0.1, 0.16, 0.2, 'roofDark', cx, h.ridge + 0.06, cz));
+  void half;
+  // chimney (the stove pipe comes out here)
+  const chim = h.chimney ? [box(0.5, 1.6, 0.5, 'brick', h.chimney[0], h.ridge - 0.1, h.chimney[1]), box(0.6, 0.12, 0.6, 'stoneDark', h.chimney[0], h.ridge + 0.75, h.chimney[1])] : [];
+  // floor and porch
+  const floor = [box(W, 0.04, D, 'floor', cx, 0.005, cz), ...Array.from({ length: Math.floor(W / 0.5) }, (_, i) => box(0.02, 0.042, D, 'floorDark', h.x0 + 0.5 * (i + 1), 0.006, cz))];
+  const p = h.porch;
+  const porch = p ? [box(p.x1 - p.x0, 0.06, p.z1 - p.z0, 'plank', (p.x0 + p.x1) / 2, 0.01, (p.z0 + p.z1) / 2),
+    ...Array.from({ length: Math.floor((p.x1 - p.x0) / 0.3) }, (_, i) => box(0.02, 0.062, p.z1 - p.z0, 'plankDark', p.x0 + 0.3 * (i + 1), 0.011, (p.z0 + p.z1) / 2)),
+    box(1.4, 0.06, 0.4, 'plank', 0, 0.01, p.z1 + 0.25),
+    ...[p.x0 + 0.1, -1.3, 1.3, p.x1 - 0.1].map((x) => box(0.14, H - 0.1, 0.14, 'woodDark', x, (H - 0.1) / 2, p.z1 - 0.1)),
+    box(p.x1 - p.x0 + 0.2, 0.1, 0.12, 'woodDark', (p.x0 + p.x1) / 2, H - 0.12, p.z1 - 0.1),
+    ...[[p.x0 + 0.1, -1.6], [1.6, p.x1 - 0.1]].map(([a, b]) => box(b - a, 0.06, 0.06, 'woodLight', (a + b) / 2, 0.55, p.z1 - 0.1))] : [];
+  const porchRoof = p ? [{ pos: [(p.x0 + p.x1) / 2, H - 0.02, (p.z0 + p.z1) / 2 + 0.1], rot: [0.16, 0, 0], boxes: [box(p.x1 - p.x0 + 0.5, 0.1, p.z1 - p.z0 + 0.5, 'roof', 0, 0, 0)] }] : [];
+  return { walls: out, roof, chimney: chim, floor, porch, porchRoof };
+}
+
+// ---------- items ----------
+const itemMatrix = (it, y = 0) => new THREE.Matrix4().compose(new THREE.Vector3(it.at[0], y, it.at[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), it.rot || 0), new THREE.Vector3(1, 1, 1));
+
+export function buildHome(data, { material = null } = {}) {
+  const mat = material || toonMaterial();
+  const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, emissive: 0x000000 });
+  const root = new THREE.Group(); root.name = 'home';
+  const mesh = (boxes, name, m = mat) => { const g = bake(boxes, HOME_COLOURS, [0, 0, 0], 1); const ms = new THREE.Mesh(g, m); ms.name = name; ms.castShadow = true; ms.receiveShadow = true; return ms; };
+  const h = data.house;
+  const hp = houseParts(h);
+  const walls = [];
+  for (const [name, w] of Object.entries(hp.walls)) {
+    const g = new THREE.Group(); g.name = `wall:${name}`;
+    g.position.set(...w.pos); g.rotation.y = w.rotY;
+    g.add(mesh(w.boxes, `wall:${name}:mesh`));
+    if (w.glass.length) { const gl = mesh(w.glass, `wall:${name}:glass`, glassMat); gl.castShadow = false; g.add(gl); }
+    root.add(g);
+    walls.push({ name, group: g, normal: new THREE.Vector3(...w.normal), axis: w.axis, pos: new THREE.Vector3(...w.pos), len: w.len, openings: w.openings, height: h.wallH });
+  }
+  const door = mesh([hp.walls.front.door], 'door'); door.position.set(h.door.at - (h.door.w - 0.1) / 2, (h.door.h - 0.05) / 2, h.z1 - 0.05);
+  door.geometry.translate((h.door.w - 0.1) / 2, 0, 0); door.position.x = h.door.at - (h.door.w - 0.1) / 2; door.rotation.y = -1.2; // swung open inward
+  root.add(door);
+  const roof = new THREE.Group(); roof.name = 'roof';
+  roof.add(mesh(hp.roof, 'roof:mesh'), mesh(hp.chimney, 'chimney'));
+  root.add(roof);
+  const porchRoof = new THREE.Group(); porchRoof.name = 'porchRoof'; porchRoof.add(mesh(hp.porchRoof, 'porchRoof:mesh')); root.add(porchRoof);
+  root.add(mesh(hp.floor, 'floor'), mesh(hp.porch, 'porch'));
+
+  // floors her feet follow (the hill's steps): world rects with a top
+  const floors = [];
+  for (const it of data.items) {
+    const k = KINDS[it.kind]?.(it);
+    if (k?.floors) for (const [w0, d0, top] of k.floors) {
+      const turned = Math.abs(Math.sin(it.rot || 0)) > 0.7; const w = turned ? d0 : w0; const d = turned ? w0 : d0; // (quarter turns)
+      floors.push({ x0: it.at[0] - w / 2, x1: it.at[0] + w / 2, z0: it.at[1] - d / 2, z1: it.at[1] + d / 2, top });
+    }
+  }
+  const heightAt = (x, z) => floors.reduce((m, f) => (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? Math.max(m, f.top) : m), 0);
+
+  const items = {}; const hooks = {}; const lights = []; const parts = {}; const obstacles = []; const fences = []; const passes = [];
+  for (const it of data.items) {
+    const make = KINDS[it.kind];
+    if (!make) throw new Error(`home: no kind "${it.kind}" (${it.id})`);
+    const k = make(it);
+    const y = k.absolute ? 0 : heightAt(it.at[0], it.at[1]);
+    const g = new THREE.Group(); g.name = `item:${it.id}`;
+    if (!k.absolute) { g.position.set(it.at[0], y, it.at[1]); g.rotation.y = it.rot || 0; }
+    if (k.boxes.length) g.add(mesh(k.boxes, `item:${it.id}:mesh`));
+    root.add(g);
+    const M = k.absolute ? new THREE.Matrix4() : itemMatrix(it, y);
+    for (const [n, p] of Object.entries(k.hooks || {})) { const o = new THREE.Object3D(); o.name = `hook:${it.id}.${n}`; o.position.set(...p); g.add(o); hooks[`${it.id}.${n}`] = o; if (n === Object.keys(k.hooks)[0]) hooks[it.id] ||= o; }
+    for (const l of k.lights || []) {
+      const light = new THREE.PointLight(HOME_COLOURS[l.colour] ?? 0xffd89a, 0, l.range, 1.2);
+      light.position.set(...l.at); g.add(light);
+      lights.push({ light, power: l.power, kind: l.kind, item: it.id, state: l.state || null, on: true });
+    }
+    for (const [state, variants] of Object.entries(k.parts || {})) {
+      const ms = variants.map((boxes, i) => { const m = boxes.length ? mesh(boxes, `item:${it.id}:${state}:${i}`) : new THREE.Group(); m.visible = i === 0; g.add(m); return m; });
+      parts[state] = { meshes: ms, value: 0 };
+    }
+    if (k.pass) passes.push({ x: it.at[0], z: it.at[1], w: k.pass[0], d: k.pass[1], rot: it.rot || 0 }); // (a bridge: walkable over the water)
+    if (!k.walk && !k.absolute && !k.fence) obstacles.push({ id: it.id, kind: it.kind, x: it.at[0], z: it.at[1], w: k.size[0], d: k.size[1], rot: it.rot || 0, sit: !!k.sit });
+    if (k.fence) fences.push({ id: it.id, ...(k.absolute ? k.fence : { ...k.fence, x0: k.fence.x0 + it.at[0], x1: k.fence.x1 + it.at[0], z0: k.fence.z0 + it.at[1], z1: k.fence.z1 + it.at[1], gates: [[it.at[0] + k.fence.gate[0], it.at[1] + k.fence.gate[1], k.fence.gate[2]]], rot: it.rot || 0 }) });
+    items[it.id] = { ...it, group: g, kind: it.kind, def: k, matrix: M, y };
+  }
+  return { root, walls, roof, porchRoof, door, glassMat, items, hooks, lights, parts, obstacles, fences, passes, floors, heightAt, house: h };
+}
