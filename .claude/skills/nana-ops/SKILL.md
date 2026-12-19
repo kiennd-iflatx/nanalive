@@ -32,7 +32,7 @@ One frame of the stream (to LOOK at it before reporting):
 
 ## The chain now: app (7792) <- brain (config game.url) ; stream films the app page
 Order: app, brain, stream. `NANA_PAGE=app` makes the stream skip the game login and open `http://127.0.0.1:7792/?stream=1` (old world).
-`NANA_STAGE=v2` films the new stage `/?stage=v2&stream=1` (new Nana + new home, `app/src/main-v2.js`): tried live 20/12, rolled back
+`NANA_STAGE=v2` films the new stage `/?stage=v2&stream=1` (new Nana + new home, `app/src/main-v2.js`): LIVE since 20/12 05:05 (main session switched it: day sheets no worse than v1, new look)
 (yard: camera in her body / in a panel, cuts every ~11 s); default stays v1 until v2 passes a live check.
 Test instance without touching the live: `cd app && npx vite build --outDir <tmp>/dist`, `NANA_APP_PORT=7793 NANA_APP_DIST=<tmp>/dist node app/server.js`,
 a mock brain `NANA_TEST_PORT=0 node brain/src/main.js --mock --data <tmp> --port 7796 --game http://127.0.0.1:7793`, headless Chrome with
