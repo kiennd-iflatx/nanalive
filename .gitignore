@@ -1,3 +1,8 @@
 node_modules
 ref/
 .trial.md
+.skin.md
+.skin2.md
+.env
+.env.*
+brain/data/

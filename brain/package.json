@@ -1,0 +1,14 @@
+{
+  "name": "nana-brain",
+  "private": true,
+  "type": "module",
+  "description": "The brain of Nana: bridge server, gate, mind, mood, memory",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "ws": "^8.18.0"
+  }
+}
