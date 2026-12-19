@@ -5,7 +5,8 @@
 // Extra (named in the NOPs): stage.scene, stage.renderer, stage.render(camera, target?) (cuts the walls in the way),
 // stage.setWeather({ kind, intensity, wind }) (rain, snow, wind: stage-life), stage.event(name) (the yard answers her),
 // stage.cams(spot) (1–3 camera points), stage.cutaway(camera, target), stage.setState(name, value) (laundry, eggs,
-// steam, deskLamp, lamps), stage.feedHens(point?), stage.hooks / stage.addHook (for nana.reach), stage.heightAt(x, z),
+// steam, deskLamp, lamps; stage-season: snowman 0..3, knit 0..1, honey 0..3, wheat 0..4, flour 0..2, bread 0..4),
+// stage.setSeason(s) (stage-season), PROJECT_STEPS (the brain's projects day by day -> the states), stage.feedHens(point?), stage.hooks / stage.addHook (for nana.reach), stage.heightAt(x, z),
 // stage.nav (paths), stage.home (the built parts), stage.obstacles, stage.dispose(), stage.nana.actor (act-map.js).
 // home: the home's data (default data/home.json); a plain { spots, obstacles } (no house) or false: bare ground.
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ import { vegBedCrop, flowerBedCrop } from './home/crops.js';
 import { createAnimals } from './home/animals.js';
 import { createWeather } from './home/weather.js';
 import { createLife } from './home/life.js';
+import { createSeason, SEASON_CROPS } from './home/season.js';
 import { bake, toonMaterial } from './nana/model.js';
 import { HOME_COLOURS } from './home/kinds.js';
 
@@ -32,6 +34,8 @@ export { PROPS } from './nana/props.js';
 export { loadUAL, UAL_PICK } from './nana/ual.js';
 export { LOOK, liveLights, liveRenderer } from './live-light.js';
 export { CROP_STAGES } from './home/crops.js';
+export { SEASONS, SEASON_CROPS, SEASON_COLOURS } from './home/season.js';
+export { PROJECT_STEPS, JOB_STATES, applyProjectStep, applyJobState } from './home/projects.js';
 export const HOME_DATA = HOME;
 
 // the bare-ground spots (home: false)
@@ -178,13 +182,21 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     if (!(name in states) && !built?.parts[name]) throw new Error(`setState: no state "${name}"`);
     states[name] = value;
     const p = built?.parts[name];
-    if (p) { const i = Math.max(0, Math.min(p.meshes.length - 1, Number(value) | 0)); p.meshes.forEach((m, k) => { m.visible = k === i; }); p.value = i; }
+    if (p) {
+      const v = Number(value) || 0;
+      const i = Math.max(0, Math.min(p.steps - 1, p.unit ? Math.round(Math.max(0, Math.min(1, v)) * (p.steps - 1)) : Math.trunc(v)));
+      for (const set of p.sets) set.meshes.forEach((m, k) => { m.visible = k === i; });
+      p.value = i;
+      states[name] = p.unit ? Math.max(0, Math.min(1, v)) : i;
+    }
     if (name === 'steam' && steam) steam.visible = !!value;
     applyLight();
   }
   // the weather and the small life (stage-life): rain, snow, wind; smoke, fireflies, butterflies
   const weather = built ? createWeather({ scene, built, data: home, rand }) : null;
   const life = built ? createLife({ scene, data: home, rand }) : null;
+  // the seasons (stage-season): the trees, the grass, the hills, the blossoms, the fallen leaves
+  const season = built ? createSeason({ scene, built, data: home, rand }) : null;
   let cloudsLit = 0;
   applyLight();
 
@@ -215,6 +227,23 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     setWeather(w) { if (weather) { weather.set(w); if (w && w.instant) { weather.update(0, { focus: camAt || nana.position }); applyLight(); } } return stage.weather; },
     get weather() { return weather ? weather.state : { kind: 'clear', intensity: 0, rain: 0, snow: 0, wind: 0, cover: 0, wet: 0, clouds: 0 }; },
     life,
+    // the season: 'spring' | 'summer' | 'autumn' | 'winter' (null: the home's own colours); it comes in over ~6 s
+    // ({ instant: true } at once). The beds, the flower bed and the wheat field go to the season's stage (SEASON_CROPS)
+    // unless { crops: false }. The snow itself is setWeather's.
+    setSeason(s, { instant = false, crops = true } = {}) {
+      if (!season) return null;
+      season.set(s, { instant });
+      const c = s && SEASON_CROPS[s];
+      if (c && crops) {
+        for (const id of Object.keys(home.beds || {})) setCrop(id, c.veg);
+        setCrop('flowers', c.flowers);
+        if (built.parts.wheat) setState('wheat', c.wheat);
+      }
+      if (instant) weather?.setGrass(season.grass());
+      return season.state.season;
+    },
+    get season() { return season ? season.state.season : null; },
+    seasons: season,
     // something Nana did that the yard answers: 'feed_hens' { point }, 'call_dog', 'pet' (the cat comes, lies by her),
     // 'pet_dog'; her acts life_feed_hens and life_hug_pet send these by themselves. -> true if something answered
     event(name, opts = {}) { return zoo ? zoo.event(name, { nana: herNow(), ...opts }) : false; },
@@ -252,11 +281,12 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         if (zoo && act === 'life_feed_hens') { const h = nana.heading; zoo.event('feed_hens', { point: { x: nana.position.x + Math.sin(h) * 1.2, z: nana.position.z + Math.cos(h) * 1.2 } }); }
         if (zoo && act === 'life_hug_pet') zoo.event('pet', { nana: herNow() });
       }
+      if (season && season.update(dt)) weather?.setGrass(season.grass());
       if (weather) {
-        weather.update(dt, { focus: camAt || nana.position, light: hemi.intensity });
+        weather.update(dt, { focus: camAt || nana.position, light: hemi.intensity, fall: season ? season.fall() : 0, leafTones: season ? season.leafTones() : null });
         if (Math.abs(weather.state.clouds - cloudsLit) > 0.002) applyLight();
       }
-      life?.update(dt, { hour, cooking: !!states.steam, rain: weather ? weather.state.rain : 0, snow: weather ? weather.state.snow : 0, wind: weather ? weather.state.wind : 0 });
+      life?.update(dt, { hour, cooking: !!states.steam, rain: weather ? weather.state.rain : 0, snow: weather ? weather.state.snow : 0, wind: weather ? weather.state.wind : 0, butterflies: season ? season.butterflies() : 6 });
       zoo?.update(dt, { hour, rain: weather ? weather.state.rain : 0, nana: herNow() });
       if (steam?.visible) for (const b of steam.children) { const t = (nana.time * 0.6 + b.userData.k / 4) % 1; b.position.set(Math.sin(t * 9 + b.userData.k) * 0.03, t * 0.5, 0); b.scale.setScalar(0.6 + t * 1.4); }
     },

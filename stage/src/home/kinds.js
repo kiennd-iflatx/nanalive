@@ -211,7 +211,9 @@ function feedBin() { return { size: [0.6, 0.5], boxes: [B(0.6, 0.5, 0.5, 'wood',
 function laundryPost() { return { size: [0.15, 0.15], boxes: [B(0.12, 1.5, 0.12, 'woodDark', 0, 0.75), B(0.5, 0.08, 0.08, 'woodDark', 0, 1.45)] }; }
 function laundryLine() { // the line between its posts (4 m along z); clothes on it in state 1 (setState('laundry', 1))
   const clothes = [-1.2, -0.5, 0.3, 1.1].map((z, i) => B(0.04, 0.4 + (i % 2) * 0.1, 0.36, ['white', 'fabric', 'fabricRed', 'yarnYellow'][i], 0, 1.18 - (i % 2) * 0.05, z));
-  return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.02, 4.0, 'white', 0, 1.42)], parts: { laundry: [[], clothes] }, hooks: { lineA: [0, 1.4, -1.6], lineB: [0, 1.4, 1.6], line: [0, 1.4, 0] } };
+  // wheat 3 (P3 "phơi bó lúa"): three sheaves hung upside down to dry, between the clothes
+  const sheaves = [-1.72, -0.1, 1.68].map((z) => G([0, 1.42, z], [B(0.03, 0.06, 0.03, 'strawDark', 0, -0.03, 0), B(0.16, 0.42, 0.16, 'wheatGold', 0, -0.27, 0), B(0.22, 0.14, 0.22, 'wheatGold', 0, -0.52, 0), B(0.18, 0.04, 0.18, 'strawDark', 0, -0.12, 0)]));
+  return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.02, 4.0, 'white', 0, 1.42)], parts: { laundry: [[], clothes], wheat: [[], [], [], sheaves, []] }, hooks: { lineA: [0, 1.4, -1.6], lineB: [0, 1.4, 1.6], line: [0, 1.4, 0] } };
 }
 function pond({ w = 5, dd = 3.4 } = {}) {
   return { size: [w - 0.6, dd - 0.6], boxes: [B(w, 0.04, dd, 'water', 0, -0.0), B(w - 1.0, 0.045, dd - 1.0, 'waterDark', 0, 0.0),
@@ -219,7 +221,99 @@ function pond({ w = 5, dd = 3.4 } = {}) {
     B(0.5, 0.06, 0.5, 'leaf', -1.2, 0.03, 0.6), B(0.4, 0.06, 0.4, 'leafLight', 1.0, 0.03, -0.7), B(0.08, 0.08, 0.08, 'rose', -1.2, 0.08, 0.6)] };
 }
 function plankBridge() { return { size: [0.01, 0.01], walk: true, pass: [4.2, 0.9], floors: [[3.2, 0.9, 0.18]], boxes: [...[-1.4, -0.7, 0, 0.7, 1.4].map((x) => B(0.6, 0.06, 0.9, 'plank', x, 0.14 + (1.4 - Math.abs(x)) * 0.04)), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, 0.45), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, -0.45)] }; }
-function beehive() { return { size: [0.6, 0.6], boxes: [B(0.5, 0.2, 0.5, 'woodDark', 0, 0.1), B(0.5, 0.24, 0.5, 'honey', 0, 0.32), B(0.5, 0.24, 0.5, 'yellow', 0, 0.56), B(0.6, 0.06, 0.6, 'white', 0, 0.71), B(0.14, 0.04, 0.02, 'ironDark', 0, 0.25, 0.26)] }; }
+// a honey frame: a wooden frame with golden comb (standing on its edge, its face toward +z, base at y = 0)
+const honeyFrame = (x, z, rot = 0, lean = 0, y = 0) => G([x, y, z], [B(0.42, 0.03, 0.04, 'woodDark', 0, 0.015), B(0.42, 0.03, 0.04, 'woodDark', 0, 0.3), B(0.03, 0.3, 0.04, 'woodDark', -0.2, 0.15), B(0.03, 0.3, 0.04, 'woodDark', 0.2, 0.15),
+  B(0.37, 0.26, 0.025, 'comb2', 0, 0.155), ...[-0.1, 0.08].map((cx) => B(0.12, 0.08, 0.03, 'honey', cx, 0.13 + (cx > 0 ? 0.06 : 0), 0))], [lean, rot, 0]);
+// a jar: the honey's height of amber, pale glass above it, a red cloth lid
+const jar = (x, y, z, fill = 1) => [...(fill > 0 ? [B(0.1, 0.12 * fill, 0.1, 'honey', x, y + 0.06 * fill, z)] : []), ...(fill < 1 ? [B(0.1, 0.12 * (1 - fill), 0.1, 'glassJar', x, y + 0.12 * fill + 0.06 * (1 - fill), z)] : []), B(0.112, 0.025, 0.112, 'fabricRed', x, y + 0.132, z), B(0.07, 0.02, 0.07, 'glassJar', x, y + 0.125, z)];
+// honey (mật ong, P5): 0 the hive closed, 1 a frame of comb out (leaning on the hive's left side), 2 the frame on a crate
+// beside it and a jar being filled, 3 the frames back in (the jars are on the kitchen counter: honeyJars)
+function beehive() { return { size: [0.6, 0.6], boxes: [B(0.5, 0.2, 0.5, 'woodDark', 0, 0.1), B(0.5, 0.24, 0.5, 'honey', 0, 0.32), B(0.5, 0.24, 0.5, 'yellow', 0, 0.56), B(0.6, 0.06, 0.6, 'white', 0, 0.71), B(0.14, 0.04, 0.02, 'ironDark', 0, 0.25, 0.26)],
+  parts: { honey: [[], [honeyFrame(-0.33, 0.12, Math.PI / 2, 0.28), B(0.62, 0.04, 0.62, 'white', -0.02, 0.76, 0.06, [0, 0, 0.35])],
+    [B(0.4, 0.26, 0.3, 'plank', -0.62, 0.13, 0.32), honeyFrame(-0.68, 0.26, 0, -0.5, 0.26), ...jar(-0.5, 0.26, 0.4, 0.5)],
+    []] },
+  hooks: { frame: [-0.33, 0.3, 0.12] } };
+}
+// honey jars on the kitchen counter (the end of P5); honey state 3; y on the counter's top (0.53)
+function honeyJars() { return { size: [0.01, 0.01], walk: true, boxes: [], parts: { honey: [[], [], [], [...jar(-0.08, 0.53, 0, 1), ...jar(0.06, 0.53, 0.04, 1), B(0.03, 0.12, 0.03, 'woodLight', 0.18, 0.59, -0.02, [0, 0, 0.5])]] } }; }
+
+// ---------- the season's things (stage-season): the snowman, the scarf, the wheat, the flour, the bread ----------
+// the little snowman in the yard (snowman 0..3: nothing, the big ball, the second ball, the head with its face, arms, scarf)
+function snowman() {
+  const base = [B(0.6, 0.5, 0.6, 'snow', 0, 0.25), B(0.5, 0.56, 0.5, 'snow', 0, 0.28), B(0.66, 0.08, 0.66, 'snowShade', 0, 0.04)];
+  const mid = [B(0.42, 0.36, 0.42, 'snow', 0, 0.68), B(0.34, 0.4, 0.34, 'snow', 0, 0.7), ...[0.62, 0.74].map((y) => B(0.04, 0.04, 0.03, 'ink', 0, y, 0.21))];
+  const head = [B(0.3, 0.26, 0.28, 'snow', 0, 1.0), B(0.24, 0.3, 0.24, 'snow', 0, 1.01), B(0.04, 0.04, 0.03, 'ink', -0.06, 1.05, 0.145), B(0.04, 0.04, 0.03, 'ink', 0.06, 1.05, 0.145),
+    B(0.04, 0.04, 0.14, 'orange', 0, 1.0, 0.2), ...[-0.06, -0.02, 0.02, 0.06].map((x, i) => B(0.025, 0.025, 0.02, 'ink', x, 0.95 - (i === 1 || i === 2 ? 0.015 : 0), 0.145)),
+    B(0.38, 0.06, 0.36, 'red', 0, 0.86), B(0.08, 0.2, 0.05, 'red', 0.1, 0.76, 0.17), B(0.32, 0.03, 0.32, 'ironDark', 0, 1.15), B(0.2, 0.12, 0.2, 'ironDark', 0, 1.22),
+    B(0.36, 0.025, 0.025, 'woodDark', 0.32, 0.78, 0, [0, 0, 0.5]), B(0.36, 0.025, 0.025, 'woodDark', -0.32, 0.78, 0, [0, 0, -0.5]), B(0.1, 0.02, 0.02, 'woodDark', 0.47, 0.88, 0, [0, 0, 1.1])];
+  return { size: [0.6, 0.6], boxes: [], parts: { snowman: [[], base, [...base, ...mid], [...base, ...mid, ...head]] }, hooks: { snow: [0, 0.5, 0.3] } };
+}
+// the knitting on the desk (knit 0..1, 6 steps): yarn and needles, the red scarf longer each day (it hangs over the
+// desk's front edge), at 1 the scarf is done and hangs by the door (scarfHook); y on the desk's top (0.47)
+function knitting() {
+  const y = 0.475;
+  const yarn = [B(0.13, 0.12, 0.13, 'red', 0.12, y + 0.06, -0.06), B(0.1, 0.1, 0.1, 'fabricCream', -0.02, y + 0.05, -0.1)];
+  const needles = (z) => [B(0.012, 0.012, 0.3, 'metal', -0.06, y + 0.025, z, [0, 0.5, 0]), B(0.012, 0.012, 0.3, 'metal', -0.02, y + 0.03, z, [0, -0.4, 0])];
+  const scarf = (len) => { // flat on the desk up to its front edge (z +0.12), then down over it
+    const flat = Math.min(len, 0.2); const drop = Math.max(0, len - flat); const out = [];
+    for (let k = 0; k * 0.05 < flat - 1e-6; k += 1) out.push(B(0.14, 0.015, 0.05, k % 3 === 2 ? 'fabricCream' : 'red', -0.04, y + 0.008, -0.08 + k * 0.05 + 0.025));
+    for (let k = 0; k * 0.05 < drop - 1e-6; k += 1) out.push(B(0.14, 0.05, 0.015, (k + 4) % 3 === 2 ? 'fabricCream' : 'red', -0.04, y - 0.02 - k * 0.05, 0.128));
+    return out;
+  };
+  const steps = [0, 0.15, 0.3, 0.45, 0.6].map((len) => [...yarn, ...needles(len > 0 ? 0.0 : -0.05), ...scarf(len)]);
+  steps.push([B(0.08, 0.07, 0.08, 'red', 0.12, y + 0.035, -0.06), B(0.1, 0.1, 0.1, 'fabricCream', -0.02, y + 0.05, -0.1)]); // (done: a little yarn left)
+  return { size: [0.01, 0.01], walk: true, boxes: [], parts: { knit: steps }, units: { knit: true }, hooks: { needles: [-0.04, y + 0.03, 0] } };
+}
+// a peg by the door inside (knit 1: the finished scarf hangs on it, "Khăn len đỏ treo cạnh cửa")
+function scarfHook() {
+  const scarf = [];
+  for (let k = 0; k < 12; k += 1) scarf.push(B(0.14, 0.06, 0.02, k % 3 === 2 ? 'fabricCream' : 'red', -0.05, 1.4 - k * 0.06, 0.05));
+  for (let k = 0; k < 9; k += 1) scarf.push(B(0.14, 0.06, 0.02, k % 3 === 2 ? 'fabricCream' : 'red', 0.07, 1.4 - k * 0.06, 0.06));
+  scarf.push(...[-0.1, -0.05, 0, 0.05, 0.1].map((x) => B(0.015, 0.08, 0.015, 'red', x - 0.05 + (x > 0 ? 0.12 : 0), 0.66 + (x > 0 ? 0.18 : 0), 0.05)));
+  return { size: [0.01, 0.01], walk: true, boxes: [B(0.4, 0.08, 0.03, 'woodDark', 0, 1.5, 0.015), ...[-0.12, 0.12].map((x) => B(0.03, 0.03, 0.08, 'woodLight', x, 1.48, 0.05))],
+    parts: { knit: [[], [], [], [], [], scarf] }, units: { knit: true } };
+}
+// a small wheat field by the scarecrow (P3 lúa thành bánh): wheat 0 green, 1 ripe gold, 2 cut: stubble and sheaves
+// standing, 3 stubble (the sheaves drying on the laundry line), 4 stubble only
+function wheatPatch({ w = 3.0, dd = 2.2 } = {}) {
+  const frame = [B(w + 0.1, 0.1, 0.08, 'woodDark', 0, 0.05, dd / 2), B(w + 0.1, 0.1, 0.08, 'woodDark', 0, 0.05, -dd / 2), B(0.08, 0.1, dd, 'woodDark', w / 2, 0.05), B(0.08, 0.1, dd, 'woodDark', -w / 2, 0.05), B(w, 0.06, dd, 'soil', 0, 0.03)];
+  const stalks = (c, head, h) => {
+    const out = [];
+    for (let i = 0; i < 9; i += 1) for (let j = 0; j < 6; j += 1) {
+      const x = -w / 2 + 0.2 + i * ((w - 0.4) / 8) + ((j % 2) * 0.08); const z = -dd / 2 + 0.2 + j * ((dd - 0.4) / 5);
+      const hh = h * (0.85 + ((i * 7 + j * 3) % 5) * 0.06);
+      out.push(B(0.03, hh, 0.03, c, x, 0.06 + hh / 2, z), ...(head ? [B(0.06, 0.16, 0.06, head, x, 0.06 + hh + 0.06, z, [0.15 * ((i + j) % 3 - 1), 0, 0.12])] : []));
+    }
+    return out;
+  };
+  const stubble = []; for (let i = 0; i < 12; i += 1) for (let j = 0; j < 8; j += 1) stubble.push(B(0.025, 0.07, 0.025, 'strawDark', -w / 2 + 0.15 + i * ((w - 0.3) / 11), 0.095, -dd / 2 + 0.15 + j * ((dd - 0.3) / 7)));
+  const sheaf = (x, z) => [B(0.2, 0.55, 0.2, 'wheatGold', x, 0.33, z), B(0.28, 0.16, 0.28, 'wheatGold', x, 0.66, z), B(0.22, 0.05, 0.22, 'strawDark', x, 0.36, z)];
+  return { size: [w, dd], boxes: frame,
+    parts: { wheat: [stalks('wheatGreen', 'leafLight', 0.5), stalks('wheatGold', 'wheatGold', 0.62), [...stubble, ...sheaf(-0.7, 0.3), ...sheaf(0, -0.2), ...sheaf(0.75, 0.25)], stubble, stubble] },
+    hooks: { wheat: [0, 0.6, dd / 2 - 0.3] } };
+}
+// a sack of flour by the kitchen counter (P3): flour 0 none, 1 a full sack, 2 opened, a scoop in it and a little heap
+function flourSack() {
+  const sack = [B(0.36, 0.46, 0.3, 'burlap', 0, 0.23), B(0.3, 0.08, 0.24, 'burlap', 0, 0.5), B(0.1, 0.06, 0.02, 'redDark', 0, 0.3, 0.16), B(0.32, 0.04, 0.26, 'strawDark', 0, 0.47)];
+  const open = [B(0.36, 0.42, 0.3, 'burlap', 0, 0.21), B(0.3, 0.04, 0.24, 'flour', 0, 0.42), B(0.1, 0.06, 0.02, 'redDark', 0, 0.28, 0.16), B(0.4, 0.08, 0.34, 'burlap', 0, 0.42, 0, [0.2, 0, 0]),
+    B(0.06, 0.04, 0.12, 'woodLight', 0.06, 0.47, 0.02, [0.5, 0, 0]), B(0.2, 0.04, 0.16, 'flour', 0.05, 0.02, 0.26)];
+  return { size: [0.4, 0.36], boxes: [], parts: { flour: [[], sack, open] }, hooks: { flour: [0, 0.45, 0] } };
+}
+// the bread (P3): on the counter 1 dough in a bowl, 2 a shaped loaf on a tray, 3 the baked loaf on its board; 4 the loaf
+// on the dining table, two slices cut (breadTable). y on the counter's top (0.53)
+function breadBoard() {
+  const y = 0.53;
+  const bowl = [B(0.26, 0.1, 0.26, 'cream', 0, y + 0.05, 0), B(0.2, 0.06, 0.2, 'dough', 0, y + 0.11, 0)];
+  const tray = [B(0.34, 0.02, 0.22, 'iron', 0, y + 0.01, 0), B(0.24, 0.08, 0.12, 'dough', 0, y + 0.06, 0), B(0.2, 0.04, 0.08, 'dough', 0, y + 0.11, 0)];
+  const baked = [B(0.36, 0.025, 0.24, 'woodLight', 0, y + 0.012, 0), B(0.26, 0.1, 0.13, 'bread', 0, y + 0.075, 0), B(0.22, 0.04, 0.09, 'breadTop', 0, y + 0.14, 0), ...[-0.07, 0, 0.07].map((x) => B(0.015, 0.012, 0.1, 'bread', x, y + 0.165, 0))];
+  return { size: [0.01, 0.01], walk: true, boxes: [], parts: { bread: [[], bowl, tray, baked, []] }, hooks: { dough: [0, y + 0.1, 0] } };
+}
+function breadTable() {
+  const y = 0.475;
+  const loaf = [B(0.36, 0.025, 0.24, 'woodLight', 0, y + 0.012, 0), B(0.2, 0.1, 0.13, 'bread', -0.03, y + 0.075, 0), B(0.16, 0.04, 0.09, 'breadTop', -0.03, y + 0.14, 0),
+    B(0.03, 0.09, 0.12, 'crumb', 0.1, y + 0.07, 0, [0, 0, -0.5]), B(0.03, 0.09, 0.12, 'crumb', 0.15, y + 0.06, 0.02, [0, 0, -0.9])];
+  return { size: [0.01, 0.01], walk: true, boxes: [], parts: { bread: [[], [], [], [], loaf] } };
+}
 function hillMound() { // a low hill in gentle steps (her feet follow them: floors), the telescope and a bench on top
   const steps = [[10, 8, 0.22], [8.4, 6.6, 0.44], [6.8, 5.2, 0.66], [5.2, 3.8, 0.88], [3.6, 2.6, 1.1]];
   return { size: [0, 0], walk: true, floors: steps.map(([w, d, top]) => [w, d, top]), boxes: steps.map(([w, d, top], i) => B(w, top, d, i % 2 ? 'grass' : 'hill', 0, top / 2)) };
@@ -268,5 +362,12 @@ export const KINDS = {
   rug, armchair, floorLamp, sideTable, bookshelf, windowSeat, pottedPlant, desk, deskLamp, bed, nightstand, tableLamp, foldedBlanket,
   rocker, teaTable, lantern, bench, vegBed, flowerBed, compost, shed, fruitTree, bigTree, swing, well, coop, pen, feedBin, laundryPost,
   laundryLine, pond, plankBridge, beehive, hillMound, telescope, mailbox, lampPost, gate, fenceLoop, stepStone, scarecrow, distantHills,
+  // stage-season
+  snowman, knitting, scarfHook, wheatPatch, flourSack, breadBoard, breadTable, honeyJars,
 };
 HOME_COLOURS.ink = 0x2b2b38;
+Object.assign(HOME_COLOURS, { // stage-season
+  snow: 0xf7f9fc, snowShade: 0xdfe8f0, wheatGreen: 0x9cc26a, wheatGold: 0xe6c25a, burlap: 0xc9b083, flour: 0xfbf6ea,
+  dough: 0xf1dfb8, bread: 0xc98a45, breadTop: 0xa9662f, crumb: 0xf3dcae, comb2: 0xf0b84a, glassJar: 0xe9f0ee,
+  blossomPink: 0xf5b9cb, blossomWhite: 0xfbf1f4, bark: 0x6c5847,
+});

@@ -112,7 +112,9 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   for (const m of laundry) { if (m.geometry) { m.geometry = m.geometry.clone(); m.geometry.translate(0, -lineY, 0); } m.position.y += lineY; }
   // leaves off the trees when it blows
   const LEAVES = 50;
-  const leaves = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.01, 0.07), new THREE.MeshToonMaterial({ color: 0x9cba4c }), LEAVES); leaves.name = 'leaves'; leaves.frustumCulled = false; leaves.count = LEAVES;
+  const leaves = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.01, 0.07), new THREE.MeshToonMaterial({ color: 0xffffff }), LEAVES); leaves.name = 'leaves'; leaves.frustumCulled = false; leaves.count = LEAVES;
+  const leafCol = new THREE.Color(0x9cba4c);
+  for (let i = 0; i < LEAVES; i += 1) leaves.setColorAt(i, leafCol); // (each leaf its colour: green, or the autumn's)
   const leafP = Array.from({ length: LEAVES }, () => ({ x: 0, y: -1, z: 0, vy: 0, spin: rand() * 6, t: 0, live: false }));
   group.add(leaves);
   const treeTops = data.items.filter((it) => it.kind === 'fruitTree' || it.kind === 'bigTree').map((it) => ({ x: it.at[0], z: it.at[1], top: it.kind === 'bigTree' ? 3.6 : 2.4 }));
@@ -184,7 +186,7 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     const sp = splP.find((q) => !q.live); if (sp) Object.assign(sp, { x, y: 0.02, z, age: 0, live: true });
   }
 
-  function update(dt, { focus: at = null, light = 0.69 } = {}) {
+  function update(dt, { focus: at = null, light = 0.69, fall = 0, leafTones = null } = {}) {
     now.t += dt;
     if (at) focus.set(at.x, 0, at.z);
     // the streaks and the flakes take the light of the hour (unlit, they would shine at night)
@@ -261,12 +263,15 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     for (const [i, it] of trees.entries()) { const ph = now.t * 1.7 + i * 1.3; it.group.rotation.z = Math.sin(ph) * 0.035 * gust; it.group.rotation.x = Math.sin(ph * 0.8) * 0.02 * gust; }
     for (const [i, it] of plants.entries()) for (const m of it.group.children) if (m.name.startsWith('crop:')) { m.rotation.z = Math.sin(now.t * 2.6 + i) * 0.025 * gust; }
     for (const m of laundry) m.rotation.z = Math.sin(now.t * 2.2) * 0.35 * gust + 0.25 * gust; // (about the line, which runs along z)
-    // leaves: off a tree top now and then while it blows, drifting down with the wind
+    // leaves: off a tree top now and then while it blows, drifting down with the wind; in autumn (fall, stage-season)
+    // they come down without wind too, in the season's colours
+    let recoloured = false;
     for (const [li, l] of leafP.entries()) {
       if (!l.live) {
-        if (gust > 0.25 && rand() < dt * gust * 0.8 && treeTops.length) {
+        if (((gust > 0.25 && rand() < dt * gust * 0.8) || (fall > 0.02 && rand() < dt * fall * 0.06)) && treeTops.length) {
           const t = treeTops[Math.floor(rand() * treeTops.length)];
           Object.assign(l, { x: t.x + (rand() - 0.5) * 1.6, y: t.top, z: t.z + (rand() - 0.5) * 1.6, vy: 0.5 + rand() * 0.4, t: 0, live: true });
+          leaves.setColorAt(li, leafCol.setHex(leafTones && leafTones.length ? leafTones[Math.floor(rand() * leafTones.length)] : 0x9cba4c)); recoloured = true;
         }
       } else {
         l.t += dt;
@@ -279,7 +284,10 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
       leaves.setMatrixAt(li, dummy.matrix);
     }
     leaves.instanceMatrix.needsUpdate = true;
+    if (recoloured && leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   }
 
-  return { group, set, update, shade, state, wind: () => now.wind };
+  // the lawn's colour under the wet and the snow layers follows the season's grass (stage-season)
+  function setGrass(c) { GRASS.set(c); WETG.copy(GRASS).multiplyScalar(0.72); }
+  return { group, set, update, shade, state, setGrass, wind: () => now.wind };
 }

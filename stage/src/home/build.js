@@ -145,9 +145,14 @@ export function buildHome(data, { material = null } = {}) {
       light.position.set(...l.at); g.add(light);
       lights.push({ light, power: l.power, kind: l.kind, item: it.id, state: l.state || null, on: true });
     }
+    // a state may show in several items (stage-season: knit = the scarf on the desk and on the peg by the door): one
+    // set of meshes per item, all switched together; meshes = the first item's (stage-life reads the laundry's)
     for (const [state, variants] of Object.entries(k.parts || {})) {
       const ms = variants.map((boxes, i) => { const m = boxes.length ? mesh(boxes, `item:${it.id}:${state}:${i}`) : new THREE.Group(); m.visible = i === 0; g.add(m); return m; });
-      parts[state] = { meshes: ms, value: 0 };
+      if (!parts[state]) parts[state] = { meshes: ms, sets: [], value: 0, steps: ms.length, unit: false };
+      parts[state].sets.push({ item: it.id, meshes: ms });
+      parts[state].steps = Math.max(parts[state].steps, ms.length);
+      if (k.units?.[state]) parts[state].unit = true; // (its value is 0..1, spread over the steps)
     }
     if (k.pass) passes.push({ x: it.at[0], z: it.at[1], w: k.pass[0], d: k.pass[1], rot: it.rot || 0 }); // (a bridge: walkable over the water)
     if (!k.walk && !k.absolute && !k.fence) obstacles.push({ id: it.id, kind: it.kind, x: it.at[0], z: it.at[1], w: k.size[0], d: k.size[1], rot: it.rot || 0, sit: !!k.sit });

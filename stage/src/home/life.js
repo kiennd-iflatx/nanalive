@@ -32,8 +32,8 @@ export function createLife({ scene, data, rand = Math.random }) {
   // butterflies: two wing plates flapping, flitting between the flowers and the beds by day
   const bflyAt = data.items.filter((it) => /flowerBed|vegBed/.test(it.kind)).map((it) => it.at);
   const butterflies = [];
-  const wingCols = [0xf6c64a, 0xffffff, 0xf2a0c4, 0x9ec6f2, 0xf6c64a, 0xffffff];
-  for (let i = 0; i < 6; i += 1) {
+  const wingCols = [0xf6c64a, 0xffffff, 0xf2a0c4, 0x9ec6f2, 0xf6c64a, 0xffffff, 0xf2a0c4, 0xf6c64a, 0x9ec6f2, 0xffffff, 0xf6c64a, 0xf2a0c4, 0xffffff, 0x9ec6f2];
+  for (let i = 0; i < 14; i += 1) { // (6 most of the year; the summer's many, stage-season: butterflies in update)
     const g = new THREE.Group(); g.name = 'butterfly';
     const mat = new THREE.MeshToonMaterial({ color: wingCols[i], side: THREE.DoubleSide });
     for (const s of [-1, 1]) {
@@ -46,9 +46,11 @@ export function createLife({ scene, data, rand = Math.random }) {
     group.add(g); butterflies.push(g);
   }
 
-  const state = { get smoke() { return now.smoke; }, get fireflies() { return now.night; }, get butterflies() { return now.day; } };
+  let flying = 6;
+  const state = { get smoke() { return now.smoke; }, get fireflies() { return now.night; }, get butterflies() { return now.day; }, get butterflyCount() { return now.day > 0.05 ? flying : 0; } };
 
-  function update(dt, { hour = 12, cooking = false, rain = 0, snow = 0, wind = 0 } = {}) {
+  function update(dt, { hour = 12, cooking = false, rain = 0, snow = 0, wind = 0, butterflies: nB = 6 } = {}) {
+    flying = Math.max(0, Math.min(butterflies.length, Math.round(nB)));
     now.t += dt;
     const k = 1 - Math.exp(-dt / 3);
     now.smoke += ((cooking ? 1 : 0) - now.smoke) * k;
@@ -80,9 +82,9 @@ export function createLife({ scene, data, rand = Math.random }) {
       m.scale.setScalar(0.4 + 1.1 * b * b);
     }
     // butterflies: hop from flower to flower, flapping; rest (wings up) a moment on arrival
-    for (const g of butterflies) {
+    for (const [bi, g] of butterflies.entries()) {
       const u = g.userData;
-      g.visible = now.day > 0.05;
+      g.visible = now.day > 0.05 && bi < flying;
       if (!g.visible) continue;
       const flap = u.rest > 0 ? 0.2 + Math.sin(now.t * 3 + u.ph) * 0.15 : Math.sin(now.t * 22 + u.ph) * 0.9;
       for (const p of g.children) if (p.userData.s) p.rotation.z = p.userData.s * flap;

@@ -2,13 +2,13 @@
 // side are cut away), change the hour, a bed's stage, the states; make Nana walk between the spots; the spot's camera
 // points (MED / MED34 / INSERT / WIDE) as buttons.
 //   ?view=<name>&time=<hour>   a fixed view (src/lab/home-views.js: wide kitchen craft garden porch inside desk bed …)
-//   ?sheet=home                the contact sheet (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
+//   ?sheet=home|life|season    the contact sheets (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
 //   &ual=0                     without the UAL motions
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStage, CROP_STAGES } from '../index.js';
-import { VIEWS, SHEET_HOME, SHEET_LIFE, placeView } from './home-views.js';
+import { VIEWS, SHEET_HOME, SHEET_LIFE, SHEET_SEASON, SEASON_NAMES, placeView } from './home-views.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
@@ -20,7 +20,7 @@ else runLab();
 async function drawSheet() {
   document.body.classList.add('sheet');
   const cols = 4; const cw = Number(q.get('cell') || 400); const ch = Math.round(cw * 9 / 16);
-  const items = q.get('sheet') === 'home' ? SHEET_HOME : q.get('sheet') === 'life' ? SHEET_LIFE : q.get('sheet').split(',').map((v) => [v, Number(q.get('time') || 9.5)]);
+  const items = q.get('sheet') === 'home' ? SHEET_HOME : q.get('sheet') === 'life' ? SHEET_LIFE : q.get('sheet') === 'season' ? SHEET_SEASON : q.get('sheet').split(',').map((v) => [v, Number(q.get('time') || 9.5)]);
   const W = cols * cw; const H = Math.ceil(items.length / cols) * ch;
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -39,7 +39,7 @@ async function drawSheet() {
     stage.render(camera, target);
     const tag = document.createElement('div');
     tag.style.cssText = `position:absolute;left:${x + 6}px;top:${y + 4}px`;
-    tag.textContent = `${label} · ${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}${extra && extra.kind && extra.kind !== 'clear' ? ` · ${extra.kind === 'rain' ? 'mưa' : 'tuyết'}` : ''}${extra && extra.wind > 0.5 ? ' · gió' : ''}`;
+    tag.textContent = `${label} · ${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}${extra && extra.kind && extra.kind !== 'clear' ? ` · ${extra.kind === 'rain' ? 'mưa' : 'tuyết'}` : ''}${extra && extra.wind > 0.5 ? ' · gió' : ''}${extra && extra.season ? ` · ${SEASON_NAMES[extra.season]}` : ''}`;
     labels.append(tag);
   });
   document.title = 'sheet ready'; window.__sheetReady = true;
@@ -108,6 +108,10 @@ async function runLab() {
   const wx = () => stage.setWeather({ kind: $('wkind').value, intensity: Number($('wint').value), wind: Number($('wwind').value) });
   for (const id of ['wkind', 'wint', 'wwind']) $(id).oninput = wx;
   $('wnow').onclick = () => stage.setWeather({ kind: $('wkind').value, intensity: Number($('wint').value), wind: Number($('wwind').value), instant: true });
+  // the season and the projects' things (stage-season)
+  $('season').onchange = (e) => stage.setSeason(e.target.value || null);
+  $('seasonNow').onclick = () => stage.setSeason($('season').value || null, { instant: true });
+  for (const k of ['snowman', 'knit', 'honey', 'wheat', 'flour', 'bread']) $(k).oninput = (e) => stage.setState(k, Number(e.target.value));
   $('callDog').onclick = () => stage.event('call_dog');
   $('petCat').onclick = () => stage.event('pet');
 
