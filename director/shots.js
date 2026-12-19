@@ -161,6 +161,8 @@ export const STREAM_STYLE_V2 = Object.freeze({
     // picture from her knees to over her hat: her head, her body, her hands and what they hold (her head is half of her)
     MED: Object.freeze({ ...STREAM_STYLE.shots.MED, focusH: 0.56, third: [0.3, 0], fill: 1.0, push: 0.03, yaw: [20, 35, 50] }),
     WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
+    // (only the sleep script asks for it: close on her face on the pillow, held like the rest of a sleep)
+    CLOSE: Object.freeze({ ...STREAM_STYLE.shots.CLOSE, hold: [16, 28] }),
     FOLLOW: Object.freeze({ ...STREAM_STYLE.shots.FOLLOW, yaw: [125, 110] }),
     // her hands and the work from the side and a little above, her face out of the picture (her chin at most): her big
     // head over her hands hides them from the front-above of the old insert
@@ -213,6 +215,13 @@ export const STREAM_STYLE_V2 = Object.freeze({
     walkBackDeg: 135,   // … the lens more than this behind her way
     medHideK: 1.3,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
     medLowDeg: 9,       // … and each side also tried this much lower
+    lieFeetDeg: 50,     // lying: never the lens within this of her feet's end round her head (her boots big before her face)
+    lieYaw: [40, 65, 90, 115, 140, 165], // … all round her (her facing is her feet's way), each side
+    liePitch: { MED: 30, CLOSE: 34, WIDE: 30 }, // … from higher up onto her face on the pillow
+    repeatM: 1.0,       // a shot type again from within this of where it stood last time …
+    repeatSec: 300,     // … (within this long) is scored down by repeatK (lying, a sleep of hours: repeatLie, all but never)
+    repeatK: 1.2,
+    repeatLie: 3,
     medHandsSight: true, // … and one hand at least not behind a thing (the desk top from a low lens)    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),
 });

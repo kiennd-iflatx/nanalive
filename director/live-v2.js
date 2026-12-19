@@ -120,13 +120,15 @@ export function houseBlocker(stage) {
     const through = w.openings.some((o) => Math.abs(u - o.at) < o.w / 2 - 0.05 && P.y > (o.sill ?? 0) + 0.03 && P.y < (o.sill ?? 0) + o.h - 0.03);
     return { P, through };
   }
-  return function blocked(from, to) {
+  // set: the room's walls round a camera inside are the set, not a cover (the house as a mass, core.js massOf); for the
+  // cover rays they count (round 6: 148 of 157 covered samples at the night desk were the back wall beside the lens)
+  return function blocked(from, to, set = false) {
     const n = stage.nana.position, T = { x: n.x, y: n.y + 0.8, z: n.z };
     const C = Math.hypot(from.x - n.x, from.z - n.z) >= Math.hypot(to.x - n.x, to.z - n.z) ? from : to;
     const camIn = inside(C), tgtIn = inside(T);
     // a ray into the picture (its far end away from her: the cover test), the camera inside: the room's walls are the set, not a cover
     const E = C === from ? to : from, intoPicture = Math.hypot(E.x - n.x, E.z - n.z) > 0.7;
-    if (!(camIn && intoPicture)) for (const w of W) {
+    if (!(set && camIn && intoPicture)) for (const w of W) {
       const c = cross(w, from, to);
       if (!c || c.through || c.P.y < 0 || c.P.y > w.height) continue;
       if (camIn || tgtIn) { // cut away for this camera? (cutaway.js: crossed by the line camera → her head, not through an opening)

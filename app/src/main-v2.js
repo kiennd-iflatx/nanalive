@@ -90,7 +90,7 @@ const sightWrap = () => {
   // (a wall at the lens: a short line through it across the wall, as the stage cuts the walls for this camera)
   sight.near = (p, r) => boxesBlocked.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
   // (the house alone: its walls and roofs as a mass before her in a wide picture, core.js massOf)
-  sight.house = (a, b) => houseBlocked(a, b);
+  sight.house = (a, b) => houseBlocked(a, b, true);
   return sight;
 };
 
@@ -141,7 +141,10 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
-  if (world.ops.includes(raw.op)) return world.run(raw, done); // (not the game's ops: checked in world-v2.js)
+  if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
+    const was = { ...world.seen.state };
+    return world.run(raw, (ok, why) => { if (ok) worldBeat(was, world.seen.state); done(ok, why); });
+  }
   let c = checkCmd(String(raw.op || ''), raw);
   // the new stage's own acts (the brain's kitchen and housework: life_chop, life_rinse, life_stoke …) are not in the
   // game's list: an act the stage's act map knows is taken (its seconds as the game's: 0.5–60, else 6)
@@ -207,6 +210,26 @@ ctl = startDirector({
   },
 });
 
+/* ── A world state starts (the chimney smokes while she cooks, the washing goes on the line, a snowman grows): the
+ * director takes a short establishing beat that holds it (director/core.js worldShot), at most one a minute ── */
+let worldBeatAt = -Infinity;
+function worldPoint(key) {
+  const d = stage.data || {}, h = d.house || {}, item = (id) => (d.items || []).find((i) => i.id === id);
+  if (key === 'steam' && Array.isArray(h.chimney)) return { x: h.chimney[0], y: (h.ridge || 4.4) + 1.2, z: h.chimney[1] };
+  if (key === 'laundry' && item('laundryLine')) { const a = item('laundryLine').at; return { x: a[0], y: 1.2, z: a[1] }; }
+  if (key === 'snowman' && item('snowman')) { const a = item('snowman').at; return { x: a[0], y: 0.6, z: a[1] }; }
+  return null;
+}
+function worldBeat(was, now) {
+  if (!ctl || performance.now() - worldBeatAt < 60000) return;
+  for (const key of ['snowman', 'laundry', 'steam']) {
+    if (!((now[key] || 0) > (was[key] || 0))) continue;
+    const point = worldPoint(key);
+    if (point && ctl.event({ kind: 'world', priority: 2, point })) { worldBeatAt = performance.now(); console.info(`[world] beat ${key}`); }
+    return;
+  }
+}
+
 /* ── The frame ── */
 const hud = Q.get('hud') === '1' ? document.getElementById('hud') : null;
 if (hud) hud.hidden = false;
@@ -251,6 +274,8 @@ function insideThing(p) {
   }
   return votes >= 2;
 }
+/** The name of a hit thing: the mesh's own or the nearest named group above it (an item, a wall, the roof). */
+const nameOf = (o) => { for (let q = o; q; q = q.parent) if (q.name) return q.name; return '?'; };
 function camq() {
   const st = readNow(), n = st.nana, cam = camera.position.clone(), b = n.box;
   const boxD = b ? Math.hypot(Math.max(b.min.x - cam.x, 0, cam.x - b.max.x), Math.max(b.min.y - cam.y, 0, cam.y - b.max.y), Math.max(b.min.z - cam.z, 0, cam.z - b.max.z)) : null;
@@ -260,11 +285,12 @@ function camq() {
   // the cover: an 8 x 5 grid of rays over the picture; one whose first hit is a thing (not her) in the near 60 % of the way
   camera.updateMatrixWorld();
   let cover = 0, rays = 0, mass = 0;
+  const by = {}; // (what covers: the named thing each covering ray meets first, QA)
   for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
     const ndc = new Vector3(-1 + (2 * i + 1) / 8, -1 + (2 * j + 1) / 5, 0.5).unproject(camera), d = ndc.sub(cam).normalize();
     rays++;
     const hs = hitsOn(cam, d, Math.max(0.6 * dist, dist - 0.6)), h = hs[0];
-    if (h && h.distance <= 0.6 * dist && !h.object.name.startsWith('nana') && !(d.y < 0 && h.point.y < n.y + 0.3)) cover++; // (the floor, a rug: the ground)
+    if (h && h.distance <= 0.6 * dist && !h.object.name.startsWith('nana') && !(d.y < 0 && h.point.y < n.y + 0.3)) { cover++; const k = nameOf(h.object); by[k] = (by[k] || 0) + 1; } // (the floor, a rug: the ground)
     // (the house as a mass before her: a wall, the roof, its eaves, the chimney, the porch roof first on the way to her)
     if (h && /^(wall:|roof|chimney|porchRoof)/.test(h.object.name)) mass++;
   }
@@ -278,7 +304,7 @@ function camq() {
   const faceS = n.head ? new Vector3(n.head.x, n.head.y - 0.2 * (n.head.r || 0.35), n.head.z).project(camera) : null;
   return {
     shot: ctl.director.current && ctl.director.current.type, boxD: boxD == null ? null : Math.round(boxD * 100) / 100, headD: headD == null ? null : Math.round(headD * 100) / 100,
-    inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, mass: Math.round((100 * mass) / rays) / 100, dist: Math.round(dist * 100) / 100,
+    inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, coverBy: cover ? by : undefined, mass: Math.round((100 * mass) / rays) / 100, dist: Math.round(dist * 100) / 100,
     hands: hands.length ? hands.filter((x) => x === 'ok').length / hands.length : null, handsWhy: hands.filter((x) => x !== 'ok').join(',') || undefined, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
     back: Math.round((Math.abs(Math.atan2(Math.sin(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))), Math.cos(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))))) * 180) / Math.PI),
     act: n.act, moving: n.moving, place: st.place, spot: st.spot,

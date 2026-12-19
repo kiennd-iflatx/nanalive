@@ -51,7 +51,8 @@ export const SCRIPTS = Object.freeze({
   write: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.35, 0.42, 30), holdK: 0.35 },
   sweep: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.6, 0.22, 26), holdK: 0.35 },
   porch: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
-  sleep: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
+  // (asleep for hours: the room wide, her face on the pillow from either side, close on her face; never the same angle twice)
+  sleep: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'CLOSE', 'WIDE', 'EST'], holdK: 1 },
   idle: { hands: false, open: 'WIDE', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
 });
 
