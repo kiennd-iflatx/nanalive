@@ -221,6 +221,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     }
     built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
   }
+  const _hp = new THREE.Vector3(); // (her hips: the seat's height once they are over it)
   // the night fill: toward the last camera (else in front of her), 1.1 m out, 25° to one side, at the height of her face
   const _fd = new THREE.Vector3();
   function placeFill() {
@@ -342,7 +343,10 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       // her feet: the floor under her (the hill's steps), or the spot's own height when she is at it (a seat, the bed)
       if (built) {
         const at = !nana.walk && nana.atSpot ? spots[nana.atSpot] : null;
-        const want = at && Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.2 ? at.y : built.heightAt(nana.position.x, nana.position.z);
+        // (a seat: the seat's height once her hips are over it; stage-motion2: she stands in front of it first)
+        const hp = at?.seat ? nana.hipPoint(_hp) : nana.position;
+        const near = at?.lie ? Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.6 : at && Math.hypot(at.x - hp.x, at.z - hp.z) < (at.seat ? 0.08 : 0.2);
+        const want = near ? at.y : built.heightAt(nana.position.x, nana.position.z);
         nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 8));
       }
       placeFill();

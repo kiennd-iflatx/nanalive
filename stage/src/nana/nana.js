@@ -24,7 +24,7 @@ const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 // the turning (rad/s, rad/s²), a turn bigger than this is turned on the spot first, the glide of the last few cm (m/s)
 const GAIT_RATE = [0.45, 1.35];
 const WALK_ACC = 1.1; const WALK_DEC = 0.9; const STOP_AT = 0.06;
-const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.6; const GLIDE = 0.25;
+const NEAR_SWITCH = 0.9; const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.6; const GLIDE = 0.25;
 const WALKING = /^(ual_)?(walk|jog|turn|crouch_walk)/;
 const D2R = Math.PI / 180; const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _ea = new THREE.Euler(); const _eb = new THREE.Euler();
 const _fl = new THREE.Vector3(); const _fr = new THREE.Vector3(); const _ft = new THREE.Vector3();
@@ -38,7 +38,7 @@ function footPoint(model, side, out) {
 // standing foot where it was ({ x, z }, world), never backwards along her way.
 class Planter {
   constructor() { this.foot = null; this.at = null; this.prev = { Left: null, Right: null }; this.low = { Left: Infinity, Right: Infinity }; }
-  step(L, R, root, heading, dt) {
+  step(L, R, root, heading, dt, back = false) {
     const fx = Math.sin(heading); const fz = Math.cos(heading);
     const loc = (P) => (P.x - root.x) * fx + (P.z - root.z) * fz; // forward of her root
     const v = {}; const P = { Left: L, Right: R };
@@ -49,9 +49,30 @@ class Planter {
     if (!this.hold && P[o].y < P[this.foot].y - 0.004 && (down || v[o] <= 0.05)) { this.foot = o; this.at = { x: P[o].x, z: P[o].z }; return { x: 0, z: 0 }; }
     let dx = this.at.x - P[this.foot].x; let dz = this.at.z - P[this.foot].z;
     const along = dx * fx + dz * fz;
-    if (along < 0) { dx -= along * fx; dz -= along * fz; }
+    if (along < 0 && !back) { dx -= along * fx; dz -= along * fz; } // (back: settling onto the back foot at a stop)
     return { x: dx, z: dz };
   }
+}
+
+// what her arms do with a thing while she walks: both hands level (a tray, a plate…), both at her front (a basket,
+// a sheaf…), one hand down at her side and the other out (a bucket); null: the walk's own swing
+const CARRY = { tray: 'carry_front', plate: 'carry_front', bowl: 'hold_front', basket: 'hold_front', sheaf: 'hold_front', firewood: 'hold_front', honey_pot: 'hold_front', cloth: 'hold_front', snowball: 'hold_front', bucket: 'low' };
+function carryLayer(held) {
+  for (const hand of ['Right', 'Left']) { const c = CARRY[held[hand]]; if (c === 'low') return hand === 'Left' ? 'carry_bucket_left' : 'carry_bucket'; if (c) return c; }
+  return null;
+}
+const SEAT_MOVES = /^(sit_down|stand_up|sit_floor_down|stand_up_floor|ual_sit_enter|ual_sit_exit)$/;
+const _up = new THREE.Vector3(0, 1, 0); const _hs = new THREE.Vector3();
+// how far in front of a seat she stands to sit down onto it (m): how far her hips go back sitting down with her feet
+// planted, measured once on her own skeleton (as lockSeat)
+const reach = {};
+export function seatReach(clip = 'sit_down') {
+  if (reach[clip] != null) return reach[clip];
+  const n = new Nana({ look: 'ranger', hat: true, spots: {}, obstacles: [], rand: () => 0.5 });
+  n.anim.play(clip, { fade: 0 });
+  for (let i = 0; i < Math.ceil((CLIPS[clip]?.dur || 1) * 60) + 2; i += 1) { n.anim.update(1 / 60); n.lockSeat(); }
+  reach[clip] = Math.max(0, -n.hipShift.z);
+  return reach[clip];
 }
 
 // how fast a gait carries her at rate 1 (m/s), measured once on her own skeleton with the feet planted (as lockFeet)
@@ -103,6 +124,7 @@ export class Nana {
     this.look = { yaw: 0, pitch: 0 };
     this.interests = null; // () => [{ x, y, z, kind }]: what she may glance at (the stage: the hens, the cat, the dog, the camera)
     this.glance = null; this.glanceIn = 3 + rand() * 3; this.breathT = rand() * 4;
+    this.hipShift = new THREE.Vector3(); this.seatLock = null; // (stage-motion2: sitting down, the hips go back onto the seat)
     this.walk = null;
     this.planner = null;  // (from, to) => [{x,z}…] (the stage sets it: paths round walls and furniture)
     this.atSpot = null;   // the spot she walked to and stands at (null while walking or after walking to a point)
@@ -201,13 +223,41 @@ export class Nana {
   }
 
   // ---------- walking ----------
+  // a seat (stage-motion2): she walks to where her feet will be when she sits there (in front of the seat by how far
+  // her feet come forward of her hips seated), and sits down onto it, her feet staying put (lockSeat)
   resolveTarget(t) {
     if (typeof t === 'string') {
       const s = this.spots[t];
       if (!s) throw new Error(`no spot "${t}"`);
+      // (the bed: she gets down onto it from where she stands, as onto the floor, then lies back)
+      if (s.seat || s.lie) { const d = seatReach(s.floor || s.lie ? 'sit_floor_down' : 'sit_down'); return { x: s.x + Math.sin(s.facing || 0) * d, z: s.z + Math.cos(s.facing || 0) * d, facing: s.facing }; }
       return { x: s.x, z: s.z, facing: s.facing };
     }
     return { x: t.x, z: t.z, facing: t.facing };
+  }
+
+  // where her hips are (world): her place plus how far sitting moved them back
+  hipPoint(out = new THREE.Vector3()) { return out.set(this.hipShift.x, 0, this.hipShift.z).applyAxisAngle(_up, this.heading).add(this.position); }
+
+  // Sitting down and getting up (stage-motion2): while she sits down or stands up (on a chair or on the floor) her feet
+  // stay where they are and her hips go back onto the seat (forward again, up). Her place (position) is the seat
+  // itself from when she gets there: standing in front of it her body is ahead of it by hipShift (forward), seated
+  // hipShift is ~0, up again ahead again; a walk folds the shift into her place. On the bed the same.
+  lockSeat() {
+    const k = this.anim.base.reduce((s, a) => s + (SEAT_MOVES.test(a.clip.name) ? a.w : 0), 0);
+    const hips = this.model.bones.Hips;
+    if (k > 0.02 && !this.walk) {
+      hips.position.add(this.hipShift);
+      this.object3d.updateMatrixWorld(true);
+      const M = footPoint(this.model, 'Left', _fl).add(footPoint(this.model, 'Right', _fr)).multiplyScalar(0.5);
+      this.object3d.worldToLocal(M);
+      if (!this.seatLock) { this.seatLock = { z: M.z }; return; }
+      const d = this.seatLock.z - M.z;
+      this.hipShift.z += d; hips.position.z += d;
+      return;
+    }
+    this.seatLock = null;
+    hips.position.add(this.hipShift);
   }
 
   // carry: true or a prop name: walk with both hands holding it in front (walk_carry; basket unless named)
@@ -216,6 +266,7 @@ export class Nana {
   // only a big one is turned on the spot first, stepping; the turn's speed eases in and out.
   walkTo(target, { speed = 1.0, fade = 0.35, carry = null } = {}) {
     const goal = this.resolveTarget(target);
+    if (this.hipShift.lengthSq() > 1e-8) { this.position.add(_hs.set(this.hipShift.x, 0, this.hipShift.z).applyAxisAngle(_up, this.heading)); this.hipShift.set(0, 0, 0); }
     this.stopWalk();
     this.atSpot = null;
     const spotName = typeof target === 'string' ? target : null;
@@ -232,6 +283,9 @@ export class Nana {
     let resolve;
     const p = new Promise((r) => { resolve = r; });
     this.walk = { goal, speed, clip, phase: 'turn', resolve, fade, stuck: 0, points, spotName, v: 0, w: this.walk?.w || 0 };
+    // something carried (a tray, a basket, a bucket…): her arms hold it still while she walks (stage-motion2)
+    const lay = clip === 'walk_carry' ? null : carryLayer(this.model.props.held);
+    if (lay) { this.anim.layer(lay, { fade: 0.3 }); this.walk.layer = lay; }
     const first = points[0];
     const d = Math.hypot(goal.x - this.position.x, goal.z - this.position.z);
     if (d < 0.05) { this.walk.phase = 'face'; this.restFrom(); } else if (Math.abs(this.angleTo(first)) > BIG_TURN) this.anim.play('turn', { fade: 0.3 });
@@ -239,7 +293,8 @@ export class Nana {
     return p;
   }
 
-  stopWalk() { if (this.walk) { this.walk.resolve(false); this.walk = null; } this.anim.adds.close = {}; }
+  stopWalk() { if (this.walk) { if (this.walk.layer) this.dropCarry(); this.walk.resolve(false); this.walk = null; } this.anim.adds.close = {}; }
+  dropCarry() { if (this.anim.layers.some((l) => l.to > 0 && l.clip.name === this.walk?.layer)) this.anim.layer(null, { fade: 0.35 }); }
 
   angleTo(g) { return wrap(Math.atan2(g.x - this.position.x, g.z - this.position.z) - this.heading); }
 
@@ -301,6 +356,14 @@ export class Nana {
           const n = Math.hypot(ax, az); ax /= n; az /= n;
         }
       }
+      // the library's walk near the goal: over to her own gait for the last steps (its stop and closing step fit her
+      // legs: stage-motion2), in step (the same foot down)
+      if (/^ual_/.test(w.clip) && left < NEAR_SWITCH && !w.switched) {
+        w.switched = true;
+        const to = w.v > 0.42 ? 'walk' : 'walk_slow';
+        w.clip = to; this.anim.play(to, { fade: 0.45 });
+        const e = this.anim.base.at(-1); if (e && this.plant) e.t = (this.plant.foot === 'Left' ? 0.28 : 0.78) * CLIPS[to].dur;
+      }
       const off = Math.abs(wrap(Math.atan2(ax, az) - this.heading));
       this.turnTo(Math.atan2(ax, az), dt, TURN_W * 0.75);
       // the speed: up over the first steps, down over the last ones, slower in a sharp turn; the steps' rate follows
@@ -314,12 +377,15 @@ export class Nana {
       // cm glide in
       const pf = this.plant?.foot ? footPoint(this.model, this.plant.foot, _ft) : null;
       const ahead = pf ? (pf.x - this.position.x) * Math.sin(this.heading) + (pf.z - this.position.z) * Math.cos(this.heading) : 0;
-      if (w.points.length === 1 && ((pf && ahead >= -0.03 && left <= ahead + 0.015) || left <= 0.01)) {
+      // (on the goal with the standing foot behind her: one more step, so she stops on the front foot)
+      const stepLen = (natural * (CLIPS[w.clip]?.dur || 1)) / 2;
+      const past = (aim.x - this.position.x) * Math.sin(this.heading) + (aim.z - this.position.z) * Math.cos(this.heading) < -0.02;
+      if (w.points.length === 1 && ((pf && ahead >= -0.03 && left <= ahead + 0.015) || ((left <= 0.01 || past) && (!pf || ahead >= -0.03 || left > stepLen)))) {
         w.phase = 'face';
         // the closing step: the foot that is not standing lifts on its way to her rest stance (an arc over the fade,
         // down at its end), so it does not drag along the ground; the standing one stays standing
         const foot = this.plant ? (this.plant.foot === 'Left' ? 'Right' : 'Left') : null;
-        if (foot) { const of = footPoint(this.model, foot, new THREE.Vector3()); w.close = { foot, t: 0, dur: 0.5, lift: Math.min(1.3, 0.4 + Math.hypot(of.x - pf.x, of.z - pf.z) / 0.25) }; this.plant.hold = true; }
+        if (foot) { const of = footPoint(this.model, foot, new THREE.Vector3()); w.close = { foot, t: 0, dur: 0.5, lift: Math.min(1.4, 0.8 + Math.hypot(of.x - pf.x, of.z - pf.z) / 0.3) }; this.plant.hold = true; }
         this.restFrom();
       }
       return;
@@ -348,6 +414,13 @@ export class Nana {
       if (left < 0.01 && !turning && gd * (1 - k) < 0.003 && Math.abs(w.w) < 0.05) {
         if (w.goal.facing != null) this.heading = w.goal.facing;
         this.position.x = w.goal.x; this.position.z = w.goal.z;
+        if (w.layer) this.dropCarry();
+        // at a seat: her place becomes the seat, her body stays where it stands (in front of it, by hipShift)
+        const sp = w.spotName && this.spots[w.spotName];
+        if (sp && (sp.seat || sp.lie)) {
+          const fwd = (w.goal.x - sp.x) * Math.sin(this.heading) + (w.goal.z - sp.z) * Math.cos(this.heading);
+          this.position.x = sp.x; this.position.z = sp.z; this.hipShift.set(0, 0, fwd);
+        }
         const r = w.resolve; this.walk = null; this.atSpot = w.spotName; this.plant = null; r(true);
       }
     }
@@ -362,7 +435,7 @@ export class Nana {
     if (!this.walk || k < 0.02) { this.plant = null; return; }
     this.object3d.updateMatrixWorld(true);
     if (!this.plant) this.plant = new Planter();
-    const d = this.plant.step(footPoint(this.model, 'Left', _fl), footPoint(this.model, 'Right', _fr), this.position, this.heading, dt);
+    const d = this.plant.step(footPoint(this.model, 'Left', _fl), footPoint(this.model, 'Right', _fr), this.position, this.heading, dt, this.walk.phase === 'face');
     this.position.x += d.x; this.position.z += d.z; // (also while the steps fade in and out: the foot down stays down)
   }
 
@@ -383,6 +456,7 @@ export class Nana {
     }
     this.anim.adds.dip = dip;
     this.anim.update(dt);
+    this.lockSeat();
     this.lockFeet(dt);
     this.ik.update(dt);
     this.syncAuto();

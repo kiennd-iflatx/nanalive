@@ -3,6 +3,7 @@
 //   jerk       the largest angular acceleration of any joint (deg/s²): a sudden change of a joint's turning speed
 //   stillness  the longest stretch with no joint moving (s): she should never stand stiff
 //   props      how a thing in hand goes and comes: the time from full size to gone (0 = it popped)
+//   armSwing   how far the arms swing (deg): carrying a tray they should not
 // Shared by the tests (test/motion.test.js) and scripts/motion-report.js.
 import * as THREE from 'three';
 import { BONE_NAMES } from '../nana/rig.js';
@@ -45,7 +46,7 @@ export function footSlide(frames, { from = 0, to = Infinity } = {}) {
     const o = s === 'Left' ? 'Right' : 'Left';
     const low = Math.min(...F.map((f) => f.feet[s].y));
     let start = null; let last = null;
-    const end = () => { if (start && last && last.t - start.t >= 0.1) steps.push({ foot: s, at: start.t, cm: Math.hypot(last.feet[s].x - start.feet[s].x, last.feet[s].z - start.feet[s].z) * 100 }); start = null; };
+    const end = () => { if (start && last && last.t - start.t >= 0.06) steps.push({ foot: s, at: start.t, cm: Math.hypot(last.feet[s].x - start.feet[s].x, last.feet[s].z - start.feet[s].z) * 100 }); start = null; };
     for (const f of F) {
       const down = f.feet[s].y <= low + 0.012 && f.feet[s].y <= f.feet[o].y + 0.005;
       if (down) { if (!start) start = f; last = f; } else end();
@@ -117,4 +118,12 @@ export function props(frames, hand = 'Right') {
     if (bn) { let j = i; while (j < frames.length - 1 && frames[j + 1].props[hand]?.name === bn && frames[j].props[hand].s < 0.999) j += 1; out.push({ came: bn, at: frames[i].t, secs: frames[j].t - frames[i].t }); }
   }
   return out;
+}
+
+// how far her arms swing (deg): the largest angle between two poses of each upper arm in a time window
+export function armSwing(frames, { from = 0, to = Infinity } = {}) {
+  const F = frames.filter((f) => f.t >= from && f.t <= to);
+  let best = 0;
+  for (const b of ['LeftArm', 'RightArm']) for (let i = 0; i < F.length; i += 3) for (let j = i + 3; j < F.length; j += 3) best = Math.max(best, F[i].q[b].angleTo(F[j].q[b]) * 180 / Math.PI);
+  return best;
 }

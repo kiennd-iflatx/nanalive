@@ -62,7 +62,7 @@ test('sitting acts sit down first; a standing act gets up first; lying down and 
   assert.ok(seen.has('sit_down') && n.motion === 'sit_read');
   seen.clear(); n.actor.act('home_tea'); await watch(40);
   assert.ok(!seen.has('sit_down') && n.motion === 'sit_tea', 'already seated: no getting up and down');
-  seen.clear(); n.actor.act('life_sweep'); await watch(90);
+  seen.clear(); n.actor.act('life_sweep'); await watch(150); // (stage-motion2: up, one step out, then the act)
   assert.ok(seen.has('stand_up') && n.motion === 'sweep');
   seen.clear(); n.actor.act('home_sleep'); await watch(120);
   assert.ok(seen.has('lie_down') && n.motion === 'sleep');

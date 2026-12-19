@@ -120,6 +120,7 @@ export function pose(name) {
   return ROOT_Y(name) <= -0.4 ? 'low' : 'stand';
 }
 
+const STEP_OUT = 0.3; // m (stage-motion2: up from a seat, the step out)
 const REST_LOOP = { stand: 'idle', low: 'idle', sit: 'sit_chair', floor: 'sit_floor', lie: 'sleep' };
 
 export const ACT_NAMES = Object.keys(ACT_MAP);
@@ -166,6 +167,11 @@ export function createActor(nana, { rand = Math.random } = {}) {
   const pick = (list) => list[Math.floor(rand() * list.length) % list.length];
   const between = ([a, b]) => a + rand() * (b - a);
 
+  // up from a seat and on to a standing act there: one step out, clear of the seat (stage-motion2)
+  const stepOut = () => {
+    const h = nana.heading; const p = nana.hipPoint ? nana.hipPoint() : nana.position;
+    return nana.walkTo({ x: p.x + Math.sin(h) * STEP_OUT, z: p.z + Math.cos(h) * STEP_OUT, facing: h }, { speed: 0.35 });
+  };
   const actor = {
     get current() { return run?.name || null; },
 
@@ -195,13 +201,15 @@ export function createActor(nana, { rand = Math.random } = {}) {
       const steps = [];
       if (pose(now) === 'lie' && pose(clip) !== 'lie') steps.push('sit_up_bed', ...(pose(clip) === 'floor' ? [] : ['stand_up_floor']));
       else if (pose(now) === 'floor' && pose(clip) !== 'floor' && pose(clip) !== 'lie') steps.push('stand_up_floor');
-      else if (pose(now) === 'sit' && pose(clip) !== 'sit') steps.push('stand_up');
+      else if (pose(now) === 'sit' && pose(clip) !== 'sit') steps.push('stand_up', ...(pose(clip) === 'stand' && !entry.start ? [stepOut] : []));
       // down to the floor or to lie from standing (or from a chair, once up): a knee down and the seat first
       const low = (p) => p === 'floor' || p === 'lie';
       if (low(pose(clip)) && !low(pose(now)) && pose(entry.start) !== 'floor' && (!entry.start || pose(entry.start) !== 'stand')) steps.push('sit_floor_down');
       if (entry.start && pose(now) !== pose(clip)) steps.push(entry.start);
       let p = Promise.resolve();
-      for (const st of steps.map((x) => preferClip(x, lib)).filter((x) => CLIPS[x])) p = p.then(() => (run?.clip === clip ? nana.play(st, { fade: 0.3 }) : undefined));
+      for (const st of steps.map((x) => (typeof x === 'function' ? x : preferClip(x, lib))).filter((x) => typeof x === 'function' || CLIPS[x])) {
+        p = p.then(() => (run?.clip !== clip ? undefined : typeof st === 'function' ? st() : nana.play(st, { fade: 0.3 })));
+      }
       return p.then(() => (run?.clip === clip ? nana.play(clip, { fade: steps.length ? 0.3 : 0.4 }) : false));
     },
 
