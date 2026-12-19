@@ -1,0 +1,467 @@
+{
+  "version": "1.0.0",
+  "name": "feed-hens",
+  "desc": "Cho gà ăn: lấy thóc ở kho, rắc thóc, ngắm gà, nhặt trứng, thay nước, ôm gà.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "cho gà ăn",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{title}",
+              "cam": "EST",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Mấy bạn gà ơi, Nana tới nè!",
+                "Tới giờ cho gà ăn rồi.",
+                "Chuồng gà ồn quá, chắc tụi nó đói."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "shed"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Lấy thóc",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "8",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "9",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "10",
+        "name": "Loop",
+        "desc": "phần chính",
+        "args": {
+          "minMin": 6,
+          "maxMin": 12
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "11",
+            "name": "Weighted",
+            "desc": "việc chuồng gà",
+            "args": {
+              "weights": [
+                3,
+                2,
+                2,
+                1,
+                1,
+                1
+              ]
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "12",
+                "name": "Sequence",
+                "desc": "rắc thóc",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "13",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "coop"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "14",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Rắc thóc cho gà",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "15",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_feed_hens",
+                      "sec": 8,
+                      "secMax": 12
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "16",
+                "name": "Sequence",
+                "desc": "ngắm gà",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "17",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 4,
+                      "secMax": 6
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "18",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Con gà mái mơ ăn nhiều nhất đó.",
+                        "Từ từ thôi mấy bạn ơi~",
+                        "Gà con lớn nhanh ghê."
+                      ],
+                      "chance": 0.35
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "19",
+                "name": "Sequence",
+                "desc": "nhặt trứng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "20",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "coopNest"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "21",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Nhặt trứng",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "22",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_pick",
+                      "sec": 6,
+                      "secMax": 9
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "23",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Có trứng nè!",
+                        "Hai quả trứng còn ấm luôn."
+                      ],
+                      "chance": 0.5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "24",
+                "name": "Sequence",
+                "desc": "thay nước",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "25",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Thay nước cho gà",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "26",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_water",
+                      "sec": 7,
+                      "secMax": 9
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "27",
+                "name": "Sequence",
+                "desc": "ôm gà",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "28",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ôm gà",
+                      "cam": "CLOSE",
+                      "mood": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "29",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_hug_pet",
+                      "sec": 6,
+                      "secMax": 9,
+                      "face": "love"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "30",
+                "name": "Sequence",
+                "desc": "vỗ tay gọi gà",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "31",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_clap",
+                      "sec": 3,
+                      "secMax": 4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "32",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_feed_hens",
+                      "sec": 6,
+                      "secMax": 8
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "33",
+        "name": "Sequence",
+        "desc": "đóng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "34",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coopGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "35",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Tạm biệt đàn gà",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "36",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_wave",
+              "sec": 4,
+              "secMax": 5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "37",
+            "name": "Say",
+            "desc": "câu đóng việc",
+            "args": {
+              "text": [
+                "Ăn no rồi nha mấy bạn.",
+                "Mai Nana lại tới nha gà ơi."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

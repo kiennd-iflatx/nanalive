@@ -13,6 +13,8 @@ import { MockMind } from '../mind/mock.js';
 export const EST_USAGE = {
   plan: { input_tokens: 1800, output_tokens: 2500, cache_creation_input_tokens: 4300, cache_read_input_tokens: 0 },
   answer: { input_tokens: 900, output_tokens: 400, cache_creation_input_tokens: 0, cache_read_input_tokens: 4300 },
+  // brain v2 decision node (src/bt/): the next job, a short JSON answer
+  decide: { input_tokens: 1500, output_tokens: 250, cache_creation_input_tokens: 0, cache_read_input_tokens: 4300 },
   research: { input_tokens: 12000, output_tokens: 1500, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 2 } },
 };
 
@@ -28,14 +30,17 @@ export class CostedMind {
   // the plan's content comes from the built-in planner (data null), its cost is a real call's
   async plan() { return { error: 'sim: built-in plan', data: null, usage: EST_USAGE.plan, model: this.model, ms: 1 }; }
 
+  // brain v2: the pick is the mock's (the code's best candidate), the cost is a real call's
+  async decide(input) { const r = await this.mock.decide(input); return { ...r, usage: EST_USAGE.decide, model: this.model }; }
+
   async research() { return { error: 'sim: no web', data: null, usage: EST_USAGE.research, model: this.model, ms: 1 }; }
 
   async reflect(x) { return this.mock.reflect(x); }
 }
 
-export function makeSim({ cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
+export function makeSim({ layer = 'scenes', cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));
-  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), ...cfgOverrides });
+  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, ...cfgOverrides });
   let t = start;
   const now = () => t;
   const brain = new Brain({ cfg, mind: mind ? mind(cfg) : null, now, durable: false, seed });

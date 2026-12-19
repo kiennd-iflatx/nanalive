@@ -17,7 +17,10 @@
     "research": "claude-sonnet-5-5",
     "researchEffort": "low",
     "researchMaxTokens": 6000,
-    "answerEffort": "low"
+    "answerEffort": "low",
+    "decide": "claude-sonnet-5-5",
+    "decideEffort": "low",
+    "decideMaxTokens": 1500
   },
   "prices": {
     "claude-haiku-5-5": {
@@ -72,6 +75,18 @@
     "homesteadSpots": true,
     "aiPlanEveryMin": 5
   },
+  "bt": {
+    "enabled": true,
+    "treesDir": "trees",
+    "root": "nana",
+    "jobsFile": "bt-jobs.json",
+    "aiDecide": true,
+    "holdLineSec": 5,
+    "lateAnswerSec": 25,
+    "chatterBatchSec": 20,
+    "requestsPerHour": 3,
+    "crisisPauseSec": 90
+  },
   "limits": {
     "maxCmdsPerCall": 6,
     "sayMaxChars": 140,
@@ -117,6 +132,11 @@
     "life_cheer",
     "life_balloon",
     "life_shock"
+  ],
+  "postures": [
+    "sit_chair",
+    "sleep",
+    "dance"
   ],
   "actPrefixes": [
     "home_"

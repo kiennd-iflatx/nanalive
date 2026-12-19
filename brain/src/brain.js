@@ -15,6 +15,7 @@ import { parseTabMessage, makeCmd } from './protocol.js';
 import { MockMind } from './mind/mock.js';
 import { appendJsonl, guessLang, clip, dayStamp } from './util.js';
 import { SceneLayer } from './scene/index.js';
+import { BtLayer } from './bt/layer.js';
 
 const BODY_IDLE_SEC = 30;
 
@@ -49,8 +50,11 @@ export class Brain {
     this.sent = []; // every command sent (for tests / replay)
     this.seed = seed;
     this.memory.backup(now());
-    // The scene layer (SCENES-DEV): Nana always has a job; the gate/think loop then only runs the nightly reflection.
-    this.scenes = cfg.scenes?.enabled ? new SceneLayer(this) : null;
+    // Brain v2 (BRAIN-V2-DEV, config bt.enabled): the acting map (behaviour trees, src/bt/). Else the scene layer
+    // (SCENES-DEV, config scenes.enabled). Either way Nana always has a job; the gate/think loop then only runs the
+    // nightly reflection. Both have the same small interface, so the rest of the brain does not care which.
+    this.scenes = cfg.bt?.enabled ? new BtLayer(this) : cfg.scenes?.enabled ? new SceneLayer(this) : null;
+    this.bt = this.scenes instanceof BtLayer ? this.scenes : null;
   }
 
   attach(send) { this.send = send; }

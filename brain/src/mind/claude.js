@@ -1,7 +1,7 @@
 // Claude mind: one Messages API call per wake, structured JSON output, prompt caching on
 // the fixed system part and the memory block. The key comes only from CLAUDE_API_KEY.
 import Anthropic from '@anthropic-ai/sdk';
-import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA } from './prompt.js';
+import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA } from './prompt.js';
 
 export class ClaudeMind {
   constructor(cfg, tracks) {
@@ -63,6 +63,19 @@ export class ClaudeMind {
         { type: 'text', text: `# Nana's memory\n${input.memoryBlock}`, cache_control: { type: 'ephemeral' } },
       ],
       user: planMessage(input),
+    });
+  }
+
+  // Brain v2 decision node: the next job (pick + opening / closing line). Small, low effort, same cached system part.
+  async decide(input) {
+    const m = this.cfg.models;
+    return this.call({
+      model: m.decide || m.reply, effort: m.decideEffort || 'low', maxTokens: m.decideMaxTokens || 1500, schema: DECIDE_SCHEMA,
+      system: [
+        { type: 'text', text: this.fixed, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: `# Nana's memory\n${input.memoryBlock}`, cache_control: { type: 'ephemeral' } },
+      ],
+      user: decideMessage(input),
     });
   }
 

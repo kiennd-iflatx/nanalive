@@ -1,0 +1,306 @@
+{
+  "_doc": "Brain v2 job catalog: which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight); w = base weight; topics = what exactly (one is picked, the model may choose another); oncePerDay = a meal, the hens' breakfast; outdoor = rain sends her under the porch; night = sleeping hours (no AI, no 'done today' penalty); project = may carry a step of her multi-day project; fallback = used when nothing else fits. The code picks among the best three by weight (the model picks among the best five), never the tree she just did; a oncePerDay job done in the last 16 h is left out.",
+  "jobs": [
+    {
+      "id": "feed-hens",
+      "tree": "feed-hens",
+      "title": "Cho gà ăn sáng",
+      "hours": [
+        5.5,
+        10
+      ],
+      "w": 3,
+      "outdoor": true,
+      "oncePerDay": true
+    },
+    {
+      "id": "eggs",
+      "tree": "feed-hens",
+      "title": "Thăm gà, nhặt trứng",
+      "hours": [
+        14,
+        18
+      ],
+      "w": 1.2,
+      "outdoor": true,
+      "oncePerDay": true
+    },
+    {
+      "id": "water-morning",
+      "tree": "water-garden",
+      "title": "Tưới vườn rau buổi sáng",
+      "hours": [
+        6,
+        11
+      ],
+      "w": 2.6,
+      "outdoor": true,
+      "oncePerDay": true,
+      "project": true
+    },
+    {
+      "id": "water-evening",
+      "tree": "water-garden",
+      "title": "Tưới vườn buổi chiều",
+      "hours": [
+        15,
+        18.5
+      ],
+      "w": 2,
+      "outdoor": true,
+      "oncePerDay": true
+    },
+    {
+      "id": "cook-breakfast",
+      "tree": "cook",
+      "title": "Nấu bữa sáng",
+      "titleWithTopic": "Nấu {topic}",
+      "topics": [
+        "cháo trắng",
+        "trứng ốp la",
+        "bánh mì nướng"
+      ],
+      "hours": [
+        6.3,
+        9
+      ],
+      "w": 3,
+      "oncePerDay": true
+    },
+    {
+      "id": "cook-lunch",
+      "tree": "cook",
+      "title": "Nấu bữa trưa",
+      "titleWithTopic": "Nấu {topic}",
+      "topics": [
+        "canh bí",
+        "cơm trưa",
+        "rau luộc chấm trứng"
+      ],
+      "hours": [
+        10.5,
+        13
+      ],
+      "w": 3.5,
+      "oncePerDay": true
+    },
+    {
+      "id": "cook-cake",
+      "tree": "cook",
+      "title": "Làm bánh",
+      "titleWithTopic": "Làm {topic}",
+      "topics": [
+        "bánh flan",
+        "bánh bông lan",
+        "bánh chuối"
+      ],
+      "hours": [
+        14,
+        17
+      ],
+      "w": 1.4,
+      "oncePerDay": true
+    },
+    {
+      "id": "cook-dinner",
+      "tree": "cook",
+      "title": "Nấu cơm chiều",
+      "titleWithTopic": "Nấu {topic}",
+      "topics": [
+        "cơm chiều",
+        "canh rau ngót",
+        "cá kho"
+      ],
+      "hours": [
+        17,
+        19.5
+      ],
+      "w": 3.5,
+      "oncePerDay": true
+    },
+    {
+      "id": "sweep-yard",
+      "tree": "sweep-yard",
+      "title": "Quét sân",
+      "hours": [
+        7,
+        17
+      ],
+      "w": 1.4,
+      "outdoor": true
+    },
+    {
+      "id": "tea",
+      "tree": "tea",
+      "title": "Pha trà, uống trà",
+      "hours": [
+        7,
+        21
+      ],
+      "w": 1.0
+    },
+    {
+      "id": "read-morning",
+      "tree": "read",
+      "title": "Đọc sách buổi sáng",
+      "titleWithTopic": "Đọc {topic}",
+      "topics": [
+        "sách về vườn",
+        "sách nấu ăn"
+      ],
+      "hours": [
+        8,
+        11
+      ],
+      "w": 1,
+      "oncePerDay": true
+    },
+    {
+      "id": "read-afternoon",
+      "tree": "read",
+      "title": "Đọc sách",
+      "titleWithTopic": "Đọc {topic}",
+      "topics": [
+        "Hoàng tử bé",
+        "sách về vườn",
+        "truyện ngắn"
+      ],
+      "hours": [
+        13,
+        17.5
+      ],
+      "w": 2
+    },
+    {
+      "id": "read-night",
+      "tree": "read",
+      "title": "Đọc truyện trước khi ngủ",
+      "titleWithTopic": "Đọc {topic}",
+      "topics": [
+        "truyện cổ tích",
+        "Hoàng tử bé"
+      ],
+      "hours": [
+        20,
+        23
+      ],
+      "w": 1.4
+    },
+    {
+      "id": "write-diary",
+      "tree": "write-diary",
+      "title": "Viết nhật ký",
+      "hours": [
+        19,
+        23
+      ],
+      "w": 2.4,
+      "oncePerDay": true
+    },
+    {
+      "id": "craft",
+      "tree": "craft",
+      "title": "Làm đồ thủ công",
+      "titleWithTopic": "Làm {topic}",
+      "topics": [
+        "khăn len",
+        "túi vải nhỏ",
+        "hạc giấy",
+        "thiệp vẽ tay",
+        "vòng hoa khô"
+      ],
+      "hours": [
+        8,
+        22
+      ],
+      "w": 1.2
+    },
+    {
+      "id": "porch-sky",
+      "tree": "porch-sky",
+      "title": "Ngồi hiên ngắm trời",
+      "hours": [
+        6,
+        20
+      ],
+      "w": 1.1
+    },
+    {
+      "id": "rain-porch",
+      "tree": "porch-sky",
+      "title": "Ngồi hiên nghe mưa",
+      "hours": [
+        6,
+        22
+      ],
+      "w": 4,
+      "rainOnly": true
+    },
+    {
+      "id": "stargaze",
+      "tree": "porch-sky",
+      "title": "Ngắm trăng sao",
+      "hours": [
+        20,
+        23
+      ],
+      "w": 1.4
+    },
+    {
+      "id": "walk",
+      "tree": "walk",
+      "title": "Đi dạo quanh nhà",
+      "hours": [
+        7,
+        19
+      ],
+      "w": 1.3,
+      "outdoor": true
+    },
+    {
+      "id": "idle-house",
+      "tree": "idle-house",
+      "title": "Loanh quanh dọn nhà",
+      "hours": [
+        7,
+        22
+      ],
+      "w": 1,
+      "fallback": true
+    },
+    {
+      "id": "sleep",
+      "tree": "sleep",
+      "title": "Ngủ",
+      "hours": [
+        22.9,
+        5.5
+      ],
+      "w": 6,
+      "night": true
+    },
+    {
+      "id": "sleep-deep",
+      "tree": "sleep-deep",
+      "title": "Ngủ say",
+      "hours": [
+        23.3,
+        5.5
+      ],
+      "w": 6,
+      "night": true
+    },
+    {
+      "id": "night-wake",
+      "tree": "night-wake",
+      "title": "Thức giấc giữa đêm",
+      "hours": [
+        23.5,
+        5.2
+      ],
+      "w": 1.3,
+      "night": true,
+      "oncePerDay": false
+    }
+  ]
+}

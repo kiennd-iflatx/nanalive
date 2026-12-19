@@ -109,6 +109,15 @@ export class MockMind {
     return { commands: cmds, usage: null, model: 'mock', ms: Date.now() - t0 };
   }
 
+  // Brain v2 "next job" offline: one of the code's best three candidates by score, no lines (the trees' own lines).
+  async decide(input) {
+    const best = (input.candidates || []).slice(0, 3);
+    const sum = best.reduce((s, x) => s + Math.max(0, x.score || 0), 0);
+    let r = this.rand() * sum;
+    const c = best.find((x) => (r -= Math.max(0, x.score || 0)) < 0) || best[0];
+    return { data: c ? { pick: c.id, topic: c.topic || null, title: null, open: null, close: null, why: 'mock: best score' } : null, usage: null, model: 'mock', ms: 0 };
+  }
+
   async reflect({ day }) {
     return { data: { summary: `Hôm nay (${day}) Nana sống chậm, chăm gà, chăm vườn và trò chuyện với mọi người.`, people: [], home: [], projects: [] }, usage: null, model: 'mock', ms: 0 };
   }

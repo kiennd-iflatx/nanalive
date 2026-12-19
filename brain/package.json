@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test test/*.test.js",
-    "scenes:sim": "node scripts/scene-sim.js"
+    "scenes:sim": "node scripts/scene-sim.js",
+    "bt:sim": "node scripts/bt-sim.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
