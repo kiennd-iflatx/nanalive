@@ -1,0 +1,372 @@
+{
+  "version": "1.0.0",
+  "name": "project-khan-len",
+  "desc": "P4 Khăn len (4 ngày, đông): mỗi tối một đoạn trong lúc viết nhật ký (write) · ngày 4 quàng khăn đi dạo (walk). Kết: khăn len treo cạnh cửa.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "khăn len",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "ngày 1: đan đoạn khăn đầu",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Act",
+            "desc": "đan len",
+            "args": {
+              "name": "life_knit",
+              "sec": 12,
+              "secMax": 15.0,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Act",
+            "desc": "ngắm mũi đan",
+            "args": {
+              "name": "home_look",
+              "sec": 4,
+              "secMax": 5.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Đan khăn len cho mùa đông nè."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "2.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 1
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "7",
+        "name": "Sequence",
+        "desc": "ngày 2: khăn dài một nửa",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "9",
+            "name": "Act",
+            "desc": "đan tiếp",
+            "args": {
+              "name": "life_knit",
+              "sec": 14,
+              "secMax": 15.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "10",
+            "name": "Act",
+            "desc": "duỗi tay",
+            "args": {
+              "name": "home_stretch",
+              "sec": 4,
+              "secMax": 5.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Khăn dài được một nửa rồi đó."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "7.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 2
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "12",
+        "name": "Sequence",
+        "desc": "ngày 3: đan xong, buộc tua",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "13",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "14",
+            "name": "Act",
+            "desc": "đan hàng cuối",
+            "args": {
+              "name": "life_knit",
+              "sec": 12,
+              "secMax": 15.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "15",
+            "name": "Act",
+            "desc": "buộc tua",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 7.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "16",
+            "name": "Act",
+            "desc": "khoe khăn",
+            "args": {
+              "name": "life_cheer",
+              "sec": 4,
+              "secMax": 5.0,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "17",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Xong khăn rồi! Mai quàng đi dạo nha."
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "12.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 3
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "18",
+        "name": "Sequence",
+        "desc": "ngày 4: quàng khăn đi dạo",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "19",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "porch"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Act",
+            "desc": "quàng khăn",
+            "args": {
+              "name": "home_stretch",
+              "sec": 5,
+              "secMax": 6.2
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "22",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "stones"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "23",
+            "name": "Act",
+            "desc": "ngắm tuyết",
+            "args": {
+              "name": "home_look",
+              "sec": 6,
+              "secMax": 7.5,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "24",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Khăn len tự đan ấm ghê á."
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "18.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 4
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

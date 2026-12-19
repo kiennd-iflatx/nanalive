@@ -147,3 +147,40 @@ export const STREAM_STYLE = Object.freeze({
     phaseDissolve: 2, // a new time of day: a dissolve to the establishing shot
   }),
 });
+
+/**
+ * The stream on the new stage (?stage=v2: the new Nana, 1.46 m with her big head: head 0.72–1.5 m, hands ~0.5 m; her
+ * new home): STREAM_STYLE with the medium shot from her hips up (her hands and the work in the picture, never only her
+ * face), her hands framed a little wider, the home's camera points per spot preferred (spotCams), and nothing near the
+ * lens (a porch post, a fence post, a trunk, a chair back) covering more than coverMax of the picture.
+ */
+export const STREAM_STYLE_V2 = Object.freeze({
+  ...STREAM_STYLE,
+  shots: Object.freeze({
+    ...STREAM_STYLE.shots,
+    // picture from her knees to over her hat: her head, her body, her hands and what they hold (her head is half of her)
+    MED: Object.freeze({ ...STREAM_STYLE.shots.MED, focusH: 0.56, third: [0.3, 0], fill: 1.0, push: 0.03, yaw: [20, 35, 50] }),
+    // her hands and the work from the side and a little above, her face out of the picture (her chin at most): her big
+    // head over her hands hides them from the front-above of the old insert
+    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.66, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90, 105] }),
+    WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
+  }),
+  // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
+  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 0.3, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 1 } }),
+  rules: Object.freeze({
+    ...STREAM_STYLE.rules,
+    minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },
+    medHands: true,     // a medium shot shows both her hands
+    coverMax: 0.15,     // something between the lens and her covers at most this share of the picture …
+    coverPick: 0.1,     // … (a new shot at most this: a margin as she moves)
+    coverReach: 0.6,    // … (things in the near 60 % of the way: what is near her is the scene, not a cover)
+    coverSec: 1,        // … covered longer than this during a shot (a pan swung onto a post): a hard cut
+    spotLens: [22, 52], // the lens range a home camera point may use (degrees, vertical)
+    spotCamBonus: 1.6,  // a home camera point is preferred by this much (score: over the 30° bonus and the random pick)
+    headClear: 0.45,    // the lens at least this far from her (big) head's surface
+    indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85, 105] },
+    indoorOut: 0.6,     // she is inside: the camera at most this far outside the house (the establishing shot aside)
+    faceMax: { MED: 60 }, // a medium shot sees her face (from further round, her big head is only hair)
+    gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
+  }),
+});

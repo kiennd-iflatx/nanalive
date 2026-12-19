@@ -140,7 +140,14 @@
     "life_wave",
     "life_cheer",
     "life_balloon",
-    "life_shock"
+    "life_shock",
+    "life_knit",
+    "life_shovel_snow",
+    "life_roll_snow",
+    "life_pour_honey",
+    "life_knead",
+    "life_reap",
+    "life_bundle_wheat"
   ],
   "postures": [
     "sit_chair",

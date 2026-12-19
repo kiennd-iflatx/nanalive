@@ -73,7 +73,8 @@ export function readGameState({ me = app.player, world = getWorld(), clock = nul
  * Start the director. `o`: seed, engine, world (default: the game's), read() → state (default readGameState),
  * stage (the element the curtain covers), hook (false: no frame hook, the caller calls step(dt) itself — the lab's
  * fast-forward), wire (false: leave window.__live alone), onCut(entry, out), dissolve(sec) (called on a dissolving cut
- * before the camera moves: the page keeps the old picture and fades it out).
+ * before the camera moves: the page keeps the old picture and fades it out), sightWrap(blocked) → blocked (the page's
+ * own additions to the scene's sight test: the new stage's walls and roofs).
  * @returns {{ director, step(dt), hint, event, stop() }}
  */
 export function startDirector(o = {}) {
@@ -91,7 +92,7 @@ export function startDirector(o = {}) {
       return null;
     }
     const w = o.world || getWorld();
-    if (w !== world) { world = w; sight = sceneSight(w); d.setSight(sight.blocked); }
+    if (w !== world) { world = w; sight = sceneSight(w); d.setSight(o.sightWrap ? o.sightWrap(sight.blocked) : sight.blocked); } // (sightWrap: the page adds what the grid does not hold)
     if (sight) sight.step(sight.ready ? 1.5 : 4); // (folded faster until the first grid serves)
     // the first shot waits (at most WAIT_SIGHT s, the game's own camera meanwhile) for the scene's sight test
     if (!release && sight && !sight.ready && (waited += dt) < WAIT_SIGHT) return null;

@@ -63,7 +63,15 @@ export const HOMESTEAD_SPOTS = Object.keys(HOME.spots);
 
 // The acts the game has; extra acts a plan may name -> the nearest real one (and a wish).
 const ACT_NEAREST = [
-  [/whisk|beat|mix|knead|stir|khuấy|đánh|nhào|trộn/, 'life_stir'],
+  // the new jobs' own motions (stage-polish NEW_ACTS)
+  [/knit|đan len|đan khăn/, 'life_knit'],
+  [/shovel|xúc tuyết|xẻng/, 'life_shovel_snow'],
+  [/snowball|snowman|lăn cầu|người tuyết/, 'life_roll_snow'],
+  [/honey|mật ong|rót mật/, 'life_pour_honey'],
+  [/knead|nhào|nhồi/, 'life_knead'],
+  [/reap|sickle|gặt|liềm/, 'life_reap'],
+  [/sheaf|bundle|bó lúa/, 'life_bundle_wheat'],
+  [/whisk|beat|mix|stir|khuấy|đánh|trộn/, 'life_stir'],
   [/bake|cook|fry|boil|roast|nướng|nấu|chiên|xào|luộc|pour|rót/, 'life_cook'],
   [/eat|taste|nếm|ăn|drink|uống|sip|tea|trà/, 'home_tea'],
   [/water|tưới/, 'life_water'],
@@ -87,6 +95,7 @@ const ACT_NEAREST = [
 export const ACT_PROPS = {
   life_water: 'watering_can', home_water: 'watering_can', life_sweep: 'broom', life_stir: 'ladle', home_stir: 'ladle',
   life_cook: 'pan', life_read: 'book', life_write: 'diary_pen', life_feed_hens: 'feed_scoop', home_tea: 'teacup',
+  life_knit: 'knitting', life_shovel_snow: 'shovel', life_roll_snow: 'snowball', life_pour_honey: 'honey_pot', life_reap: 'sickle', life_bundle_wheat: 'sheaf',
 };
 const PROP_ALIAS = { can: 'watering_can', 'bình tưới': 'watering_can', 'chổi': 'broom', 'muôi': 'ladle', spoon: 'ladle', pen: 'diary_pen', diary: 'diary_pen', 'sách': 'book', cup: 'teacup', 'tách': 'teacup' };
 

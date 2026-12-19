@@ -45,7 +45,7 @@ export class CostedMind {
 // The app's game clock (src/bt/clock.js): one game day = 90 real minutes.
 export { gameHourAt };
 
-export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
+export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear', season = null, unknownOps = [] } = {}) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));
   const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, ...cfgOverrides });
   let t = start;
@@ -53,20 +53,22 @@ export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}
   const brain = new Brain({ cfg, mind: mind ? mind(cfg) : null, now, durable: false, seed });
   const out = [];
   const pending = [];
-  const sim = { brain, cfg, out, data, weather, spot: 'porch', now };
+  const sim = { brain, cfg, out, data, weather, season, spot: 'porch', now };
   brain.attach((cmd) => {
     out.push({ at: t, cmd });
     let at = t + 200;
     let ok = true;
-    if (cmd.op === 'goto') {
-      if (badSpots.has(cmd.spot)) { ok = false; at = t + 500; } else { at = t + gotoMs; sim.spot = cmd.spot; }
+    let why = null;
+    if (unknownOps.includes(cmd.op)) { ok = false; why = 'unknown op'; } // an older body: it does not know this command
+    else if (cmd.op === 'goto') {
+      if (badSpots.has(cmd.spot)) { ok = false; why = 'no such spot'; at = t + 500; } else { at = t + gotoMs; sim.spot = cmd.spot; }
     } else if (cmd.op === 'act') at = t + (cmd.sec || 5) * 1000;
-    pending.push({ at, id: cmd.id, ok });
+    pending.push({ at, id: cmd.id, ok, why });
   });
   // gameClock: the hour comes from the app's 90-minute game day (starting at 6:00 game time at `start`), else the wall clock
   const hourAt = (ms) => (gameClock ? gameHourAt(ms - start) : new Date(ms).getHours() + new Date(ms).getMinutes() / 60);
   sim.hour = () => hourAt(t);
-  const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [] }; };
+  const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [], ...(sim.season ? { season: sim.season } : {}) }; };
   let nextState = t;
   sim.send = (m) => brain.onMessage(m);
   sim.chat = (from, text) => brain.onMessage({ t: 'event', kind: 'chat', from, text, src: 'dev' });
@@ -75,7 +77,7 @@ export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}
     while (t < end) {
       t = Math.min(end, t + stepMs);
       for (let i = pending.length - 1; i >= 0; i -= 1) {
-        if (pending[i].at <= t) { const p = pending.splice(i, 1)[0]; brain.onMessage({ t: 'event', kind: 'done', id: p.id, ok: p.ok, why: p.ok ? null : 'no such spot' }); }
+        if (pending[i].at <= t) { const p = pending.splice(i, 1)[0]; brain.onMessage({ t: 'event', kind: 'done', id: p.id, ok: p.ok, why: p.why }); }
       }
       if (t >= nextState) { brain.onMessage(state()); nextState = t + 2000; }
       await brain.step();

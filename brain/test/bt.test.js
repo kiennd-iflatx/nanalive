@@ -242,9 +242,10 @@ test('rain on an outdoor job: under the porch at once, the job ends, the next on
   L.decision.ready = L.codeDecision([{ id: 'sweep', score: 1 }], null);
   await sim.advance(60_000, () => L.job && L.job.tree === 'sweep' && sim.now() - L.job.startedAt > 30_000);
   const t0 = sim.now();
+  const there = sim.spot === 'porch'; // the broom may already be on the porch: then no walk to it
   sim.weather = 'rain';
-  await sim.advance(25_000, () => sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'));
-  assert.ok(sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'), 'to the porch');
+  await sim.advance(25_000, () => sim.cmds(t0).some((c) => (c.op === 'goto' && c.spot === 'porch') || (there && c.op === 'act' && c.name === 'life_cover_face')));
+  assert.ok(there || sim.cmds(t0).some((c) => c.op === 'goto' && c.spot === 'porch'), 'to the porch');
   const look = sim.cmds(t0).findIndex((c) => c.op === 'act' && c.name === 'home_look');
   const cover = sim.cmds(t0).findIndex((c) => c.op === 'act' && c.name === 'life_cover_face');
   assert.ok(look >= 0 && cover > look, 'a look at the sky, then covering her head (§5.3)');

@@ -1,0 +1,693 @@
+{
+  "version": "1.0.0",
+  "name": "snow",
+  "desc": "Tuyết (NANA-SCRIPT §2.3, chỉ khi weather=snow): biến thể shovel = xúc tuyết lối đi trước hiên; snowman = đắp người tuyết nhỏ ngoài sân.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "xúc tuyết hay đắp người tuyết",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "3",
+        "name": "Sequence",
+        "desc": "biến thể xúc tuyết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "2",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "shovel"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Tuyết dày rồi, xúc lối đi thôi.",
+                "Tuyết phủ trắng hiên rồi kìa."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "Ra hiên, cầm xẻng",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "7",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "porch"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Ra hiên, cầm xẻng",
+                  "cam": "FOLLOW",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 3,
+                  "secMax": 3.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "Xúc tuyết trên bậc",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "steps"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Xúc tuyết trên bậc",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "13",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_shovel_snow",
+                  "sec": 10,
+                  "secMax": 12.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "14",
+            "name": "Loop",
+            "desc": "vòng lặp",
+            "args": {
+              "minMin": 1.5,
+              "maxMin": 3
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "15",
+                "name": "Shuffle",
+                "desc": "A: xúc",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "16",
+                    "name": "Sequence",
+                    "desc": "Xúc một xẻng tuyết",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "17",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Xúc một xẻng tuyết",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "18",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_shovel_snow",
+                          "sec": 10,
+                          "secMax": 12.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "19",
+                    "name": "Sequence",
+                    "desc": "Hất tuyết sang bên",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "20",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Hất tuyết sang bên",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "21",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_shovel_snow",
+                          "sec": 6,
+                          "secMax": 7.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "22",
+                    "name": "Sequence",
+                    "desc": "Thở ra khói trắng, xoa tay",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "23",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Thở ra khói trắng, xoa tay",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "24",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_stretch",
+                          "sec": 5,
+                          "secMax": 6.2
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "25",
+                    "name": "Sequence",
+                    "desc": "Nhìn lối đi sạch dần",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "26",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nhìn lối đi sạch dần",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "27",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 5,
+                          "secMax": 6.2,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "30",
+            "name": "Sequence",
+            "desc": "Lối đi sạch tuyết rồi",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "28",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Lối đi sạch tuyết rồi",
+                  "cam": "WIDE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "29",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 6,
+                  "secMax": 7.5,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "31",
+            "name": "Say",
+            "desc": "câu kết việc",
+            "args": {
+              "text": [
+                "Sạch rồi, khỏi trượt chân nha."
+              ],
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "33",
+        "name": "Sequence",
+        "desc": "biến thể người tuyết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "32",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "snowman"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "34",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "35",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Tuyết nhiều quá, đắp người tuyết thôi!",
+                "Làm một bạn người tuyết nhỏ nha."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "36",
+            "name": "Sequence",
+            "desc": "Ra sân",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "37",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "spawn"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "38",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Ra sân đắp người tuyết",
+                  "cam": "FOLLOW",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "39",
+            "name": "Sequence",
+            "desc": "Lăn quả cầu tuyết to",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "40",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Lăn quả cầu tuyết to",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "41",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_roll_snow",
+                  "sec": 10,
+                  "secMax": 12.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "42",
+            "name": "Sequence",
+            "desc": "Lăn quả nhỏ làm đầu",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "43",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Lăn quả nhỏ làm đầu",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "44",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_roll_snow",
+                  "sec": 8,
+                  "secMax": 10.0
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "45",
+            "name": "Sequence",
+            "desc": "Đặt đầu lên thân",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "46",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đặt đầu lên thân",
+                  "cam": "INSERT",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "47",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_stretch",
+                  "sec": 5,
+                  "secMax": 6.2
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "48",
+            "name": "Sequence",
+            "desc": "Gắn mắt sỏi, mũi cà rốt",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "49",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Gắn mắt sỏi, mũi cà rốt",
+                  "cam": "INSERT",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "50",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 7,
+                  "secMax": 8.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "51",
+            "name": "Sequence",
+            "desc": "Khoe bạn người tuyết",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "52",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Khoe bạn người tuyết",
+                  "cam": "WIDE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "53",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_cheer",
+                  "sec": 5,
+                  "secMax": 6.2,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "54",
+            "name": "Sequence",
+            "desc": "Vỗ tay",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "55",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Vỗ tay",
+                  "cam": "MED",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "56",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_clap",
+                  "sec": 4,
+                  "secMax": 5.0,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "57",
+            "name": "Say",
+            "desc": "câu kết việc",
+            "args": {
+              "text": [
+                "Người tuyết của Nana nè! Dễ thương hông?"
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

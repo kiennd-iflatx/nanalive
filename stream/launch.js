@@ -7,7 +7,8 @@
 // Env: RESIDENT_BRIDGE_KEY (or the .env file the brain reads), NANA_GAME_URL (http://127.0.0.1:3600), NANA_PAGE_URL (the camera page, default = the game url), NANA_PORT_OFFSET (0; +100 for a test),
 //      NANA_CHROME (/usr/bin/google-chrome), NANA_ANGLE (gl | gl-egl | vulkan, default gl), NANA_KBPS (5000), NANA_FPS (30), NANA_SIZE (1920x1080),
 //      NANA_RTMP_URL (YouTube: rtmp://a.rtmp.youtube.com/live2/<key>; the owner sets it; never logged; unset = no push), NANA_FFMPEG (ffmpeg),
-//      NANA_PUBLISH_QUERY (extra address options, e.g. codec=VP8), NANA_RECYCLE_H (24).
+//      NANA_PUBLISH_QUERY (extra address options, e.g. codec=VP8), NANA_RECYCLE_H (24), NANA_STAGE (v2 default: the app page opens
+//      /?stage=v2&stream=1, the new Nana in her new home; v1 = the old world, /?stream=1).
 // NANA_STREAM_MODE: x11 (default) = Xvfb + headful Chrome kiosk on the GPU + ffmpeg x11grab -> NVENC -> MediaMTX (RTMP) [+ YouTube];
 //      whip = the old way (headless Chrome encodes in the page, WHIP). x11 also uses NANA_X_DISPLAY (:99), NANA_DISPLAY_NUM, NANA_BITRATE_K (8000), NANA_NVENC_PRESET (p5).
 import { spawn, spawnSync } from 'node:child_process';
@@ -37,6 +38,7 @@ const cfg = {
   fps: Number(env.NANA_FPS) || 30,
   size: (env.NANA_SIZE || '1920x1080').split('x').map(Number),
   extra: env.NANA_PUBLISH_QUERY || '',
+  stage: env.NANA_STAGE || 'v2', // (the app page's world: v2 = the new stage; v1 = the old one)
   rtmp: env.NANA_RTMP_URL || '',
   mode: env.NANA_STREAM_MODE === 'whip' ? 'whip' : 'x11',
   display: Number(env.NANA_DISPLAY_NUM) || 99,
@@ -251,7 +253,8 @@ async function runX11(login) {
     const tgt = targetInfos.find((t) => t.type === 'page');
     if (!tgt) throw new Error('chrome has no page');
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tgt.targetId, flatten: true });
-    const q = new URLSearchParams(IS_APP ? { stream: '1' } : { live: '1', stream: '1', gpu: '0' });
+    // the app's world: the new stage (Nana + home, ?stage=v2) by default; NANA_STAGE=v1 films the old game-copy world
+    const q = new URLSearchParams(IS_APP ? { ...(cfg.stage !== 'v1' ? { stage: cfg.stage } : {}), stream: '1' } : { live: '1', stream: '1', gpu: '0' });
     await cdp.send('Page.navigate', { url: `${cfg.page}/?${q}${cfg.extra ? `&${cfg.extra}` : ''}` }, sessionId);
     const gl = await cdp.send('Runtime.evaluate', { expression: `(() => { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'no-webgl'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); })()`, returnByValue: true }, sessionId).catch(() => ({ result: { value: '?' } }));
     const renderer = String(gl.result.value);

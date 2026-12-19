@@ -106,6 +106,15 @@
                 "children": []
               }
             ]
+          },
+          {
+            "id": "98",
+            "name": "RunProject",
+            "desc": "bước dự án nhiều ngày hôm nay (nếu việc này mang một bước)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": []
           }
         ]
       },

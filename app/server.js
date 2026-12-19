@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.join(HERE, 'dist');
+const DIST = path.resolve(process.env.NANA_APP_DIST || path.join(HERE, 'dist')); // (a test instance serves its own build: NANA_APP_DIST)
 const PORT = Number(process.env.NANA_APP_PORT) || 7792;
 const HOST = process.env.NANA_APP_HOST || '127.0.0.1';
 const log = (s) => console.log(`${new Date().toTimeString().slice(0, 8)} [app] ${s}`);

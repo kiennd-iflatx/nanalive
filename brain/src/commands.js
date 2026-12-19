@@ -5,6 +5,17 @@ import { clip } from './util.js';
 export const MIND_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'wish', 'note', 'project'];
 export const TAB_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music'];
 const SPOT_RE = /^[A-Za-z0-9_\-:.]{1,40}$/;
+export const DIARY_MAX = 160;
+
+// The evening diary line for the page (op diary {text}): one line of plain text, ≤ 160 characters, safe to show.
+// Returns the cleaned text, or null (then nothing is sent).
+export function validateDiary(text, { safety } = {}) {
+  if (typeof text !== 'string') return null;
+  const t = clip(text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim(), DIARY_MAX);
+  if (!t) return null;
+  if (safety && !safety.sayIsSafe(t)) return null;
+  return t;
+}
 const ACT_RE = /^[a-z0-9_]{2,40}$/;
 
 // ctx: { cfg, safety, tracks }. Returns { ok:[...], dropped:[{cmd, why}] }.
