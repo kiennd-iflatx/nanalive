@@ -2,13 +2,13 @@
 // side are cut away), change the hour, a bed's stage, the states; make Nana walk between the spots; the spot's camera
 // points (MED / MED34 / INSERT / WIDE) as buttons.
 //   ?view=<name>&time=<hour>   a fixed view (src/lab/home-views.js: wide kitchen craft garden porch inside desk bed …)
-//   ?sheet=home|life|season    the contact sheets (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
+//   ?sheet=home|life|season|cams    the contact sheets (≤ 1600 px): when drawn, document.title = "sheet ready", window.__sheetReady
 //   &ual=0                     without the UAL motions
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createStage, CROP_STAGES } from '../index.js';
-import { VIEWS, SHEET_HOME, SHEET_LIFE, SHEET_SEASON, SEASON_NAMES, placeView } from './home-views.js';
+import { VIEWS, SHEET_HOME, SHEET_LIFE, SHEET_SEASON, SHEET_CAMS, SEASON_NAMES, placeView } from './home-views.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
@@ -20,7 +20,7 @@ else runLab();
 async function drawSheet() {
   document.body.classList.add('sheet');
   const cols = 4; const cw = Number(q.get('cell') || 400); const ch = Math.round(cw * 9 / 16);
-  const items = q.get('sheet') === 'home' ? SHEET_HOME : q.get('sheet') === 'life' ? SHEET_LIFE : q.get('sheet') === 'season' ? SHEET_SEASON : q.get('sheet').split(',').map((v) => [v, Number(q.get('time') || 9.5)]);
+  const items = q.get('sheet') === 'home' ? SHEET_HOME : q.get('sheet') === 'life' ? SHEET_LIFE : q.get('sheet') === 'season' ? SHEET_SEASON : q.get('sheet') === 'cams' ? SHEET_CAMS : q.get('sheet').split(',').map((v) => [v, Number(q.get('time') || 9.5)]);
   const W = cols * cw; const H = Math.ceil(items.length / cols) * ch;
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -34,7 +34,7 @@ async function drawSheet() {
   items.forEach(([v, hour, extra], i) => {
     const x = (i % cols) * cw; const y = Math.floor(i / cols) * ch;
     const { camera, target, label } = placeView(stage, v, { hour, aspect: cw / ch, extra });
-    if (/^kitchen$|^kitchen34$/.test(v)) stage.setState('steam', 1);
+    if (/^kitchen$|^kitchen34$/.test(v) || v?.spot === 'stove') stage.setState('steam', 1);
     renderer.setViewport(x, H - y - ch, cw, ch); renderer.setScissor(x, H - y - ch, cw, ch);
     stage.render(camera, target);
     const tag = document.createElement('div');
