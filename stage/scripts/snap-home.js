@@ -4,22 +4,22 @@
 import '../src/live-look.js'; // FIRST: colours as the live writes them
 import { createStage } from '../src/index.js';
 import { makeImage, draw, writePng } from './cpu-render.js';
-import { VIEWS, SHEET_HOME, placeView } from '../src/lab/home-views.js';
+import { VIEWS, SHEET_HOME, SHEET_LIFE, placeView } from '../src/lab/home-views.js';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const kind = args[0] && !args[0].startsWith('--') ? args[0] : 'sheet';
 const out = args[1] && !args[1].startsWith('--') ? args[1] : `/tmp/home-${kind.replace(/[^a-z]/gi, '')}.png`;
-const items = kind === 'sheet' ? SHEET_HOME : kind.split(',').map((v) => [v, Number(opt('hour', 9.5))]);
+const items = kind === 'sheet' ? SHEET_HOME : kind === 'life' ? SHEET_LIFE : kind.split(',').map((v) => [v, Number(opt('hour', 9.5))]);
 const cols = Math.min(4, items.length);
 const cw = Number(opt('cell', 400)); const ch = Math.round(cw * 9 / 16);
 let seed = 11; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; // (the same picture each time)
 const stage = await createStage(null, { library: false, rand });
 const img = makeImage(cols * cw, Math.ceil(items.length / cols) * ch, [214, 226, 236]);
-items.forEach(([v, hour], i) => {
+items.forEach(([v, hour, extra], i) => {
   if (!VIEWS[v]) throw new Error(`no view ${v}: ${Object.keys(VIEWS).join(' ')}`);
-  const { camera, target } = placeView(stage, v, { hour, aspect: cw / ch });
-  stage.cutaway(camera, target);
+  const { camera, target } = placeView(stage, v, { hour, aspect: cw / ch, extra });
+  stage.render(camera, target); stage.update(1e-3); stage.cutaway(camera, target); // (the rain falls round this camera)
   draw(img, stage.scene, camera, [(i % cols) * cw, Math.floor(i / cols) * ch, cw, ch]);
 });
 writePng(out, img);
