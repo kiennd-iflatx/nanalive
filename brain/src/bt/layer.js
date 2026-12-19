@@ -10,6 +10,7 @@
 // jobs, a job never crosses a part of the day, weather), multi-day projects (bt-projects.json, progress in memory),
 // and the viewer protocol of §5 here: a speech budget, grouped greetings, a dance at most every 10 minutes, a busy
 // hand finishes its beat first, chat never wakes her (the crisis line still goes out), rude lines get no reaction.
+import { JOB_WORLD, validateWorld, worldResync } from './world.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_DIR } from '../config.js';
@@ -322,6 +323,7 @@ export class BtLayer {
   // ---------- events from the brain ----------
 
   onHello() {
+    this.worldSeason = null; this.worldFresh = true; // (the page started again: it shows the world as it stands)
     this.sent.clear();
     this.done.clear();
     this.root.interrupt();
@@ -523,6 +525,7 @@ export class BtLayer {
     this.checkAnswer(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     this.seasonTalk();
+    this.syncWorld();
     if (!this.job && !this.decision.ready && !this.decision.pending) this.requestDecision(now);
     this.root.tick();
   }
@@ -612,6 +615,7 @@ export class BtLayer {
     const j = this.job;
     if (!j) return;
     const now = this.now();
+    this.worldJob(j, 'end', why);
     this.job = null;
     this.curAct = null;
     this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, project: j.projectDone || null, result: why, source: j.source });
@@ -795,6 +799,7 @@ export class BtLayer {
     if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
     job.inst = this.instance(e.tree, { job });
     this.job = job;
+    this.worldJob(job, 'start');
     if (d.open) this.say(d.open);
     this.stats.jobs += 1;
     this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why, project: job.project ? `${job.project.id} ${job.project.day}` : undefined });
@@ -839,7 +844,7 @@ export class BtLayer {
   tickProject(owner) {
     const j = owner?.job;
     if (!j?.project) return SUCCESS;
-    if (!j.projInst) j.projInst = this.instance(`project-${j.project.id}`, { job: j });
+    if (!j.projInst) { j.projInst = this.instance(`project-${j.project.id}`, { job: j }); this.world({ project: { id: j.project.id, day: j.project.day, step: 'start' } }); }
     const s = j.projInst.tick();
     if (s === RUNNING || s === 'interrupted') return RUNNING;
     if (s === SUCCESS) this.projectStepDone(j);
@@ -857,6 +862,7 @@ export class BtLayer {
     st.lastDay = this.gameDay;
     const now = this.now();
     this.journal(now, { kind: 'project_step', project: p.id, day: st.done, of: p.days.length, step: j.project.step });
+    this.world({ project: { id: p.id, day: st.done, step: 'end' } });
     if (st.done >= p.days.length) {
       st.finished = this.gameDay;
       if (p.result) this.b.memory.note('home', `${p.result} (${p.title}, vụ ${st.round})`, now); // what stays in the house
@@ -871,6 +877,37 @@ export class BtLayer {
       const st = this.projectState(p.id);
       if (st.finished != null && this.gameDay - st.finished >= this.S.projectRestartDays) Object.assign(st, { done: 0, lastDay: null, finished: null, round: (st.round || 1) + 1 });
     }
+  }
+
+  // ---------- the living world on the page (bt/world.js: world {season, project, state}) ----------
+
+  world(fields) {
+    const v = validateWorld(fields);
+    if (!v) { this.log(`world: dropped ${JSON.stringify(fields).slice(0, 80)}`); return false; }
+    this.b.queue.push({ op: 'world', ...v });
+    this.stats.world = (this.stats.world || 0) + 1;
+    return true;
+  }
+
+  // What a job changes on the page as it starts and ends (steam, the washing, the eggs…); a failed job takes away
+  // what it made (the steam) but adds nothing (no washing on the line if she never hung it).
+  worldJob(j, when, why = null) {
+    const def = JOB_WORLD[j.id] || (j.tree === 'cook' ? JOB_WORLD['cook-lunch'] : JOB_WORLD[j.tree === 'laundry' && j.variant === 'collect' ? 'laundry-collect' : j.tree]);
+    let st = def?.[when];
+    if (!st) return;
+    if (why === 'failed') st = Object.fromEntries(Object.entries(st).filter(([, v]) => v === 0));
+    if (Object.keys(st).length) this.world({ state: st });
+  }
+
+  // The season when it changes; after the page started again, the world as it stands (each project's last step, the
+  // washing still out).
+  syncWorld() {
+    const s = this.season();
+    if (s && s !== this.worldSeason) { this.worldSeason = s; if (!this.worldFresh) this.world({ season: s }); }
+    if (!this.worldFresh) return;
+    this.worldFresh = false;
+    const projects = (this.projectDefs?.projects || []).map((p) => ({ id: p.id, done: this.projectState(p.id).done }));
+    for (const f of worldResync({ season: s, projects, laundryOut: this.laundryOut() })) this.world(f);
   }
 
   // ---------- §2.4 the season's lines ----------
