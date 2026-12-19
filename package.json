@@ -14,5 +14,11 @@
     "nana:status": "node stream/nana.js status",
     "nana:stream:on": "node stream/nana.js stream on",
     "nana:stream:off": "node stream/nana.js stream off"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
   }
 }
