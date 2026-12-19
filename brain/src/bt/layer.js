@@ -628,6 +628,13 @@ export class BtLayer {
     const d = this.decision.ready;
     if (!d) { if (!this.decision.pending) this.requestDecision(this.now()); return false; }
     this.decision.ready = null;
+    // decided ahead, during the last job's close: if its hours ended meanwhile, it is stale (ask again)
+    const e0 = d.entry;
+    if (e0 && !d.requestedBy && !e0.anchor && !e0.urgent && !e0.fallback && Array.isArray(e0.hours) && !inHours(this.hour(), [(e0.hours[0] - 0.6 + 24) % 24, e0.endAt ?? e0.hours[1]])) {
+      this.log(`stale decision "${e0.id}" (its hours ended), deciding again`);
+      this.requestDecision(this.now());
+      return false;
+    }
     if (this.urgent && !d.requestedBy && d.entry?.id !== this.urgent) {
       const e = this.jobs.find((x) => x.id === this.urgent);
       if (e) { this.startJob({ entry: e, topic: null, title: null, open: null, close: d.close || null, why: 'urgent', source: 'code' }); return true; }

@@ -192,7 +192,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_fold",
                   "sec": 8,
                   "secMax": 10
                 },

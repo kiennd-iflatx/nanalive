@@ -246,5 +246,59 @@ test('the new jobs use the stage\'s own motions (stage-polish NEW_ACTS): allowed
   const f = new URL('../../stage/src/act-map.js', import.meta.url);
   const src = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
   const m = src.match(/export const NEW_ACTS = \[([^\]]*)\]/);
-  if (m) assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/'/g, '')), NEW);
+  if (m) assert.deepEqual([...m[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]).slice(0, NEW.length), NEW);
+});
+
+test('kitchen + chores motions (acts-kitchen NEW_ACTS): allowed, they replace the stand-ins in the daily jobs, the words map to them, the stage has them all', async () => {
+  const NEW = ['life_chop', 'life_peel', 'life_rinse', 'life_wash_dishes', 'life_taste', 'life_serve', 'life_carry_tray', 'life_wipe', 'life_water_dipper',
+    'life_sweep_in', 'life_fold', 'life_hang_laundry', 'life_stoke', 'life_blow_fire'];
+  const sim = makeSim({ layer: 'bt' });
+  const L = sim.brain.bt;
+  for (const a of NEW) assert.ok(L.vocab.actOk(a), `${a} allowed`);
+  // which beat now plays which act (the text of the Activity just before it)
+  const beats = {};
+  const walk = (tree, n, last) => {
+    if (n.name === 'Activity') last.t = n.args.text;
+    if (n.name === 'Act') (beats[tree] ||= []).push([last.t, n.args.name]);
+    (n.children || []).forEach((c) => walk(tree, c, last));
+    for (const c of n.conditions || []) walk(tree, c.root, last);
+  };
+  for (const t of ['cook', 'bake', 'tea', 'laundry', 'sweep', 'water', 'wake', 'idle-house']) walk(t, L.data.get(t).root, {});
+  const actOf = (tree, text) => (beats[tree].find(([t]) => t === text) || [])[1];
+  for (const [tree, text, act] of [
+    ['cook', 'Rửa rau trong chậu', 'life_rinse'], ['cook', 'Gọt vỏ', 'life_peel'], ['cook', 'Thái miếng trên thớt', 'life_chop'],
+    ['cook', 'Nhóm lửa bếp', 'life_stoke'], ['cook', 'Thổi lửa cho bén', 'life_blow_fire'], ['cook', 'Lau bàn', 'life_wipe'],
+    ['cook', 'Nếm bằng muỗng, gật gù', 'life_taste'], ['cook', 'Múc ra bát', 'life_serve'],
+    ['bake', 'Chấm ngón tay nếm thử', 'life_taste'], ['bake', 'Rửa bát', 'life_wash_dishes'], ['bake', 'Lau bàn', 'life_wipe'], ['bake', 'Mang đĩa bánh ra hiên', 'life_carry_tray'],
+    ['tea', 'Thêm củi, đặt ấm lên bếp', 'life_stoke'], ['tea', 'Rửa chén, úp lên giá', 'life_wash_dishes'],
+    ['laundry', 'Vò đồ trong chậu', 'life_rinse'], ['laundry', 'Phơi lên dây', 'life_hang_laundry'], ['laundry', 'Phơi chiếc khăn', 'life_hang_laundry'],
+    ['laundry', 'Gấp đồ vào giỏ', 'life_fold'], ['sweep', 'Quét hiên bằng chổi nhỏ', 'life_sweep_in'], ['water', 'Múc gáo tưới luống bắp cải', 'life_water_dipper'],
+    ['wake', 'Gấp chăn', 'life_fold'], ['idle-house', 'Quét nhà bằng chổi nhỏ', 'life_sweep_in'],
+  ]) assert.equal(actOf(tree, text), act, `${tree}: ${text}`);
+  const used = new Set(Object.values(beats).flat().map(([, a]) => a));
+  for (const a of NEW) assert.ok(used.has(a), `${a} used in a daily job`);
+  // every motion stays short (awake ≤ 15 s)
+  for (const n of [].concat(...['cook', 'bake', 'tea', 'laundry'].map((t) => { const out = []; const w = (x) => { if (x.name === 'Act') out.push(x); (x.children || []).forEach(w); }; w(L.data.get(t).root); return out; }))) {
+    assert.ok((n.args.secMax || n.args.sec) <= 15, `${n.args.name} ${n.args.sec}s`);
+  }
+  const { Vocab, ACT_PROPS } = await import('../src/scene/vocab.js');
+  const v = new Vocab(sim.cfg);
+  for (const [w, a] of [['thái rau', 'life_chop'], ['gọt vỏ khoai', 'life_peel'], ['vo gạo', 'life_rinse'], ['rửa bát', 'life_wash_dishes'], ['nếm canh', 'life_taste'],
+    ['múc canh ra bát', 'life_serve'], ['bưng khay', 'life_carry_tray'], ['lau bàn', 'life_wipe'], ['tưới bằng gáo', 'life_water_dipper'], ['quét nhà', 'life_sweep_in'],
+    ['gấp quần áo', 'life_fold'], ['phơi đồ', 'life_hang_laundry'], ['nhóm bếp', 'life_stoke'], ['thổi lửa', 'life_blow_fire'], ['quét sân', 'life_sweep'], ['khuấy nồi', 'life_stir']]) {
+    assert.equal(v.resolveAct(w).act, a, w);
+  }
+  assert.equal(v.prop('spoon', 'life_taste').ok, true, 'a real spoon when tasting');
+  assert.equal(v.prop('spoon', 'life_stir').ok, true, 'spoon still means the ladle when stirring');
+  for (const a of NEW.filter((x) => !['life_rinse', 'life_blow_fire'].includes(x))) assert.ok(ACT_PROPS[a], `${a} has a prop`);
+  // the stage's list (multi-line), when that file in this checkout has it: every stage motion is an allowed act
+  const fs = await import('node:fs');
+  const f = new URL('../../stage/src/act-map.js', import.meta.url);
+  const src = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const m = src.match(/export const NEW_ACTS = \[([^\]]*)\]/);
+  if (m) {
+    const stage = [...m[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]);
+    for (const a of NEW) assert.ok(stage.includes(a), `${a} on the stage`);
+    for (const a of stage) assert.ok(sim.cfg.acts.includes(a), `stage ${a} in config acts`);
+  }
 });

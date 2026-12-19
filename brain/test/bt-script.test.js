@@ -181,7 +181,7 @@ test('§2 the day on the game clock: anchors in order, a job never crosses a par
   const { gameHourAt } = await import('../src/scene/sim.js');
   for (const r of rows.filter((x) => !L.jobs.find((j) => j.id === x.id)?.anchor && !x.requestedBy && !x.fallback)) {
     const h0 = gameHourAt(r.at - GAME6);
-    const h1 = gameHourAt(r.end - 60e3 - GAME6);
+    const h1 = gameHourAt(Math.max(r.at, r.end - 60e3) - GAME6); // a short job (< 1 min): its start
     assert.equal(phaseOf(h1), phaseOf(h0), `${r.title}: ${h0.toFixed(2)} -> ${gameHourAt(r.end - GAME6).toFixed(2)}`);
   }
   // rain all day: no watering, laundry, fishing or walks; rainwatch comes

@@ -133,7 +133,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_water",
+                  "name": "life_rinse",
                   "sec": 10,
                   "secMax": 12.5
                 },
@@ -178,7 +178,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "life_stir",
+                  "name": "life_peel",
                   "sec": 10,
                   "secMax": 12.5,
                   "busy": true
@@ -215,7 +215,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "life_cook",
+                  "name": "life_chop",
                   "sec": 12,
                   "secMax": 15,
                   "busy": true
@@ -252,9 +252,45 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_stoke",
                   "sec": 5,
                   "secMax": 6.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "78",
+            "name": "Sequence",
+            "desc": "Thổi lửa cho bén",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "79",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Thổi lửa cho bén",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "80",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_blow_fire",
+                  "sec": 4,
+                  "secMax": 5
                 },
                 "input": [],
                 "output": [],
@@ -433,7 +469,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "life_sweep",
+                      "name": "life_wipe",
                       "sec": 10,
                       "secMax": 12.5
                     },
@@ -711,7 +747,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_tea",
+                  "name": "life_taste",
                   "sec": 5,
                   "secMax": 6.5,
                   "face": "happy"
@@ -853,7 +889,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "life_stir",
+                  "name": "life_serve",
                   "sec": 8,
                   "secMax": 10,
                   "busy": true

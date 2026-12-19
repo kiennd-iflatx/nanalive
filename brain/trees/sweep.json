@@ -188,7 +188,7 @@
                   {
                     "id": "17",
                     "name": "Sequence",
-                    "desc": "Quét hiên",
+                    "desc": "Quét hiên bằng chổi nhỏ",
                     "args": {},
                     "input": [],
                     "output": [],
@@ -209,7 +209,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Quét hiên",
+                          "text": "Quét hiên bằng chổi nhỏ",
                           "cam": "WIDE",
                           "mood": "calm"
                         },
@@ -222,7 +222,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "life_sweep",
+                          "name": "life_sweep_in",
                           "sec": 12,
                           "secMax": 15
                         },

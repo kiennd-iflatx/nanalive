@@ -134,7 +134,9 @@ export class Nana {
     for (const r of [].concat(clip?.reach || [])) {
       const h = r.hand || 'Right';
       if (this.ik.hands[h] && !this.ik.hands[h].auto) continue;
-      if (!this.ik.resolve(r.target, new THREE.Vector3()) || (r.tip && !this.ik.resolve(r.tip, new THREE.Vector3()))) continue;
+      const T = new THREE.Vector3();
+      if (!this.ik.resolve(r.target, T) || (r.tip && !this.ik.resolve(r.tip, new THREE.Vector3()))) continue;
+      if (r.near && Math.hypot(T.x - this.position.x, T.z - this.position.z) > r.near) continue; // (the board, the basin: only when she is at it)
       this.ik.reach(h, r.target, { blend: r.blend ?? 0.6, tip: r.tip, circle: r.circle, auto: true }).catch(() => {});
     }
   }

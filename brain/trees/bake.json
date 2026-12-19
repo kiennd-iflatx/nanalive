@@ -316,7 +316,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_tea",
+                  "name": "life_taste",
                   "sec": 4,
                   "secMax": 5,
                   "face": "love"
@@ -469,7 +469,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_water",
+                      "name": "life_wash_dishes",
                       "sec": 10,
                       "secMax": 12.5
                     },
@@ -650,7 +650,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "life_sweep",
+                      "name": "life_wipe",
                       "sec": 8,
                       "secMax": 10
                     },
@@ -951,7 +951,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_carry_tray",
                   "sec": 4,
                   "secMax": 5
                 },

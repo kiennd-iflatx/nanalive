@@ -60,6 +60,23 @@ export const ACT_MAP = {
   life_reap: { clip: 'reap', prop: 'sickle', face: 'focus' },
   life_bundle_wheat: { clip: 'bundle_wheat', prop: 'sheaf', face: 'focus' },
 
+  // --- acts-kitchen: the kitchen and the chores (NANA-SCRIPT §3 beats); two-handed ones: the entry's thing in the left
+  // hand, the clip's in the right
+  life_chop: { clip: 'chop_board', prop: 'veg', hand: 'Left', face: 'focus' },
+  life_peel: { clip: 'peel', prop: 'veg', hand: 'Left', face: 'focus' },
+  life_rinse: { clip: 'rinse' },
+  life_wash_dishes: { clip: 'wash_dishes', sprinkle: { clips: ['stack_bowl'], everySec: [7, 12], body: true } },
+  life_taste: { clip: 'season_taste', face: 'happy' },
+  life_serve: { clip: 'serve', prop: 'bowl', hand: 'Left' },
+  life_carry_tray: { clip: 'carry_tray', prop: 'tray' },
+  life_wipe: { clip: 'wipe', prop: 'rag' },
+  life_water_dipper: { clip: 'water_dipper', prop: 'bucket', hand: 'Left' },
+  life_sweep_in: { clip: 'sweep_small', prop: 'small_broom' },
+  life_fold: { clip: 'fold', prop: 'cloth', face: 'smile' },
+  life_hang_laundry: { clip: 'hang_laundry', prop: 'cloth' },
+  life_stoke: { clip: 'stoke_fire', prop: 'firewood', face: 'focus' },
+  life_blow_fire: { clip: 'blow_fire', face: 'focus' },
+
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
@@ -107,7 +124,10 @@ const REST_LOOP = { stand: 'idle', low: 'idle', sit: 'sit_chair', floor: 'sit_fl
 
 export const ACT_NAMES = Object.keys(ACT_MAP);
 // the acts added for the brain's new jobs (stage-polish): the names the brain can send for them
-export const NEW_ACTS = ['life_knit', 'life_shovel_snow', 'life_roll_snow', 'life_pour_honey', 'life_knead', 'life_reap', 'life_bundle_wheat'];
+export const NEW_ACTS = ['life_knit', 'life_shovel_snow', 'life_roll_snow', 'life_pour_honey', 'life_knead', 'life_reap', 'life_bundle_wheat',
+  // acts-kitchen
+  'life_chop', 'life_peel', 'life_rinse', 'life_wash_dishes', 'life_taste', 'life_serve', 'life_carry_tray', 'life_wipe', 'life_water_dipper',
+  'life_sweep_in', 'life_fold', 'life_hang_laundry', 'life_stoke', 'life_blow_fire'];
 export const POSTURE_NAMES = Object.keys(POSTURE_MAP);
 
 // an act / posture / plain clip name -> its entry (or null)
@@ -159,6 +179,8 @@ export function createActor(nana, { rand = Math.random } = {}) {
       const prop = hold !== undefined ? (hold == null ? null : HOLD_MAP[hold] || hold) : entry.prop;
       nana.hold(prop === undefined ? undefined : prop, entry.hand || 'Right');
       if (prop === undefined) nana.explicitProps[entry.hand || 'Right'] = undefined;
+      // (two-handed acts: the entry's thing in one hand, the clip's in the other; an older act's thing there goes)
+      if (entry.hand === 'Left') { nana.explicitProps.Right = undefined; nana.syncAuto(); }
       nana.face(entry.face || MOOD_FACE[mood] || null);
       nana.layer(entry.layer || null);
       run = { name, entry, clip, nextSprinkle: entry.sprinkle ? between(entry.sprinkle.everySec) : Infinity };

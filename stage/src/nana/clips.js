@@ -363,6 +363,87 @@ clip('bundle_wheat', 'bó lúa', 'chore', 2.0, cycle(2.0, [
   merge(STAND, lean(20), arm('R', [-52, 0, -16], [-46, 0, -18]), arm('L', [-40, 0, 22], [-72, 0, -38]), { Head: [16, -6, 0] }),
   merge(STAND, lean(14), both({ LeftArm: [-48, 0, -6], LeftForeArm: [-56, 0, -30] }), { Head: [10, 0, 0] }),
 ]), { loop: true, prop: { name: 'sheaf' }, face: 'focus' });
+// --- acts-kitchen: the kitchen and the house chores (NANA-SCRIPT §6.1 #3 #11 #12 #16 #17 #20). Hands go to the board,
+// the basin, the pot by IK when she is at them (reach … near: metres), else the pose alone shows.
+// chopping on the board: the knife up and down, the left hand holding the vegetable on the board
+clip('chop_board', 'thái rau trên thớt', 'chore', 0.6, cycle(0.6, [
+  merge(STAND, lean(18), arm('L', [-24, 0, -6], [-60, 0, -18]), arm('R', [-24, 0, -4], [-80, 0, 0], [-24, 0, 0]), { Head: [16, 0, 0] }),
+  merge(STAND, lean(18), arm('L', [-24, 0, -6], [-60, 0, -18]), arm('R', [-30, 0, -4], [-56, 0, 0], [12, 0, 0]), { Head: [16, 0, 0] }),
+]), { loop: true, prop: { name: 'knife' }, reach: [{ hand: 'Left', target: 'board', near: 0.9 }] });
+// peeling: the vegetable in the left hand, the knife strokes toward her thumb, a turn of the vegetable now and then
+clip('peel', 'gọt vỏ', 'chore', 1.6, cycle(1.6, [
+  merge(STAND, lean(10), arm('L', [-40, 0, -8], [-66, 0, -26]), arm('R', [-36, 0, -2], [-74, 0, 18], [0, 0, -10]), { Head: [20, 0, 0] }),
+  merge(STAND, lean(10), arm('L', [-40, 0, -8], [-66, 0, -26]), arm('R', [-40, 0, -8], [-66, 0, 30], [10, 0, 20]), { Head: [20, 0, 0] }),
+  merge(STAND, lean(10), arm('L', [-42, 0, -8], [-64, 0, -30], [0, 30, 0]), arm('R', [-34, 0, -2], [-74, 0, 18]), { Head: [20, -4, 0] }),
+]), { loop: true, prop: { name: 'knife' }, face: 'focus' });
+// rinsing rice / washing greens in the basin: both hands in the water, swirling
+clip('rinse', 'vo gạo, rửa rau ở chậu', 'chore', 1.4, cycle(1.4, [
+  merge(STAND, lean(24), both({ LeftArm: [-42, 0, -6], LeftForeArm: [-34, 0, -12] }), { Head: [16, 0, 0] }),
+  merge(STAND, lean(26), arm('L', [-46, 6, -2], [-28, 0, -16]), arm('R', [-38, -6, -10], [-40, 0, 10]), { Head: [16, 4, 0] }),
+  merge(STAND, lean(24), arm('L', [-38, -6, -10], [-40, 0, -10]), arm('R', [-46, 6, -2], [-28, 0, 16]), { Head: [16, -4, 0] }),
+]), { loop: true, reach: [{ hand: 'Right', target: 'water', circle: [0.06, 1.4], near: 0.9 }] });
+// washing the dishes: a plate scrubbed in the basin (the right hand turns it, the left scrubs)
+clip('wash_dishes', 'rửa bát', 'chore', 1.2, cycle(1.2, [
+  merge(STAND, lean(22), arm('R', [-40, 0, -4], [-46, 0, 10], [0, 0, 20]), arm('L', [-42, 10, -4], [-40, 0, -24]), { Head: [16, 0, 0] }),
+  merge(STAND, lean(22), arm('R', [-40, 0, -4], [-46, 0, 10], [0, 0, -10]), arm('L', [-36, -10, -14], [-50, 0, -10]), { Head: [16, 0, 0] }),
+]), { loop: true, prop: { name: 'plate' }, reach: [{ hand: 'Right', target: 'water', near: 0.9 }] });
+// a washed bowl turned upside down on the rack beside her (a one-shot now and then while she washes)
+clip('stack_bowl', 'úp bát lên giá', 'chore', 1.6, [[0, merge(STAND, lean(22), arm('R', [-40, 0, -4], [-46, 0, 10]), { Head: [16, 0, 0] })],
+  [0.6, merge(STAND, lean(10), arm('R', [-70, 0, -40], [-30, 0, 0], [0, 0, 170]), { Spine: [0, -18, 0], Head: [10, -20, 0] })],
+  [1.0, merge(STAND, lean(12), arm('R', [-60, 0, -44], [-30, 0, 0], [0, 0, 180]), { Spine: [0, -20, 0], Head: [12, -22, 0] })],
+  [1.6, merge(STAND, lean(22), arm('R', [-40, 0, -4], [-46, 0, 10]), { Head: [16, 0, 0] })]], { prop: { name: 'plate' }, then: 'back' });
+// seasoning and tasting: a pinch over the pot, a stir, the spoon up to her mouth, a nod
+clip('season_taste', 'nêm, nếm (thìa lên miệng)', 'chore', 3.2, [
+  [0, merge(STAND, lean(8), arm('R', [-50, 0, -4], [-40, 0, 0]), arm('L', [-60, 0, -10], [-50, 0, -10], [20, 0, 0]))],
+  [0.6, merge(STAND, lean(8), arm('R', [-50, 0, -4], [-40, 0, 0]), arm('L', [-64, 0, -10], [-44, 0, -10], [-10, 0, 0]))],
+  [1.3, merge(STAND, lean(8), arm('R', [-56, 0, 10], [-30, 0, 0]), arm('L', [-14, 0, 8], [-20, 0, 0]))],
+  [2.0, merge(STAND, arm('R', [-110, 0, 30], [-12, 0, 0]), arm('L', [-14, 0, 8], [-30, 0, 0]), { Head: [-6, 0, 0] })],
+  [2.6, merge(STAND, arm('R', [-106, 0, 30], [-14, 0, 0]), arm('L', [-14, 0, 8], [-30, 0, 0]), { Head: [10, 0, 0] })],
+  [3.2, merge(STAND, lean(8), arm('R', [-50, 0, -4], [-40, 0, 0]), arm('L', [-60, 0, -10], [-50, 0, -10], [20, 0, 0]))]],
+{ loop: true, prop: { name: 'spoon' }, face: 'happy' });
+// ladling the soup into a bowl (the bowl in the left hand, the ladle in the right: from the pot over to the bowl)
+clip('serve', 'múc ra bát', 'chore', 2.2, cycle(2.2, [
+  merge(STAND, lean(12), arm('R', [-58, 0, 24], [-20, 0, 0]), arm('L', [-40, 0, -6], [-64, 0, -30]), { Head: [14, 10, 0] }),
+  merge(STAND, lean(10), arm('R', [-64, 0, 4], [-40, 0, 0], [0, 0, 20]), arm('L', [-40, 0, -6], [-64, 0, -30]), { Head: [16, 0, 0] }),
+  merge(STAND, lean(10), arm('R', [-56, 0, -10], [-50, 0, 0], [0, 0, 60]), arm('L', [-42, 0, -8], [-66, 0, -30]), { Head: [18, -6, 0] }),
+]), { loop: true, prop: { name: 'ladle' }, reach: [{ hand: 'Right', target: 'pot', tip: 'ladle.bowl', near: 0.9 }] });
+// carrying a tray (or bowls) in front with both hands, level, a little bounce
+clip('carry_tray', 'bê khay', 'chore', 2.4, cycle(2.4, [
+  merge(STAND, both({ LeftArm: [-36, 0, -10], LeftForeArm: [-70, 0, -14], LeftHand: [-10, 0, 0] }), { Spine: [-4, 0, 0], Head: [8, 0, 0] }),
+  merge(STAND, both({ LeftArm: [-38, 0, -10], LeftForeArm: [-68, 0, -14], LeftHand: [-10, 0, 0] }), { Spine: [-5, 0, 0], Head: [6, 0, 0] }),
+]), { loop: true, prop: { name: 'tray' }, root: cycle(2.4, [[0, 0, 0], [0, 0.01, 0]]) });
+// watering with a dipper from a bucket: the bucket in the left hand, scoop, a sweep of water over the bed
+clip('water_dipper', 'tưới bằng gáo', 'chore', 2.0, cycle(2.0, [
+  merge(STAND, lean(18), arm('R', [-24, 0, 26], [-40, 0, 0], [20, 0, 0]), arm('L', [-6, 0, 10], [-20, 0, 0]), { Head: [16, 10, 0] }),
+  merge(STAND, lean(10), arm('R', [-56, 0, 10], [-36, 0, 0], [0, 0, 20]), arm('L', [-6, 0, 10], [-20, 0, 0]), { Head: [10, 0, 0] }),
+  merge(STAND, lean(12), arm('R', [-66, 0, -40], [-20, 0, 0], [0, 0, 80]), arm('L', [-6, 0, 10], [-20, 0, 0]), { Spine: [0, -14, 0], Head: [14, -14, 0] }),
+]), { loop: true, prop: { name: 'dipper' } });
+// sweeping indoors with a small hand broom: bent, quick short strokes, the left hand on her knee
+clip('sweep_small', 'quét nhà (chổi nhỏ)', 'chore', 0.8, cycle(0.8, [
+  merge(leg('L', [-36, 0, 6], [44, 0, 0]), leg('R', [-26, 0, -6], [36, 0, 0]), lean(40), arm('R', [-50, 0, 20], [-10, 0, 0]), arm('L', [-34, 0, 4], [-40, 0, 0]), { Head: [-8, 0, 0] }),
+  merge(leg('L', [-36, 0, 6], [44, 0, 0]), leg('R', [-26, 0, -6], [36, 0, 0]), lean(40), arm('R', [-46, 0, -16], [-14, 0, 0]), arm('L', [-34, 0, 4], [-40, 0, 0]), { Head: [-8, 0, 0] }),
+]), { loop: true, prop: { name: 'small_broom' }, root: [[0, [0, -0.2, -0.06]]] });
+// hanging the washing: shake the cloth out, reach up to the line, peg it, step along
+clip('hang_laundry', 'phơi đồ (với lên dây)', 'chore', 3.0, [
+  [0, merge(STAND, both({ LeftArm: [-40, 0, -10], LeftForeArm: [-50, 0, -20] }))],
+  [0.5, merge(STAND, both({ LeftArm: [-60, 0, -14], LeftForeArm: [-20, 0, -10] }), { Head: [4, 0, 0] })],
+  [1.0, merge(STAND, both({ LeftArm: [-44, 0, -12], LeftForeArm: [-40, 0, -14] }))],
+  [1.8, merge(STAND, both({ LeftArm: [-150, 0, -16], LeftForeArm: [-14, 0, -10] }), { Head: [-22, 0, 0] }, both({ LeftFoot: [18, 0, 0] }))],
+  [2.4, merge(STAND, arm('L', [-152, 0, -16], [-14, 0, -10]), arm('R', [-140, 0, -24], [-30, 0, 0]), { Head: [-20, 0, 0] }, both({ LeftFoot: [18, 0, 0] }))],
+  [3.0, merge(STAND, both({ LeftArm: [-40, 0, -10], LeftForeArm: [-50, 0, -20] }))]],
+{ loop: true, prop: { name: 'cloth' }, root: [[0, [0, 0, 0]], [1.8, [0, 0.05, 0]], [2.4, [0, 0.05, 0]], [3.0, [0, 0, 0]]] });
+// feeding the stove: crouched at its door, a stick of wood pushed in, a poke
+clip('stoke_fire', 'nhóm bếp (cho củi)', 'chore', 2.0, cycle(2.0, [
+  merge(SQUAT_LEGS, { Spine: [22, 0, 0], Head: [-6, 0, 0] }, arm('R', [-40, 0, -10], [-40, 0, 0]), arm('L', [-20, 0, 20], [-60, 0, 0])),
+  merge(SQUAT_LEGS, { Spine: [28, 0, 0], Head: [-4, 0, 0] }, arm('R', [-70, 0, -4], [-6, 0, 0]), arm('L', [-20, 0, 20], [-60, 0, 0])),
+  merge(SQUAT_LEGS, { Spine: [26, 0, 0], Head: [-6, 0, 0] }, arm('R', [-60, 0, -4], [-20, 0, 0]), arm('L', [-24, 0, 20], [-56, 0, 0])),
+]), { loop: true, prop: { name: 'firewood' }, root: [[0, [0, SQUAT_Y, -0.1]]], face: 'focus' });
+// blowing on the fire: knelt low, hands cupped by her mouth, leaning in to blow and back to breathe
+clip('blow_fire', 'thổi lửa', 'chore', 2.2, cycle(2.2, [
+  merge(KNEEL_LEGS, { Spine: [30, 0, 0], Head: [10, 0, 0] }, both({ LeftArm: [-60, 0, -20], LeftForeArm: [-70, 0, -40] })),
+  merge(KNEEL_LEGS, { Spine: [42, 0, 0], Head: [16, 0, 0] }, both({ LeftArm: [-70, 0, -22], LeftForeArm: [-64, 0, -42] })),
+  merge(KNEEL_LEGS, { Spine: [28, 0, 0], Head: [6, 0, 0] }, both({ LeftArm: [-56, 0, -20], LeftForeArm: [-72, 0, -40] })),
+]), { loop: true, root: cycle(2.2, [[0, KNEEL_Y, -0.4], [0, KNEEL_Y - 0.04, -0.34], [0, KNEEL_Y, -0.42]]), face: 'focus' });
 void HOLD_LOW;
 
 export const CLIPS = Object.fromEntries(C.map((c) => [c.name, { then: c.loop ? 'hold' : c.then || 'back', ...c }]));
