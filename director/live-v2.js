@@ -49,8 +49,9 @@ export function stageShape(nana) {
     m.bones.Head.getWorldQuaternion(q);
     const f = v.set(0, 0, 1).applyQuaternion(q);
     if (Math.hypot(f.x, f.z) > 0.2) heading = Math.atan2(-f.z, f.x);
+    var faceDir = { x: f.x, y: f.y, z: f.z }; // (bent over her work her face looks down: the camera sees her face from in front of it, not her cap)
   }
-  return { ...(box ? { box } : {}), hands, ...(head ? { head } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
+  return { ...(box ? { box } : {}), hands, ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
 }
 
 export function insideHouse(house, x, z) { return !!house && x > house.x0 && x < house.x1 && z > house.z0 && z < house.z1; }
@@ -78,6 +79,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
     house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1 } : null, // (indoors the camera stays near it: core.js indoorOut)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
+    groundAt: typeof stage.heightAt === 'function' ? (x, z) => stage.heightAt(x, z) : null, // (the lens never under a slope)
   };
 }
 

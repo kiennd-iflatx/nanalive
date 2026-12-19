@@ -151,3 +151,27 @@ test('she walks at the lens: the shot is cut before the lens is within 0.45 m of
     assert.ok(minD >= 0.45, `seed ${seed}: the lens came ${minD.toFixed(2)} m from her`);
   }
 });
+
+test('the home\'s bad camera points are passed over: at standing face height over her bent head (her cap only), under a slope, a post mid-picture', () => {
+  const run = (n, cam, boxes = [], extra = {}, rules = {}) => {
+    const d = createDirector({ seed: 3, sight: sightOf(boxes), ...STREAM_STYLE_V2, rules: { ...STREAM_STYLE_V2.rules, ...rules } });
+    const st = { people: [], room: null, openAz: null, day: 0, phase: 'day', place: 'yard', indoor: false, spot: 'bedCarrot', beat: null, nana: n, spotCams: [cam], ...extra };
+    d.tick(st, 1 / 30); d.force(cam.shot); const out = d.tick(st, 1 / 30);
+    return Math.hypot(out.pose.pos.x - cam.pos[0], out.pose.pos.z - cam.pos[2]) < 0.05 && out.shot.type === cam.shot;
+  };
+  // bent over the carrots (facing +x), her face looking down; the point 2.4 m off at 1.02 m (her standing face height)
+  const bent = { ...nanaAt(0, 0, 0, true), faceDir: { x: 0.55, y: -0.83, z: 0 } };
+  const capCam = { shot: 'MED', pos: [2.26, 1.02, 0.82] };
+  assert.equal(run(bent, capCam), false, 'took the point that sees only her cap');
+  assert.equal(run(bent, capCam, [], {}, { faceCone: 0 }), true, '(the rule off: the point is taken)');
+  // on a hill: the ground rises to 1.4 m under the point
+  const stand = nanaAt(0, 0, 0, false), hillCam = { shot: 'MED', pos: [2.0, 1.0, 0.8] };
+  const ground = (x) => (x > 1.5 ? 1.4 : 0);
+  assert.equal(run(stand, hillCam, [], { groundAt: ground }), false, 'took the point under the slope');
+  assert.equal(run(stand, hillCam, [], { groundAt: ground }, { groundClear: null }), true, '(the rule off: taken)');
+  // the well's post and bucket mid-picture, 65 % of the way from the point to her (beyond the usual cover reach)
+  const wellCam = { shot: 'MED', pos: [2.6, 1.0, 0.9] };
+  const post = [box(1.07, -0.16, 0.4, 0.4, 1.5)]; // (35 % of the way from her, 0.5 m off the line to her)
+  assert.equal(run(stand, wellCam, post), false, 'took the point with the post mid-picture');
+  assert.equal(run(stand, wellCam, post, {}, { spotCoverReach: null }), true, '(the rule off: taken)');
+});

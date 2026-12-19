@@ -131,9 +131,9 @@ export function createDirector(o = {}) {
     return true;
   }
   /** The share of the picture covered by something between the lens and her (the near coverReach of the way). */
-  function coverOf(pose, subj, useSight) {
+  function coverOf(pose, subj, useSight, reach = R.coverReach || 0.6) {
     const f = pose.focus || subj, d = Math.hypot(f.x - pose.pos.x, f.y - pose.pos.y, f.z - pose.pos.z);
-    return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, (R.coverReach || 0.6) * d), aspect, 8, 5, subj.y || 0);
+    return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, reach * d), aspect, 8, 5, subj.y || 0);
   }
   /**
    * A shot from one of the home's camera points of her spot ({ shot, pos: [x, y, z] }): the camera stands there, her focus
@@ -246,6 +246,18 @@ export function createDirector(o = {}) {
         if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
+        if (R.groundClear != null && typeof st.groundAt === 'function' && pose.pos.y < st.groundAt(pose.pos.x, pose.pos.z) + R.groundClear) return no('under the ground');
+        if ((type === 'MED' || type === 'CLOSE') && R.faceCone && subj.head && !n.moving) {
+          // her face in the picture (not cut by the frame), and seen from in front of it: bent over her work her face looks
+          // down and a lens at her standing face height sees only her cap
+          const hc = project(pose, subj.head, aspect);
+          if (hc.behind || Math.abs(hc.x) > 0.95 || Math.abs(hc.y) > 0.9) return no('face cut');
+          const f = subj.faceDir;
+          if (f && f.y < -0.3) {
+            const v = { x: pose.pos.x - subj.head.x, y: pose.pos.y - subj.head.y, z: pose.pos.z - subj.head.z }, l = Math.hypot(v.x, v.y, v.z) || 1, fl = Math.hypot(f.x, f.y, f.z) || 1;
+            if (Math.acos(Math.max(-1, Math.min(1, (v.x * f.x + v.y * f.y + v.z * f.z) / (l * fl)))) * 180 / Math.PI > R.faceCone) return no('her cap');
+          }
+        }
       }
       // hidden? (indoors the near walls are sunk and the roof is off: only the far walls and the furniture, once the grid has them)
       const blocked = blockedShare(pose.pos, subj, useSight ? sight : null, people(st).concat(subjId === 'nana' ? [] : [nanaAsPerson(st)]), [subjId, ...(extra.skip || [])]);
@@ -272,7 +284,7 @@ export function createDirector(o = {}) {
       // the stream: the lens itself in a thing (a box, a coop wall: the sight rays start a little off the lens and miss it)
       if (SCRIPT && R.lensClear && useSight && !lensClear(pose)) return no('lens in a thing');
       // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture
-      const cover = SCRIPT && R.coverMax != null ? coverOf(pose, subj, useSight) : 0;
+      const cover = SCRIPT && R.coverMax != null ? Math.max(coverOf(pose, subj, useSight), extra.spotCam && R.spotCoverReach ? coverOf(pose, subj, useSight, R.spotCoverReach) : 0) : 0;
       if (cover > (relax ? R.coverMax * 2.5 : R.coverPick != null ? R.coverPick : R.coverMax)) return no(`cover ${Math.round(cover * 100)}%`);
       // an insert: the hands and the work themselves in sight (not only her body)
       if (type === 'INSERT' && !SCRIPT && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');

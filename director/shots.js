@@ -187,6 +187,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
     walkAhead: 8,       // a walk's shot sees her along her path this far ahead (a point a metre) …
     walkLost: 0.2,      // … hidden at no more than this share of the points
+    groundClear: 0.35,  // the lens at least this far over the ground under it (a hill's slope)
+    faceCone: 65,       // a medium shot sees her face: her face in the picture, and bent over her work the lens within this of where her face looks
+    spotCoverReach: 0.85, // a home camera point: nothing covering the picture over most of the way to her (a well post, a bucket mid-picture)
     walkInM: 2.5,       // her way passes the lens within this many metres ahead: a cut at once (never the lens in her)
   }),
 });
