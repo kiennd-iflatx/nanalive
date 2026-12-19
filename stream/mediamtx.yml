@@ -23,7 +23,7 @@ rtmpAddress: 127.0.0.1:1935
 srt: no
 moq: no
 
-webrtc: yes
+webrtc: no   # owner 19-12: one LAN port only for the preview (HLS :8888); the test page :7790 shows it
 webrtcAddress: :8889
 webrtcAllowOrigins: ['*']
 webrtcLocalUDPAddress: :8189
