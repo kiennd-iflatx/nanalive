@@ -1,0 +1,125 @@
+// The body on the new stage (?stage=v2), in node with the real stage and no GPU: every spot the brain uses is reached,
+// every act it may send plays, the messages to the brain keep their shape (app/src/body.js's protocol).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createStage } from '../../stage/src/index.js';
+import { ACT_MAP, POSTURE_MAP } from '../../stage/src/act-map.js';
+import { createBodyV2 } from '../src/body-v2.js';
+
+const read = (u) => JSON.parse(fs.readFileSync(new URL(u, import.meta.url), 'utf8'));
+const RES = read('../game-copy/shared/game-data/resident.json').resident;
+const BRAIN_SPOTS = read('../../brain/src/scene/homestead-spots.json').spots;
+const OLD = Object.keys(BRAIN_SPOTS);
+const TREE_SPOTS = new Set();
+for (const f of fs.readdirSync(new URL('../../brain/trees/', import.meta.url)).filter((f) => f.endsWith('.json'))) {
+  for (const m of fs.readFileSync(new URL(`../../brain/trees/${f}`, import.meta.url), 'utf8').matchAll(/"spot":\s*"([A-Za-z_0-9]+)"/g)) TREE_SPOTS.add(m[1]);
+}
+
+let seed = 5; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+async function rig() {
+  const stage = await createStage(null, { library: false, rand });
+  let t = 0; const out = [];
+  const clock = { hour: () => 9.5, night: () => false, weather: () => 'clear' };
+  const body = createBodyV2({ stage, emit: (e) => out.push(e), now: () => t, data: RES, clock, brainNames: OLD, rand });
+  const step = (sec) => { for (let i = 0; i < Math.round(sec * 30); i += 1) { t += 1000 / 30; body.tick(1 / 30); stage.update(1 / 30); } };
+  const cmd = (op, args) => new Promise((res) => body.run(op, args, (ok, why) => res({ ok, why })));
+  return { stage, body, step, cmd, out, time: () => t };
+}
+
+test('goto reaches every spot the brain uses (old yard names, the trees\', the new home\'s), done(true) once', async () => {
+  const { stage, body, step, cmd } = await rig();
+  body.spawn('porch');
+  await cmd('body', { on: false }); // (her own idle loop would walk off between two of our commands)
+  const all = [...new Set([...OLD, ...TREE_SPOTS])];
+  for (const n of all) assert.ok(stage.spots[n], `no spot ${n}`);
+  let worst = 0;
+  for (const n of all) {
+    let res = null; let count = 0;
+    cmd('goto', { spot: n }).then((r) => { res = r; count += 1; });
+    let sec = 0;
+    while (!res && sec < 60) { step(1 / 30); sec += 1 / 30; await Promise.resolve(); await Promise.resolve(); }
+    assert.deepEqual(res, { ok: true, why: undefined }, `goto ${n}`);
+    assert.equal(count, 1);
+    const s = stage.spots[n];
+    assert.ok(Math.hypot(stage.nana.position.x - s.x, stage.nana.position.z - s.z) < 0.1, n);
+    assert.equal(body.snapshot().spot, n, `state.spot names it as asked (${n})`);
+    worst = Math.max(worst, sec);
+  }
+  assert.ok(worst < 45, `slowest walk ${worst} s (gotoMaxSec 45)`);
+});
+
+test('an unknown spot and an op the body does not know fail with a reason; a new goto replaces the old one', async () => {
+  const { step, cmd, body } = await rig();
+  body.spawn('porch');
+  assert.deepEqual(await cmd('goto', { spot: 'moon' }), { ok: false, why: 'unknown spot' });
+  assert.deepEqual(await cmd('fly', {}), { ok: false, why: 'unknown op' });
+  const first = cmd('goto', { spot: 'hillTop' });
+  step(1);
+  const second = cmd('goto', { spot: 'well' });
+  assert.deepEqual(await first, { ok: false, why: 'replaced' });
+  for (let i = 0; i < 60; i += 1) { step(0.5); await Promise.resolve(); }
+  assert.deepEqual(await second, { ok: true, why: undefined });
+});
+
+test('every act and posture the brain may send is in act-map and plays; seated acts sit on a real seat (or stand instead)', async () => {
+  for (const a of [...RES.acts, ...RES.postures]) assert.ok(ACT_MAP[a] || POSTURE_MAP[a], `act-map lacks ${a}`);
+  const { stage, step, cmd, body } = await rig();
+  body.spawn('porch');
+  await cmd('body', { on: false });
+  for (const a of [...RES.acts, ...RES.postures]) {
+    assert.deepEqual(await cmd('act', { name: a, sec: 4 }), { ok: true, why: undefined }, a);
+    step(2);
+    assert.ok(stage.nana.motion, a);
+  }
+  // tea at the table: she goes to the chair (within reach) and sits
+  cmd('goto', { spot: 'teaNorth' }); for (let i = 0; i < 120 && body.state.walk; i += 1) { step(0.5); await Promise.resolve(); }
+  cmd('act', { name: 'home_tea', sec: 30 }); for (let i = 0; i < 40; i += 1) { step(0.25); await Promise.resolve(); }
+  assert.match(stage.nana.motion, /sit/);
+  assert.equal(body.snapshot().act, 'home_tea');
+  // on the hill (no seat within 4 m): tea standing
+  cmd('goto', { spot: 'telescope' }); for (let i = 0; i < 120 && body.state.walk; i += 1) { step(0.5); await Promise.resolve(); }
+  cmd('act', { name: 'home_tea', sec: 30 }); for (let i = 0; i < 40; i += 1) { step(0.25); await Promise.resolve(); }
+  assert.doesNotMatch(stage.nana.motion, /sit/);
+  // to bed: lies down on it
+  cmd('goto', { spot: 'bedSide' }); for (let i = 0; i < 120 && body.state.walk; i += 1) { step(0.5); await Promise.resolve(); }
+  cmd('act', { name: 'sleep', sec: 20 }); for (let i = 0; i < 60; i += 1) { step(0.5); await Promise.resolve(); }
+  assert.match(stage.nana.motion, /sleep/);
+  assert.ok(stage.nana.position.y > 0.2, 'on the bed');
+  // a goto from the bed: up first, then walks
+  const g = cmd('goto', { spot: 'stove' }); for (let i = 0; i < 120 && body.state.walk; i += 1) { step(0.5); await Promise.resolve(); }
+  assert.deepEqual(await g, { ok: true, why: undefined });
+});
+
+test('face and say: the face changes and comes back; talking while the line shows', async () => {
+  const { stage, step, cmd } = await rig();
+  assert.deepEqual(await cmd('face', { name: 'happy', sec: 2 }), { ok: true, why: undefined });
+  assert.equal(stage.nana.explicitFace, 'happy');
+  step(2.5);
+  assert.equal(stage.nana.explicitFace, null);
+  await cmd('say', { text: 'Chào cả nhà' });
+  assert.ok(stage.nana.talking || stage.nana.anim, 'talking');
+});
+
+test('the state keeps its fields; describe() gives spots as [x, z] and yard things at known spots', async () => {
+  const { body, step, out } = await rig();
+  body.spawn('porch');
+  step(2.5);
+  const st = out.find((e) => e.t === 'state');
+  assert.ok(st);
+  for (const k of ['at', 'hour', 'night', 'weather', 'place', 'room', 'visitors', 'present', 'body', 'spot', 'x', 'z', 'act', 'moving', 'doing', 'activity', 'people']) assert.ok(k in st, k);
+  const d = body.describe();
+  for (const n of OLD) assert.ok(Array.isArray(d.spots[n]) && d.spots[n].length === 2, n);
+  for (const n of TREE_SPOTS) assert.ok(d.spots[n], n);
+  assert.ok(Object.keys(d.spots).every((n) => /^[A-Za-z0-9_]{1,40}$/.test(n)));
+  assert.ok(d.things.length >= 8);
+  for (const t of d.things) { assert.ok(RES.thingKinds.includes(t.kind)); assert.ok(d.spots[t.spot]); }
+});
+
+test('left alone she lives: micro acts, then her idle loop walks between the loop\'s spots', async () => {
+  const { stage, body, step } = await rig();
+  body.spawn('porch');
+  const seen = new Set();
+  for (let i = 0; i < 240; i += 1) { step(0.5); await Promise.resolve(); seen.add(body.snapshot().doing); if (stage.nana.walk) seen.add('walking'); }
+  assert.ok(seen.has('walking') || seen.has('walk'), [...seen].join());
+});

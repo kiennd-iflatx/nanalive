@@ -191,7 +191,7 @@
                         "name": "Goto",
                         "desc": "",
                         "args": {
-                          "spot": "teaSouth"
+                          "spot": "bookshelf"
                         },
                         "input": [],
                         "output": [],

@@ -856,7 +856,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "teaNorth"
+                  "spot": "counter"
                 },
                 "input": [],
                 "output": [],

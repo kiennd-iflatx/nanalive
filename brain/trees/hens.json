@@ -840,7 +840,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "doorInside"
+                  "spot": "counter"
                 },
                 "input": [],
                 "output": [],

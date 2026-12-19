@@ -34,7 +34,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "teaNorth"
+                  "spot": "desk"
                 },
                 "input": [],
                 "output": [],
@@ -651,7 +651,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "teaSouth"
+                  "spot": "bookshelf"
                 },
                 "input": [],
                 "output": [],

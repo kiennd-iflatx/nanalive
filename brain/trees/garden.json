@@ -679,7 +679,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "shed"
+                  "spot": "compost"
                 },
                 "input": [],
                 "output": [],
