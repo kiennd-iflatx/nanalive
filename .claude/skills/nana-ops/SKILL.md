@@ -1,6 +1,6 @@
 ---
 name: nana-ops
-description: Start, stop, restart and check Nana Live's running pieces on the home machine (game test server 3600 while v1 still uses it, the brain, the stream chain, the owner's page :7790), their ports, logs and health. Use before touching any running process.
+description: Start, stop, restart and check Nana Live's running pieces on the home machine (the app page server 7792, the brain, the stream chain, the owner's page :7790), their ports, logs and health. Use before touching any running process.
 ---
 
 # Nana Live operations
@@ -14,7 +14,8 @@ Never `pkill -f <pattern>` (it has killed the controlling shell before).
 |---|---|---|
 | 7790 | owner's page: video + chat box (brain) | LAN |
 | 8888 | HLS preview `/nana/` (MediaMTX) | LAN |
-| 3600 | game test server (v1 only, ZooOnline) | LAN |
+| 7792 | app server: Nana Live's own page (the stream films it) + brain relay /resident | local |
+| 3600 | game test server (v1 only, ZooOnline; stopped since the app cutover) | LAN |
 | 3500 | zoosaga PROD — never touch | LAN |
 | 7788 | brain: /music, /health | local |
 | 1935 / 8554 / 9997 | MediaMTX RTMP / RTSP / API | local |
@@ -29,6 +30,16 @@ curl -s http://127.0.0.1:9997/v3/paths/list     # MediaMTX paths ready
 One frame of the stream (to LOOK at it before reporting):
 `bin/ffmpeg-n8.1/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg -loglevel error -y -i http://127.0.0.1:8888/nana/index.m3u8 -frames:v 1 logs/frame.png`
 
+## The chain now: app (7792) <- brain (config game.url) ; stream films the app page
+Order: app, brain, stream. `NANA_PAGE=app` makes the stream skip the game login and open `http://127.0.0.1:7792/?stream=1`.
+```bash
+cd /home/kiennd/Xhouse_proj/nana-live
+P=$(ss -ltnp | awk '/127.0.0.1:7792 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); [ -n "$P" ] && kill $P   # (after a change in app/src: npm run app rebuilds)
+(nohup npm run app > logs/app.log 2>&1 &)         # = build app/dist + node app/server.js ; check: curl -s 127.0.0.1:7792/health
+# then the brain (below), then the stream with NANA_PAGE=app (below)
+```
+`?clock=game` is the only clock (the game day); the body state carries `hour`, `night`, `weather` for the brain. Debug: `/?stream=1&hud=1`; `window.__nana.state()` over CDP :9322.
+
 ## Restart the brain
 ```bash
 cd /home/kiennd/Xhouse_proj/nana-live
@@ -41,12 +52,12 @@ Brain tests: `npm run brain:test` (set `NANA_TEST_PORT=0` if the live brain hold
 ```bash
 cd /home/kiennd/Xhouse_proj/nana-live
 for p in $(ps -eo pid,cmd | awk '/[n]ode stream\/launch.js/{print $1}'); do kill $p; done   # launcher stops Xvfb/Chrome/ffmpeg/MediaMTX
-(NANA_CHROME_FLAGS="--lang=vi" nohup npm run stream > logs/stream.log 2>&1 &)
+(NANA_PAGE=app NANA_CHROME_FLAGS="--lang=vi" nohup npm run stream > logs/stream.log 2>&1 &)
 ```
 Wait for a log line with `dup` ≤ ~12; if it says "clock race: restarting", wait one more 30 s cycle.
-Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_ANGLE` (vulkan default), `NANA_BITRATE_K`, `NANA_RTMP_URL` (YouTube, owner sets).
+Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_PAGE=app` (app page, no game login) | `NANA_PAGE_URL`, `NANA_ANGLE` (vulkan default), `NANA_BITRATE_K`, `NANA_RTMP_URL` (YouTube, owner sets).
 
-## Game test server 3600 (v1 only — until app/ replaces it)
+## Game test server 3600 (v1 only — OFF since the app cutover; rollback: start it, set brain/config.json game.url back to :3600, restart brain, stream without NANA_PAGE)
 ```bash
 cd /home/kiennd/Xhouse_proj/ZooOnline && git -C .claude/worktrees/ui-v2-kit checkout -q --detach ui-v2-kit
 cd .claude/worktrees/ui-v2-kit && npm run build > /home/kiennd/Xhouse_proj/nana-live/logs/build.log 2>&1

@@ -14,7 +14,7 @@
     "plan": "claude-sonnet-5-5",
     "planEffort": "medium",
     "planMaxTokens": 8000,
-    "research": "claude-sonnet-5-5",
+    "research": "claude-haiku-5-5",
     "researchEffort": "low",
     "researchMaxTokens": 6000,
     "answerEffort": "low",
@@ -218,7 +218,7 @@
     "en": "Oops, Nana spaced out a little, one sec~"
   },
   "game": {
-    "url": "http://127.0.0.1:3600",
+    "url": "http://127.0.0.1:7792",
     "reconnectMinMs": 1000,
     "reconnectMaxMs": 15000
   },

@@ -25,9 +25,10 @@ loadEnvFile();
 
 const env = process.env;
 const OFF = Number(env.NANA_PORT_OFFSET) || 0;
+const IS_APP = env.NANA_PAGE === 'app' || /:7792$/.test(env.NANA_PAGE_URL || ''); // Nana Live's own page (app/): no game, no login
 const cfg = {
   game: (env.NANA_GAME_URL || 'http://127.0.0.1:3600').replace(/\/+$/, ''),
-  page: (env.NANA_PAGE_URL || env.NANA_GAME_URL || 'http://127.0.0.1:3600').replace(/\/+$/, ''), // the camera page's address (a dev client on another port than the server)
+  page: (env.NANA_PAGE_URL || (env.NANA_PAGE === 'app' ? 'http://127.0.0.1:7792' : env.NANA_GAME_URL) || 'http://127.0.0.1:3600').replace(/\/+$/, ''), // the camera page's address (a dev client on another port than the server)
   key: env.RESIDENT_BRIDGE_KEY || '',
   mtxBin: env.NANA_MTX_BIN || path.join(ROOT, 'bin', 'mediamtx-v1.22.1', 'mediamtx'),
   chrome: env.NANA_CHROME || '/usr/bin/google-chrome',
@@ -91,6 +92,7 @@ async function pushLoop() {
 
 // ── the login ─────────────────────────────────────────────────
 function cameraLogin() {
+  if (IS_APP) return Promise.resolve({ token: '', hours: 0, app: true });
   return new Promise((resolve, reject) => {
     if (!cfg.key) return reject(new Error('RESIDENT_BRIDGE_KEY is not set'));
     const s = io(`${cfg.game}/resident`, { auth: { key: cfg.key, login: true }, transports: ['websocket'], reconnection: false, timeout: 8000 });
@@ -129,7 +131,7 @@ async function runChrome(login) {
     if (!ver) throw new Error('chrome did not start');
     const cdp = new Cdp(ver.webSocketDebuggerUrl); await cdp.ready;
     const game = new URL(cfg.page);
-    await cdp.send('Storage.setCookies', { cookies: [{ name: 'zoo_session', value: login.token, domain: game.hostname, path: '/', httpOnly: true, sameSite: 'Lax', secure: game.protocol === 'https:', expires: Math.floor(Date.now() / 1000) + login.hours * 3600 - 60 }] });
+    if (!login.app) await cdp.send('Storage.setCookies', { cookies: [{ name: 'zoo_session', value: login.token, domain: game.hostname, path: '/', httpOnly: true, sameSite: 'Lax', secure: game.protocol === 'https:', expires: Math.floor(Date.now() / 1000) + login.hours * 3600 - 60 }] });
     login.token = '';
     const q = new URLSearchParams({ live: '1', gpu: '0', publish: `whip:http://127.0.0.1:${cfg.ports.whep}/nana/whip`, kbps: String(cfg.kbps), fps: String(cfg.fps) });
     const url = `${cfg.page}/?${q}${cfg.extra ? `&${cfg.extra}` : ''}`;
@@ -214,13 +216,13 @@ async function runX11(login) {
     if (!ver) throw new Error(dead || 'chrome did not start');
     const cdp = new Cdp(ver.webSocketDebuggerUrl); await cdp.ready;
     const game = new URL(cfg.page);
-    await cdp.send('Storage.setCookies', { cookies: [{ name: 'zoo_session', value: login.token, domain: game.hostname, path: '/', httpOnly: true, sameSite: 'Lax', secure: game.protocol === 'https:', expires: Math.floor(Date.now() / 1000) + login.hours * 3600 - 60 }] });
+    if (!login.app) await cdp.send('Storage.setCookies', { cookies: [{ name: 'zoo_session', value: login.token, domain: game.hostname, path: '/', httpOnly: true, sameSite: 'Lax', secure: game.protocol === 'https:', expires: Math.floor(Date.now() / 1000) + login.hours * 3600 - 60 }] });
     login.token = '';
     const { targetInfos } = await cdp.send('Target.getTargets');
     const tgt = targetInfos.find((t) => t.type === 'page');
     if (!tgt) throw new Error('chrome has no page');
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: tgt.targetId, flatten: true });
-    const q = new URLSearchParams({ live: '1', stream: '1', gpu: '0' });
+    const q = new URLSearchParams(IS_APP ? { stream: '1' } : { live: '1', stream: '1', gpu: '0' });
     await cdp.send('Page.navigate', { url: `${cfg.page}/?${q}${cfg.extra ? `&${cfg.extra}` : ''}` }, sessionId);
     const gl = await cdp.send('Runtime.evaluate', { expression: `(() => { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'no-webgl'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); })()`, returnByValue: true }, sessionId).catch(() => ({ result: { value: '?' } }));
     const renderer = String(gl.result.value);

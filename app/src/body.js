@@ -14,6 +14,9 @@ import { MAX_WALK_SPEED } from '@shared/validation';
 import { headingTo, toWorld } from '@shared/util';
 import { homestead, homesteadSolids, spotAt } from '@shared/homestead';
 import { buildWalkGrid, findPath, lineOfSight, nearestFreeCell } from '@shared/nav-path';
+import { timeOfDay, weatherAt } from '@shared/world-clock';
+import { worldNow } from '../game-copy/client/src/game/server-clock.js';
+import { hourOfDayT } from '../../director/film/rules.js';
 import { setFace } from '../game-copy/client/src/game/characters/character-model.js';
 
 const R = () => gameData.resident;
@@ -189,7 +192,7 @@ export function createBody({ nana, emit = () => {}, now = () => Date.now() }) {
     let spot = null, best = 4;
     for (const name of spotNames) { const q = point(name); const d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 99; if (d < best) { best = d; spot = name; } }
     return {
-      at: now(), place: 'home', room: 'nana-live', visitors: 0, present: true, body: S.loopOn,
+      at: now(), hour: Math.round(hourOfDayT(timeOfDay(worldNow()).t) * 100) / 100, night: timeOfDay(worldNow()).isNight, weather: weatherAt(worldNow()).kind, place: 'home', room: 'nana-live', visitors: 0, present: true, body: S.loopOn,
       spot, x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, act: nana.act || nana.posture || null, moving: !!S.walk,
       doing: S.seat ? 'sit' : S.walk ? 'walk' : S.hold ? 'act' : S.step && S.step.until ? 'idle' : 'stand', activity: S.activity || '', people: [],
     };

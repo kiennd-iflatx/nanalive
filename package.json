@@ -12,6 +12,8 @@
     "brain:test": "cd brain && node --test test/*.test.js",
     "brain:fake-game": "node brain/scripts/fake-game.js",
     "brain:install": "npm install --prefix brain --no-audit --no-fund",
+    "app:build": "npm run build --prefix app",
+    "app": "npm run build --prefix app && node app/server.js",
     "stream": "node stream/launch.js",
     "nana:status": "node stream/nana.js status",
     "nana:on": "node stream/nana.js on",
