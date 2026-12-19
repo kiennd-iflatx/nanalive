@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "bedtime",
-  "desc": "§3.18 Chuẩn bị đi ngủ (21.5–23.5, việc neo cuối ngày). Kết: nằm xuống → sleep.",
+  "desc": "§3.18 Chuẩn bị đi ngủ (21.5–23.5, việc neo cuối ngày). Kết: ngồi mép giường, cởi mũ đặt lên tủ, tắt đèn ngủ, nằm xuống, kéo chăn (stage-night: một act sleep, sân khấu tự diễn) → sleep.",
   "group": [
     "Nana"
   ],
@@ -129,9 +129,9 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
-                  "sec": 5,
-                  "secMax": 6.5
+                  "name": "home_curtains_close",
+                  "sec": 4,
+                  "secMax": 5
                 },
                 "input": [],
                 "output": [],
@@ -483,7 +483,7 @@
           {
             "id": "41",
             "name": "Sequence",
-            "desc": "Nằm xuống, kéo chăn",
+            "desc": "Ngồi mép giường, cởi mũ đặt lên tủ, nằm xuống, kéo chăn",
             "args": {},
             "input": [],
             "output": [],
@@ -493,8 +493,8 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Nằm xuống, kéo chăn",
-                  "cam": "WIDE",
+                  "text": "Cởi mũ, nằm xuống, kéo chăn",
+                  "cam": "MED",
                   "mood": "calm"
                 },
                 "input": [],
@@ -507,8 +507,8 @@
                 "desc": "",
                 "args": {
                   "name": "sleep",
-                  "sec": 6,
-                  "secMax": 7.5,
+                  "sec": 12,
+                  "secMax": 13,
                   "face": "sleepy"
                 },
                 "input": [],

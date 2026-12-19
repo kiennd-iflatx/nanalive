@@ -29,6 +29,19 @@ export function createLife({ scene, data, rand = Math.random }) {
     m.userData = { cx: at[0] + (rand() - 0.5) * 3, cz: at[1] + (rand() - 0.5) * 3, cy: 0.4 + rand() * 1.1, ph: rand() * 10, sp: 0.3 + rand() * 0.4, blink: 1.5 + rand() * 2.5 };
     group.add(m); flies.push(m);
   }
+  // stage-night: a few more outside the bedroom window (the window marked moon), close to the glass, so they are seen
+  // from inside behind her pillow; their wander is smaller (they stay outside)
+  const mw = (h.windows || []).find((w) => w.moon);
+  if (mw) {
+    const N = { right: [1, 0], left: [-1, 0], front: [0, 1], back: [0, -1] }[mw.wall];
+    const wx = mw.wall === 'right' ? h.x1 : mw.wall === 'left' ? h.x0 : mw.at; const wz = mw.wall === 'front' ? h.z1 : mw.wall === 'back' ? h.z0 : mw.at;
+    for (let i = 0; i < 9; i += 1) {
+      const out = 0.9 + rand() * 1.6; const side = (rand() - 0.5) * 2.6;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.035), flyMat); m.name = 'firefly';
+      m.userData = { cx: wx + N[0] * out + N[1] * side, cz: wz + N[1] * out + N[0] * side, cy: 0.9 + rand() * 1.2, ph: rand() * 10, sp: 0.25 + rand() * 0.3, blink: 1.5 + rand() * 2.5, r: 0.5 };
+      group.add(m); flies.push(m);
+    }
+  }
   // butterflies: two wing plates flapping, flitting between the flowers and the beds by day
   const bflyAt = data.items.filter((it) => /flowerBed|vegBed/.test(it.kind)).map((it) => it.at);
   const butterflies = [];
@@ -77,7 +90,8 @@ export function createLife({ scene, data, rand = Math.random }) {
       const u = m.userData; const t = now.t * u.sp + u.ph;
       m.visible = now.night > 0.02;
       if (!m.visible) continue;
-      m.position.set(u.cx + Math.sin(t) * 1.1 + Math.sin(t * 2.3) * 0.3, u.cy + Math.sin(t * 1.7) * 0.25, u.cz + Math.cos(t * 0.9) * 1.1);
+      const r = u.r ?? 1.1;
+      m.position.set(u.cx + Math.sin(t) * r + Math.sin(t * 2.3) * r * 0.27, u.cy + Math.sin(t * 1.7) * 0.25, u.cz + Math.cos(t * 0.9) * r);
       const b = Math.max(0, Math.sin(now.t * 6.28 / u.blink + u.ph));
       m.scale.setScalar(0.4 + 1.1 * b * b);
     }

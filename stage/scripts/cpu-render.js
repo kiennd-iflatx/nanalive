@@ -12,7 +12,9 @@ export function makeImage(w, h, bg = [236, 232, 222]) {
 }
 
 // Draws `root` (an Object3D) seen by `camera` (a PerspectiveCamera) into the image's rectangle [x0, y0, w, h].
-export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
+// light (stage-night): (point, normal, mesh) -> [r, g, b], the light at a point of a surface (world), worked out per
+// pixel (the lamps, the moon through a window: scripts/night-light.js); without it, the live's day light per vertex.
+export function draw(img, root, camera, rect = [0, 0, img.w, img.h], { light: lightAt = null } = {}) {
   const [rx, ry, rw, rh] = rect;
   root.updateMatrixWorld(true);
   camera.aspect = rw / rh;
@@ -30,9 +32,12 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
     const I = g.index ? g.index.array : null;
     N.getNormalMatrix(W);
     if (m.material.transparent && m.material.opacity < 0.5) return; // (glass: see through it)
-    const sx = []; const sy = []; const sz = []; const sh = []; const cl = [];
+    const sx = []; const sy = []; const sz = []; const sh = []; const cl = []; const wp = [];
+    const unlit = !!m.material.isMeshBasicMaterial;
     for (let i = 0; i < P.count; i += 1) {
-      const c4 = new THREE.Vector4().fromBufferAttribute(P, i); c4.w = 1; c4.applyMatrix4(W).applyMatrix4(vp); cl.push(c4);
+      const c4 = new THREE.Vector4().fromBufferAttribute(P, i); c4.w = 1; c4.applyMatrix4(W);
+      if (lightAt) wp.push(new THREE.Vector3(c4.x, c4.y, c4.z));
+      c4.applyMatrix4(vp); cl.push(c4);
       v.set(c4.x / c4.w, c4.y / c4.w, c4.z / c4.w);
       sx.push(rx + (v.x * 0.5 + 0.5) * rw); sy.push(ry + (-v.y * 0.5 + 0.5) * rh); sz.push(v.z);
       n.fromBufferAttribute(NO, i).applyMatrix3(N).normalize();
@@ -65,9 +70,25 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
       let rgb = C ? [C.getX(a), C.getY(a), C.getZ(a)] : [m.material.color.r, m.material.color.g, m.material.color.b];
       const hi0 = Math.max(...rgb); const sat = hi0 > 0 ? (hi0 - Math.min(...rgb)) / hi0 : 0;
       if (hi0 > 0.55) { const k = (0.55 + (hi0 - 0.55) * 0.38) / hi0; const u = Math.min(1, Math.max(0, (sat - 0.12) / 0.26)); const f = k + (1 - k) * u * u * (3 - 2 * u); rgb = rgb.map((v) => v * f); }
-      rgb = rgb.map((v) => v * sh[a]);
-      const hi = Math.max(...rgb); if (hi > 0.7) { const to = 0.7 + 0.3 * (1 - Math.exp(-(hi - 0.7) / 0.3)); rgb = rgb.map((v) => v * to / hi); }
-      const col = rgb.map((x) => Math.min(255, Math.round(255 * x)));
+      const base = rgb;
+      const finish = (c) => { const hi = Math.max(...c); if (hi > 0.7) { const to = 0.7 + 0.3 * (1 - Math.exp(-(hi - 0.7) / 0.3)); c = c.map((v) => v * to / hi); } return c.map((x) => Math.min(255, Math.round(255 * x))); };
+      let col = null; let fn = null;
+      if (!lightAt || unlit) col = finish(unlit ? base : base.map((v) => v * sh[a]));
+      else {
+        const A3 = wp[a]; const B3 = wp[b]; const C3 = wp[c];
+        const fnrm = new THREE.Vector3().subVectors(B3, A3).cross(new THREE.Vector3().subVectors(C3, A3)).normalize();
+        const ia = 1 / cl[a].w; const ib = 1 / cl[b].w; const ic = 1 / cl[c].w; const Q = new THREE.Vector3();
+        const mid = P3 ? new THREE.Vector3().add(A3).add(B3).add(C3).multiplyScalar(1 / 3) : null;
+        const cache = new Map();
+        fn = (w0, w1, w2) => {
+          if (mid) Q.copy(mid);
+          else { const d = w0 * ia + w1 * ib + w2 * ic; Q.set((w0 * A3.x * ia + w1 * B3.x * ib + w2 * C3.x * ic) / d, (w0 * A3.y * ia + w1 * B3.y * ib + w2 * C3.y * ic) / d, (w0 * A3.z * ia + w1 * B3.z * ib + w2 * C3.z * ic) / d); }
+          const L = lightAt(Q, fnrm, m);
+          const key = `${(L[0] * 64) | 0},${(L[1] * 64) | 0},${(L[2] * 64) | 0}`;
+          if (!cache.has(key)) cache.set(key, finish(base.map((v, k) => v * L[k])));
+          return cache.get(key);
+        };
+      }
       for (let y = minY; y <= maxY; y += 1) {
         for (let x = minX; x <= maxX; x += 1) {
           const px = x + 0.5; const py = y + 0.5;
@@ -79,7 +100,7 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
           const k = y * img.w + x;
           if (z >= img.z[k]) continue;
           img.z[k] = z;
-          img.px.set(col, k * 3);
+          img.px.set(fn ? fn(w0, w1, w2) : col, k * 3);
         }
       }
     };

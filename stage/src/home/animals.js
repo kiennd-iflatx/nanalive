@@ -85,9 +85,18 @@ class Animal {
     p.x += Math.sin(o.rotation.y) * step; p.z += Math.cos(o.rotation.y) * step;
     return false;
   }
+  // a jump (the cat onto the bed and down): from where it is to (x, y, z) over dur s in an arc; then f()
+  jump(to, dur, f) { const p = this.pos; this.points = []; this.state = 'jump'; this.hop = { from: p.clone(), to, t: 0, dur, f }; this.object3d.rotation.y = Math.atan2(to.x - p.x, to.z - p.z); }
   update(dt) {
     this.t += dt;
     const o = this.object3d;
+    if (this.state === 'jump') {
+      const j = this.hop; j.t += dt; const u = Math.min(1, j.t / j.dur);
+      o.position.lerpVectors(j.from, j.to, u); o.position.y += Math.sin(Math.PI * u) * 0.28;
+      this.legs.forEach((l, i) => { l.rotation.x = (i % 2 ? -1 : 1) * 0.7 * Math.sin(Math.PI * u); });
+      if (u >= 1) { this.hop = null; this.state = 'rest'; this.wait = 1; j.f?.(); }
+      return;
+    }
     if (this.state === 'walk' || this.state === 'run') {
       this.lying = false;
       if (this.stepWalk(dt)) {
@@ -124,12 +133,15 @@ class Animal {
       this.tail.rotation.y = Math.sin(this.t * sp) * amp;
       this.tail.rotation.x = this.kind === 'dog' ? (this.wag > 0 ? -0.5 : 0.4) : 0.2 + Math.sin(this.t * 0.8) * 0.2;
     }
-    o.position.y += (this.heightAt(o.position.x, o.position.z) - o.position.y) * (1 - Math.exp(-dt * 10));
+    const ground = this.perch ? this.perch() : this.heightAt(o.position.x, o.position.z); // (stage-night: up on the bed)
+    o.position.y += (ground - o.position.y) * (1 - Math.exp(-dt * 10));
   }
 }
 
 // pen: { x0, z0, x1, z1 } (the hens' yard); yard: where the cat and the dog wander; coopDoor / porchSpot: { x, z }
-export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens = 5, coopDoor = null, porchSpot = null, heightAt = null }) {
+// bed (stage-night): { floor: { x, z } by its foot, top: () => { x, y, z } on the blanket at its foot, facing } (the cat
+// sleeps there while she does)
+export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens = 5, coopDoor = null, porchSpot = null, heightAt = null, bed = null }) {
   const mat = toonMaterial();
   const group = new THREE.Group(); group.name = 'animals';
   const list = [];
@@ -178,6 +190,18 @@ export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens 
       last = { x: n.x, z: n.z };
     }
     const near = (a, d) => n && Math.hypot(a.pos.x - n.x, a.pos.z - n.z) < d;
+    // cat (stage-night): she is in bed: up onto its foot, curled up there facing her, as long as she sleeps; down again
+    // when she gets up
+    if (bed && n && n.inBed && !cat.perch && !cat.toBed && cat.state !== 'jump') {
+      cat.toBed = true; cat.hold = false; cat.goTo(bed.floor.x, bed.floor.z);
+      cat.onArrive = () => { const t = bed.top(); cat.jump(new THREE.Vector3(t.x, t.y, t.z), 0.5, () => { cat.perch = () => bed.top().y; cat.object3d.rotation.y = bed.facing; cat.rest(1e9, true); cat.hold = true; cat.toBed = false; }); };
+    }
+    if (cat.perch && !(n && n.inBed) && cat.state !== 'jump') {
+      cat.perch = null; cat.hold = false;
+      cat.jump(new THREE.Vector3(bed.floor.x, 0, bed.floor.z), 0.45, () => { cat.rest(2, false); });
+    }
+    if (cat.toBed && !(n && n.inBed)) { cat.toBed = false; cat.onArrive = null; }
+    if (cat.perch || cat.toBed || cat.state === 'jump') { /* (on the bed, on its way there, or jumping) */ } else
     // cat: to her side when she stays put (lies down by her if she sits or sleeps), else about the yard; the porch in rain
     if (n && cat.state !== 'walk' && performanceNow(cat) >= cat.decideAt) {
       cat.decideAt = cat.t + 5 + rand() * 6;
@@ -225,5 +249,5 @@ export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens 
   // (for the sheets) the dog to its place on the porch, lying
   function dogHome() { dog.goTo(porch.x, porch.z); dog.onArrive = () => { dog.object3d.rotation.y = 0.35; dog.rest(60, true); dog.hold = true; dog.decideAt = performanceNow(dog) + 60; }; arrive(dog); } // (it stays the minute: no new idea before)
 
-  return { group, list, hens: hensList, cat, dog, feedHens, event, update, arrive, dogHome };
+  return { group, list, hens: hensList, cat, dog, feedHens, event, update, arrive, dogHome, bed };
 }

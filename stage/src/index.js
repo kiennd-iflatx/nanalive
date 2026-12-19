@@ -25,6 +25,7 @@ import { createAnimals } from './home/animals.js';
 import { createWeather } from './home/weather.js';
 import { createLife } from './home/life.js';
 import { createSeason, SEASON_CROPS } from './home/season.js';
+import { createNight } from './home/night.js';
 import { bake, toonMaterial } from './nana/model.js';
 import { HOME_COLOURS } from './home/kinds.js';
 
@@ -53,7 +54,8 @@ export function resolveSpots(data, built, nav) {
   for (const [name, s] of Object.entries(data.spots)) {
     const it = s.item && built?.items[s.item];
     let y = built ? built.heightAt(s.x, s.z) : 0;
-    if (it?.def.sit && s.seat) y += Math.max(0, it.def.sit[1] - 0.24); // her sit pose's seat is 0.24 m
+    const seatTop = it?.def.sit ? it.def.sit[1] : it?.def.edgeSit; // (stage-night: the bed's edge is a seat too)
+    if (seatTop != null && s.seat) y += Math.max(0, seatTop - 0.24); // her sit pose's seat is 0.24 m
     if (it?.def.lie && s.lie) y += it.def.lie[1] - 0.08;
     spots[name] = { name, ...s, y: +y.toFixed(3), ...(it && /^(vegBed|flowerBed)$/.test(it.kind) ? { low: true } : {}) }; // (low: she works bent over the bed: cams.js)
   }
@@ -160,7 +162,17 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const coopItem = built && home.items.find((i) => i.kind === 'coop');
   if (coopItem) { const r = coopItem.rot || 0; const d = (built.items[coopItem.id].def.size?.[1] || 1.6) / 2 + 0.25; coopDoor = { x: coopItem.at[0] + Math.sin(r) * d, z: coopItem.at[1] + Math.cos(r) * d }; }
   const porchSpot = nav ? nav.nearestFree(-1.5, 1.8) : null; // (by the bench, looking out at the yard)
-  const zoo = built && animals && pen ? createAnimals({ pen, yard: { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt }) : null;
+  // the cat's place on the bed at night (stage-night): on the blanket at the bed's foot, facing her; up from the floor
+  // beyond the foot board
+  const bedItem = built && Object.values(built.items).find((it) => it.kind === 'bed');
+  let catBed = null;
+  if (bedItem) {
+    const at = (lz) => { const r = bedItem.rot || 0; return { x: bedItem.at[0] + Math.sin(r) * lz, z: bedItem.at[1] + Math.cos(r) * lz }; };
+    const f = at(1.25); const top = at(0.7);
+    catBed = { floor: f, facing: (bedItem.rot || 0) + Math.PI, top: () => ({ x: top.x, y: (night?.blanket?.now.top ?? 0.34) + 0.005, z: top.z }) };
+  }
+  let night = null; // (made below: the cat's place reads the blanket's height)
+  const zoo = built && animals && pen ? createAnimals({ pen, yard: { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt, bed: catBed }) : null;
   if (zoo) scene.add(zoo.group);
 
   // crops: bed -> stage (0..4), meshes cached
@@ -195,7 +207,9 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     steam.position.set(...p); st.group.add(steam);
   }
   // things that change: laundry, eggs (item parts), steam, the desk lamp, the lamps ('auto' by the hour, 0, 1)
-  const states = { laundry: 0, eggs: 0, steam: 0, deskLamp: 0, lamps: 'auto', snowmanMelt: 0 };
+  // stage-night: bedLamp ('auto': with the lamps; 0 / 1: she switched it), curtains (0 open .. 1 drawn), blanket
+  // ('made' by day, 0 folded back, 1 up over her)
+  const states = { laundry: 0, eggs: 0, steam: 0, deskLamp: 0, lamps: 'auto', snowmanMelt: 0, bedLamp: 'auto', curtains: 0, blanket: 'made' };
   // the snowman melts when it no longer snows: MELT_HOURS game hours from whole to gone (stage-polish)
   const MELT_HOURS = 3;
   let meltHour = null;
@@ -216,12 +230,13 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     if (!built) return;
     const k = states.lamps === 'auto' ? lampsOn(hour) : states.lamps ? 1 : 0;
     for (const l of built.lights) {
-      const on = l.state ? !!states[l.state] : l.kind === 'fire' ? true : k > 0;
-      l.light.intensity = on ? l.power * (l.state || l.kind === 'fire' ? Math.max(0.4, k) : k) : 0;
+      const auto = l.state && states[l.state] === 'auto'; // (the bed lamp: with the lamps until she switches it)
+      const on = auto ? k > 0 : l.state ? !!states[l.state] : l.kind === 'fire' ? true : k > 0;
+      l.light.intensity = on ? l.power * (l.state && !auto || l.kind === 'fire' ? Math.max(0.4, k) : k) : 0;
     }
     built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
   }
-  const _hp = new THREE.Vector3(); // (her hips: the seat's height once they are over it)
+  const _hp = new THREE.Vector3(); const _hb = new THREE.Vector3(); // (her hips: the seat's height once they are over it)
   // the night fill: toward the last camera (else in front of her), 1.1 m out, 25° to one side, at the height of her face
   const _fd = new THREE.Vector3();
   function placeFill() {
@@ -253,6 +268,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     }
     if (name === 'steam' && steam) steam.visible = !!value;
     if (name === 'snowmanMelt') { states.snowmanMelt = Math.max(0, Math.min(1, Number(value) || 0)); applyMelt(); }
+    if (name === 'blanket' || name === 'curtains') { night?.set(name, value); states[name] = night ? night.state[name] : value; }
     applyLight();
   }
   // the weather and the small life (stage-life): rain, snow, wind; smoke, fireflies, butterflies
@@ -260,6 +276,22 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const life = built ? createLife({ scene, data: home, rand }) : null;
   // the seasons (stage-season): the trees, the grass, the hills, the blossoms, the fallen leaves
   const season = built ? createSeason({ scene, built, data: home, rand }) : null;
+  // the night in the house (stage-night): the blanket, the curtains, the moon through the bedroom window
+  night = built ? createNight({ scene, built, data: home }) : null;
+  // her beats the house answers (stage-night, nana/bed.js): the bed lamp, the lamps, the blanket, the curtains
+  nana.onBeat = (name, value) => { if (name in states && name !== 'snowmanMelt') setState(name, value); };
+  nana.isDark = () => nightness(hour) > 0.35; // (getting into bed or out in the dark: the bed lamp first)
+  // the nearest window with curtains within 2.5 m of her: { x, z, facing } (facing: toward it), or null
+  nana.nearWindow = () => {
+    if (!built) return null;
+    let best = null; let bd = 2.5; const p = nana.hipPoint ? nana.hipPoint(_hp) : nana.position;
+    for (const c of built.curtains) {
+      if (c.fixed) continue;
+      const h = home.house; const x = c.wall === 'right' ? h.x1 : c.wall === 'left' ? h.x0 : c.at; const z = c.wall === 'front' ? h.z1 : c.wall === 'back' ? h.z0 : c.at;
+      const d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = { x, z, facing: { front: 0, back: Math.PI, right: Math.PI / 2, left: -Math.PI / 2 }[c.wall] }; }
+    }
+    return best;
+  };
   let cloudsLit = 0;
   applyLight();
 
@@ -273,10 +305,11 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     return out;
   };
   let lastAct = null;
+  let bedAway = 0; // (stage-night: how long she has been up and away from her bed by day)
   // Nana as the yard sees her
   const herNow = () => {
-    const p = nana.position; const m = nana.motion || ''; const h = home?.house;
-    return { x: p.x, z: p.z, heading: nana.heading, walking: !!nana.walk, sitting: /^sit|^ual_sit|^sew|^knit|^fish/.test(m), lying: /^sleep|lie_down/.test(m),
+    const p = nana.hipPoint(_hb); const m = nana.motion || ''; const h = home?.house; // (her body: off her place while she sits on a bed's edge)
+    return { x: p.x, z: p.z, heading: nana.heading, walking: !!nana.walk, sitting: /^sit|^ual_sit|^sew|^knit|^fish/.test(m), lying: /^sleep|lie_down|lie_in|pull_blanket/.test(m), inBed: nana.bed?.phase === 'in',
       indoor: !!h && p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1 };
   };
   const stage = {
@@ -332,6 +365,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       return r;
     },
     roofFade, // (stage-fix3: .enabled = false shows the roofs as they are)
+    night, // (stage-night: the blanket, the curtains, the moon; night.settle() puts them where they are going at once)
     setCutTarget(t) { cutTarget = t; },
     update(dt) {
       if (hour !== hourTo) {
@@ -341,8 +375,11 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       }
       nana.update(dt);
       // her feet: the floor under her (the hill's steps), or the spot's own height when she is at it (a seat, the bed)
-      if (built) {
-        const at = !nana.walk && nana.atSpot ? spots[nana.atSpot] : null;
+      if (built && !nana.drive) { // (stage-night: getting into bed or out, the slide sets her height itself)
+        let at = !nana.walk && nana.atSpot ? spots[nana.atSpot] : null;
+        // (the bed: its edge is the seat she sits on first and last; in it, the bed's height)
+        if (nana.bed && spots[nana.bed.spot]) at = spots[nana.bed.spot];
+        if (at?.lie && at.sitAt && spots[at.sitAt] && nana.bed?.phase !== 'in') at = spots[at.sitAt];
         // (a seat: the seat's height once her hips are over it; stage-motion2: she stands in front of it first)
         const hp = at?.seat ? nana.hipPoint(_hp) : nana.position;
         const near = at?.lie ? Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.6 : at && Math.hypot(at.x - hp.x, at.z - hp.z) < (at.seat ? 0.08 : 0.2);
@@ -350,14 +387,23 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 8));
       }
       placeFill();
+      // the bed made again (stage-night): when she folds the blanket by the bed, or once she has been up and away from
+      // it a while by day
+      if (night && states.blanket !== 'made' && !nana.bed) {
+        const bs = spots.bed; const far = !bs || Math.hypot(bs.x - nana.position.x, bs.z - nana.position.z) > 2.5;
+        bedAway = far && nightness(hour) < 0.05 ? bedAway + dt : 0;
+        if (bedAway > 90) setState('blanket', 'made');
+      }
       // her acts the yard answers by itself
       const act = nana.actor.current;
       if (act !== lastAct) {
         lastAct = act;
+        if (act === 'life_fold' && night && !nana.bed && spots.bed && Math.hypot(spots.bed.x - nana.position.x, spots.bed.z - nana.position.z) < 2) setState('blanket', 'made');
         if (zoo && act === 'life_feed_hens') { const h = nana.heading; zoo.event('feed_hens', { point: { x: nana.position.x + Math.sin(h) * 1.2, z: nana.position.z + Math.cos(h) * 1.2 } }); }
         if (zoo && act === 'life_hug_pet') zoo.event('pet', { nana: herNow() });
       }
       if (season && season.update(dt, { cover: weather ? weather.state.cover : 0 })) weather?.setGrass(season.grass());
+      night?.update(dt, { night: nightness(hour), clouds: weather ? weather.state.clouds : 0, side: nana.bed?.phase === 'in' && /^sleep_side|^sleep_turn/.test(nana.motion || '') ? 1 : 0 });
       // the snowman melts away over a few game hours once it stops snowing (a new snowfall stops the melt)
       if (built?.parts.snowman) {
         if (built.parts.snowman.value > 0 && meltHour != null) {

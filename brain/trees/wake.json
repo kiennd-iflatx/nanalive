@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "wake",
-  "desc": "§3.1 Thức dậy, mở cửa đón sáng (5–7 h, việc neo buổi sáng). bedSide → cửa sổ (doorInside) → porch. Chào người đã ghé tối qua (một câu gộp).",
+  "desc": "§3.1 Thức dậy, mở cửa đón sáng (5–7 h, việc neo buổi sáng). Trên giường: đẩy chăn, ngồi dậy ra mép, vươn vai, đội mũ (home_wake) → kéo rèm (window) → porch. Chào người đã ghé tối qua (một câu gộp).",
   "group": [
     "Nana"
   ],
@@ -54,15 +54,36 @@
             "output": [],
             "children": [
               {
-                "id": "6",
-                "name": "Goto",
-                "desc": "",
-                "args": {
-                  "spot": "bedSide"
-                },
+                "id": "53",
+                "name": "Selector",
+                "desc": "ở giường",
+                "args": {},
                 "input": [],
                 "output": [],
-                "children": []
+                "children": [
+                  {
+                    "id": "51",
+                    "name": "Near",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedSide"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "52",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bedSide"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
               },
               {
                 "id": "7",
@@ -96,7 +117,7 @@
           {
             "id": "9",
             "name": "Sequence",
-            "desc": "Ngồi dậy, dụi mắt",
+            "desc": "Đẩy chăn, ngồi dậy ra mép giường, vươn vai, đội mũ",
             "args": {},
             "input": [],
             "output": [],
@@ -106,7 +127,7 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Ngồi dậy, dụi mắt",
+                  "text": "Ngồi dậy, vươn vai, đội mũ",
                   "cam": "MED",
                   "mood": "calm"
                 },
@@ -119,9 +140,9 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "life_yawn",
-                  "sec": 6,
-                  "secMax": 7.5,
+                  "name": "home_wake",
+                  "sec": 13,
+                  "secMax": 14,
                   "face": "sleepy"
                 },
                 "input": [],
@@ -133,7 +154,7 @@
           {
             "id": "12",
             "name": "Sequence",
-            "desc": "Vươn vai",
+            "desc": "Dụi mắt, ngáp",
             "args": {},
             "input": [],
             "output": [],
@@ -143,8 +164,8 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Vươn vai",
-                  "cam": "MED",
+                  "text": "Dụi mắt, ngáp",
+                  "cam": "CLOSE",
                   "mood": "calm"
                 },
                 "input": [],
@@ -156,9 +177,10 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_stretch",
-                  "sec": 6,
-                  "secMax": 7.5
+                  "name": "life_yawn",
+                  "sec": 4,
+                  "secMax": 5,
+                  "face": "sleepy"
                 },
                 "input": [],
                 "output": [],
@@ -228,7 +250,7 @@
               {
                 "id": "20",
                 "name": "Sequence",
-                "desc": "Mở cửa sổ đón nắng",
+                "desc": "Kéo rèm, mở cửa sổ đón nắng",
                 "args": {},
                 "input": [],
                 "output": [],
@@ -249,7 +271,7 @@
                     "name": "Activity",
                     "desc": "",
                     "args": {
-                      "text": "Mở cửa sổ đón nắng",
+                      "text": "Kéo rèm, mở cửa sổ đón nắng",
                       "cam": "OTS",
                       "mood": "calm"
                     },
@@ -262,9 +284,9 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_pick",
-                      "sec": 8,
-                      "secMax": 10
+                      "name": "home_curtains_open",
+                      "sec": 5,
+                      "secMax": 6
                     },
                     "input": [],
                     "output": [],

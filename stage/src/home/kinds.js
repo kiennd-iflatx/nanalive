@@ -15,6 +15,7 @@ export const HOME_COLOURS = {
   wall: 0xf1e4c8, wallDark: 0xd9c8a4, wallTrim: 0x9a6a42, floor: 0xd3a874, floorDark: 0xb98d5c, glass: 0xcfe6f2, glow: 0xffd89a,
   flame: 0xffb347, ember: 0xe0602a, water: 0x6fb6d6, waterDark: 0x4f93b8, fabric: 0x7fa8d8, fabricRed: 0xd77a6a, fabricCream: 0xefe2c4,
   yarnPink: 0xe58fb0, yarnBlue: 0x7fb0e0, yarnYellow: 0xf2d27a, honey: 0xe8a93a, egg: 0xf4e4cf, hen: 0xf6f1e6, comb: 0xd9473f,
+  curtain: 0xead6b4, curtainDark: 0xd6bc92, // (stage-night)
   feather: 0xc98a52, hill: 0x9cc77a, hillFar: 0xb4d39a, hillFarther: 0xc9dfb2, trunk: 0x7a5232, sky: 0xe8ecd2, mail: 0x4f8fc9,
 };
 
@@ -138,14 +139,20 @@ function deskLamp() {
     lights: [{ at: [0, 0.68, 0.1], colour: 'glow', power: 0.6, range: 2.0, kind: 'lamp', state: 'deskLamp' }] };
 }
 function bed() { // head against the wall (-z), 1.7 m long: she lies with her head on the pillow
+  // (stage-night: the blanket is the stage's own, it moves: folded back, pulled up over her, made by day; edgeSit: the
+  // mattress's top where she sits on its edge, the spot's seat height)
   return { size: [1.0, 1.8], boxes: [B(1.0, 0.22, 1.8, 'woodDark', 0, 0.11), B(0.96, 0.12, 1.72, 'white', 0, 0.28), B(1.0, 0.7, 0.08, 'wood', 0, 0.35, -0.88),
-    B(1.0, 0.36, 0.08, 'wood', 0, 0.18, 0.88), B(0.6, 0.12, 0.34, 'white', 0, 0.4, -0.62), B(0.98, 0.08, 1.0, 'fabric', 0, 0.37, 0.3), B(0.98, 0.06, 0.12, 'fabricCream', 0, 0.39, -0.22)],
-  lie: [0, 0.4, -0.15] };
+    B(1.0, 0.36, 0.08, 'wood', 0, 0.18, 0.88), B(0.6, 0.12, 0.34, 'white', 0, 0.4, -0.62)],
+  lie: [0, 0.4, -0.15], edgeSit: 0.35, blanket: { x0: -0.47, x1: 0.47, foot: 0.86, base: 0.34 } };
 }
-function nightstand() { return { size: [0.42, 0.38], boxes: [B(0.42, 0.4, 0.38, 'wood', 0, 0.2), B(0.36, 0.12, 0.02, 'woodDark', 0, 0.28, 0.2), B(0.04, 0.04, 0.03, 'metal', 0, 0.28, 0.22)] }; }
-function tableLamp({ y = 0.42 } = {}) {
+// stage-night: wide enough for her lamp and her cap (the cap's rim on hook hat: its visor over the front edge)
+function nightstand() {
+  return { size: [0.5, 0.46], boxes: [B(0.5, 0.4, 0.46, 'wood', 0, 0.2), B(0.54, 0.03, 0.5, 'woodDark', 0, 0.415), B(0.42, 0.12, 0.02, 'woodDark', 0, 0.26, 0.235), B(0.06, 0.04, 0.03, 'metal', 0, 0.26, 0.255)],
+    hooks: { hat: [-0.18, 0.43, -0.06] } };
+}
+function tableLamp({ y = 0.42, state = null } = {}) {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.1, 0.16, 0.1, 'cream', 0, y + 0.08), B(0.24, 0.16, 0.24, 'fabricCream', 0, y + 0.24), B(0.12, 0.03, 0.12, 'glow', 0, y + 0.17)],
-    lights: [{ at: [0, y + 0.2, 0], colour: 'glow', power: 0.5, range: 2.4, kind: 'lamp' }] };
+    lights: [{ at: [0, y + 0.2, 0], colour: 'glow', power: 0.5, range: 2.4, kind: 'lamp', ...(state ? { state } : {}) }], hooks: { switch: [-0.06, y + 0.1, -0.02] } }; // (stage-night: the switch on its base, on the side toward the bed)
 }
 function foldedBlanket() { return { size: [0.01, 0.01], walk: true, boxes: [B(0.9, 0.08, 0.3, 'fabricRed', 0, 0.44), B(0.88, 0.04, 0.28, 'fabricCream', 0, 0.5)] }; }
 

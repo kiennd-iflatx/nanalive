@@ -18,6 +18,7 @@ import { CLIPS } from './nana/clips.js';
 import { FACES } from './nana/faces.js';
 import { PROPS } from './nana/props.js';
 import { UAL_PICK } from './nana/ual.js';
+import { bedHere, intoBed, outOfBed } from './nana/bed.js';
 
 export const ACT_MAP = {
   // --- home_* (things around the cottage)
@@ -77,6 +78,12 @@ export const ACT_MAP = {
   life_stoke: { clip: 'stoke_fire', prop: 'firewood', face: 'focus' },
   life_blow_fire: { clip: 'blow_fire', face: 'focus' },
 
+  // --- stage-night: waking (in bed: the blanket down, up onto the edge, a stretch, the hat on, up: bed.js), the curtains
+  // (home_* names: the brain takes any home_ act without a list of its own)
+  home_wake: { clip: 'idle', wake: true, face: 'sleepy' },
+  home_curtains_open: { clip: 'curtains_open', face: 'happy', turn: 'window' },
+  home_curtains_close: { clip: 'curtains_close', turn: 'window' },
+
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
@@ -113,8 +120,9 @@ export const HOLD_MAP = { rod: 'rod', cup: 'teacup', book: 'book', basket: 'bask
 const ROOT_Y = (name) => { const r = CLIPS[name]?.root; return Array.isArray(r) && r.length && Array.isArray(r.at(-1)[1]) ? r.at(-1)[1][1] : 0; };
 export function pose(name) {
   if (!name || !CLIPS[name]) return 'stand';
-  if (/^sleep|^lie_down$/.test(name)) return 'lie';
+  if (/^sleep|^lie_down$|^lie_in$|^pull_blanket$|^push_blanket$/.test(name)) return 'lie';
   if (name === 'sit_floor' || name === 'sit_up_bed' || name === 'sit_floor_down') return 'floor';
+  if (name === 'bed_out' || name === 'stretch_sit') return 'sit';
   if (name === 'stand_up' || name === 'stand_up_floor' || name === 'ual_sit_exit') return 'stand';
   if (/^sit_|^fish|^sew$|^knit$|^ual_sit/.test(name)) return 'sit';
   return ROOT_Y(name) <= -0.4 ? 'low' : 'stand';
@@ -199,13 +207,24 @@ export function createActor(nana, { rand = Math.random } = {}) {
       if (!target.loop) nana.anim.lastLoop = preferClip(REST_LOOP[pose(clip)], lib);
       // the way into the act's pose: get up first, lie down first, sit down first (not again if already there)
       const steps = [];
-      if (pose(now) === 'lie' && pose(clip) !== 'lie') steps.push('sit_up_bed', ...(pose(clip) === 'floor' ? [] : ['stand_up_floor']));
+      // stage-night: a bed: in by its edge (the hat off, the blanket up: bed.js); out the same way (the hat on); a lying
+      // act while she is still getting in waits for that
+      const bed = pose(clip) === 'lie' ? bedHere(nana) : null;
+      if (pose(clip) === 'lie' && nana.bedRun?.into) return nana.bedRun.p.then(() => (run?.clip === clip ? nana.play(clip, { fade: 0.4 }) : false));
+      if (bed && pose(now) !== 'lie') steps.push(() => intoBed(nana));
+      else if (nana.bed && pose(clip) !== 'lie') steps.push(() => outOfBed(nana, { stand: pose(clip) !== 'sit' && pose(clip) !== 'floor', stretch: !!entry.wake }), ...(pose(clip) === 'stand' && !entry.start ? [stepOut] : []));
+      else if (pose(now) === 'lie' && pose(clip) !== 'lie') steps.push('sit_up_bed', ...(pose(clip) === 'floor' ? [] : ['stand_up_floor']));
       else if (pose(now) === 'floor' && pose(clip) !== 'floor' && pose(clip) !== 'lie') steps.push('stand_up_floor');
       else if (pose(now) === 'sit' && pose(clip) !== 'sit') steps.push('stand_up', ...(pose(clip) === 'stand' && !entry.start ? [stepOut] : []));
       // down to the floor or to lie from standing (or from a chair, once up): a knee down and the seat first
       const low = (p) => p === 'floor' || p === 'lie';
-      if (low(pose(clip)) && !low(pose(now)) && pose(entry.start) !== 'floor' && (!entry.start || pose(entry.start) !== 'stand')) steps.push('sit_floor_down');
-      if (entry.start && pose(now) !== pose(clip)) steps.push(entry.start);
+      if (!bed && low(pose(clip)) && !low(pose(now)) && pose(entry.start) !== 'floor' && (!entry.start || pose(entry.start) !== 'stand')) steps.push('sit_floor_down');
+      if (!bed && entry.start && pose(now) !== pose(clip)) steps.push(entry.start);
+      // (stage-night: the curtains: she turns to the nearest window first, where she stands)
+      if (entry.turn === 'window' && nana.nearWindow && !nana.bed) {
+        const w = nana.nearWindow();
+        if (w) steps.push(() => nana.walkTo({ x: nana.hipPoint ? nana.hipPoint().x : nana.position.x, z: nana.hipPoint ? nana.hipPoint().z : nana.position.z, facing: w.facing }, { speed: 0.35 }));
+      }
       let p = Promise.resolve();
       for (const st of steps.map((x) => (typeof x === 'function' ? x : preferClip(x, lib))).filter((x) => typeof x === 'function' || CLIPS[x])) {
         p = p.then(() => (run?.clip !== clip ? undefined : typeof st === 'function' ? st() : nana.play(st, { fade: 0.3 })));
