@@ -14,24 +14,24 @@ const frames = (s, k) => { for (let i = 0; i < k; i += 1) s.update(1 / 30); };
 test('every camera point looks at her face height (standing 1.02, seated 0.86, lying 0.5 over the spot), none from behind', async () => {
   const s = await stageP;
   for (const sp of new Set(Object.values(s.spots))) {
-    const eye = (sp.y || 0) + EYE[sp.lie ? 'lie' : sp.seat ? 'seat' : 'stand'];
+    const eye = (sp.y || 0) + EYE[sp.lie ? 'lie' : sp.seat ? 'seat' : sp.low ? 'low' : 'stand'];
     for (const c of s.cams(sp)) {
       assert.ok(Math.abs(camAngle(sp, c)) <= 110, `${sp.name} ${c.shot} from behind (${camAngle(sp, c).toFixed(0)}°)`);
       if (c.shot === 'MED' || c.shot === 'MED34') {
         assert.ok(c.look[1] >= eye - 0.12, `${sp.name} ${c.shot} looks at ${c.look[1]}, her face ${eye.toFixed(2)}`);
-        assert.ok(c.pos[1] >= c.look[1], `${sp.name} ${c.shot}: the camera not below her face`);
+        if (!sp.low) assert.ok(c.pos[1] >= c.look[1], `${sp.name} ${c.shot}: the camera not below her face`); // (bent over a bed: from below, stage-fix2)
       }
     }
   }
 });
 
-test('a 3/4 view from the front (≤ 45°) at every spot but the four that face a wall or a shelf', async () => {
+test('a 3/4 view from the front (≤ 45°) at every spot but the tool shed (stage-fix2: the sink and the bookshelf moved)', async () => {
   const s = await stageP;
   const without = [];
   for (const sp of new Set(Object.values(s.spots))) if (!s.cams(sp).some((c) => c.shot !== 'WIDE' && Math.abs(camAngle(sp, c)) <= 45)) without.push(sp.name);
-  assert.deepEqual(without.sort(), ['basin', 'bookshelf', 'shed', 'sink'].filter((n) => s.spots[n]).sort());
+  assert.deepEqual(without.sort(), ['shed']);
   // the work spots of the jobs: each has one
-  for (const n of ['stove', 'kitchenCounter', 'table', 'coop', 'feedBin', 'laundry', 'well', 'bedCarrot', 'jetty', 'workbench', 'sewing', 'bed']) {
+  for (const n of ['stove', 'kitchenCounter', 'table', 'coop', 'feedBin', 'laundry', 'well', 'bedCarrot', 'jetty', 'workbench', 'sewing', 'bed', 'sink', 'bookshelf', 'hillTop', 'bedCarrot']) {
     assert.ok(s.cams(n).some((c) => c.shot !== 'WIDE' && Math.abs(camAngle(s.spots[n], c)) <= 45), n);
   }
   // facing a window (the window seat inside, the workbench): one point from outside, through the glass

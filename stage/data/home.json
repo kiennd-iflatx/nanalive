@@ -118,10 +118,10 @@
    "id": "basin",
    "kind": "basin",
    "at": [
-    -5.55,
+    -4.7,
     -4.9
    ],
-   "rot": 1.5707963267948966
+   "rot": -1.5707963267948966
   },
   {
    "id": "spiceShelf",
@@ -987,16 +987,16 @@
    "item": "cuttingBoard"
   },
   "sink": {
-   "x": -5.0,
+   "x": -5.3,
    "z": -4.9,
-   "facing": -1.5708,
+   "facing": 1.5708,
    "indoor": true,
    "item": "basin"
   },
   "basin": {
-   "x": -5.0,
+   "x": -5.3,
    "z": -4.9,
-   "facing": -1.5708,
+   "facing": 1.5708,
    "indoor": true,
    "item": "basin"
   },
@@ -1025,9 +1025,9 @@
    "seat": true
   },
   "bookshelf": {
-   "x": 5.25,
-   "z": -2.6,
-   "facing": 1.5708,
+   "x": 5.15,
+   "z": -1.75,
+   "facing": 2.47,
    "indoor": true,
    "item": "bookshelf"
   },
@@ -1433,22 +1433,6 @@
   "bed_6": "lettuce"
  },
  "cams": {
-  "desk": [
-   {
-    "shot": "MED",
-    "pos": [
-     0.6,
-     1.0,
-     -10.2
-    ],
-    "look": [
-     0.6,
-     0.7,
-     -7.6
-    ],
-    "through": "back window"
-   }
-  ],
   "stove": [
    {
     "shot": "MED",
