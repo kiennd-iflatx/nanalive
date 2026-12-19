@@ -1,0 +1,417 @@
+{
+  "version": "1.0.0",
+  "name": "tea",
+  "desc": "Pha trà, uống trà: đun nước, pha, ngồi nhấp trà, ngắm cửa sổ, trò chuyện, dọn tách.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "uống trà",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{title}",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Pha ấm trà nóng ngồi nghỉ xíu nha.",
+                "Nghỉ tay uống trà thôi.",
+                "Trà gừng nè, thơm ghê á."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "stove"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Đun nước pha trà",
+              "cam": "INSERT",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "8",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_stir",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "9",
+            "name": "Act",
+            "desc": "rót nước",
+            "args": {
+              "name": "home_water",
+              "sec": 5,
+              "secMax": 7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "10",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "teaNorth"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "11",
+        "name": "Loop",
+        "desc": "phần chính",
+        "args": {
+          "minMin": 5,
+          "maxMin": 9
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "12",
+            "name": "Weighted",
+            "desc": "nhâm nhi",
+            "args": {
+              "weights": [
+                3,
+                2,
+                2,
+                1,
+                1,
+                1
+              ]
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "13",
+                "name": "Sequence",
+                "desc": "nhấp trà",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "14",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Nhấp trà",
+                      "cam": "CLOSE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "15",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_tea",
+                      "sec": 6,
+                      "secMax": 9,
+                      "face": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "16",
+                "name": "Sequence",
+                "desc": "ngồi",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "17",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "sit_chair",
+                      "sec": 10,
+                      "secMax": 12
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "18",
+                "name": "Sequence",
+                "desc": "ngắm cửa sổ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "19",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngắm ra cửa sổ",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "20",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 5,
+                      "secMax": 8
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "21",
+                "name": "Sequence",
+                "desc": "trò chuyện",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "22",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_tea",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "23",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Mọi người hôm nay sao rồi?",
+                        "Trà nóng uống chiều mưa là nhất.",
+                        "Ai uống trà với Nana không?"
+                      ],
+                      "chance": 0.5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "24",
+                "name": "Sequence",
+                "desc": "ngáp",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "25",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_yawn",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "26",
+                "name": "Sequence",
+                "desc": "vươn vai",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "27",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_stretch",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "28",
+        "name": "Sequence",
+        "desc": "đóng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "29",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Dọn tách",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "30",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_pick",
+              "sec": 4,
+              "secMax": 6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "31",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "stove"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "32",
+            "name": "Act",
+            "desc": "rửa tách",
+            "args": {
+              "name": "home_water",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "33",
+            "name": "Say",
+            "desc": "câu đóng việc",
+            "args": {
+              "text": [
+                "Hết trà rồi, làm việc tiếp thôi.",
+                "Uống xong khoẻ hẳn ra."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0",
+  "name": "perform",
+  "desc": "Lời nhờ ngắn của người xem: múa / vẫy / vỗ tay / ôm thú ({act} từ lời nhờ), rồi quay lại việc dở.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "biểu diễn",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Biểu diễn cho {who}",
+          "cam": "MED",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "{act}",
+          "sec": 9,
+          "secMax": 11,
+          "face": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "{act}",
+          "sec": 6,
+          "secMax": 8
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "text": [
+            "Xong rồi nè {who}, thích không?",
+            "Hihi, tặng {who} đó!",
+            "Nana múa dở lắm mà {who} cứ nhờ hoài~"
+          ],
+          "chance": 0.9
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "6",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_stretch",
+          "sec": 3,
+          "secMax": 4
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

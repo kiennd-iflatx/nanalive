@@ -1,0 +1,377 @@
+{
+  "version": "1.0.0",
+  "name": "nana",
+  "desc": "Gốc: miệng và thân chạy song song. Thân theo ưu tiên: an toàn > chào khách > lời nhờ > thời tiết / khịa > việc đang làm > chọn việc tiếp > sinh hoạt nền. Miệng: đáp câu hỏi > đáp chuyện phiếm (vừa nói vừa làm).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Parallel",
+    "desc": "gốc",
+    "args": {
+      "forever": true
+    },
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Selector",
+        "desc": "miệng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Sequence",
+            "desc": "đáp câu hỏi (AI)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "4",
+                "name": "HasChat",
+                "desc": "",
+                "args": {
+                  "kind": "question"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "5",
+                "name": "AskAI",
+                "desc": "",
+                "args": {
+                  "kind": "question"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "đáp chuyện phiếm (AI, gom 20 s)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "7",
+                "name": "HasChat",
+                "desc": "",
+                "args": {
+                  "kind": "chatter"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "AskAI",
+                "desc": "",
+                "args": {
+                  "kind": "chatter"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Selector",
+        "desc": "thân",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "an toàn: dừng tay, nhìn quan tâm",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Crisis",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
+                "name": "Face",
+                "desc": "",
+                "args": {
+                  "name": "sad",
+                  "sec": 10
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "13",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_look",
+                  "sec": 8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "14",
+            "name": "Sequence",
+            "desc": "chào khách",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "15",
+                "name": "HasVisitor",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "16",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "greet"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "17",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_wave",
+                  "sec": 4,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "18",
+                "name": "Clear",
+                "desc": "",
+                "args": {
+                  "what": "visitor"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "19",
+            "name": "Sequence",
+            "desc": "lời nhờ ngắn (múa, vẫy…)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "20",
+                "name": "HasRequest",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "21",
+                "name": "RunRequest",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "22",
+            "name": "Sequence",
+            "desc": "mưa khi đang làm ngoài trời",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "23",
+                "name": "RainOnJob",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "24",
+                "name": "SubTree",
+                "desc": "",
+                "args": {
+                  "tree": "rain-shelter"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "25",
+                "name": "EndJob",
+                "desc": "",
+                "args": {
+                  "why": "rain"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "26",
+            "name": "Sequence",
+            "desc": "khịa / thú",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "27",
+                "name": "HasReaction",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "28",
+                "name": "RunReaction",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "29",
+            "name": "Sequence",
+            "desc": "việc đang làm",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "30",
+                "name": "HasJob",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "31",
+                "name": "RunJob",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "32",
+            "name": "Sequence",
+            "desc": "chọn việc tiếp (AI hoặc code)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "33",
+                "name": "Invert",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "34",
+                    "name": "HasJob",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "35",
+                "name": "AskAI",
+                "desc": "",
+                "args": {
+                  "kind": "next"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "36",
+            "name": "SubTree",
+            "desc": "sinh hoạt nền trong lúc chờ quyết định",
+            "args": {
+              "tree": "background"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

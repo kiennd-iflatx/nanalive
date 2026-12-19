@@ -71,6 +71,18 @@ Health: `http://127.0.0.1:7788/health` (link up, mind, mood, cost today).
 - **Logs**: every mind call (reasons, inputs summary, outputs, dropped, tokens, ms, USD) in
   `data/calls.jsonl`.
 
+## Brain v2: the acting map (BRAIN-V2-DEV.md, `src/bt/`, `trees/`)
+
+With `config.json` `bt.enabled` (default on; off = the scene layer below) Nana is played by behaviour trees in the
+format of the **Behavior3 Editor** (VS Code extension `codetypess.vscode-behavior3`; open `brain/trees/`, node list
+`trees/nana-nodes.b3-setting`). `src/bt/core.js` is a small runner for that format, `src/bt/nana-nodes.js` Nana's nodes
+(Goto, Act, Face, Say, Activity, Music, AskAI, conditions), `src/bt/layer.js` plugs it into the brain.
+`trees/nana.json` = the root: mouth (answer chat) and body side by side; the body by priority: safety > greet a visitor >
+a viewer's request > rain / khịa > the current job > choose the next job > background. Each job is a tree
+(`trees/cook.json`…): an opening, a `Loop` of small motions (≤ 15 s each, random order), a closing. Which job when:
+`bt-jobs.json`. The model is called only at `AskAI`: the next job (pick + opening line) and answers to chat.
+`npm run bt:sim` = 24 h fast-forward with the numbers of `docs/BRAIN-V2-NOP.md`.
+
 ## Scene layer (SCENES-DEV.md, `src/scene/`)
 
 With `config.json` `scenes.enabled` (default on) Nana always has a job of 5-30 minutes with a beginning and an end:

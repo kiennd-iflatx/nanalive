@@ -1,0 +1,735 @@
+[
+  {
+    "name": "Sequence",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chạy lần lượt; con nào thất bại thì dừng. Nhớ chỗ đang chạy (chạy tiếp con đang dở).",
+    "children": -1,
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Selector",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Ưu tiên (Priority): xét lại từ con đầu mỗi nhịp; con trên chạy được thì giành quyền, con dưới đang chạy bị dừng.",
+    "children": -1,
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Priority",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Tên khác của Selector.",
+    "children": -1,
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Parallel",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chạy mọi con cùng lúc. forever: không bao giờ xong (gốc: miệng và thân).",
+    "children": -1,
+    "args": [
+      {
+        "name": "successCount",
+        "type": "int?",
+        "desc": "số con cần thành công (mặc định: tất cả)"
+      },
+      {
+        "name": "forever",
+        "type": "bool?",
+        "desc": "chạy mãi"
+      }
+    ],
+    "status": [
+      "|success",
+      "|failure",
+      "running"
+    ]
+  },
+  {
+    "name": "Shuffle",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Như Sequence nhưng thứ tự ngẫu nhiên mỗi lần bắt đầu (cử động xen ngẫu nhiên).",
+    "children": -1,
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Weighted",
+    "type": "Composite",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chọn một con theo trọng số; con vừa chạy bị giảm trọng số lần sau (ít lặp liền).",
+    "children": -1,
+    "args": [
+      {
+        "name": "weights",
+        "type": "float[]?",
+        "desc": "trọng số từng con (mặc định 1)"
+      },
+      {
+        "name": "repeatFactor",
+        "type": "float?",
+        "desc": "nhân trọng số con vừa chạy (mặc định 0.25)"
+      }
+    ],
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Repeat",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Lặp con count lần (-1 = mãi).",
+    "children": 1,
+    "args": [
+      {
+        "name": "count",
+        "type": "int?",
+        "desc": "số lần, -1 = mãi"
+      },
+      {
+        "name": "ignoreFailure",
+        "type": "bool?",
+        "desc": "con thất bại vẫn lặp tiếp"
+      }
+    ],
+    "status": [
+      "|success",
+      "|failure",
+      "running"
+    ]
+  },
+  {
+    "name": "Loop",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Phần chính của một việc: lặp con tới khi hết thời gian ngẫu nhiên [minMin, maxMin] phút, hoặc khi việc được yêu cầu kết thúc sớm (lời nhờ đang chờ). Khi xong thì bắt đầu chọn việc tiếp.",
+    "children": 1,
+    "args": [
+      {
+        "name": "minMin",
+        "type": "float",
+        "desc": "ít nhất (phút)"
+      },
+      {
+        "name": "maxMin",
+        "type": "float",
+        "desc": "nhiều nhất (phút)"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
+    "name": "Invert",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Đảo thành công / thất bại.",
+    "children": 1,
+    "status": [
+      "|success",
+      "|failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "AlwaysSuccess",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Con xong thì luôn thành công.",
+    "children": 1,
+    "status": [
+      "success",
+      "|running"
+    ]
+  },
+  {
+    "name": "AlwaysFailure",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Con xong thì luôn thất bại.",
+    "children": 1,
+    "status": [
+      "failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Cooldown",
+    "type": "Decorator",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chỉ chạy con nếu đã qua sec giây từ lần trước.",
+    "children": 1,
+    "args": [
+      {
+        "name": "sec",
+        "type": "float",
+        "desc": "giây"
+      }
+    ],
+    "status": [
+      "|success",
+      "failure",
+      "|running"
+    ]
+  },
+  {
+    "name": "Chance",
+    "type": "Condition",
+    "group": [
+      "Core"
+    ],
+    "desc": "Thành công với xác suất p.",
+    "args": [
+      {
+        "name": "p",
+        "type": "float",
+        "desc": "0..1"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "Wait",
+    "type": "Action",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chờ sec giây (giữ ngắn: Nana không đứng im).",
+    "args": [
+      {
+        "name": "sec",
+        "type": "float",
+        "desc": "giây"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
+    "name": "JustSuccess",
+    "type": "Action",
+    "group": [
+      "Core"
+    ],
+    "desc": "Không làm gì, thành công.",
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "JustFailure",
+    "type": "Action",
+    "group": [
+      "Core"
+    ],
+    "desc": "Không làm gì, thất bại.",
+    "status": [
+      "failure"
+    ]
+  },
+  {
+    "name": "SubTree",
+    "type": "Action",
+    "group": [
+      "Core"
+    ],
+    "desc": "Chạy cây khác cùng bộ (tên file không có .json).",
+    "args": [
+      {
+        "name": "tree",
+        "type": "string",
+        "desc": "tên cây"
+      }
+    ],
+    "status": [
+      "success",
+      "failure",
+      "running"
+    ]
+  },
+  {
+    "name": "Goto",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đi tới chỗ (spot). Đã ở đó: xong ngay. Chỗ hỏng: thử chỗ gần nhất (2 lần) rồi đứng tại chỗ.",
+    "args": [
+      {
+        "name": "spot",
+        "type": "string",
+        "desc": "porch, stove, teaNorth, bedSide, coop, wellFront, bedPumpkin…"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
+    "name": "Act",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ).",
+    "args": [
+      {
+        "name": "name",
+        "type": "string",
+        "desc": "home_* / life_* / sit_chair / sleep / dance"
+      },
+      {
+        "name": "sec",
+        "type": "float",
+        "desc": "giây"
+      },
+      {
+        "name": "secMax",
+        "type": "float?",
+        "desc": "giây tối đa"
+      },
+      {
+        "name": "face",
+        "type": "string?",
+        "desc": "mặt kèm theo"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
+    "name": "Face",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đổi mặt (neutral happy angry sad love scared sleepy).",
+    "args": [
+      {
+        "name": "name",
+        "type": "string",
+        "desc": "mặt"
+      },
+      {
+        "name": "sec",
+        "type": "float?",
+        "desc": "giây"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "Say",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói.",
+    "args": [
+      {
+        "name": "text",
+        "type": "string[]?",
+        "desc": "các câu"
+      },
+      {
+        "name": "key",
+        "type": "string?",
+        "desc": "bảng câu: greet, rainOut, …"
+      },
+      {
+        "name": "chance",
+        "type": "float?",
+        "desc": "0..1, mặc định 1"
+      },
+      {
+        "name": "reply",
+        "type": "bool?",
+        "desc": "là câu đáp chat"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "Activity",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Thẻ \"Nana đang…\" + gợi ý máy quay (EST WIDE MED CLOSE INSERT OTS FOLLOW) + không khí (calm happy emotional).",
+    "args": [
+      {
+        "name": "text",
+        "type": "string",
+        "desc": "chữ trên thẻ, {title} {topic}"
+      },
+      {
+        "name": "cam",
+        "type": "string?",
+        "desc": "góc máy"
+      },
+      {
+        "name": "mood",
+        "type": "string?",
+        "desc": "calm | happy | emotional"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "Music",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Nhạc theo không khí (calm rain night bright focus); luật nhạc của nhà chọn bài.",
+    "args": [
+      {
+        "name": "mood",
+        "type": "string",
+        "desc": "calm | rain | night | bright | focus"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "AskAI",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Nút quyết định (chỗ duy nhất gọi AI). kind=next: chọn việc tiếp (thất bại trong lúc chờ, thân chạy sinh hoạt nền). kind=question / chatter: đáp chat (câu giữ chỗ nếu AI chậm quá 5 s).",
+    "args": [
+      {
+        "name": "kind",
+        "type": "string",
+        "desc": "next | question | chatter"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "RunJob",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Chạy cây của việc hiện tại. Bị nhánh trên giành quyền thì tạm dừng và chạy tiếp đúng chỗ dở.",
+    "status": [
+      "success",
+      "failure",
+      "running"
+    ]
+  },
+  {
+    "name": "RunRequest",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Chạy cây của lời nhờ ngắn đang chờ (múa, vẫy…).",
+    "status": [
+      "success",
+      "failure",
+      "running"
+    ]
+  },
+  {
+    "name": "RunReaction",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Chạy cây phản ứng đang chờ (khịa…).",
+    "status": [
+      "success",
+      "failure",
+      "running"
+    ]
+  },
+  {
+    "name": "EndJob",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Kết thúc việc hiện tại ngay (why).",
+    "args": [
+      {
+        "name": "why",
+        "type": "string?",
+        "desc": "lý do"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "Clear",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Xoá sự kiện đã xử lý (what=visitor).",
+    "args": [
+      {
+        "name": "what",
+        "type": "string",
+        "desc": "visitor"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
+    "name": "Hour",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Giờ trong game trong [from, to) (to < from: qua nửa đêm).",
+    "args": [
+      {
+        "name": "from",
+        "type": "float",
+        "desc": "giờ"
+      },
+      {
+        "name": "to",
+        "type": "float",
+        "desc": "giờ"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "Weather",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Thời tiết: is = rain | clear.",
+    "args": [
+      {
+        "name": "is",
+        "type": "string",
+        "desc": "rain | clear"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "IsNight",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đang là đêm.",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "HasChat",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Có chat chờ đáp: kind = question (câu hỏi / gọi tên) | chatter (chuyện phiếm, gom đủ 20 s).",
+    "args": [
+      {
+        "name": "kind",
+        "type": "string?",
+        "desc": "question | chatter"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "HasRequest",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Có lời nhờ ngắn đang chờ.",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "HasReaction",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Có phản ứng đang chờ (khịa…).",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "HasVisitor",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Có khách mới tới (chưa chào trong 10 phút).",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "HasJob",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đang có việc.",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "RainOnJob",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Trời mưa khi việc hiện tại ở ngoài trời.",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "Near",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đang đứng ở chỗ spot.",
+    "args": [
+      {
+        "name": "spot",
+        "type": "string",
+        "desc": "chỗ"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "Crisis",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Đang tạm dừng vì có người nói lời nguy hiểm (an toàn).",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "JobIs",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Việc hiện tại là một trong các cây is.",
+    "args": [
+      {
+        "name": "is",
+        "type": "string[]",
+        "desc": "tên cây"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  }
+]

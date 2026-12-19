@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "name": "react",
+  "desc": "Phản ứng ngắn (khịa: thua, thắng, bị nhắm).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "phản ứng",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "{act}",
+          "sec": 5,
+          "secMax": 7
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 3,
+          "secMax": 4
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,425 @@
+{
+  "version": "1.0.0",
+  "name": "walk",
+  "desc": "Đi dạo quanh nhà: đi chậm qua cầu, bãi đá, xích đu, dừng ngắm, hái hoa, gặp thú.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "đi dạo",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{title}",
+              "cam": "EST",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "câu mở việc",
+            "args": {
+              "text": [
+                "Đi dạo một vòng nha, chân hơi mỏi vì ngồi lâu.",
+                "Ra ngoài hít thở chút đi mọi người."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "doorOutside"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "7",
+        "name": "Loop",
+        "desc": "phần chính",
+        "args": {
+          "minMin": 5,
+          "maxMin": 10
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Weighted",
+            "desc": "dạo",
+            "args": {
+              "weights": [
+                2,
+                2,
+                2,
+                1,
+                1,
+                1
+              ]
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "9",
+                "name": "Sequence",
+                "desc": "qua cầu",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "10",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Đi qua cầu",
+                      "cam": "FOLLOW",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "11",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "bridge"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "12",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "13",
+                "name": "Sequence",
+                "desc": "bãi đá",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "14",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "stones"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "15",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "16",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Mấy hòn đá này đẹp ghê.",
+                        "Có con chuồn chuồn nè."
+                      ],
+                      "chance": 0.3
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "17",
+                "name": "Sequence",
+                "desc": "xích đu",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "18",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "swing"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "19",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngắm xích đu",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "20",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_look",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "21",
+                "name": "Sequence",
+                "desc": "hái hoa",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "22",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Hái hoa dại",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "23",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_pick",
+                      "sec": 6,
+                      "secMax": 8
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "24",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "text": [
+                        "Hái bông hoa về cắm bàn."
+                      ],
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "25",
+                "name": "Sequence",
+                "desc": "gặp thú",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "26",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Vuốt ve thú",
+                      "cam": "CLOSE",
+                      "mood": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "27",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_hug_pet",
+                      "sec": 6,
+                      "secMax": 8,
+                      "face": "love"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "28",
+                "name": "Sequence",
+                "desc": "vươn vai",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "29",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_stretch",
+                      "sec": 5,
+                      "secMax": 7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "30",
+        "name": "Sequence",
+        "desc": "đóng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "31",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "spawn"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "32",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Về nhà",
+              "cam": "FOLLOW",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "33",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_look",
+              "sec": 4,
+              "secMax": 6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "34",
+            "name": "Say",
+            "desc": "câu đóng việc",
+            "args": {
+              "text": [
+                "Đi dạo xong, khoẻ ghê.",
+                "Về nhà thôi."
+              ],
+              "chance": 0.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}
