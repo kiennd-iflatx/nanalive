@@ -1,0 +1,15 @@
+{
+  "badge": "LIVE",
+  "chat": "Chat",
+  "chatEmpty": "Chưa có ai nhắn. Gửi lời chào đầu tiên nhé!",
+  "doing": "{name} đang…",
+  "idle": "Ngắm nhà mình…",
+  "music": "Đang phát: {song}",
+  "musicNone": "Chưa phát bài nào",
+  "guest": "Khách",
+  "chatName": "Tên người xem",
+  "chatText": "Nhắn cho Nana…",
+  "send": "Gửi",
+  "brainOn": "Bộ não đã nối",
+  "brainOff": "Chưa nối bộ não"
+}

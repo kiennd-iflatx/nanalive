@@ -1,0 +1,36 @@
+{
+  "resident": {
+    "_doc": "Thân Nana trên server (server/src/resident): tài khoản is_resident sống trong nhà mình 24/7 như bot Sở Thú, một bộ não ngoài điều khiển qua namespace /resident. character = nhân vật của thân; idleSec = không có lệnh từ bộ não chừng ấy giây thì chạy vòng nhàn của server (không nói); micro = giữa hai lệnh cô sống tại chỗ: gapSec [thấp, cao] nghỉ đứng giữa hai việc, actSec [thấp, cao] mỗi việc nhỏ, acts (trong acts), turnChance = xác suất quay về phía khách gần nhất; pace = hệ số tốc độ đi so với người; stateEverySec = nhịp gửi state; visitEverySec = nhịp dò khách; gotoMaxSec = đi quá lâu thì bỏ; rate = giới hạn lệnh từ bộ não; sayMax / nameMax = độ dài chữ; actSec / faceSec = giới hạn giây; cams / moods = góc máy và không khí brain được gợi ý trong lệnh activity (xem trang camera); thingKinds = loại đồ ngoài sân báo cho brain (kèm chỗ gần nhất); spawnSpots = chỗ hiện ra (bốc ngẫu nhiên, tên trong homestead.spots); acts / postures = những thế được phép; sitPostures = thế ngồi (chỉ ngồi trên ghế thật trong tầm seatReachM mét, lướt lên ghế với tốc độ seatGlideMps; không có ghế thì làm động tác đứng sitFallback); loop = vòng nhàn: một chỗ (spot, near = lệch mét), việc làm (act hoặc posture), thời gian đứng sec [thấp, cao]. Không thưởng gì.",
+    "character": "nana",
+    "idleSec": 8,
+    "pace": 0.8,
+    "stateEverySec": 2,
+    "visitEverySec": 1,
+    "gotoMaxSec": 45,
+    "rate": { "perSec": 10, "burst": 20 },
+    "sayMax": 140,
+    "chatFromMax": 24,
+    "chatRate": { "perSec": 1, "burst": 3 },
+    "nameMax": 40,
+    "actSec": { "min": 0.5, "max": 60, "dflt": 6 },
+    "faceSec": { "min": 0.5, "max": 600 },
+    "micro": { "gapSec": [0.4, 1.4], "actSec": [2, 5], "turnChance": 0.4, "acts": ["home_look", "home_stretch", "life_yawn"] },
+    "spawnSpots": ["porch", "bedPumpkin", "bench", "lamp"],
+    "acts": ["home_look", "home_water", "home_stretch", "home_tea", "home_sleep", "home_pick", "home_stir", "home_crank", "home_ring", "life_wave", "life_yawn", "life_cheer", "life_clap", "life_read", "life_sweep", "life_sit_porch", "life_dance", "life_cook", "life_write", "life_hug_pet", "life_feed_hens", "life_water", "life_stir", "life_balloon", "life_sulk", "life_shock", "life_cover_face"],
+    "postures": ["sit_chair", "sleep", "dance"],
+    "sitPostures": ["sit_chair"],
+    "sitFallback": "home_look",
+    "seatReachM": 4,
+    "seatGlideMps": 2.5,
+    "cams": ["EST", "WIDE", "MED", "CLOSE", "INSERT", "OTS", "FOLLOW"],
+    "moods": ["calm", "happy", "emotional"],
+    "thingKinds": ["swing", "seesaw", "rocker", "bench", "well", "telescope", "carousel", "treehouse", "hutch", "coop", "windmill", "jetty", "beehive", "scarecrow", "laundry", "lamp", "bridge", "birdhouse", "sunflowers", "shed"],
+    "loop": [
+      { "spot": "porch", "act": "home_look", "sec": [5, 9] },
+      { "spot": "bedPumpkin", "near": [0, 2.6], "act": "home_water", "sec": [6, 10] },
+      { "spot": "coop", "near": [0.6, -0.6], "act": "home_look", "sec": [4, 8] },
+      { "spot": "bench", "posture": "sit_chair", "sec": [8, 14] },
+      { "spot": "lamp", "act": "life_yawn", "sec": [3, 6] }
+    ]
+  }
+}

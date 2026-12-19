@@ -24,8 +24,13 @@ Rendered once on this machine's GPU (RTX 4070) and sent out as video (HLS previe
 - **One page for the owner:** `http://192.168.1.191:7790` = video + chat box. Do not multiply pages/ports.
 - **Clean up** what you start: processes, ports, temp servers. Kill exact pids only (never `pkill -f` patterns that match
   your own shell).
-- **Git:** commit when work is done (explicit paths; never commit `gemini/` staged files or anything secret). **The owner
-  pushes** (push is blocked for Claude). Branch for the outside dev: `agent/nana-v2`.
+- **Git:** commit when work is done (explicit paths; never commit `gemini/` staged files or anything secret).
+  **Claude may push to `dev` and to `agent/*` / `duet-inbox`** (the shared branches: the main session and Claude Duet
+  work together on `dev`; a worker's finished task comes on its own `agent/<task>` with a `*-NOP.md`). **`main` is the
+  owner's:** only he merges/pushes it. Never force-push. Branch for the outside dev: `agent/nana-v2`.
+- **Claude Duet** (Opus, remote, reads/pushes GitHub `kiennd-iflatx/nanalive`, no GPU/stream): tasks as comments
+  `@duet …` on the never-merged draft PR #1 (`gh pr comment 1 --repo kiennd-iflatx/nanalive --body "@duet …"`); it answers
+  on the PR. Give it pure-code work testable with node tests / sims / labs.
 - **Secrets:** never read/print `.env` files (`/home/kiennd/Xhouse_proj/nana-live/.env`, the game's env files). Keys:
   `CLAUDE_API_KEY`, `RESIDENT_BRIDGE_KEY`, later `NANA_RTMP_URL` (YouTube) — the owner writes them.
 - **YouTube channel: hands off** (the owner does everything there; Claude nearly got it locked once).
