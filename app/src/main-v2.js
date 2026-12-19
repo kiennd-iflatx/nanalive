@@ -29,6 +29,7 @@ import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
 import { createBodyV2 } from './body-v2.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
+import { startSound } from './sound-v2.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -128,6 +129,7 @@ if (STREAM) {
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch (e) { console.warn('[nana] silent tone:', e.message); }
 }
+const sound = startSound({ stage, camera }); // the place's own sound under the music (app-sound, WebAudio; ?sound=0: none)
 const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: audio.currentTime * music.bpm / 60, bpm: music.bpm, playing: true } : null);
 
 /* ── Body + the brain's link ── */
@@ -242,6 +244,7 @@ function frame(now) {
   body.tick(dt);
   stage.update(dt);
   ctl.step(dt);
+  sound?.update(dt);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
@@ -321,3 +324,4 @@ window.__nana = {
   camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
 };
 window.__nana.world = world;
+window.__nana.sound = sound;
