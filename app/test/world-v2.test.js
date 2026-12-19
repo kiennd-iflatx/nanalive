@@ -68,7 +68,8 @@ test('main-v2 calls it in a few lines (the camera work in the same file is anoth
   const src = fs.readFileSync(new URL('../src/main-v2.js', import.meta.url), 'utf8');
   const lines = src.split('\n').filter((l) => /createWorldV2|world\.(ops|run)|__nana\.world/.test(l));
   assert.ok(lines.length >= 3 && lines.length <= 5, lines.join('\n'));
-  assert.ok(/if \(world\.ops\.includes\(raw\.op\)\) return world\.run\(raw, done\);/.test(src));
+  // (round 6: the camera's world beat wraps the done of a world command: a state that starts gets a wide shot)
+  assert.ok(/if \(world\.ops\.includes\(raw\.op\)\) (return world\.run\(raw, done\);|\{[\s\S]{0,200}?return world\.run\(raw, \(ok, why\) => \{[^}]*done\(ok, why\); \}\);)/.test(src));
   // before the game's own check (which does not know world and diary), after the rate limit
   assert.ok(src.indexOf('world.ops.includes') > src.indexOf('limiter.allow') && src.indexOf('world.ops.includes') < src.indexOf('checkCmd(String'));
 });
