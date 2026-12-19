@@ -228,3 +228,23 @@ test('the washing never stays out for the night: still on the line late afternoo
   L.history.add({ at: 3, end: 4, gameDay: L.gameDay, id: 'tea', tree: 'tea', title: 'Pha trà nghỉ tay', result: 'done' });
   assert.ok(!L.candidates(0).some((c) => c.tree === 'laundry'), 'brought in: nothing more');
 });
+
+test('the new jobs use the stage\'s own motions (stage-polish NEW_ACTS): allowed acts, in the trees, the words map to them', async () => {
+  const NEW = ['life_knit', 'life_shovel_snow', 'life_roll_snow', 'life_pour_honey', 'life_knead', 'life_reap', 'life_bundle_wheat'];
+  const sim = makeSim({ layer: 'bt' });
+  const L = sim.brain.bt;
+  for (const a of NEW) assert.ok(L.vocab.actOk(a), `${a} allowed`);
+  const used = new Set();
+  const walk = (n) => { if (n.name === 'Act') used.add(n.args.name); (n.children || []).forEach(walk); for (const c of n.conditions || []) walk(c.root); };
+  for (const t of ['snow', 'project-lua-banh', 'project-khan-len', 'project-mat-ong']) walk(L.data.get(t).root);
+  for (const a of NEW) assert.ok(used.has(a), `${a} used in a tree`);
+  const { Vocab } = await import('../src/scene/vocab.js');
+  const v = new Vocab(sim.cfg);
+  for (const [w, a] of [['đan len', 'life_knit'], ['xúc tuyết', 'life_shovel_snow'], ['nhào bột', 'life_knead'], ['gặt lúa', 'life_reap'], ['bó lúa', 'life_bundle_wheat'], ['rót mật ong', 'life_pour_honey']]) assert.equal(v.resolveAct(w).act, a, w);
+  // the stage's list, when that file in this checkout has it
+  const fs = await import('node:fs');
+  const f = new URL('../../stage/src/act-map.js', import.meta.url);
+  const src = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const m = src.match(/export const NEW_ACTS = \[([^\]]*)\]/);
+  if (m) assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/'/g, '')), NEW);
+});

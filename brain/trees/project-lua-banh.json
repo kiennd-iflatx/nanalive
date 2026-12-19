@@ -50,7 +50,7 @@
             "name": "Act",
             "desc": "gặt lúa",
             "args": {
-              "name": "home_pick",
+              "name": "life_reap",
               "sec": 10,
               "secMax": 12.5
             },
@@ -76,7 +76,7 @@
             "name": "Act",
             "desc": "bó lúa",
             "args": {
-              "name": "home_pick",
+              "name": "life_bundle_wheat",
               "sec": 8,
               "secMax": 10.0
             },
@@ -360,7 +360,7 @@
             "name": "Act",
             "desc": "nhồi bột",
             "args": {
-              "name": "life_stir",
+              "name": "life_knead",
               "sec": 12,
               "secMax": 15.0
             },
@@ -373,7 +373,7 @@
             "name": "Act",
             "desc": "nhào tiếp",
             "args": {
-              "name": "home_stir",
+              "name": "life_knead",
               "sec": 8,
               "secMax": 10.0
             },
