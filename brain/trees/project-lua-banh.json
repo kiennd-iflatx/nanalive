@@ -1,0 +1,547 @@
+{
+  "version": "1.0.0",
+  "name": "project-lua-banh",
+  "desc": "P3 Lúa thành bánh (5 ngày, thu): 1 gặt lúa (harvest, wheat) · 2 phơi bó lúa (laundry) · 3 xay ở cối xay gió (walk, windmillDoor) · 4 nhồi bột (bake) · 5 nướng bánh, chia vụn cho gà (bake). Kết: ổ bánh trên bàn.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "lúa thành bánh",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "ngày 1: gặt lúa vàng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "wheat"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Act",
+            "desc": "gặt lúa",
+            "args": {
+              "name": "home_pick",
+              "sec": 10,
+              "secMax": 12.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Act",
+            "desc": "đứng thẳng lưng",
+            "args": {
+              "name": "home_stretch",
+              "sec": 5,
+              "secMax": 6.2
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Act",
+            "desc": "bó lúa",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "8",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Lúa vàng ươm rồi, gặt về làm bánh nha."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "2.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 1
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Sequence",
+        "desc": "ngày 2: phơi bó lúa",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "laundry"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "trải lúa ra phơi",
+            "args": {
+              "name": "home_stretch",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "13",
+            "name": "Act",
+            "desc": "trở lúa",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 7.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "14",
+            "name": "Act",
+            "desc": "ngắm",
+            "args": {
+              "name": "home_look",
+              "sec": 5,
+              "secMax": 6.2,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "15",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Phơi một nắng là lúa khô giòn."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "9.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 2
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "16",
+        "name": "Sequence",
+        "desc": "ngày 3: xay lúa thành bột",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "17",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "18",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "windmillDoor"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "19",
+            "name": "Act",
+            "desc": "xay",
+            "args": {
+              "name": "home_crank",
+              "sec": 12,
+              "secMax": 15.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Act",
+            "desc": "xay tiếp",
+            "args": {
+              "name": "home_crank",
+              "sec": 10,
+              "secMax": 12.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Act",
+            "desc": "nhìn bột",
+            "args": {
+              "name": "home_look",
+              "sec": 4,
+              "secMax": 5.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "22",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Cối quay đều đều, bột mịn ghê."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "16.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 3
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "23",
+        "name": "Sequence",
+        "desc": "ngày 4: nhồi bột",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "24",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "25",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "counter"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "26",
+            "name": "Act",
+            "desc": "nhồi bột",
+            "args": {
+              "name": "life_stir",
+              "sec": 12,
+              "secMax": 15.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "27",
+            "name": "Act",
+            "desc": "nhào tiếp",
+            "args": {
+              "name": "home_stir",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "28",
+            "name": "Act",
+            "desc": "ngắm khối bột",
+            "args": {
+              "name": "home_look",
+              "sec": 5,
+              "secMax": 6.2,
+              "face": "love"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "29",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Bột từ lúa nhà xay đó, thơm ghê."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "23.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 4
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "30",
+        "name": "Sequence",
+        "desc": "ngày 5: nướng bánh, chia vụn cho gà",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "31",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "32",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "stove"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "33",
+            "name": "Act",
+            "desc": "nướng bánh",
+            "args": {
+              "name": "life_cook",
+              "sec": 10,
+              "secMax": 12.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "34",
+            "name": "Act",
+            "desc": "nếm",
+            "args": {
+              "name": "home_tea",
+              "sec": 5,
+              "secMax": 6.2,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "35",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "coop"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "36",
+            "name": "Act",
+            "desc": "rắc vụn bánh cho gà",
+            "args": {
+              "name": "life_feed_hens",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "37",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Ổ bánh mì từ lúa nhà mình nè, gà cũng có phần~"
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "30.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 5
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

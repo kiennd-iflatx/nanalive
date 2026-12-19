@@ -2,7 +2,9 @@
 // app's game clock (a game day = 90 real minutes: 16 game days). A fake body answers every command like the app's body
 // (goto a few seconds, an act its seconds). The mind behaves like the mock but each call is billed like a real call of
 // its kind and model (src/scene/sim.js EST_USAGE; Haiku for the next job and chatter, Sonnet for questions), so the
-// cost is a fair estimate. Prints the numbers of BRAIN-V2-NOP.md / BRAIN-SCRIPT-NOP.md. Usage: node scripts/bt-sim.js [hours=24] [--seed N]
+// cost is a fair estimate. Prints the numbers of BRAIN-V2-NOP.md / BRAIN-SCRIPT-NOP.md / BRAIN-CONTENT-NOP.md.
+// Usage: node scripts/bt-sim.js [hours=24] [--seed N] [--season spring|summer|autumn|winter (the body sends it)]
+//        [--snow (snow 10:00-12:00 real time)] [--rain-after-wash (rain starts while the washing is out, game 11-14)]
 import { makeSim, CostedMind, EST_USAGE, gameHourAt } from '../src/scene/sim.js';
 import { callCost } from '../src/cost.js';
 
@@ -10,8 +12,11 @@ const args = process.argv.slice(2);
 const hours = Number(args.find((a) => /^\d+$/.test(a))) || 24;
 const si = args.indexOf('--seed');
 const seed = si >= 0 ? Number(args[si + 1]) : 7;
+const sea = args.indexOf('--season');
+const season = sea >= 0 ? args[sea + 1] : null;
 const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start });
+const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start, season });
+let rainUntil = 0;
 const L = sim.brain.bt;
 if (args.includes('--log')) sim.brain.log = (s) => console.error(`${new Date(sim.now()).toTimeString().slice(0, 8)} game ${sim.hour().toFixed(2)} ${s}`);
 await sim.start();
@@ -26,7 +31,8 @@ for (let m = 0; m < hours * 60; m += 5) {
   let probe = null;
   if (m % 25 === 0 && h >= 8 && h < 23 && !L.asleep()) { const q = (m / 25) % 2; sim.chat(viewers[(m / 25) % 5], q ? 'Nana đang làm gì vậy?' : 'hôm nay trời đẹp ghê'); chats += 1; if (q) probe = 'answer'; }
   if (m % 120 === 60 && h >= 8 && h < 22) { const k = Math.floor(m / 120); const a = asks[k % asks.length]; sim.chat(viewers[k % 5], a); chats += 1; if (/múa/.test(a)) probe = L.asleep() ? 'asleep' : 'dance'; }
-  sim.weather = h >= 14 && h < 15 ? 'rain' : 'clear';
+  if (args.includes('--rain-after-wash') && L.laundryOut() && !L.raining() && sim.hour() >= 11 && sim.hour() < 14) rainUntil = sim.now() + 15 * 60e3;
+  sim.weather = args.includes('--snow') && h >= 10 && h < 12 ? 'snow' : (h >= 14 && h < 15) || sim.now() < rainUntil ? 'rain' : 'clear';
   if (m % 90 === 80 && m % 180 !== 80 && L.asleep()) { sim.chat(viewers[(m / 20) % 5], m % 270 === 170 ? 'Nana ơi ngủ chưa?' : 'Nana múa đi'); probe = 'asleep'; }
   await sim.advance(5 * 60e3);
   // asleep (§5.3): chat never wakes her: no line, no motion but the sleeping ones, the card says it
@@ -82,7 +88,13 @@ const dayActMax = Math.max(...acts.filter((c) => !/sleep/.test(c.name)).map((c) 
 console.log(`speech: at most ${perMin} lines in a minute, shortest gap ${minGap.toFixed(1)} s; longest act awake ${dayActMax} s, asleep ${Math.max(...acts.filter((c) => /sleep/.test(c.name)).map((c) => c.sec))} s`);
 const proj = sim.brain.memory.meta.btProjects || {};
 console.log(`projects: ${Object.entries(proj).map(([k, v]) => `${k} round ${v.round}, ${v.done} steps${v.finished != null ? ' (finished)' : ''}`).join('; ')}; home: ${sim.brain.memory.home.filter((h) => /vụ/.test(h)).join(' | ')}`);
-console.log(`diary lines: ${(sim.brain.memory.meta.diary || []).length} (e.g. "${(sim.brain.memory.meta.diary || [])[0]?.line || ''}")`);
+console.log(`diary lines: ${(sim.brain.memory.meta.diary || []).length} (e.g. "${(sim.brain.memory.meta.diary || [])[0]?.line || ''}"), diary commands: ${sim.cmds(start).filter((c) => c.op === 'diary').length}`);
+// §2.4 seasons and weather content
+const S = L.seasons;
+const seasonLines = says.filter((c) => Object.values(S?.seasons || {}).some((d) => [...(d.change || []), ...(d.morning || [])].includes(c.text)));
+const weatherLines = says.filter((c) => /mưa|tuyết|tạnh|nắng/i.test(c.text));
+console.log(`season now: ${L.season()} (game day ${L.gameDay}${season ? `, body says ${season}` : `, ${S?.daysPerSeason} game days a season`}); season lines: ${seasonLines.length} (${seasonLines.slice(0, 3).map((c) => `"${c.text}"`).join(', ')})`);
+console.log(`weather: lines ${weatherLines.length}; snow jobs ${rows.filter((r) => r.tree === 'snow').length}; laundry: wash ${rows.filter((r) => r.id === 'laundry').length}, collect ${rows.filter((r) => r.id === 'laundry-collect').length}, run in the rain ${rows.filter((r) => r.id === 'laundry-rain').length}`);
 console.log(`body commands: ${body.length} (${(body.length / hours).toFixed(0)}/h), lines said: ${says.length} (${(says.length / hours).toFixed(0)}/h), activity cards: ${sim.cmds(start).filter((c) => c.op === 'activity').length}, goto fixes: ${L.fixes.length}`);
 console.log('the day:');
 for (const r of rows) console.log(`  ${hhmm(r.at)}-${hhmm(r.end)} game ${gameHourAt(r.at - start).toFixed(1)} ${r.title}${r.requestedBy ? ` (cho ${r.requestedBy})` : ''}${r.project ? ` +dự án ${r.project}` : ''} [${r.tree}, ${r.source}] ${r.result}`);

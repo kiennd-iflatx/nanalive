@@ -1,0 +1,315 @@
+{
+  "version": "1.0.0",
+  "name": "project-mat-ong",
+  "desc": "P5 Mật ong (3 ngày, hạ): 1 thăm tổ ong (walk) · 2 thu khung mật (harvest) · 3 rót mật vào hũ, pha trà mật ong (tea). Kết: hũ mật trên kệ bếp.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Selector",
+    "desc": "mật ong",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "ngày 1: thăm tổ ong",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "beehive"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Act",
+            "desc": "nhìn ong bay",
+            "args": {
+              "name": "home_look",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Act",
+            "desc": "hé nắp tổ",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 7.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Ong đang làm mật, chừng hai bữa nữa thu được."
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "2.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 1
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "8",
+        "name": "Sequence",
+        "desc": "ngày 2: thu khung mật",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "9",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "10",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "beehive"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Act",
+            "desc": "rút khung mật",
+            "args": {
+              "name": "home_pick",
+              "sec": 10,
+              "secMax": 12.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "ong bay quanh",
+            "args": {
+              "name": "life_cover_face",
+              "sec": 3,
+              "secMax": 3.8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "13",
+            "name": "Act",
+            "desc": "cắt sáp",
+            "args": {
+              "name": "home_pick",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "14",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Khung mật vàng óng nè!"
+              ],
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "8.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 2
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "15",
+        "name": "Sequence",
+        "desc": "ngày 3: rót mật vào hũ, pha trà mật ong",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "16",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "{project} · Ngày {day}/{days}: {step}",
+              "cam": "INSERT",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "17",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "counter"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "18",
+            "name": "Act",
+            "desc": "rót mật vào hũ",
+            "args": {
+              "name": "home_stir",
+              "sec": 8,
+              "secMax": 10.0
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "19",
+            "name": "Act",
+            "desc": "xếp hũ lên kệ",
+            "args": {
+              "name": "home_pick",
+              "sec": 6,
+              "secMax": 7.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Act",
+            "desc": "trà mật ong",
+            "args": {
+              "name": "home_tea",
+              "sec": 8,
+              "secMax": 10.0,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "text": [
+                "Trà mật ong nhà làm, ngọt dịu luôn."
+              ],
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ],
+        "conditions": [
+          {
+            "abort": "lower",
+            "root": {
+              "id": "15.1-1",
+              "name": "ProjectDay",
+              "desc": "",
+              "args": {
+                "day": 3
+              },
+              "input": [],
+              "output": [],
+              "children": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

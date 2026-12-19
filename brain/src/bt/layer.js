@@ -15,7 +15,7 @@ import path from 'node:path';
 import { BRAIN_DIR } from '../config.js';
 import { appendJsonl, readJsonl, seededRandom, dayStamp, clip, normalize } from '../util.js';
 import { matchLore } from '../lore.js';
-import { validateCommands } from '../commands.js';
+import { validateCommands, validateDiary } from '../commands.js';
 import { Vocab, normCam } from '../scene/vocab.js';
 import { classify, parseRequest, RequestQueue, LINES, fillLine } from '../scene/attention.js';
 import { topicIsFit } from '../scene/planner.js';
@@ -60,6 +60,7 @@ export const BT_DEFAULTS = {
   musicJobGapMin: 30,       // the music moment on her own ≤ 1 / 30 min
   projectsFile: 'bt-projects.json',
   projectRestartDays: 3,    // a finished project starts again (a new round) after a few game days
+  seasonsFile: 'bt-seasons.json', // §2.4 seasons: the season from the game day (or state.season), weights, topics, lines
 };
 
 const BT_LINES = {
@@ -82,6 +83,9 @@ const BT_LINES = {
   khiaLost: ['Huhu thua mất rồi… lần sau Nana cố hơn.', 'Thua rồi, buồn xíu thôi nha.'],
   khiaWon: ['Yay! Nana thắng rồi nè!', 'Thắng rồi, vui ghê!'],
   khiaOther: ['Ơ, ai đang nhắm Nana đó?!', 'Bắt đầu rồi, hồi hộp ghê!'],
+  rainLaundry: ['Ơ mưa rồi! Chạy cất đồ phơi thôi.', 'Mưa kìa, đồ phơi còn ngoài sân!'],
+  snowIn: ['Tuyết rơi rồi nè, trắng xóa luôn~', 'Ơ tuyết kìa! Đẹp ghê.'],
+  snowOut: ['Tạnh tuyết rồi, sân trắng tinh luôn.', 'Hết tuyết rơi rồi nè.'],
 };
 const KHIA = { lost: { act: 'life_sulk', face: 'sad', key: 'khiaLost' }, won: { act: 'life_cheer', face: 'happy', key: 'khiaWon' }, targeted: { act: 'life_shock', face: 'scared', key: 'khiaOther' }, start: { act: 'life_shock', face: 'scared', key: 'khiaOther' } };
 
@@ -110,6 +114,9 @@ export class BtLayer {
     for (const p of problems) this.log(`tree check: ${p}`);
     this.problems = problems;
     this.projectDefs = readProjects(path.resolve(base, this.S.projectsFile));
+    this.seasons = readSeasons(path.resolve(base, this.S.seasonsFile));
+    this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
+    this.seasonTalkDay = null;   // the game day her morning season line was decided ({ day, want })
     this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
     // +1 each game morning (state.hour passes 5): "once a day" and the projects' "one step a day" are per game day
     // (kept in memory, so a restart does not start the day over)
@@ -194,6 +201,19 @@ export class BtLayer {
   }
   windy() { const w = this.b.state.wind; return typeof w === 'number' ? w > 0.5 : /wind|gió/i.test(this.b.state.weather || ''); }
   foggy() { return !!this.b.state.fog || /fog|sương/i.test(this.b.state.weather || ''); }
+  // §2.4 the season: state.season from the body when it sends one, else from the game day (daysPerSeason game days a
+  // season, in bt-seasons.json order; game day 0 = the first day of spring)
+  season() {
+    const own = normSeason(this.b.state.season);
+    if (own) return own;
+    const S = this.seasons;
+    if (!S) return null;
+    return S.order[Math.floor(Math.max(0, this.gameDay) / S.daysPerSeason) % S.order.length];
+  }
+  seasonDef() { const s = this.season(); return (s && this.seasons?.seasons[s]) || null; }
+  seasonWeight(tree) { const w = this.seasonDef()?.weights?.[tree]; return typeof w === 'number' ? w : 1; }
+  // the washing is on the line: hung today, not brought in yet
+  laundryOut() { return this.doneToday('laundry') && !this.doneToday('laundry-collect') && !this.doneToday('laundry-rain'); }
   lateNight() { const h = this.hour(); return h >= 21 || h < 5; }
   // §5.1: a viewer's request waits while her hands are busy (pouring, a knife, a pot) unless the beat ends in ≤ 3 s
   canCut() { const a = this.curAct; return !a || !a.busy || a.until - this.now() <= 3000; }
@@ -434,7 +454,21 @@ export class BtLayer {
     const ev = rec.ev;
     if (ev.kind === 'weather') {
       if (isRain(ev.from) && !isRain(ev.to)) this.rainEndedAt = now; // §5.3: rain stopped -> a walk scores higher
-      if (this.asleep() || now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
+      if (this.asleep()) return;
+      const snowy = (w) => /snow|tuyết/i.test(w || '');
+      // rain starts while the washing is out: she runs to bring it in (her job wraps up first; a viewer's job ends first)
+      if (isRain(ev.to) && !isRain(ev.from) && this.laundryOut() && !this.urgent && this.job?.tree !== 'laundry') {
+        this.urgent = 'laundry-rain';
+        if (this.job && !this.job.requestedBy) this.job.wrap = 'urgent';
+        if (this.decision.ready && !this.decision.ready.requestedBy) this.decision.ready = null;
+        if (now - this.lastWeatherLineAt >= this.S.weatherLineGapSec * 1000) { this.say(pick(BT_LINES.rainLaundry, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; }
+        this.log('rain with the washing out: laundry-rain next');
+        return;
+      }
+      if (now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
+      // ≤ 1 line a change: snow starts / stops
+      if (snowy(ev.to) && !snowy(ev.from)) { this.say(pick(BT_LINES.snowIn, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
+      if (snowy(ev.from) && !snowy(ev.to) && !isRain(ev.to)) { this.say(pick(BT_LINES.snowOut, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
       if (isRain(ev.to)) {
         // outdoors the tree takes her under the porch (RainOnJob); indoors a glance out of the window, a rare line
         if (!(this.job && this.job.outdoor && !this.job.rainHandled)) {
@@ -487,6 +521,8 @@ export class BtLayer {
     this.flushSay(now);
     this.flushGreets(now);
     this.checkAnswer(now);
+    if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
+    this.seasonTalk();
     if (!this.job && !this.decision.ready && !this.decision.pending) this.requestDecision(now);
     this.root.tick();
   }
@@ -539,7 +575,7 @@ export class BtLayer {
     if (j.wrap) return true;
     if (j.requestedBy || j.fallback) return false;
     const e = this.entry(j);
-    if (!e) return false;
+    if (!e || e.urgent) return false;
     const h = this.hour();
     if (!inHours(h, [(e.hours[0] - 0.6 + 24) % 24, e.endAt ?? e.hours[1]])) j.wrap = 'hour';
     else if (!e.anchor && phaseOf(h) !== j.phase) j.wrap = 'phase';
@@ -592,6 +628,10 @@ export class BtLayer {
     const d = this.decision.ready;
     if (!d) { if (!this.decision.pending) this.requestDecision(this.now()); return false; }
     this.decision.ready = null;
+    if (this.urgent && !d.requestedBy && d.entry?.id !== this.urgent) {
+      const e = this.jobs.find((x) => x.id === this.urgent);
+      if (e) { this.startJob({ entry: e, topic: null, title: null, open: null, close: d.close || null, why: 'urgent', source: 'code' }); return true; }
+    }
     this.startJob(d);
     return true;
   }
@@ -604,8 +644,12 @@ export class BtLayer {
   candidates(now) {
     const hour = this.hour();
     const lastTree = this.job?.tree || this.history.rows[this.history.rows.length - 1]?.tree;
+    if (this.urgent) { const u = this.jobs.find((x) => x.id === this.urgent); if (u) return [this.cand(u, 99, now)]; }
     const anchor = this.anchorDue(hour);
     if (anchor && anchor.tree !== lastTree) return [this.cand(anchor, 99, now)];
+    // the washing never stays out for the night: late afternoon, still on the line -> bring it in now (by code)
+    const collect = this.jobs.find((x) => x.id === 'laundry-collect');
+    if (collect && lastTree !== 'laundry' && hour >= (collect.mustBy ?? 24) && hour < 20 && this.laundryOut() && !this.raining()) return [this.cand(collect, 99, now)];
     const rain = this.raining();
     const storm = this.weatherIs('storm');
     const snow = this.weatherIs('snow');
@@ -623,17 +667,19 @@ export class BtLayer {
     for (const fit of fits) {
       const out = [];
       for (const j of this.jobs) {
-        if (j.fallback || j.anchor) continue;            // anchors come only by anchorDue
+        if (j.fallback || j.anchor || j.urgent) continue; // anchors come only by anchorDue, urgent jobs by their moment
         if (j.tree === lastTree) continue;              // no job twice in a row
         if (!fit(j)) continue;
         if (j.rainOnly && !rain) continue;
+        if (j.snowOnly && !snow) continue;
+        if (j.notAfter && this.doneToday(j.notAfter)) continue;
         if (j.clearOnly && (rain || snow)) continue;
         if (j.noRain && rain) continue;
         if (storm && j.outdoor) continue;
         if (j.after && !this.doneToday(j.after)) continue;
         if (j.oncePerDay && this.doneToday(j.id)) continue;
         if (j.tree === 'music' && now - this.lastMusicJobAt < this.S.musicJobGapMin * 60e3) continue;
-        let s = j.w;
+        let s = j.w * this.seasonWeight(j.tree);
         if (rain && j.outdoor) s *= 0.25;
         if (sunny && /^(laundry|water)$/.test(j.tree)) s *= 1.3;
         if (this.windy() && j.tree === 'sweep') s *= 1.5;
@@ -659,7 +705,11 @@ export class BtLayer {
 
   cand(j, score, now) {
     const project = this.projectFor(j.tree, now);
-    const topic = project?.topic || (j.topics?.length ? j.topics[Math.floor(this.rand() * j.topics.length)] : null);
+    // §2.4: the season's dishes / drinks first (most of the time), the job's own list else
+    const sd = this.seasonDef()?.topics;
+    const own = sd ? (sd[j.id] || sd[j.tree] || null) : null;
+    const pool = own?.length && (!j.topics?.length || this.rand() < 0.75) ? own : j.topics;
+    const topic = project?.topic || (pool?.length ? pool[Math.floor(this.rand() * pool.length)] : null);
     return { id: j.id, tree: j.tree, title: j.title, topic, score: Math.round(score * 100) / 100, ...(project ? { project } : {}) };
   }
 
@@ -690,13 +740,14 @@ export class BtLayer {
     const top = cands.slice(0, 5);
     if (!this.useAI(now, top)) { this.decision.ready = this.codeDecision(top, ending); this.stats.codeDecides += 1; return; }
     const b = this.b;
-    const input = { state: b.state, mood: b.mood.snapshot(), candidates: top.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: c.score, ...(c.project ? { project_step: `${c.project.title} ngày ${c.project.day}/${c.project.days}: ${c.project.step}` } : {}) })), ending, recent: this.history.rows.slice(-6).map((r) => r.title), memoryBlock: b.memory.block() };
+    const input = { state: b.state, season: this.seasonDef()?.name || null, mood: b.mood.snapshot(), candidates: top.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: c.score, ...(c.project ? { project_step: `${c.project.title} ngày ${c.project.day}/${c.project.days}: ${c.project.step}` } : {}) })), ending, recent: this.history.rows.slice(-6).map((r) => r.title), memoryBlock: b.memory.block() };
     this.decision.pending = (async () => {
       const res = await b.mind.decide(input);
       this.cost(res, 'decide');
       this.stats.aiDecides += 1;
       const d = this.fromModel(res.data, top, ending);
-      if (this.decision.ready || (this.queue.length && !this.bedTime())) return; // a request came in meanwhile: it goes first
+      // a request came in meanwhile and fits now: it goes first (one that waits for the rain to stop does not block her)
+      if (this.decision.ready || (this.queue.length && !this.bedTime() && this.requestFits(this.requestJob(this.queue.items[0], null).entry))) return;
       this.decision.ready = d || this.codeDecision(top, ending);
     })().catch((err) => { this.log(`decide error: ${err.message}`); this.decision.ready = this.codeDecision(top, ending); })
       .finally(() => { this.decision.pending = null; });
@@ -723,7 +774,8 @@ export class BtLayer {
     const best = top.slice(0, 3);
     const c = best[weightedIndex(best.map((x) => x.score), this.rand)] || top[0];
     const entry = this.jobs.find((j) => j.id === c.id);
-    return { entry, topic: c.topic, title: null, open: null, close: null, why: c.score >= 99 ? 'anchor' : 'code', source: c.score >= 99 ? 'anchor' : 'code', ending, fallback: !!c.fallback, project: c.project || null };
+    const src = entry?.urgent ? 'urgent' : c.score >= 99 ? 'anchor' : 'code';
+    return { entry, topic: c.topic, title: null, open: null, close: null, why: src, source: src, ending, fallback: !!c.fallback, project: c.project || null };
   }
 
   requestJob(req, ending) {
@@ -739,6 +791,7 @@ export class BtLayer {
     if (d.close) this.say(d.close);
     const title = d.title || (d.topic && e.titleWithTopic ? fillLine(e.titleWithTopic, { topic: d.topic }) : e.title);
     const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
+    if (e.urgent) { job.rainHandled = true; if (this.urgent === e.id) this.urgent = null; } // it is the answer to the rain
     if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
     job.inst = this.instance(e.tree, { job });
     this.job = job;
@@ -759,12 +812,16 @@ export class BtLayer {
 
   // The step a job of this tree would carry today: the next step of an active project (≤ maxActive at once), one a
   // game day. Rain on an outdoor step: it waits for tomorrow, and she says so once.
+  // §2.4: a project starts only in one of its seasons (p.seasons); one already started goes on to its end. Started
+  // ones count first, then the ones of fewer seasons (mật ong only in summer beats the flower bed of spring and summer).
   projectFor(tree, now) {
     let active = 0;
-    for (const p of this.projectDefs.projects) {
+    const season = this.season();
+    const list = this.projectDefs.projects.map((p, i) => ({ p, i, st: this.projectState(p.id) }))
+      .filter(({ p, st }) => st.finished == null && (st.done > 0 || !p.seasons?.length || !season || p.seasons.includes(season)))
+      .sort((a, c) => (c.st.done > 0) - (a.st.done > 0) || (a.p.seasons?.length || 9) - (c.p.seasons?.length || 9) || a.i - c.i);
+    for (const { p, st } of list) {
       if (active >= (this.projectDefs.maxActive || 2)) break;
-      const st = this.projectState(p.id);
-      if (st.finished != null) continue;
       active += 1;
       const step = p.days[st.done];
       if (!step || step.job !== tree || st.lastDay === this.gameDay) continue;
@@ -816,6 +873,27 @@ export class BtLayer {
     }
   }
 
+  // ---------- §2.4 the season's lines ----------
+
+  // When the season changes (by the game day or the body's state.season): one line, the first awake moment of the day.
+  // Else a short season line some mornings (morningChance), before 10. Both go through the speech budget.
+  seasonTalk() {
+    const def = this.seasonDef();
+    if (!def || this.asleep() || !this.job) return;
+    const h = this.hour();
+    if (h < 5.5 || h >= 21) return;
+    const m = this.b.memory.meta;
+    const s = this.season();
+    if (m.btSeason == null) { m.btSeason = s; return; } // the first run ever: no "a new season" line
+    if (m.btSeason !== s) {
+      if (this.say(pick(def.change || [], this.rand), { kind: 'event' })) { m.btSeason = s; this.seasonTalkDay = { day: this.gameDay, want: false }; this.log(`season: ${def.name}`); }
+      return;
+    }
+    if (this.seasonTalkDay?.day !== this.gameDay) this.seasonTalkDay = { day: this.gameDay, want: h < 10 && this.rand() < (this.seasons.morningChance ?? 0.5) };
+    if (!this.seasonTalkDay.want || h >= 10) return;
+    if (this.say(pick(def.morning || [], this.rand), { kind: 'own' })) this.seasonTalkDay.want = false;
+  }
+
   // ---------- the diary line (§3.12, §7.5): one model call a game day, else by code ----------
 
   diary(owner) {
@@ -825,12 +903,15 @@ export class BtLayer {
     const now = this.now();
     const today = this.history.rows.filter((r) => r.gameDay === this.gameDay).map((r) => r.title);
     const visitors = [...new Set(this.history.rows.filter((r) => r.gameDay === this.gameDay && r.requestedBy).map((r) => r.requestedBy))];
-    const input = { jobs: today.slice(-12), visitors, projects: this.projectDefs.projects.map((p) => ({ title: p.title, day: this.projectState(p.id).done, of: p.days.length })), weather: this.b.state.weather || null };
+    const input = { jobs: today.slice(-12), visitors, season: this.seasonDef()?.name || null, projects: this.projectDefs.projects.map((p) => ({ title: p.title, day: this.projectState(p.id).done, of: p.days.length })), weather: this.b.state.weather || null };
     const done = (line, src) => {
       const t = typeof line === 'string' && line.trim() && this.b.safety.sayIsSafe(line) ? clip(line.trim(), 160) : byCode(input);
       m.diary = [...(m.diary || []), { gameDay: this.gameDay, at: now, line: t, src }].slice(-30);
       this.journal(now, { kind: 'diary', line: t, src });
       this.activity(`Nhật ký: ${t}`, 'INSERT', 'emotional');
+      // the page shows the line faintly on a paper page (its own command; an older body answers 'unknown op': harmless)
+      const dt = validateDiary(t, { safety: this.b.safety });
+      if (dt) this.b.queue.push({ op: 'diary', text: dt });
       this.b.memory.save();
     };
     const b = this.b;
@@ -958,6 +1039,16 @@ const pick = (arr, rand) => (arr.length ? arr[Math.floor(rand() * arr.length)] :
 const earlier = (a, b, from) => (((a - from + 24) % 24) <= ((b - from + 24) % 24) ? a : b);
 function readProjects(file) {
   try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); return { maxActive: d.maxActive || 2, projects: (d.projects || []).filter((p) => p.id && Array.isArray(p.days) && p.days.length) }; } catch { return { maxActive: 2, projects: [] }; }
+}
+const SEASON_NAMES = { spring: 'spring', 'xuân': 'spring', xuan: 'spring', summer: 'summer', 'hạ': 'summer', 'hè': 'summer', ha: 'summer', he: 'summer', autumn: 'autumn', fall: 'autumn', thu: 'autumn', winter: 'winter', 'đông': 'winter', dong: 'winter' };
+const normSeason = (x) => (typeof x === 'string' ? SEASON_NAMES[x.trim().toLowerCase().replace(/^mùa\s+/, '')] || null : null);
+function readSeasons(file) {
+  try {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const order = (d.order || []).filter((k) => d.seasons?.[k]);
+    if (!order.length) return null;
+    return { daysPerSeason: Math.max(1, d.daysPerSeason || 7), order, morningChance: d.morningChance, seasons: d.seasons };
+  } catch { return null; }
 }
 // the diary line by code (no model, or over budget): what she did and who came
 function byCode(input) {

@@ -1,0 +1,56 @@
+{
+  "_doc": "Seasons (docs/NANA-SCRIPT.md §2.4: the details change, not the frame). The season comes from the body's state.season when it sends one (spring|summer|autumn|winter, or xuân|hạ|hè|thu|đông), else from the game day: daysPerSeason game days each (a game day is 90 real minutes: 7 game days = 10.5 real hours, a whole year in ~42 real hours), in this order from game day 0. weights = a job tree's weight × this in the season; topics = what exactly (by job id, then by tree) in place of the job's own list; morning = one line once a game morning (chance), change = the line on the first morning of a new season; projects that name seasons in bt-projects.json run only then.",
+  "daysPerSeason": 7,
+  "order": ["spring", "summer", "autumn", "winter"],
+  "morningChance": 0.6,
+  "seasons": {
+    "spring": {
+      "name": "xuân",
+      "weights": { "garden": 1.4, "water": 1.1, "walk": 1.1, "harvest": 0.8 },
+      "topics": {
+        "cook-lunch": ["canh rau ngót", "trứng chiên hành", "canh cải non"],
+        "cook-dinner": ["cơm rau non", "canh măng", "đậu hũ sốt cà"],
+        "bake": ["bánh hoa", "bánh bông lan", "bánh dâu"],
+        "tea": ["trà hoa cúc", "trà nhài"]
+      },
+      "morning": ["Sáng xuân mát ghê, hoa nở rồi kìa.", "Chim hót sớm ghê, xuân thiệt rồi."],
+      "change": ["Vào xuân rồi nè, Nana gieo hạt mới thôi."]
+    },
+    "summer": {
+      "name": "hạ",
+      "weights": { "water": 1.4, "fish": 1.4, "stargaze": 1.3, "walk": 1.1, "garden": 1.0, "bake": 0.8 },
+      "topics": {
+        "cook-lunch": ["canh chua", "gỏi cuốn", "canh bí xanh"],
+        "cook-dinner": ["chè đậu xanh", "cơm canh chua", "canh mướp"],
+        "bake": ["bánh flan", "bánh chuối"],
+        "tea": ["trà chanh", "trà bạc hà", "trà mật ong"]
+      },
+      "morning": ["Nắng hè lên sớm ghê.", "Hôm nay chắc nóng lắm, tưới vườn sớm thôi."],
+      "change": ["Vào hè rồi, đêm nay chắc nhiều đom đóm lắm."]
+    },
+    "autumn": {
+      "name": "thu",
+      "weights": { "sweep": 1.6, "harvest": 1.4, "bake": 1.2, "walk": 1.1, "garden": 0.9 },
+      "topics": {
+        "cook-lunch": ["canh bí", "cơm gà", "canh khoai"],
+        "cook-dinner": ["cơm canh bí", "súp bí đỏ", "khoai lang nướng"],
+        "bake": ["bánh mì", "bánh bí đỏ", "bánh táo"],
+        "tea": ["trà gừng mật ong", "trà ổi"]
+      },
+      "morning": ["Lá rụng đầy sân rồi kìa.", "Gió thu mát ghê, lúa vàng hết rồi."],
+      "change": ["Vào thu rồi nè, lúa sắp gặt được rồi."]
+    },
+    "winter": {
+      "name": "đông",
+      "weights": { "garden": 0.4, "water": 0.5, "fish": 0.5, "cook": 1.3, "tea": 1.4, "read": 1.3, "write": 1.1, "walk": 0.8 },
+      "topics": {
+        "cook-lunch": ["cháo gà", "súp khoai", "canh gừng"],
+        "cook-dinner": ["cháo trắng", "lẩu rau", "súp rau củ"],
+        "bake": ["bánh quy gừng", "bánh mì nướng"],
+        "tea": ["trà gừng", "cacao nóng"]
+      },
+      "morning": ["Lạnh ghê, Nana pha trà gừng cho ấm nha.", "Sáng đông lạnh, nhưng nhà ấm lắm."],
+      "change": ["Vào đông rồi, Nana đan khăn len thôi."]
+    }
+  }
+}

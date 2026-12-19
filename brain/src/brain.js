@@ -11,7 +11,7 @@ import { CostMeter } from './cost.js';
 import { loadLore, matchLore } from './lore.js';
 import { loadCatalog, chooseTrack, trackUrl } from './music.js';
 import { validateCommands, SayLimiter, TAB_OPS } from './commands.js';
-import { parseTabMessage, makeCmd } from './protocol.js';
+import { parseTabMessage, makeCmd, OPTIONAL_OPS } from './protocol.js';
 import { MockMind } from './mind/mock.js';
 import { appendJsonl, guessLang, clip, dayStamp } from './util.js';
 import { SceneLayer } from './scene/index.js';
@@ -138,6 +138,9 @@ export class Brain {
       this.inFlight = null;
       if (this.queue.length === 0) this.idleSince = now;
     }
+    const optional = this.optionalSent?.get(ev.id);
+    if (optional) this.optionalSent.delete(ev.id);
+    if (!ev.ok && optional) { this.log(`body does not show ${optional} (${ev.why || '?'}): fine, an older body`); return; }
     if (!ev.ok) {
       this.mood.apply('act_failed', now);
       if (!this.scenes) this.gate.push({ ev }, now);
@@ -149,6 +152,11 @@ export class Brain {
     if (!this.send) return null;
     const c = makeCmd(op, fields);
     if (op === 'body') this.bodyOn = !!fields.on;
+    if (OPTIONAL_OPS.includes(op)) {
+      this.optionalSent = this.optionalSent || new Map();
+      this.optionalSent.set(c.id, op);
+      if (this.optionalSent.size > 50) this.optionalSent.delete(this.optionalSent.keys().next().value);
+    }
     this.sent.push(c);
     this.send(c);
     return c;
