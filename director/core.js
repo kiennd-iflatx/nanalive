@@ -94,6 +94,20 @@ export function createDirector(o = {}) {
     for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
     return true;
   }
+  /** Metres from p to her measured box (0 inside it). */
+  function boxDist(p, subj) {
+    const b = subj.box;
+    if (!b) return Math.hypot(p.x - subj.x, p.z - subj.z);
+    const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x), dy = Math.max(b.min.y - p.y, 0, p.y - b.max.y), dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
+    return Math.hypot(dx, dy, dz);
+  }
+  /** No thing at the lens: the sight test along the view axis from 0.6 m behind the lens to 0.5 m before it. */
+  function lensClear(pose) {
+    const d = pose.target, p = pose.pos, l = Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) || 1;
+    const u = { x: (d.x - p.x) / l, y: (d.y - p.y) / l, z: (d.z - p.z) / l };
+    const back = { x: p.x - u.x * 0.6, y: p.y - u.y * 0.6, z: p.z - u.z * 0.6 }, front = { x: p.x + u.x * 0.5, y: p.y + u.y * 0.5, z: p.z + u.z * 0.5 };
+    return !sight(front, back);
+  }
   /** The share of the picture covered by something between the lens and her (the near coverReach of the way). */
   function coverOf(pose, subj, useSight) {
     const f = pose.focus || subj, d = Math.hypot(f.x - pose.pos.x, f.y - pose.pos.y, f.z - pose.pos.z);
@@ -209,6 +223,7 @@ export function createDirector(o = {}) {
         if (type === 'INSERT' && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
         if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
+        if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
       }
       // hidden? (indoors the near walls are sunk and the roof is off: only the far walls and the furniture, once the grid has them)
       const blocked = blockedShare(pose.pos, subj, useSight ? sight : null, people(st).concat(subjId === 'nana' ? [] : [nanaAsPerson(st)]), [subjId, ...(extra.skip || [])]);
@@ -222,6 +237,8 @@ export function createDirector(o = {}) {
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
       const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
+      // the stream: the lens itself in a thing (a box, a coop wall: the sight rays start a little off the lens and miss it)
+      if (SCRIPT && R.lensClear && useSight && !lensClear(pose)) return no('lens in a thing');
       // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture
       const cover = SCRIPT && R.coverMax != null ? coverOf(pose, subj, useSight) : 0;
       if (cover > (relax ? R.coverMax * 2.5 : R.coverPick != null ? R.coverPick : R.coverMax)) return no(`cover ${Math.round(cover * 100)}%`);
@@ -504,7 +521,8 @@ export function createDirector(o = {}) {
       const hid = blockedShare(cur.pose.pos, subj, sightOn(st) ? sight : null, people(st).concat(cur.subject === 'nana' ? [] : [nanaAsPerson(st)]), [cur.subject, cur.type === 'OTS' ? (cur.subject === 'nana' ? (guest && guest.id) : 'nana') : '']);
       // (she walked into the lens: the camera at her head is a hidden picture too)
       const sh = subj.head, atHead = R.headClear != null && sh && Math.hypot(cur.pose.pos.x - sh.x, cur.pose.pos.y - sh.y, cur.pose.pos.z - sh.z) < (sh.r || 0.35) + R.headClear * 0.6;
-      cur.hiddenT = hid > R.hiddenShare || atHead ? cur.hiddenT + look : 0;
+      const atBody = R.bodyClear != null && boxDist(cur.pose.pos, subj) < R.bodyClear * 0.5;
+      cur.hiddenT = hid > R.hiddenShare || atHead || atBody ? cur.hiddenT + look : 0;
       mon.hidMax = Math.max(mon.hidMax, cur.hiddenT);
       if (cur.hiddenT >= R.hiddenSec && !points.some(p => p.exit)) point('hidden', T, { exit: true, strong: true });
     }

@@ -104,3 +104,23 @@ test('ten minutes at the flower bed by the post (watering, picking): bars, holds
   assert.ok(st.cover.over / Math.max(1, st.cover.n) <= 0.05, `covered ${st.cover.over}/${st.cover.n}`);
   for (const r of cuts) if (r.from === 'WIDE' || r.from === 'MED') assert.ok(r.held <= r.range[1] + 0.5, `${r.from} held ${r.held}`);
 });
+
+test('never a lens inside a thing or in her body: a box round the best angle, her bent low over the hens', () => {
+  const box = [[1.2, -0.6, 2.4, 1.4, 1.2]]; // a crate beside her, 1.2 m tall
+  const solid2 = (x, y, z) => box.some(([x1, z1, x2, z2, h]) => x >= x1 && x <= x2 && z >= z1 && z <= z2 && y >= 0 && y <= h);
+  const sight2 = (from, to) => { const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z, len = Math.hypot(dx, dy, dz); for (let t = 0.35; t < len - 0.2; t += 0.05) { const k = t / len; if (solid2(to.x + dx * k, to.y + dy * k, to.z + dz * k)) return true; } return false; };
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const d = createDirector({ seed, sight: sight2, ...STREAM_STYLE_V2 });
+    const n = nanaAt(0, 0, 0, { act: 'home_pick' }); // (facing +x: the crate is in front-left of her)
+    n.box = { min: { x: -0.45, y: 0, z: -0.45 }, max: { x: 0.6, y: 0.95, z: 0.45 } }; // bent over
+    n.hands = [{ x: 0.5, y: 0.2, z: -0.15 }, { x: 0.5, y: 0.2, z: 0.15 }];
+    d.tick(state(n), 1 / 30);
+    for (const type of ['INSERT', 'MED', 'WIDE']) {
+      d.force(type);
+      const out = d.tick(state(n), 1 / 30), p = out.pose.pos;
+      assert.ok(!solid2(p.x, p.y, p.z), `seed ${seed} ${type}: lens in the crate`);
+      const b = n.box, dist = Math.hypot(Math.max(b.min.x - p.x, 0, p.x - b.max.x), Math.max(b.min.y - p.y, 0, p.y - b.max.y), Math.max(b.min.z - p.z, 0, p.z - b.max.z));
+      assert.ok(dist >= 0.45, `seed ${seed} ${type}: lens ${dist.toFixed(2)} m from her body`);
+    }
+  }
+});

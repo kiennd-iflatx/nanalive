@@ -178,6 +178,8 @@ export const STREAM_STYLE_V2 = Object.freeze({
     spotLens: [22, 52], // the lens range a home camera point may use (degrees, vertical)
     spotCamBonus: 1.6,  // a home camera point is preferred by this much (score: over the 30° bonus and the random pick)
     headClear: 0.45,    // the lens at least this far from her (big) head's surface
+    bodyClear: 0.45,    // … and from her body's box (bent over the hens, an insert stood in her legs)
+    lensClear: true,    // … and not inside a thing (a box, the coop: the cover rays start off the lens)
     indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85, 105] },
     indoorOut: 0.6,     // she is inside: the camera at most this far outside the house (the establishing shot aside)
     faceMax: { MED: 60 }, // a medium shot sees her face (from further round, her big head is only hair)
