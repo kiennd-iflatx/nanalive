@@ -295,7 +295,7 @@ export function createDirector(o = {}) {
         // lying: never from her feet's end (the live sleep sheet: her boots big in front of the picture, the same MED 5 of 12)
         // (a close at her head, the home's own (stage-night: 0.8 m over her face): her feet far down out of it)
         const nearHead = extra.spotCam && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.z - subj.head.z) < 1.2;
-        if (n.lying && R.lieFeetDeg && type !== 'EST' && !extra.look && !nearHead && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet');
+        if (n.lying && R.lieFeetDeg && !extra.look && !nearHead && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet');
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < R.minShare[type]) return no(`small ${Math.round(share * 100)}%`); }
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
