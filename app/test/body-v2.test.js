@@ -123,3 +123,21 @@ test('left alone she lives: micro acts, then her idle loop walks between the loo
   for (let i = 0; i < 240; i += 1) { step(0.5); await Promise.resolve(); seen.add(body.snapshot().doing); if (stage.nana.walk) seen.add('walking'); }
   assert.ok(seen.has('walking') || seen.has('walk'), [...seen].join());
 });
+
+test('sleep far from the bed (at the bookshelf, across the house): she walks to the bed and lies down, never asleep standing', async () => {
+  const { stage, body, step, cmd } = await rig();
+  body.spawn('porch');
+  await cmd('body', { on: false });
+  let there = false; cmd('goto', { spot: 'bookshelf' }).then(() => { there = true; });
+  const tickOut = () => new Promise((r) => setTimeout(r, 0)); // (her walk ends in a promise)
+  for (let i = 0; i < 60 && !there; i += 1) { step(1); await tickOut(); }
+  const shelf = stage.spots.bookshelf, bed = Object.values(stage.spots).find((s) => s.lie);
+  assert.ok(Math.hypot(bed.x - shelf.x, bed.z - shelf.z) > RES.seatReachM, 'the bed is out of the seat reach');
+  const r = await cmd('act', { name: 'sleep', sec: 90 });
+  assert.equal(r.ok, true);
+  const seen = [];
+  for (let i = 0; i < 60 && !/^(sleep|lie)/.test(stage.nana.motion || ''); i += 1) { step(1); await tickOut(); seen.push(stage.nana.motion); }
+  assert.match(stage.nana.motion || '', /^(sleep|lie)/, `motion ${stage.nana.motion} at ${stage.nana.position.x.toFixed(1)},${stage.nana.position.z.toFixed(1)} spot ${stage.nana.atSpot} bed ${bed.name} ${bed.x},${bed.z} ${seen.join(',')}`);
+  assert.ok(Math.hypot(stage.nana.position.x - bed.x, stage.nana.position.z - bed.z) < 0.8, 'in bed');
+  assert.equal(body.snapshot().act, 'sleep');
+});

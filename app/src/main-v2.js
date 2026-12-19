@@ -18,8 +18,9 @@ import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { timeOfDay, weatherAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
 import { createStage } from '../../stage/src/index.js';
-import { startDirector, STREAM_STYLE } from '../../director/live.js';
-import { readStageState } from '../../director/live-v2.js';
+import { startDirector } from '../../director/live.js';
+import { STREAM_STYLE_V2 } from '../../director/shots.js';
+import { readStageState, houseBlocker, sightRoot } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
 import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
 import { createBodyV2 } from './body-v2.js';
@@ -51,8 +52,11 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine.
 canvas.addEventListener('webglcontextrestored', () => { engine.contextLost = false; });
 const fit = () => { const w = stageEl.clientWidth || 1280; const h = stageEl.clientHeight || 720; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
 new ResizeObserver(fit).observe(stageEl); fit();
-// the scene's sight test (the director's hidden check): the home's pieces, not the walls and roof (cut away when in the way)
-const sightWorld = { staticRoot: { traverse(fn) { for (const it of Object.values(stage.home.items)) it.group.traverse(fn); } } };
+// the scene's sight test (the director's hidden check): a grid of the home's pieces and the porch (posts, rails), and
+// the walls and roofs as the stage cuts them for each camera (director/live-v2.js houseBlocker)
+const sightWorld = { staticRoot: sightRoot(stage) };
+const houseBlocked = houseBlocker(stage);
+const sightWrap = (grid) => (from, to) => houseBlocked(from, to) || grid(from, to);
 
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
@@ -148,13 +152,13 @@ const readNow = () => {
 };
 ctl = startDirector({
   seed: Math.floor(Math.random() * 1e6), engine, world: sightWorld, stage: stageEl, hook: false, wire: false,
-  ...(STREAM ? { style: STREAM_STYLE } : {}),
-  dissolve,
+  ...(STREAM ? { style: STREAM_STYLE_V2 } : {}),
+  dissolve, sightWrap,
   read: readNow,
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
     if (e && e.transition !== 'none') {
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, dis: e.dissolve });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, spotCam: e.spotCam, dis: e.dissolve });
       if (cutlog.length > 300) cutlog.shift();
     }
   },
@@ -185,7 +189,7 @@ requestAnimationFrame(frame);
 window.__nana = {
   ready: true, v: 2, engine, body, stage, nana: stage.nana, film,
   get director() { return ctl; },
-  cutlog, beat: () => beatNow(), shape: () => readNow().nana, dissolve,
+  cutlog, beat: () => beatNow(), shape: () => readNow().nana, read: readNow, dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
 };

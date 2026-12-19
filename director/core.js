@@ -35,7 +35,7 @@
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
-import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, forwardOf, extentOf, shareOf, handsOf, headHides } from './frame.js';
+import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, leadSign } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
 export function seeded(seed) {
@@ -70,7 +70,7 @@ export function createDirector(o = {}) {
   const SCRIPT = !!o.scripts, SCR = SCRIPT && typeof o.scripts === 'object' ? o.scripts : SCRIPTS;
   let kind = null, kindCand = null, jobOpen = false, cycleIdx = 0, due = null, beatPrev = null, clock = null;
   let lastEstT = -Infinity, placeAt = 0, phaseDue = null;
-  const mon = { backT: 0, backMax: 0, hidMax: 0, shareMin: 1, handsN: 0, handsOk: 0 };
+  const mon = { backT: 0, backMax: 0, hidMax: 0, shareMin: 1, handsN: 0, handsOk: 0, coverMax: 0, medN: 0, medOk: 0 };
   /** The scene's sight test counts indoors only once the dollhouse has opened and the grid was folded again (gridSettle). */
   const sightOn = st => !!sight && (!st.indoor || !SCRIPT || T - placeAt >= (R.gridSettle || 3.5));
   /** An insert sees her hands and the work: both hands and the work in the frame, neither behind her own head nor the scene. */
@@ -88,6 +88,33 @@ export function createDirector(o = {}) {
     const f = forwardOf(subj.heading || 0);
     return { x: m.x + f.x * ahead, y: m.y - 0.06, z: m.z + f.z * ahead };
   }
+  /** A medium shot shows her hands (the work), not only her big head: both hands within the picture. */
+  function medSees(pose, subj) {
+    if (!subj.hands || !subj.hands.length) return true;
+    for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
+    return true;
+  }
+  /** The share of the picture covered by something between the lens and her (the near coverReach of the way). */
+  function coverOf(pose, subj, useSight) {
+    const f = pose.focus || subj, d = Math.hypot(f.x - pose.pos.x, f.y - pose.pos.y, f.z - pose.pos.z);
+    return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, (R.coverReach || 0.6) * d), aspect, 8, 5, subj.y || 0);
+  }
+  /**
+   * A shot from one of the home's camera points of her spot ({ shot, pos: [x, y, z] }): the camera stands there, her focus
+   * point on the shot's third, the lens chosen to size her as the shot wants (her share, or the insert's frame). None when
+   * the point is too near or too far for a lens between lensMin and lensMax.
+   */
+  function spotCamPose(type, spec, subj, cam, o2) {
+    const pos = { x: cam.pos[0], y: Math.max(cam.pos[1], subj.y + (R.camFloor || 0)), z: cam.pos[2] };
+    const focus = o2.focus || focusOf(spec, subj), d = Math.hypot(focus.x - pos.x, focus.y - pos.y, focus.z - pos.z);
+    const ph = type === 'INSERT' ? (spec.frame || 0.95) : spec.fill ? extentOf(subj) / spec.fill : null;
+    if (!ph || d < 0.4) return null;
+    const fov = 2 * Math.atan(ph / (2 * d)) / (Math.PI / 180), [lo, hi] = R.spotLens || [20, 52];
+    if (fov < lo - 6 || fov > hi + 4) return null;
+    const f = Math.max(lo, Math.min(hi, fov));
+    const sx = type === 'INSERT' ? 0 : Math.abs(spec.third[0]) * leadSign(pos, focus, subj.heading, 1), sy = spec.third[1];
+    return { spec: { ...spec, fov: f }, pose: { pos, target: aimAt(pos, focus, sx, sy, f, aspect), fov: f, az: azOf(subj, pos), focus, sx, sy } };
+  }
   let rnd = seeded(o.seed == null ? 1 : o.seed);
   let sight = o.sight || null, aspect = o.aspect || 16 / 9;
   let T = 0, mood = 'calm', focus = null, locked = false, forced = null;
@@ -100,7 +127,7 @@ export function createDirector(o = {}) {
   const autoGuest = o.autoGuest !== false;
   let api = null;
   const hist = [], log = [];
-  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 } };
+  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 } };
 
   const jobKind = () => kind;
   const people = st => st.people || [];
@@ -153,6 +180,11 @@ export function createDirector(o = {}) {
         const oa = st.openAz == null ? Math.PI / 4 : st.openAz, ox = Math.sin(oa), oz = Math.cos(oa);
         const open = (ox > 0.3 && P.x > x2) || (ox < -0.3 && P.x < x1) || (oz > 0.3 && P.z > z2) || (oz < -0.3 && P.z < z1);
         if (!inRoom && !open) return no('closed side of the house');
+      } else if (inside && SCRIPT && st.house && R.indoorOut != null && type !== 'EST') {
+        // the new stage: the walls between the lens and her are cut away; the camera stays in the house or just outside a
+        // cut wall (from further out the picture is half lawn and trunks round a doll's house)
+        const P = pose.pos, h = st.house, out = Math.max(h.x0 - P.x, P.x - h.x1, h.z0 - P.z, P.z - h.z1, 0);
+        if (out > R.indoorOut + (relax ? 2 : 0)) return no('far outside the house');
       } else if (inside) {
         const inRoom = st.room && pose.pos.x > st.room[0] + R.roomInset && pose.pos.x < st.room[2] - R.roomInset && pose.pos.z > st.room[1] + R.roomInset && pose.pos.z < st.room[3] - R.roomInset;
         const open = st.openAz == null || angleDeg(azOf(subj, pose.pos), st.openAz) <= R.openSpan;
@@ -168,9 +200,15 @@ export function createDirector(o = {}) {
       // the stream: never her back while she stays in place (a walk may be followed from behind); her size in the picture
       let share = 1;
       if (SCRIPT && subjId === 'nana') {
-        if (!n.moving && !n.lying && type !== 'FOLLOW' && angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0)) > (R.backDeg || 120) - 10) return no('her back');
+        if (!n.moving && !n.lying && type !== 'FOLLOW') {
+          const off = angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0));
+          if (off > (R.backDeg || 120) - 10) return no('her back');
+          if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
+        }
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < R.minShare[type]) return no(`small ${Math.round(share * 100)}%`); }
         if (type === 'INSERT' && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
+        if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
+        if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
       }
       // hidden? (indoors the near walls are sunk and the roof is off: only the far walls and the furniture, once the grid has them)
       const blocked = blockedShare(pose.pos, subj, useSight ? sight : null, people(st).concat(subjId === 'nana' ? [] : [nanaAsPerson(st)]), [subjId, ...(extra.skip || [])]);
@@ -184,9 +222,13 @@ export function createDirector(o = {}) {
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
       const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
+      // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture
+      const cover = SCRIPT && R.coverMax != null ? coverOf(pose, subj, useSight) : 0;
+      if (cover > (relax ? R.coverMax * 2.5 : R.coverPick != null ? R.coverPick : R.coverMax)) return no(`cover ${Math.round(cover * 100)}%`);
       // an insert: the hands and the work themselves in sight (not only her body)
       if (type === 'INSERT' && !SCRIPT && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');
-      out.push({ type, spec, pose, share, work: extra.work || null, subject: subjId, onto: extra.onto || null, side: extra.side || 0, score: (turn >= R.angleMin ? 1 : 0) - blocked * 3 - fg * 2.5 - fragile * 2 - (extra.lift ? 0.3 : 0) + rnd() * 0.6 });
+      out.push({ type, spec: extra.spec || spec, pose, share, cover, work: extra.work || null, subject: subjId, onto: extra.onto || null, side: extra.side || 0, spotCam: !!extra.spotCam,
+        score: (turn >= R.angleMin ? 1 : 0) - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
     };
     if (type === 'OTS') {
       if (!g) return out;
@@ -221,6 +263,14 @@ export function createDirector(o = {}) {
         const w = workOf(subj, m, spec.work);
         o2 = { focus: { x: (m.x + w.x) / 2, y: (m.y + w.y) / 2, z: (m.z + w.z) / 2 }, dist: (spec.frame || 0.95) / (2 * Math.tan(deg(spec.fov) / 2)), sx: 0, work: w };
       } else if (SCRIPT && spec.fill) o2 = { dist: extentOf(subj) / (spec.fill * 2 * Math.tan(deg(spec.fov) / 2)) };
+      // the stream: the home's own camera points for the spot she works at (home.json cams), tried first, scored higher
+      if (SCRIPT && subjId === 'nana' && !n.moving && Array.isArray(st.spotCams)) {
+        for (const cam of st.spotCams) {
+          if (!cam || !cam.pos || (cam.shot === 'MED34' ? 'MED' : cam.shot) !== type) continue;
+          const p = spotCamPose(type, spec, subj, cam, o2);
+          if (p) tryPose(p.pose, subjId, { spotCam: true, spec: p.spec, ...(o2.work ? { work: o2.work } : {}) });
+        }
+      }
       for (const y of yaws) {
         tryPose(poseFor(spec, subj, fa + deg(y), { ...base, ...o2 }), subjId, o2.work ? { work: o2.work } : {});
         // the stream outdoors: the same side from higher up, looking down over a fence or a bush
@@ -285,10 +335,10 @@ export function createDirector(o = {}) {
     stats.cuts++;
     stats.byType[c.type] = (stats.byType[c.type] || 0) + 1;
     // the script's log: the shot that ends (how long it held, its range, its longest back / hidden stretch), the bar
-    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}) } : {};
+    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}) } : {};
     let bar = null;
     if (SCRIPT && clock) { bar = clock.onBar ? (clock.real ? 'y' : 'v') : 'n'; if (clock.onBar) stats.onBar++; else stats.offBar++; }
-    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0;
+    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0;
     if (c.type === 'EST') lastEstT = T;
     const scr = SCRIPT ? (SCR[jobKind()] || SCR.idle) : null;
     // the script: hand work holds in the lower part of the range; every hold ends a bar before its max (the cut waits for a bar)
@@ -296,7 +346,7 @@ export function createDirector(o = {}) {
       ? Math.max(mn, Math.min(mx - (clock ? clock.barSec : 4) - 0.5, mn + rnd() * (mx - mn) * (scr.holdK == null ? 1 : scr.holdK)))
       : short ? mn + rnd() * (mx - mn) : Math.min(mx, (mn + rnd() * (mx - mn)) * M.hold);
     cur = {
-      type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null,
+      type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null, spotCam: !!c.spotCam, coverAt: T + 0.5,
       holdMin: mn, holdMax: mx, holdTarget: target,
       pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov }, pose0: c.pose,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, handsOut: 0, lookAt: T + 0.5, work: c.work || null,
@@ -452,7 +502,9 @@ export function createDirector(o = {}) {
       const look = R.lookStep || 0.5;
       cur.lookAt = T + look;
       const hid = blockedShare(cur.pose.pos, subj, sightOn(st) ? sight : null, people(st).concat(cur.subject === 'nana' ? [] : [nanaAsPerson(st)]), [cur.subject, cur.type === 'OTS' ? (cur.subject === 'nana' ? (guest && guest.id) : 'nana') : '']);
-      cur.hiddenT = hid > R.hiddenShare ? cur.hiddenT + look : 0;
+      // (she walked into the lens: the camera at her head is a hidden picture too)
+      const sh = subj.head, atHead = R.headClear != null && sh && Math.hypot(cur.pose.pos.x - sh.x, cur.pose.pos.y - sh.y, cur.pose.pos.z - sh.z) < (sh.r || 0.35) + R.headClear * 0.6;
+      cur.hiddenT = hid > R.hiddenShare || atHead ? cur.hiddenT + look : 0;
       mon.hidMax = Math.max(mon.hidMax, cur.hiddenT);
       if (cur.hiddenT >= R.hiddenSec && !points.some(p => p.exit)) point('hidden', T, { exit: true, strong: true });
     }
@@ -555,6 +607,14 @@ export function createDirector(o = {}) {
       stats.insert.n++; mon.handsN++; if (ok) { stats.insert.ok++; mon.handsOk++; }
       cur.handsOut = ok ? 0 : cur.handsOut + dt; // (her hands left the picture: a cut, as an empty frame)
     }
+    if (cur.type === 'MED' && subj.hands && subj.hands.length) { const ok = medSees(cur.pose, subj); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; } }
+    // the picture covered near the lens (a post the pan swung onto): measured twice a second
+    if (R.coverMax != null && T >= cur.coverAt) {
+      cur.coverAt = T + 0.5;
+      const cv = coverOf(cur.pose, subj, sightOn(st));
+      mon.coverMax = Math.max(mon.coverMax, cv); stats.cover.n++; if (cv > R.coverMax) stats.cover.over++;
+      cur.coverT = cv > R.coverMax ? (cur.coverT || 0) + 0.5 : 0;
+    }
   }
   /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
   function scriptPick(st, sc, want) {
@@ -593,10 +653,11 @@ export function createDirector(o = {}) {
     if (locked || T < retryAt) return;
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
-    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
+    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : (cur.coverT || 0) >= (R.coverSec || 1) ? 'covered' : mon.backT >= (R.backSec || 1) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
     // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
-    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
+    // (a hidden or empty picture overrides a hard cut that waits for its bar: never a hidden shot over ~2 s)
+    if (hard && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
@@ -613,7 +674,7 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out)/.test(due.reason)))) return;
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered)/.test(due.reason)))) return;
     if (T - lastCutT < (due.hard ? 2 : R.minGap)) return;
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
@@ -625,9 +686,11 @@ export function createDirector(o = {}) {
     const go = due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > wait)) : clock.bar;
     if (!go) return;
     if (due.job) cycleIdx = 0;
+    if (due.since == null) due.since = T;
     let c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);
-    // a hidden / empty / back picture and no robust angle: take any clear one (a step of hers may hide it later: then again)
-    if (!c && due.hard) { relax = true; c = scriptPick(st, sc, due.want) || openingShot(st, sc); relax = false; }
+    // a hidden / empty / back picture and no robust angle, or a calm cut that found nothing for 6 s (her in a corner): take
+    // any clear one (a step of hers may hide it later: then again; a little more cover allowed)
+    if (!c && (due.hard || T - due.since >= 6)) { relax = true; c = scriptPick(st, sc, due.want) || openingShot(st, sc); relax = false; }
     const was = due;
     // a calm change (to or from the establishing shot, a new time of day) dissolves, starting on the bar; any other is a straight cut
     const dis = c && (was.dissolve || (!was.hard && !/^event:/.test(was.reason) && (cur.type === 'EST' || c.type === 'EST') ? (R.dissolve || 1.5) : 0));
@@ -705,14 +768,14 @@ export function createDirector(o = {}) {
       return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
-        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert } } : {}) };
+        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med } } : {}) };
     },
     /** Start again (a new seed: the same input gives the same film again). */
     reset(seed = o.seed == null ? 1 : o.seed) {
       rnd = seeded(seed); T = 0; cur = null; lastCutT = -Infinity; lastEventCutT = -Infinity; lastEventPri = 0; retryAt = 0;
       prev = null; guest = null; line = null; lastTransEnd = -Infinity; noAngleLogged = false; lastSpeaker = null; speechAt = -Infinity; points = []; events = []; wantTrans = null; trans = null; forced = null;
       hist.length = 0; log.length = 0;
-      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 } });
+      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 } });
       lastEstT = -Infinity; placeAt = 0; phaseDue = null;
       kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();

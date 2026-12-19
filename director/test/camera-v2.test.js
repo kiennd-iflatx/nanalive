@@ -1,0 +1,106 @@
+// Camera on the new stage (STREAM_STYLE_V2): the 1.46 m Nana with her big head, the medium shot from her hips up (her
+// hands in the picture), nothing near the lens covering more than 15 % of the picture, the home's camera points first.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createDirector } from '../core.js';
+import { STREAM_STYLE_V2 } from '../shots.js';
+import { azOf, facingAz, angleDeg, shareOf, coverShare, project } from '../frame.js';
+
+// a yard with one porch post (0.14 m, 2.6 m tall) at (0, 2) and a wall slab (x -6…-2, z -1.2…-1) — and nothing else
+const SOLIDS = [[-0.07, 1.93, 0.07, 2.07, 2.6], [-6, -1.2, -2, -1, 2.7]];
+const solid = (x, y, z) => SOLIDS.some(([x1, z1, x2, z2, h]) => x >= x1 && x <= x2 && z >= z1 && z <= z2 && y >= 0 && y <= h);
+function sight(from, to) {
+  const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z, len = Math.hypot(dx, dy, dz);
+  for (let t = 0.35; t < len - 0.2; t += 0.05) { const k = t / len; if (solid(to.x + dx * k, to.y + dy * k, to.z + dz * k)) return true; }
+  return false;
+}
+/** The new Nana at x, z facing h: 1.52 m with her hat, head ball at 1.09 m (r 0.37), hands at ~0.5 m a step ahead. */
+function nanaAt(x, z, h, o = {}) {
+  const fx = Math.cos(h), fz = -Math.sin(h), H = 1.52;
+  const box = { min: { x: x - 0.4, y: 0, z: z - 0.4 }, max: { x: x + 0.4, y: H, z: z + 0.4 } };
+  const hands = [{ x: x + fx * 0.28 - fz * 0.18, y: 0.5, z: z + fz * 0.28 + fx * 0.18 }, { x: x + fx * 0.28 + fz * 0.18, y: 0.5, z: z + fz * 0.28 - fx * 0.18 }];
+  return { x, y: 0, z, heading: h, height: H, box, hands, head: { x, y: 1.09, z, r: 0.37 }, moving: false, talking: false, ...o };
+}
+const state = (nana, extra = {}) => ({ people: [], room: null, openAz: null, day: 0, phase: 'day', place: 'yard', indoor: false, spot: 'sunflowers', beat: null, nana, ...extra });
+
+test('coverShare: a post right before the lens covers part of the picture; an open view none', () => {
+  const pose = { pos: { x: 0, y: 1, z: 2.8 }, target: { x: 0, y: 1, z: 0 }, fov: 40 };
+  const cov = coverShare(pose, sight, 1.5);
+  assert.ok(cov >= 0.1, `post: ${cov}`);
+  assert.equal(coverShare({ pos: { x: 4, y: 1, z: 2.8 }, target: { x: 4, y: 1, z: 0 }, fov: 40 }, sight, 1.5), 0);
+});
+
+test('the medium shot of the new Nana: from her hips up, both hands in the picture, the lens off her head, no post across it', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const d = createDirector({ seed, sight, ...STREAM_STYLE_V2 });
+    const n = nanaAt(0, 0.6, -Math.PI / 2, { act: 'home_water' }); // (facing +z: the post at z 2 is in front of her)
+    d.tick(state(n), 1 / 30);
+    d.force('MED');
+    const out = d.tick(state(n), 1 / 30);
+    assert.equal(out.shot.type, 'MED', `seed ${seed}`);
+    const pose = out.pose;
+    for (const h of n.hands) { const s = project(pose, h); assert.ok(!s.behind && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.95, `seed ${seed}: hand out of the picture ${JSON.stringify(s)}`); }
+    const top = project(pose, { x: 0, y: 1.52, z: 0.6 });
+    assert.ok(top.y <= 1.0, `seed ${seed}: her hat cut (${top.y.toFixed(2)})`); // (her whole head in the picture)
+    assert.ok(shareOf(pose, n) >= 0.6, 'she is too small for a medium shot');
+    const dh = Math.hypot(pose.pos.x - n.head.x, pose.pos.y - n.head.y, pose.pos.z - n.head.z);
+    assert.ok(dh > 0.37 + 0.45, `seed ${seed}: lens ${dh.toFixed(2)} m from her head`);
+    assert.ok(coverShare(pose, sight, 0.6 * dh) <= 0.15, `seed ${seed}: covered`);
+    assert.ok(angleDeg(azOf(n, pose.pos), facingAz(n.heading)) < 110, 'her back');
+  }
+});
+
+test('the insert of the new Nana: her hands and the work, her face out of the picture (her chin at most)', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const d = createDirector({ seed, sight, ...STREAM_STYLE_V2 });
+    const n = nanaAt(3, 0, 0, { act: 'home_stir' });
+    d.tick(state(n), 1 / 30);
+    d.force('INSERT');
+    const out = d.tick(state(n), 1 / 30);
+    assert.equal(out.shot.type, 'INSERT', `seed ${seed}`);
+    const face = project(out.pose, { ...n.head, y: n.head.y - 0.5 * n.head.r }); // (the middle of her face)
+    assert.ok(face.behind || Math.abs(face.y) > 1 || Math.abs(face.x) > 1, `seed ${seed}: her face in the insert (${face.x.toFixed(2)}, ${face.y.toFixed(2)})`);
+  }
+});
+
+test('the home\'s camera point of her spot is taken first when it is clean', () => {
+  const n = nanaAt(3, 0, -Math.PI / 2, { act: 'home_water' }); // (facing +z)
+  const cam = { shot: 'MED34', pos: [4.6, 1.25, 1.6], look: [3, 0.9, 0] };
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const d = createDirector({ seed, sight, ...STREAM_STYLE_V2 });
+    d.tick(state(n, { spotCams: [cam] }), 1 / 30);
+    d.force('MED');
+    const out = d.tick(state(n, { spotCams: [cam] }), 1 / 30);
+    assert.deepEqual([out.pose.pos.x, out.pose.pos.z].map(v => +v.toFixed(2)), [4.6, 1.6], `seed ${seed}`);
+    assert.ok(out.pose.fov >= 22 && out.pose.fov <= 52, `lens ${out.pose.fov}`);
+  }
+  // a home camera point behind the post (it would cover the picture) is passed over
+  const d = createDirector({ seed: 1, sight, ...STREAM_STYLE_V2 });
+  const n0 = nanaAt(0, 0.6, -Math.PI / 2, { act: 'home_water' });
+  const bad = { shot: 'MED', pos: [0, 1.2, 2.3], look: [0, 1, 0.6] };
+  d.tick(state(n0, { spotCams: [bad] }), 1 / 30); d.force('MED');
+  const out = d.tick(state(n0, { spotCams: [bad] }), 1 / 30);
+  assert.ok(Math.hypot(out.pose.pos.x - 0, out.pose.pos.z - 2.3) > 0.1, 'took the covered point');
+});
+
+test('ten minutes at the flower bed by the post (watering, picking): bars, holds, back ≤ 5 s, medium shots with her hands, nothing covering', () => {
+  const d = createDirector({ seed: 9, sight, ...STREAM_STYLE_V2 });
+  const dt = 1 / 30, bpm = 56, rows = [];
+  let back = 0, backMax = 0;
+  for (let t = 0; t <= 600; t += dt) {
+    const h = -Math.PI / 2 + Math.sin(t / 23) * 0.9; // (she turns about as she works)
+    const n = nanaAt(0, 0.6, h, { act: ['home_water', 'home_pick', 'home_look'][Math.floor(t / 14) % 3] });
+    const out = d.tick(state(n, { beat: { pos: t * bpm / 60, bpm, playing: true } }), dt);
+    if (out.entry && out.entry.transition !== 'none') rows.push(out.entry);
+    const b = angleDeg(azOf(n, out.pose.pos), facingAz(h)) > 120;
+    back = b ? back + dt : 0; backMax = Math.max(backMax, back);
+  }
+  const cuts = rows.slice(1), st = d.stats();
+  assert.ok(cuts.length >= 12, `cuts ${cuts.length}`);
+  const on = cuts.filter(r => r.bar === 'y').length;
+  assert.ok(on / cuts.length >= 0.9, `on bar ${on}/${cuts.length}`);
+  assert.ok(backMax <= 5, `back ${backMax.toFixed(1)} s`);
+  assert.ok(st.med.n > 0 && st.med.ok / st.med.n >= 0.9, `medium shots with her hands ${st.med.ok}/${st.med.n}`);
+  assert.ok(st.cover.over / Math.max(1, st.cover.n) <= 0.05, `covered ${st.cover.over}/${st.cover.n}`);
+  for (const r of cuts) if (r.from === 'WIDE' || r.from === 'MED') assert.ok(r.held <= r.range[1] + 0.5, `${r.from} held ${r.held}`);
+});

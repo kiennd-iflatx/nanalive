@@ -34,3 +34,27 @@ test('her state: in the yard / in the house, height from her box, two hands, a h
   st = readStageState({ stage });
   assert.equal(st.nana.lying, true);
 });
+
+test('the house as the camera sees it (houseBlocker): walls block unless the stage cuts them for this camera; the roof; the grid gets the porch', async () => {
+  const { houseBlocker, sightRoot } = await import('../../director/live-v2.js');
+  const stage = await createStage(null, { library: false });
+  const n = stage.nana, blocked = houseBlocker(stage);
+  const at = (x, z) => { n.position.set(x, 0, z); };
+  // she is in the yard behind the house, the camera in front: the front and back walls stand between (no cut outside)
+  at(2, -11);
+  assert.equal(blocked({ x: 2, y: 1.5, z: 6 }, { x: 2, y: 1.2, z: -11 }), true, 'through the house');
+  // … the camera high in front, over the front wall: the roof
+  assert.equal(blocked({ x: 2, y: 6, z: 4 }, { x: 2, y: 1.2, z: -11 }), true, 'through the roof');
+  // she is inside, the camera outside in front: the front wall is cut away for this camera
+  at(2, -4);
+  assert.equal(blocked({ x: 2, y: 1.5, z: 4 }, { x: 2, y: 1.2, z: -4 }), false, 'the cut front wall');
+  // she is on the porch, the camera inside: the front wall between is cut, the roof is off
+  at(2, 1);
+  assert.equal(blocked({ x: -3, y: 1.6, z: -2 }, { x: 2, y: 1.2, z: 1 }), false, 'from inside out to the porch');
+  // she is in the yard in front, the camera in the yard in front too: nothing of the house between
+  at(2, 6);
+  assert.equal(blocked({ x: 6, y: 1.5, z: 9 }, { x: 2, y: 1.2, z: 6 }), false, 'an open yard');
+  let porch = 0, items = 0;
+  sightRoot(stage).traverse((o) => { if (o.name === 'porch') porch++; if (/^item:/.test(o.name)) items++; });
+  assert.equal(porch, 1); assert.ok(items > 50, `items ${items}`);
+});

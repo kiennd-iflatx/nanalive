@@ -64,6 +64,25 @@ export function foreground(pose, blocked, reach, aspect = 16 / 9) {
   }
   return hit / pts.length;
 }
+/**
+ * How much of the picture something near the lens covers (0 … 1): a grid of rays (cols × rows) over the whole frame,
+ * `reach` metres each (the near part of the way to her: a fence post, a porch post, a trunk between the lens and her
+ * that the five corner rays of `foreground` slip past). The share of rays that hit = the share of the picture covered.
+ */
+export function coverShare(pose, blocked, reach, aspect = 16 / 9, cols = 8, rows = 5, groundY = null) {
+  if (!blocked || !(reach > 0.4)) return 0;
+  let hit = 0;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const nx = -1 + (2 * i + 1) / cols, ny = -1 + (2 * j + 1) / rows;
+    const dir = rayDir(pose, nx, ny, aspect);
+    // (a ray into the ground ends a little over it: a rug, a step stone, the porch deck are the ground, not a cover)
+    let r = reach;
+    if (groundY != null && dir.y < -1e-3) r = Math.min(r, (pose.pos.y - groundY - 0.3) / -dir.y);
+    if (!(r > 0.4)) continue;
+    if (blocked(add(pose.pos, dir, r), pose.pos)) hit++;
+  }
+  return hit / (cols * rows);
+}
 /** On screen (with a margin: 1 = the frame's edge). */
 export function inFrame(pose, p, aspect = 16 / 9, edge = 1) {
   const s = project(pose, p, aspect);

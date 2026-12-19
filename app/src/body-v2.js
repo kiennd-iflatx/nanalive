@@ -16,6 +16,8 @@ const between = ([lo, hi], u = Math.random()) => lo + (hi - lo) * u;
 const r1 = (n) => Math.round(n * 10) / 10;
 
 // a seated or lying act with no seat or bed in reach: the standing one (the brain's act still "runs")
+/** How far she walks to her bed for a lying act (metres: the whole home). */
+export const LIE_REACH_M = 40;
 export const STAND_INSTEAD = { home_tea: 'drink_tea', life_read: 'read', life_write: 'write', life_sit_porch: 'home_look', home_sleep: 'life_yawn', sleep: 'life_yawn' };
 // the new home's kinds -> the brain's "yard things" (resident.thingKinds)
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
@@ -41,7 +43,8 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const kindOf = (name) => { const e = actEntry(name); return e ? pose(e.clip) : 'stand'; };
   const seatHere = (lie) => { const s = nana.atSpot && spots[nana.atSpot]; return s && (lie ? s.lie : s.seat) ? s : null; };
   function nearestSeat(lie) {
-    const p = pos(); let best = null; let bd = R().seatReachM;
+    // a seat within seatReachM; a bed anywhere in her home (the brain's "sleep" anywhere means: go to bed, never asleep standing)
+    const p = pos(); let best = null; let bd = lie ? Math.max(R().seatReachM, LIE_REACH_M) : R().seatReachM;
     for (const s of new Set(Object.values(spots))) {
       if (!(lie ? s.lie : s.seat)) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; best = s; }
