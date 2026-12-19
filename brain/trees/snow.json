@@ -142,7 +142,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "life_sweep",
+                  "name": "life_shovel_snow",
                   "sec": 10,
                   "secMax": 12.5
                 },
@@ -199,7 +199,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "life_sweep",
+                          "name": "life_shovel_snow",
                           "sec": 10,
                           "secMax": 12.5
                         },
@@ -235,7 +235,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_pick",
+                          "name": "life_shovel_snow",
                           "sec": 6,
                           "secMax": 7.5
                         },
@@ -480,7 +480,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_roll_snow",
                   "sec": 10,
                   "secMax": 12.5
                 },
@@ -516,7 +516,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_roll_snow",
                   "sec": 8,
                   "secMax": 10.0
                 },

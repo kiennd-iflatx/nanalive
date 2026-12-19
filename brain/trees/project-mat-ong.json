@@ -243,7 +243,7 @@
             "name": "Act",
             "desc": "rót mật vào hũ",
             "args": {
-              "name": "home_stir",
+              "name": "life_pour_honey",
               "sec": 8,
               "secMax": 10.0
             },

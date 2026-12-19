@@ -63,7 +63,30 @@ export const HOMESTEAD_SPOTS = Object.keys(HOME.spots);
 
 // The acts the game has; extra acts a plan may name -> the nearest real one (and a wish).
 const ACT_NEAREST = [
-  [/whisk|beat|mix|knead|stir|khuấy|đánh|nhào|trộn/, 'life_stir'],
+  // the new jobs' own motions (stage-polish NEW_ACTS)
+  [/knit|đan len|đan khăn/, 'life_knit'],
+  [/shovel|xúc tuyết|xẻng/, 'life_shovel_snow'],
+  [/snowball|snowman|lăn cầu|người tuyết/, 'life_roll_snow'],
+  [/honey|mật ong|rót mật/, 'life_pour_honey'],
+  [/knead|nhào|nhồi/, 'life_knead'],
+  [/reap|sickle|gặt|liềm/, 'life_reap'],
+  [/sheaf|bundle|bó lúa/, 'life_bundle_wheat'],
+  // the kitchen + chores motions (acts-kitchen NEW_ACTS); the more exact words first
+  [/wash(ing)? (the )?dish|rửa (bát|chén|đĩa)|úp bát|úp chén/, 'life_wash_dishes'],
+  [/rinse|vo gạo|rửa rau|đãi|vò đồ/, 'life_rinse'],
+  [/chop|slice|dice|thái|băm|cắt rau/, 'life_chop'],
+  [/peel|gọt/, 'life_peel'],
+  [/taste|season|nếm|nêm/, 'life_taste'],
+  [/serve|ladle out|múc/, 'life_serve'],
+  [/tray|carry|khay|bưng|bê/, 'life_carry_tray'],
+  [/wipe|lau bàn|lau/, 'life_wipe'],
+  [/dipper|gáo/, 'life_water_dipper'],
+  [/sweep (the )?(floor|house|inside|indoors)|quét nhà|chổi nhỏ/, 'life_sweep_in'],
+  [/fold|gấp (đồ|quần|áo|chăn|khăn)/, 'life_fold'],
+  [/hang|laundry line|phơi/, 'life_hang_laundry'],
+  [/blow|thổi lửa|thổi bếp/, 'life_blow_fire'],
+  [/stoke|firewood|kindle|light the fire|nhóm (bếp|lửa)|củi/, 'life_stoke'],
+  [/whisk|beat|mix|stir|khuấy|đánh|trộn/, 'life_stir'],
   [/bake|cook|fry|boil|roast|nướng|nấu|chiên|xào|luộc|pour|rót/, 'life_cook'],
   [/eat|taste|nếm|ăn|drink|uống|sip|tea|trà/, 'home_tea'],
   [/water|tưới/, 'life_water'],
@@ -87,6 +110,9 @@ const ACT_NEAREST = [
 export const ACT_PROPS = {
   life_water: 'watering_can', home_water: 'watering_can', life_sweep: 'broom', life_stir: 'ladle', home_stir: 'ladle',
   life_cook: 'pan', life_read: 'book', life_write: 'diary_pen', life_feed_hens: 'feed_scoop', home_tea: 'teacup',
+  life_knit: 'knitting', life_shovel_snow: 'shovel', life_roll_snow: 'snowball', life_pour_honey: 'honey_pot', life_reap: 'sickle', life_bundle_wheat: 'sheaf',
+  life_chop: 'knife', life_peel: 'knife', life_wash_dishes: 'plate', life_taste: 'spoon', life_serve: 'ladle', life_carry_tray: 'tray',
+  life_wipe: 'rag', life_water_dipper: 'dipper', life_sweep_in: 'small_broom', life_fold: 'cloth', life_hang_laundry: 'cloth', life_stoke: 'firewood',
 };
 const PROP_ALIAS = { can: 'watering_can', 'bình tưới': 'watering_can', 'chổi': 'broom', 'muôi': 'ladle', spoon: 'ladle', pen: 'diary_pen', diary: 'diary_pen', 'sách': 'book', cup: 'teacup', 'tách': 'teacup' };
 
@@ -182,7 +208,7 @@ export class Vocab {
   prop(hold, act) {
     if (!hold) return { ok: true, wish: null };
     const h = PROP_ALIAS[normalize(hold)] || normalize(hold);
-    if (act && ACT_PROPS[act] === h) return { ok: true, wish: null };
+    if (act && (ACT_PROPS[act] === h || ACT_PROPS[act] === normalize(hold))) return { ok: true, wish: null }; // 'spoon' is the ladle for stirring, a real spoon for tasting
     return { ok: false, wish: `đồ: ${String(hold).slice(0, 40)}` };
   }
 

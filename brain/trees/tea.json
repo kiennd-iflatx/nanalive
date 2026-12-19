@@ -110,7 +110,7 @@
           {
             "id": "10",
             "name": "Sequence",
-            "desc": "Đặt ấm lên bếp",
+            "desc": "Thêm củi, đặt ấm lên bếp",
             "args": {},
             "input": [],
             "output": [],
@@ -120,7 +120,7 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Đặt ấm lên bếp",
+                  "text": "Thêm củi, đặt ấm lên bếp",
                   "cam": "MED",
                   "mood": "calm"
                 },
@@ -133,7 +133,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_stoke",
                   "sec": 4,
                   "secMax": 5
                 },
@@ -504,7 +504,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_water",
+                  "name": "life_wash_dishes",
                   "sec": 8,
                   "secMax": 10
                 },

@@ -39,7 +39,7 @@
             "name": "Act",
             "desc": "đan len",
             "args": {
-              "name": "life_write",
+              "name": "life_knit",
               "sec": 12,
               "secMax": 15.0,
               "face": "happy"
@@ -119,7 +119,7 @@
             "name": "Act",
             "desc": "đan tiếp",
             "args": {
-              "name": "life_write",
+              "name": "life_knit",
               "sec": 14,
               "secMax": 15.0
             },
@@ -198,7 +198,7 @@
             "name": "Act",
             "desc": "đan hàng cuối",
             "args": {
-              "name": "life_write",
+              "name": "life_knit",
               "sec": 12,
               "secMax": 15.0
             },
