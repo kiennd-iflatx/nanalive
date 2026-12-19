@@ -238,7 +238,7 @@
                     "name": "Goto",
                     "desc": "",
                     "args": {
-                      "spot": "doorInside"
+                      "spot": "window"
                     },
                     "input": [],
                     "output": [],
@@ -337,7 +337,7 @@
                     "name": "Goto",
                     "desc": "",
                     "args": {
-                      "spot": "stove"
+                      "spot": "sink"
                     },
                     "input": [],
                     "output": [],

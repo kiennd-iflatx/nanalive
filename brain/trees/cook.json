@@ -456,7 +456,7 @@
                     "name": "Goto",
                     "desc": "",
                     "args": {
-                      "spot": "doorInside"
+                      "spot": "window"
                     },
                     "input": [],
                     "output": [],
@@ -892,7 +892,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "teaSouth"
+                  "spot": "diningTable"
                 },
                 "input": [],
                 "output": [],

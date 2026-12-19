@@ -25,9 +25,15 @@ export const JOBS = Object.freeze({
     stove: 'cook', coop: 'hens', coopGate: 'hens', coopNest: 'hens', shed: 'hens',
     bedBeet: 'water', bedCabbage: 'water', bedCarrot: 'water', bedPumpkin: 'water', wellFront: 'water', gardenGate: 'water',
     bedSide: 'sleep', porch: 'porch', steps: 'porch', teaNorth: 'tea', teaSouth: 'tea',
+    // the new home's own spots (?stage=v2, stage/data/home.json)
+    sink: 'cook', counter: 'cook', kitchenCounter: 'cook', basin: 'cook', diningTable: 'tea', table: 'tea', desk: 'write',
+    bookshelf: 'read', armchair: 'read', window: 'tea', bed: 'sleep', bedSideSpot: 'sleep', feedBin: 'hens', well: 'water',
+    bed_1: 'water', bed_2: 'water', bed_3: 'water', bed_4: 'water', bed_5: 'water', bed_6: 'water', vegRows: 'water', plot: 'water',
+    porch_rocker: 'porch', porch_table: 'porch', porchStepsSeat: 'porch', rocker: 'porch', compost: 'water',
   },
   // at these spots a kind read from an act stays (reading / writing at the tea table is not tea)
-  keep: { teaNorth: ['read', 'write', 'tea'], teaSouth: ['read', 'write', 'tea'], stove: ['cook', 'tea'], wellFront: ['water'], porch: ['porch', 'sweep', 'tea'] },
+  keep: { teaNorth: ['read', 'write', 'tea'], teaSouth: ['read', 'write', 'tea'], stove: ['cook', 'tea'], wellFront: ['water'], porch: ['porch', 'sweep', 'tea'],
+    diningTable: ['read', 'write', 'tea'], desk: ['read', 'write', 'tea'], armchair: ['read', 'write', 'tea'], window: ['read', 'tea'], sink: ['cook', 'tea'], porch_rocker: ['porch', 'read', 'tea'] },
   // a new kind must hold this long before it opens a new job (a sip of tea in the middle of reading is no new job)
   settleSec: 20,
   // acts that belong to many jobs (a sip, a pour, a stir, a pick): they name a job only when none is read yet

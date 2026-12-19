@@ -20,6 +20,8 @@ import { hourOfDayT } from '../../director/film/rules.js';
 import { setFace } from '../game-copy/client/src/game/characters/character-model.js';
 
 const R = () => gameData.resident;
+// the new home's names the brain's trees use (stage v2), on this old yard: their stand-ins (docs/BRAIN-SCRIPT-NOP.md)
+export const OLD_YARD = { counter: 'stove', sink: 'stove', window: 'doorInside', compost: 'shed', bookshelf: 'teaSouth', desk: 'teaNorth', diningTable: 'teaNorth' };
 const ORIGIN = { x: 0, z: 0 }; // the page's world puts the homestead's metres at the world's (homestead spawn spot = the world spawn)
 const between = ([lo, hi], u = Math.random()) => lo + (hi - lo) * u;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -60,7 +62,7 @@ export function createBody({ nana, emit = () => {}, now = () => Date.now() }) {
     seat: null, afterSeat: null, faceUntil: 0, nextState: 0, said: null,
   };
   const pos = () => nana.g.position;
-  const point = (name, near) => { const p = spotAt(ORIGIN, name); return p ? { x: p.x + ((near && near[0]) || 0), z: p.z + ((near && near[1]) || 0) } : null; };
+  const point = (name, near) => { const p = spotAt(ORIGIN, OLD_YARD[name] || name); return p ? { x: p.x + ((near && near[0]) || 0), z: p.z + ((near && near[1]) || 0) } : null; };
   const free = (p) => nearestFreeCell(grid, p, 12, grid.mainRegion);
   const show = (state, act, posture, vel) => { nana.state = state; nana.act = act || null; nana.posture = posture || null; nana.vel = vel; };
   function route(to) {
