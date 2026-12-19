@@ -115,7 +115,8 @@ export const STREAM_STYLE = Object.freeze({
     MED: Object.freeze({ ...SHOTS.MED, focusH: 0.7, third: [0.3, 0.05], pitch: 8, yaw: [25, 45, 65], hold: [20, 40], fill: 1.35 }),
     // her hands and the work: `frame` metres of picture height round them, the work `work` m ahead of her hands; from the
     // front side, a little above (from above her big head hides her hands)
-    INSERT: Object.freeze({ ...SHOTS.INSERT, pitch: 28, yaw: [35, 55, 75, 90], fov: 32, hold: [8, 15], frame: 0.95, work: 0.22 }),
+    // (her hands on the lower third: above them her arms and body, not her legs)
+    INSERT: Object.freeze({ ...SHOTS.INSERT, pitch: 30, yaw: [35, 55, 75, 90], fov: 32, hold: [8, 15], frame: 0.85, work: 0.22, third: [0, -0.3] }),
     FOLLOW: Object.freeze({ ...SHOTS.FOLLOW, hold: [6, 30] }),
   }),
   idioms: Object.freeze({
@@ -129,10 +130,10 @@ export const STREAM_STYLE = Object.freeze({
     lookStep: 0.25,   // the hidden test this often
     backSec: 0.5,     // her back to the lens this long during hand work: a cut on the next bar (≤ 0.5 + one bar < 5 s)
     backDeg: 120,
-    hardBarWait: 1.5, // a hard cut waits for the bar if it comes within this, else the next beat
+    hardBarWait: 1.2, // a hard cut waits for the bar if it comes within this, else the next beat (hidden: 0.5 + 0.25 + 1.2 < 2 s)
     barBeats: 4,      // 4/4
-    robustSteps: [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]], // a candidate must still see her a step away …
-    robustMax: 0.4,   // … (hidden share at most this)
+    robustSteps: [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]], // a candidate must still see her a step or two away …
+    robustMax: 0.35,  // … (hidden share at most this)
     liftDeg: 14,      // each side also tried this much higher (over fences and bushes)
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.45 }, // her height (or length, lying) over the picture's: never less (INSERT: her hands and the work in frame)
     indoorFov: { EST: 50, WIDE: 50, MED: 42, INSERT: 38 }, // the cabin: wider lenses, the camera in the room or over its sunk near walls

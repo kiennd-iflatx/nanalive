@@ -583,7 +583,8 @@ export function createDirector(o = {}) {
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
     const hard = pl ? pl.reason : cur.exitT >= R.exitSec || cur.handsOut >= (R.handsOutSec || 1.5) ? 'exit-frame' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
-    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || !!pl };
+    // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
+    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || !!pl, want: /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
