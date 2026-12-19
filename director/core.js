@@ -142,6 +142,16 @@ export function createDirector(o = {}) {
     return coverShare(pose, useSight ? sight : null, Math.min(R.fgReach || 10, r), aspect, 8, 5, subj.y || 0);
   }
   /**
+   * The house as a mass before her in the picture (the stream, wide shots): the share of the picture whose ray meets a
+   * wall, the roof's slope or eaves, the porch roof on the way to her (up to massGap before her). The cover above counts
+   * only the near part of the way; a roof at her own depth filling half the frame is no scene either.
+   */
+  function massOf(pose, subj) {
+    if (!sight || typeof sight.house !== 'function') return 0;
+    const f = pose.focus || focusOf(S.WIDE, subj), d = Math.hypot(f.x - pose.pos.x, f.y - pose.pos.y, f.z - pose.pos.z);
+    return coverShare(pose, { seg: sight.house }, d - (R.massGap || 0.6), aspect, 8, 5, subj.y || 0);
+  }
+  /**
    * A shot from one of the home's camera points of her spot ({ shot, pos: [x, y, z] }): the camera stands there, her focus
    * point on the shot's third, the lens chosen to size her as the shot wants (her share, or the insert's frame). None when
    * the point is too near or too far for a lens between lensMin and lensMax.
@@ -169,7 +179,7 @@ export function createDirector(o = {}) {
   const autoGuest = o.autoGuest !== false;
   let api = null;
   const hist = [], log = [];
-  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 } };
+  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 }, mass: { n: 0, over: 0 }, orbits: 0, orbitDeg: 0, orbitStops: 0 };
 
   const jobKind = () => kind;
   const people = st => st.people || [];
@@ -248,6 +258,8 @@ export function createDirector(o = {}) {
           if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
         }
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < R.minShare[type]) return no(`small ${Math.round(share * 100)}%`); }
+        // (and no wide shot that is a near one: a "wide" two metres over her cap)
+        if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
         if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
         if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
@@ -292,10 +304,13 @@ export function createDirector(o = {}) {
       // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture
       const cover = SCRIPT && R.coverMax != null ? Math.max(coverOf(pose, subj, useSight), extra.spotCam && R.spotCoverReach ? coverOf(pose, subj, useSight, R.spotCoverReach) : 0) : 0;
       if (cover > (relax ? R.coverMax * 2.5 : R.coverPick != null ? R.coverPick : R.coverMax)) return no(`cover ${Math.round(cover * 100)}%`);
+      // the stream: the house's walls and roofs a big mass before her (a wide picture half roof)
+      const mass = SCRIPT && useSight && R.massMax && R.massMax[type] != null && subjId === 'nana' ? massOf(pose, subj) : 0;
+      if (mass && mass > R.massMax[type] * (relax ? 1.5 : 1)) return no(`house ${Math.round(mass * 100)}%`);
       // an insert: the hands and the work themselves in sight (not only her body)
       if (type === 'INSERT' && !SCRIPT && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');
       out.push({ type, spec: extra.spec || spec, pose, share, cover, work: extra.work || null, subject: subjId, onto: extra.onto || null, side: extra.side || 0, spotCam: !!extra.spotCam,
-        score: (turn >= R.angleMin ? 1 : 0) - lost * 3 - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
+        score: (turn >= R.angleMin ? 1 : 0) - lost * 3 - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - mass * 2 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
     };
     if (type === 'OTS') {
       if (!g) return out;
@@ -402,10 +417,10 @@ export function createDirector(o = {}) {
     stats.cuts++;
     stats.byType[c.type] = (stats.byType[c.type] || 0) + 1;
     // the script's log: the shot that ends (how long it held, its range, its longest back / hidden stretch), the bar
-    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}) } : {};
+    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}), ...(was.orbit && was.orbit.deg ? { orbit: Math.round(was.orbit.deg) } : {}), ...(mon.massMax ? { mass: r2(mon.massMax) } : {}) } : {};
     let bar = null;
     if (SCRIPT && clock) { bar = clock.onBar ? (clock.real ? 'y' : 'v') : 'n'; if (clock.onBar) stats.onBar++; else stats.offBar++; }
-    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0;
+    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0; mon.massMax = 0;
     if (c.type === 'EST') lastEstT = T;
     const scr = SCRIPT ? (SCR[jobKind()] || SCR.idle) : null;
     // the script: hand work holds in the lower part of the range; every hold ends a bar before its max (the cut waits for a bar)
@@ -462,10 +477,77 @@ export function createDirector(o = {}) {
   }
   const midOf = ps => ps.reduce((m, p) => ({ x: m.x + p.x / ps.length, y: m.y + p.y / ps.length, z: m.z + p.z / ps.length }), { x: 0, y: 0, z: 0 });
 
+  /**
+   * The stream: she turns away during a medium or a wide shot: the camera walks round her (at most orbitSpeed °/s,
+   * eased in and out) to her three-quarter front again (orbitGoal off her face), instead of holding her back and then
+   * cutting. Each step ahead is tested as a new shot would be (the lens in a thing, under a slope, her hidden, a cover,
+   * the house's mass, too far out of the house): a blocked way stops it (stuck), and the back rule cuts as before.
+   */
+  const rotY = (p, c, a) => { const dx = p.x - c.x, dz = p.z - c.z, cs = Math.cos(a), sn = Math.sin(a); return { x: c.x + dx * cs + dz * sn, y: p.y, z: c.z - dx * sn + dz * cs }; };
+  // (each limit as a new shot's, or what the shot has now if it is over it already: the way round makes nothing worse)
+  function orbitOK(pose, subj, st) {
+    const useSight = sightOn(st), P = pose.pos, Q = cur.pose.pos;
+    if (R.groundClear != null && typeof st.groundAt === 'function' && P.y < st.groundAt(P.x, P.z) + R.groundClear) return false;
+    const out = X => (st.house ? Math.max(st.house.x0 - X.x, X.x - st.house.x1, st.house.z0 - X.z, X.z - st.house.z1, 0) : 0);
+    if (st.indoor && st.house && R.indoorOut != null && out(P) > Math.max(R.indoorOut, out(Q) + 0.05)) return false;
+    if (!useSight) return true;
+    if (R.lensClear && !lensClear(pose)) return false;
+    const spec = cur.spec || S[cur.type], lim = spec.size >= 2 ? R.blockMaxNear : R.blockMax;
+    const b = blockedShare(P, subj, sight, [], ['nana']);
+    if (b > lim && b > blockedShare(Q, subj, sight, [], ['nana'])) return false;
+    if (R.coverMax != null) { const c = coverOf(pose, subj, true); if (c > R.coverMax && c > coverOf(cur.pose, subj, true) + 0.03) return false; }
+    if (R.massMax && R.massMax[cur.type] != null) { const m = massOf(pose, subj); if (m > R.massMax[cur.type] && m > massOf(cur.pose, subj) + 0.03) return false; }
+    return true;
+  }
+  /** The camera may still walk round her (a medium / wide shot, she stands, its way not found blocked): her back waits. */
+  const orbitCan = n => !!R.orbitSpeed && !!cur && cur.subject === 'nana' && (cur.type === 'MED' || cur.type === 'WIDE') && !n.moving && !n.lying && !(cur.orbit && cur.orbit.stuck);
+  function orbit(st, dt) {
+    if (!R.orbitSpeed || !cur || cur.subject !== 'nana' || (cur.type !== 'MED' && cur.type !== 'WIDE') || trans || !(dt > 0)) return;
+    const n = st.nana, o = cur.orbit || (cur.orbit = { on: false, v: 0, deg: 0, stuck: false, checkAt: 0, face: null });
+    if (n.moving || n.lying) { o.on = false; o.v = 0; o.face = null; return; }
+    // her facing, smoothed a little (a glance aside is no reason to move), and how fast it turns
+    const fa = facingAz(n.heading || 0);
+    o.rate = o.last == null ? 0 : o.rate + (Math.abs(wrap(fa - o.last)) / dt * 180 / Math.PI - o.rate) * easeK(4, dt); o.last = fa;
+    o.face = o.face == null ? fa : o.face + wrap(fa - o.face) * easeK(R.orbitFaceRate || 4, dt);
+    const c = n.box ? { x: (n.box.min.x + n.box.max.x) / 2, z: (n.box.min.z + n.box.max.z) / 2 } : { x: n.x, z: n.z };
+    const camAz = azOf(c, cur.pose.pos), off = wrap(camAz - o.face), offD = Math.abs(off) / (Math.PI / 180);
+    const [start, goal] = (R.orbitAt && R.orbitAt[cur.type]) || [60, 35];
+    // (once her turn has settled: the smoothed facing near her own; the way round chosen then, the shorter one, and kept)
+    if (!o.on && offD > start && T - cur.at > 0.5 && o.rate < 25) { o.on = true; o.dir = Math.sign(off) || 1; o.stuck = false; o.checkAt = 0; stats.orbits++; }
+    if (!o.on) return;
+    // where to: her three-quarter front on the side the camera is on
+    const want = wrap(o.face + o.dir * goal * Math.PI / 180), rem = wrap(want - camAz);
+    const remD = rem / (Math.PI / 180);
+    if (Math.abs(remD) < 2 && Math.abs(o.v) < 2) { o.on = false; o.v = 0; return; }
+    // eased: the speed follows the way left (a slow start, a soft landing), at most orbitSpeed, changed at most orbitAcc a second
+    const vMax = R.orbitSpeed, acc = R.orbitAcc || 12;
+    const vWant = Math.max(-vMax, Math.min(vMax, remD * (R.orbitGain || 0.9)));
+    o.v += Math.max(-acc * dt, Math.min(acc * dt, vWant - o.v));
+    if (o.stuck) { o.v = 0; if (T < o.checkAt) return; o.stuck = false; } // (tried again a moment later: she may turn on)
+    const step = o.v * dt * Math.PI / 180;
+    // the way ahead (the next orbitLook degrees) tested a few times a second
+    if (T >= o.checkAt) {
+      o.checkAt = T + 0.25;
+      const look = Math.sign(o.v || remD) * Math.min(Math.abs(remD), R.orbitLook || 12) * Math.PI / 180;
+      const spec = cur.spec || S[cur.type], P = rotY(cur.pose.pos, c, look), f = focusOf(spec, n);
+      const test = { pos: P, target: aimAt(P, f, cur.pose0.sx || 0, cur.pose0.sy || 0, cur.pose.fov, aspect), fov: cur.pose.fov, focus: f };
+      if (!orbitOK(test, n, st)) { o.stuck = true; o.v = 0; o.checkAt = T + 1; stats.orbitStops++; return; }
+    }
+    cur.pose.pos = rotY(cur.pose.pos, c, step);
+    if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: rotY(cur.pose0.pos, c, step) };
+    if (cur.aimNow) cur.aimNow = rotY(cur.aimNow, c, step);
+    cur.pose.target = rotY(cur.pose.target, c, step);
+    o.deg += Math.abs(step) * 180 / Math.PI; stats.orbitDeg += Math.abs(step) * 180 / Math.PI;
+  }
+
   /** Start the shot of a fade or black's middle (the new place / time / day opens wide). */
   function openingShot(st, sc) {
     const est = (!cur || cur.type !== 'EST' || trans) && (!SCRIPT || T - lastEstT >= (R.estAfterOpen || 60)); // (across a fade the same size is a new scene; a plain cut changes it; the stream: one establishing shot a minute at most)
-    return (est && choose(st, sc, 'EST')) || choose(st, sc, 'WIDE') || choose(st, sc, sc === 'walk' && !st.indoor ? 'FOLLOW' : 'MED') || choose(st, sc);
+    const wide = (est && choose(st, sc, 'EST')) || choose(st, sc, 'WIDE');
+    if (wide || !SCRIPT) return wide || choose(st, sc, sc === 'walk' && !st.indoor ? 'FOLLOW' : 'MED') || choose(st, sc);
+    // the stream (the first shot after a page load, a new place): a wide one, a little relaxed, before a near one
+    relax = true; const w2 = choose(st, sc, 'WIDE') || choose(st, sc, 'EST'); relax = false;
+    return w2 || choose(st, sc, sc === 'walk' && !st.indoor ? 'FOLLOW' : 'MED') || choose(st, sc);
   }
 
   function tick(st, dt = 0) {
@@ -583,6 +665,7 @@ export function createDirector(o = {}) {
       measure(st, dt);
       scriptCut(st, sc, n, held, ready, quiet);
       if (pendingRow) { row = pendingRow; cutNow = !!pendingCut; pendingRow = null; pendingCut = false; }
+      else orbit(st, dt);
       move(st, dt);
       return output(row, cutNow);
     }
@@ -682,6 +765,10 @@ export function createDirector(o = {}) {
       const cv = coverOf(cur.pose, subj, sightOn(st));
       mon.coverMax = Math.max(mon.coverMax, cv); stats.cover.n++; if (cv > R.coverMax) stats.cover.over++;
       cur.coverT = cv > R.coverMax ? (cur.coverT || 0) + 0.5 : 0;
+      cur.coverHeavy = cv >= (R.coverHeavy || 0.4) ? (cur.coverHeavy || 0) + 0.5 : 0; // (the lens behind a wall, in a roof: no picture)
+      // (the house's mass in a wide picture: a pan onto the roof, an orbit; a little more than at the pick, for a while)
+      const mm = R.massMax && R.massMax[cur.type];
+      if (mm != null && sightOn(st)) { const ms = massOf(cur.pose, subj); mon.massMax = Math.max(mon.massMax || 0, ms); stats.mass.n++; if (ms > mm + 0.1) stats.mass.over++; cur.massT = ms > mm + 0.1 ? (cur.massT || 0) + 0.5 : 0; }
     }
   }
   /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
@@ -729,10 +816,12 @@ export function createDirector(o = {}) {
       const coming = n.moving && Array.isArray(n.path) && P.y < n.y + (n.height || 1.5) + 0.3 && pathPoints(n, R.walkInM, 0.25).some(q => Math.hypot(q.x - P.x, q.z - P.z) < room);
       if ((at || coming) && T - lastCutT >= 1 && !(due && due.reason === 'walk-in')) due = { reason: 'walk-in', hard: true, now: true, want: 'WIDE' };
     }
-    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : (cur.coverT || 0) >= (R.coverSec || 1) ? 'covered' : mon.backT >= (R.backSec || 1) ? 'back' : null;
+    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : (cur.coverHeavy || 0) >= 0.5 ? 'hidden:cover' : (cur.coverT || 0) >= (R.coverSec || 1) || (cur.massT || 0) >= 2 * (R.coverSec || 1) ? 'covered' : mon.backT >= (orbitCan(n) ? (R.orbitBackSec || 6) : (R.backSec || 1)) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
     // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
     // (a hidden or empty picture overrides a hard cut that waits for its bar: never a hidden shot over ~2 s)
+    // (her back waiting for its bar while the camera walks round her again: no cut)
+    if (due && due.reason === 'back' && !hard && orbitCan(n)) due = null;
     if (hard && !(due && due.now) && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
@@ -844,14 +933,14 @@ export function createDirector(o = {}) {
       return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
-        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med } } : {}) };
+        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops } : {}) };
     },
     /** Start again (a new seed: the same input gives the same film again). */
     reset(seed = o.seed == null ? 1 : o.seed) {
       rnd = seeded(seed); T = 0; cur = null; lastCutT = -Infinity; lastEventCutT = -Infinity; lastEventPri = 0; retryAt = 0;
       prev = null; guest = null; line = null; lastTransEnd = -Infinity; noAngleLogged = false; lastSpeaker = null; speechAt = -Infinity; points = []; events = []; wantTrans = null; trans = null; forced = null;
       hist.length = 0; log.length = 0;
-      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 } });
+      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 }, mass: { n: 0, over: 0 }, orbits: 0, orbitDeg: 0, orbitStops: 0 });
       lastEstT = -Infinity; placeAt = 0; phaseDue = null;
       kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();

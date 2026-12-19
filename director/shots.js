@@ -195,5 +195,12 @@ export const STREAM_STYLE_V2 = Object.freeze({
     coverFar: 0.8,      // from afar, the cover counts up to this many metres before her (see core.js coverOf)
     medSideDeg: 95,     // a medium shot that sees her from further round than this (her side, her hair) is cut like her back
     walkInM: 2.5,       // her way passes the lens within this many metres ahead: a cut at once (never the lens in her)
+    maxShare: { EST: 0.35, WIDE: 0.65 }, // a wide shot is wide: she fills at most this of the picture's height (no "wide" over her cap)
+    massMax: { WIDE: 0.25, EST: 0.3 }, // the house's walls and roofs before her cover at most this share of a wide picture (core.js massOf)
+    massGap: 0.6,       // … counted on the way to her up to this many metres before her (the house behind her is the scene)
+    orbitSpeed: 20,     // she turns away during a medium / wide shot: the camera walks round her at most this many °/s …
+    orbitAcc: 20,       // … eased (°/s gained or lost a second) …
+    orbitAt: { MED: [65, 40], WIDE: [80, 45] }, // … starting when it sees her from further round than the first (°), to the second off her face
+    orbitBackSec: 9,    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),
 });

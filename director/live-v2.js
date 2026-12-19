@@ -102,6 +102,10 @@ export function houseBlocker(stage) {
   const ridge = h.ridge || h.wallH + 1.5, zc = (h.z0 + h.z1) / 2, halfD = (h.z1 - h.z0) / 2 + 0.3;
   const roofTop = (x, z) => (x < h.x0 - 0.3 || x > h.x1 + 0.3 || Math.abs(z - zc) > halfD ? -Infinity : h.wallH + (ridge - h.wallH) * (1 - Math.abs(z - zc) / halfD));
   const p = h.porch;
+  // the roofs as drawn (stage/src/home/build.js: the slopes with their 0.5 m eaves, the ridge, the chimney; the porch's
+  // tilted roof), exact boxes; the wedge below is the fallback when the stage has no meshes (a bare data test)
+  const roofBoxes = boxSight(stage, { only: /^roof$/ }), porchBoxes = boxSight(stage, { only: /^porchRoof$/ });
+  const exactRoof = roofBoxes.count() > 0;
   /** Where the segment a→b crosses wall w (or null), and whether it is through an opening. */
   function cross(w, a, b) {
     const da = (a.x - w.px) * w.nx + (a.z - w.pz) * w.nz, db = (b.x - w.px) * w.nx + (b.z - w.pz) * w.nz;
@@ -131,6 +135,7 @@ export function houseBlocker(stage) {
     const roofOff = camIn || (tgtIn && C.y > h.wallH - 0.3) || (C.y > h.wallH + 0.2 && inside(C, -1.5));
     const porchOff = (camIn || (tgtIn && C.y > h.wallH - 0.3) || (C.y > h.wallH + 0.2 && inside(C, -1.5))) && C.y > h.wallH;
     if (roofOff && (porchOff || !p)) return false;
+    if (exactRoof) return (!roofOff && roofBoxes.seg(from, to)) || (!!p && !porchOff && porchBoxes.seg(from, to));
     if (Math.max(from.y, to.y) < h.wallH - 0.3) return false;
     const len = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z), steps = Math.ceil(len / 0.2);
     for (let i = 1; i < steps; i += 1) {
@@ -158,11 +163,15 @@ export function sightRoot(stage) {
  *   blocked.seg(a, b)  any thing on the segment (the picture's cover rays)
  *   blocked.near(p, r) a thing within r of p (the lens in a thing)
  */
-export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/ } = {}) {
+export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/, only = null } = {}) {
   const root = stage.home && stage.home.root;
   let boxes = [], cells = new Map(), sig = -1, stamp = 0;
   const CELL = 1, key = (i, k) => (i + 2048) * 4096 + (k + 2048);
-  const shown = (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.visible === false || (q.name && skip.test(q.name))) return false; return true; };
+  // only: the boxes of the groups so named, shown or not (the roofs: the stage hides them for its own camera, the
+  // director asks for other camera points; houseBlocker decides when they count)
+  const shown = only
+    ? (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.name && only.test(q.name)) return true; return false; }
+    : (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.visible === false || (q.name && skip.test(q.name))) return false; return true; };
   function meshes() { const list = []; if (root) root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position && shown(o)) list.push(o); }); return list; }
   function rebuild(list) {
     boxes = []; cells = new Map();

@@ -89,6 +89,8 @@ const sightWrap = () => {
   sight.seg = (a, b) => houseBlocked(a, b) || boxesBlocked.seg(a, b);
   // (a wall at the lens: a short line through it across the wall, as the stage cuts the walls for this camera)
   sight.near = (p, r) => boxesBlocked.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
+  // (the house alone: its walls and roofs as a mass before her in a wide picture, core.js massOf)
+  sight.house = (a, b) => houseBlocked(a, b);
   return sight;
 };
 
@@ -193,7 +195,7 @@ ctl = startDirector({
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
     if (e && e.transition !== 'none') {
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, spotCam: e.spotCam, dis: e.dissolve });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass });
       if (cutlog.length > 300) cutlog.shift();
     }
   },
@@ -251,12 +253,14 @@ function camq() {
   const dist = cam.distanceTo(focus);
   // the cover: an 8 x 5 grid of rays over the picture; one whose first hit is a thing (not her) in the near 60 % of the way
   camera.updateMatrixWorld();
-  let cover = 0, rays = 0;
+  let cover = 0, rays = 0, mass = 0;
   for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
     const ndc = new Vector3(-1 + (2 * i + 1) / 8, -1 + (2 * j + 1) / 5, 0.5).unproject(camera), d = ndc.sub(cam).normalize();
     rays++;
-    const h = hitsOn(cam, d, 0.6 * dist)[0];
-    if (h && !h.object.name.startsWith('nana') && !(d.y < 0 && h.point.y < n.y + 0.3)) cover++; // (the floor, a rug: the ground)
+    const hs = hitsOn(cam, d, Math.max(0.6 * dist, dist - 0.6)), h = hs[0];
+    if (h && h.distance <= 0.6 * dist && !h.object.name.startsWith('nana') && !(d.y < 0 && h.point.y < n.y + 0.3)) cover++; // (the floor, a rug: the ground)
+    // (the house as a mass before her: a wall, the roof, its eaves, the chimney, the porch roof first on the way to her)
+    if (h && /^(wall:|roof|chimney|porchRoof)/.test(h.object.name)) mass++;
   }
   // her hands in the picture and seen (no thing and not her own head between the lens and them)
   const hands = (n.hands || []).map((p) => {
@@ -268,7 +272,7 @@ function camq() {
   const faceS = n.head ? new Vector3(n.head.x, n.head.y - 0.2 * (n.head.r || 0.35), n.head.z).project(camera) : null;
   return {
     shot: ctl.director.current && ctl.director.current.type, boxD: boxD == null ? null : Math.round(boxD * 100) / 100, headD: headD == null ? null : Math.round(headD * 100) / 100,
-    inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, dist: Math.round(dist * 100) / 100,
+    inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, mass: Math.round((100 * mass) / rays) / 100, dist: Math.round(dist * 100) / 100,
     hands: hands.length ? hands.filter((x) => x === 'ok').length / hands.length : null, handsWhy: hands.filter((x) => x !== 'ok').join(',') || undefined, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
     back: Math.round((Math.abs(Math.atan2(Math.sin(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))), Math.cos(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))))) * 180) / Math.PI),
     act: n.act, moving: n.moving, place: st.place, spot: st.spot,

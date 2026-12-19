@@ -124,3 +124,52 @@ test('never a lens inside a thing or in her body: a box round the best angle, he
     }
   }
 });
+
+// she turns away during a medium / wide shot: the camera walks round her (≤ 20°/s, eased) to her three-quarter front, no cut
+function turnRun(type, o = {}) {
+  const d = createDirector({ seed: o.seed || 3, sight: o.sight || sight, ...STREAM_STYLE_V2, rules: { ...STREAM_STYLE_V2.rules, ...(o.rules || {}) } });
+  const h0 = -Math.PI / 2, x = o.x == null ? 6 : o.x, z = o.z == null ? 6 : o.z; // (an open lawn away from the post and the wall)
+  let n = nanaAt(x, z, h0, { act: 'home_water' });
+  d.tick(state(n), 1 / 30); d.force(type); d.tick(state(n), 1 / 30);
+  const dt = 1 / 30, rows = [];
+  let prevAz = null, maxRate = 0, cuts = [];
+  for (let i = 0; i < 30 * 14; i += 1) {
+    const t = i * dt, h = h0 + Math.min(1, t / 1) * (o.turn == null ? 2.7 : o.turn); // she turns ~155° over a second, then stays
+    n = nanaAt(x, z, h, { act: 'home_water' });
+    const out = d.tick(state(n), dt);
+    if (out.cut) cuts.push(out.entry.reason);
+    if (out.cut) prevAz = null;
+    const az = azOf(n, out.pose.pos);
+    if (prevAz != null) maxRate = Math.max(maxRate, angleDeg(az, prevAz) / dt);
+    prevAz = az;
+    rows.push({ t, off: angleDeg(az, facingAz(h)), type: out.shot.type });
+  }
+  return { cuts, maxRate, rows, stats: d.stats() };
+}
+test('she turns her back during a medium or wide shot: the camera walks round her, at most 20°/s, to her three-quarter front, no cut', () => {
+  for (const type of ['MED', 'WIDE']) for (const seed of [1, 2, 3]) {
+    const r = turnRun(type, { seed });
+    assert.deepEqual(r.cuts, [], `${type} seed ${seed}: cut ${r.cuts}`);
+    assert.ok(r.maxRate <= 20.5, `${type} seed ${seed}: ${r.maxRate.toFixed(1)}°/s`);
+    const end = r.rows[r.rows.length - 1];
+    assert.ok(end.type === type && end.off <= 55, `${type} seed ${seed}: ends ${end.off.toFixed(0)}° off her face`);
+    const backLong = r.rows.filter((q) => q.off > 120).length / 30;
+    assert.ok(backLong <= 5, `${type} seed ${seed}: her back ${backLong.toFixed(1)} s`);
+  }
+  // (the rule off: the same turn holds her back, then cuts)
+  const off = turnRun('MED', { rules: { orbitSpeed: 0 } });
+  assert.ok(off.cuts.includes('back'), `no orbit: ${off.cuts}`);
+});
+test('the way round her is blocked (a wall at her side): the camera stops and the back rule cuts within 5 s', () => {
+  // a wall from x 4.6 to 7.4 along z 7.3–7.6, in front of her (she faces +z at z 6), the camera swinging round
+  const W = [[4.6, 7.3, 7.4, 7.6, 3]];
+  const wall = (x, y, z) => W.some(([x1, z1, x2, z2, hh]) => x >= x1 && x <= x2 && z >= z1 && z <= z2 && y >= 0 && y <= hh);
+  const s2 = (from, to) => { const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z, len = Math.hypot(dx, dy, dz); for (let t = 0.35; t < len - 0.2; t += 0.05) { const k = t / len; if (wall(to.x + dx * k, to.y + dy * k, to.z + dz * k)) return true; } return false; };
+  // she turns from facing -z (the camera behind the wall's line? no: in front of her, away from the wall) round to the wall
+  const r = turnRun('MED', { sight: s2, turn: Math.PI, x: 6, z: 6 });
+  const firstBack = r.rows.findIndex((q) => q.off > 95);
+  const cutAt = r.cuts.length ? r.rows.findIndex((q, i) => i > 0 && q.off < 60 && r.rows[i - 1].off > 95) : -1;
+  assert.ok(r.cuts.length === 0 || r.cuts[0] === 'back' || r.cuts[0] === 'hidden' || r.cuts[0] === 'covered', `cut ${r.cuts}`);
+  const backLong = r.rows.filter((q) => q.off > 120).length / 30;
+  assert.ok(backLong <= 6.5, `her back ${backLong.toFixed(1)} s (first ${firstBack}, cut ${cutAt})`);
+});

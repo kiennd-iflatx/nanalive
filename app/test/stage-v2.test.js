@@ -58,3 +58,22 @@ test('the house as the camera sees it (houseBlocker): walls block unless the sta
   sightRoot(stage).traverse((o) => { if (o.name === 'porch') porch++; if (/^item:/.test(o.name)) items++; });
   assert.equal(porch, 1); assert.ok(items > 50, `items ${items}`);
 });
+
+test('the roofs as drawn (houseBlocker): the 0.5 m eaves, the eave below the wall top, the chimney, the porch roof; off from above', async () => {
+  const { houseBlocker } = await import('../../director/live-v2.js');
+  const stage = await createStage(null, { library: false });
+  const n = stage.nana, blocked = houseBlocker(stage);
+  n.position.set(-9, 0, 2); // she is in the yard beyond the house's left end, in front
+  // a cover ray along the front eave, 0.4 m out from the front wall at 2.55 m (under the wall top: the old wedge missed it)
+  assert.equal(blocked({ x: 9, y: 2.55, z: 0.4 }, { x: -2, y: 2.55, z: 0.4 }), true, 'the front eave');
+  // … past the eave's end (0.5 m beyond the left wall): open
+  assert.equal(blocked({ x: -6.7, y: 2.55, z: 4 }, { x: -6.7, y: 2.55, z: -10 }), false, 'beyond the eave');
+  // the chimney over the ridge (x -4.2, z -7)
+  assert.equal(blocked({ x: -4.2, y: 5.0, z: 3 }, { x: -4.2, y: 5.0, z: -12 }), true, 'the chimney');
+  // the porch roof (2.7 m, x -4.6…4.6, z 0…2.3): a ray across it at 2.68 m (the old slab: 2.4…2.85)
+  assert.equal(blocked({ x: -8, y: 2.68, z: 1.2 }, { x: 0, y: 2.68, z: 1.2 }), true, 'the porch roof');
+  // she is inside, the camera high over the house: the stage takes the roof off
+  n.position.set(0, 0, -4);
+  assert.equal(blocked({ x: 0, y: 7, z: -3 }, { x: 0, y: 1, z: -4 }), false, 'roof off from above');
+});
+
