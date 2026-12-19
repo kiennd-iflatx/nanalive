@@ -3,10 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "sample": "node scripts/sample-refs.mjs",
-    "detail": "node scripts/sample-detail.mjs",
-    "preview3d": "vite --host 127.0.0.1 --port 5321 --strictPort",
     "brain": "node brain/src/main.js",
     "brain:replay": "node brain/src/replay.js",
     "brain:test": "cd brain && node --test test/*.test.js",
@@ -16,8 +12,6 @@
     "app": "npm run build --prefix app && node app/server.js",
     "stream": "node stream/launch.js",
     "nana:status": "node stream/nana.js status",
-    "nana:on": "node stream/nana.js on",
-    "nana:off": "node stream/nana.js off",
     "nana:stream:on": "node stream/nana.js stream on",
     "nana:stream:off": "node stream/nana.js stream off"
   }

@@ -17,8 +17,7 @@ Chrome page: canvas.captureStream + the song  --WHIP-->  MediaMTX path `nana`
 ```
 npm run stream              # MediaMTX + camera page, kept alive (restarts Chrome when it dies, after 24 h, or after a minute without video)
 pm2 start ecosystem.config.cjs            # nana-brain + nana-stream   (--only nana-stream for the stream)
-npm run nana:status         # brain, stream, Nana's body, pm2
-npm run nana:off / nana:on  # Nana leaves / returns to her home (the game server's presence switch; the brain keeps running)
+npm run nana:status         # app :7792, brain, stream path, pm2
 npm run nana:stream:on / :off   # pm2 start / stop nana-stream
 ```
 

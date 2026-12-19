@@ -15,7 +15,7 @@ account; code that was useful in the game was copied here.
 | `music/` | Track list (`catalog.md`); the mp3 files are not in git | — |
 | `docs/` | Plans and briefs (`PLAN-NANA-LIVE-V2.md` first) | — |
 
-Old experiments (not used by the live): `pack/`, `viewer/`, `scripts/sample-*`.
+Old experiments (not used by the live, moved out of the way): `old/pack/`, `old/viewer/`, `old/scripts/` (they import the game repo; kept for reference). The root `node_modules` symlink to the game repo stays: `stage/` and `director/` resolve `three` through it.
 
 ## Run (home machine)
 - Brain: `npm run brain:install` once, then `npm run brain` (keys in `.env`, never committed).

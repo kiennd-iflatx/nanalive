@@ -18,7 +18,9 @@ const TEST_PAGE = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><m
 *{box-sizing:border-box}body{margin:0;background:#1d1a16;color:#3b2a1a;font:16px system-ui,sans-serif}
 .wrap{max-width:1280px;margin:0 auto;padding:12px}
 .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
-.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;background:radial-gradient(ellipse at 50% 60%,#4a2f1a 0%,#2a1b10 55%,#150e08 100%);color:#ffe2b0;font:600 clamp(16px,2.6vw,30px)/1.5 system-ui,sans-serif;transition:opacity .6s}
+.off.hide{opacity:0;pointer-events:none}.off span{max-width:30em;text-shadow:0 0 18px #ff9a3c88}
 form{display:flex;gap:8px;margin-top:10px}
 input{min-width:0;padding:10px;border:2px solid #7a5230;border-radius:8px;font:16px system-ui;background:#fff8ec}
 #name{flex:0 0 28%}#text{flex:1 1 auto}
@@ -26,10 +28,34 @@ button{flex:none;padding:10px 14px;border:2px solid #4d6b2a;border-radius:8px;ba
 ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
 li{margin:2px 0}b{color:#8a3b1a}
 </style></head><body><div class="wrap">
-<div class="vid"><iframe src="" id="v" allow="autoplay" allowfullscreen></iframe></div>
+<div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
 <ul id="log"></ul></div><script>
-document.getElementById('v').src = location.protocol + '//' + location.hostname + ':8888/nana/';
+(function () { // our own player (hls.js from /hls.min.js): no picture = a warm message in Nana's voice, retried by itself
+const v = document.getElementById('v'), off = document.getElementById('off'), msg = document.getElementById('offmsg');
+const lines = ['Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha 🕯️', 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè 📡', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé 🔥', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha ☕', 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây 🐈', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn ✨'];
+let li = Math.floor(Math.random() * lines.length); msg.textContent = lines[li];
+setInterval(function () { li = (li + 1) % lines.length; msg.textContent = lines[li]; }, 8000);
+const src = location.protocol + '//' + location.hostname + ':8888/nana/index.m3u8';
+let hls = null, last = 0, lastAt = Date.now(), timer = 0;
+function show(on) { off.classList.toggle('hide', !on); }
+function start() {
+  clearTimeout(timer); if (hls) { hls.destroy(); hls = null; }
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ lowLatencyMode: true, liveSyncDuration: 3, manifestLoadingMaxRetry: 0, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
+    hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) { show(true); timer = setTimeout(start, 4000); } });
+    hls.loadSource(src); hls.attachMedia(v);
+  } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.onerror = function () { show(true); timer = setTimeout(start, 4000); }; }
+  v.play().catch(function () {});
+}
+v.addEventListener('playing', function () { show(false); });
+setInterval(function () { // frozen picture for 10 s = the stream restarted: show the message and load again
+  if (v.currentTime !== last) { last = v.currentTime; lastAt = Date.now(); return; }
+  if (Date.now() - lastAt > 10000 && !v.paused) { show(true); lastAt = Date.now(); start(); }
+}, 2000);
+const sc = document.createElement('script'); sc.src = '/hls.min.js'; sc.onload = start; sc.onerror = function () { show(true); };
+document.head.appendChild(sc);
+})();
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
 f.onsubmit = async (e) => { e.preventDefault(); const text = t.value.trim(); if (!text) return; t.value = '';
   const li = document.createElement('li'); li.innerHTML = '<b></b>'; li.firstChild.textContent = n.value + ': '; li.append(text); log.prepend(li);
@@ -43,6 +69,10 @@ function startTestPage({ cfg, brain, log }) {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(TEST_PAGE); return;
+    }
+    if (req.method === 'GET' && url.pathname === '/hls.min.js') { // vendored hls.js (Apache-2.0), no CDN
+      try { res.writeHead(200, { 'content-type': 'application/javascript', 'cache-control': 'max-age=86400' }); res.end(fs.readFileSync(new URL('../static/hls.min.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
+      return;
     }
     if (req.method === 'POST' && url.pathname === '/chat') {
       let body = '';

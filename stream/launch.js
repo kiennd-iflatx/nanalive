@@ -90,6 +90,34 @@ async function pushLoop() {
   }
 }
 
+// ── the stand-by slate ───────────────────────────────────────────
+// While the camera is down (Chrome/ffmpeg restarting, ~30 s) a still picture (stream/slate.png, drawn by stream/make-slate.py) + silence
+// is pushed to the same MediaMTX path `nana` (and to the RTMP address when set), so viewers see the slate, not "stream not found".
+// Switching: MediaMTX lets a new publisher take over a path (overridePublisher), so the camera's ffmpeg simply replaces the slate on
+// `nana`; YouTube allows one connection per key, so the slate's YouTube push is its own process and is stopped just before the camera's
+// ffmpeg connects. The slate carries no music (silence): the camera's own sound sink is gone while it restarts.
+const SLATE = path.join(HERE, 'slate.png');
+const slates = new Map(); // 'mtx' | 'yt' -> child
+function slateOn() {
+  if (stopping || !fs.existsSync(SLATE)) return;
+  const targets = { mtx: `rtmp://127.0.0.1:${cfg.ports.rtmp}/nana` };
+  if (cfg.rtmp) targets.yt = cfg.rtmp;
+  for (const [name, url] of Object.entries(targets)) {
+    if (slates.has(name)) continue;
+    const [w, h] = cfg.size;
+    const a = ['-hide_banner', '-loglevel', 'error', '-re', '-loop', '1', '-framerate', String(cfg.fps), '-i', SLATE, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+      '-vf', `scale=${w}:${h},format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-profile:v', 'high', '-b:v', '1800k', '-maxrate', '1800k', '-bufsize', '3600k', '-g', String(cfg.fps * 2),
+      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-flvflags', 'no_duration_filesize', '-f', 'flv', url];
+    const p = spawn(cfg.ffmpeg, a, { stdio: ['ignore', 'ignore', 'ignore'] });
+    kids.add(p); slates.set(name, p);
+    p.on('exit', () => { kids.delete(p); if (slates.get(name) === p) slates.delete(name); });
+    log(`slate on (${name === 'yt' ? 'RTMP address' : 'MediaMTX'})`);
+  }
+}
+function slateOff(name) {
+  for (const [n, p] of [...slates]) if (!name || n === name) { slates.delete(n); try { p.kill('SIGTERM'); } catch { /* gone */ } log(`slate off (${n})`); }
+}
+
 // ── the login ─────────────────────────────────────────────────
 function cameraLogin() {
   if (IS_APP) return Promise.resolve({ token: '', hours: 0, app: true });
@@ -183,6 +211,7 @@ async function runX11(login) {
   let sinkId = '';
   const cleanup = async () => {
     for (const p of mine.slice().reverse()) { try { p.kill('SIGTERM'); } catch { /* gone */ } }
+    await sleep(300); slateOn(); // the picture goes on while Chrome and ffmpeg are started again
     if (sinkId) { await run('pactl', ['unload-module', sinkId]); sinkId = ''; activeSink = ''; }
     await sleep(1500);
     for (const p of mine) { try { p.kill('SIGKILL'); } catch { /* gone */ } }
@@ -241,16 +270,19 @@ async function runX11(login) {
     const outs = [`[f=flv:select=\\'v:0,a:0\\']rtmp://127.0.0.1:${cfg.ports.rtmp}/nana`, `[f=rtsp:rtsp_transport=tcp:select=\\'v:0,a:1\\']rtsp://127.0.0.1:${cfg.ports.rtsp}/nana-web`];
     if (cfg.rtmp) outs.push(`[f=flv:onfail=ignore:select=\\'v:0,a:0\\']${cfg.rtmp}`);
     a.push('-f', 'tee', outs.join('|'));
+    slateOff('yt'); // one connection per YouTube key: the slate's push stops, then the camera's ffmpeg connects (MediaMTX: it just replaces the slate)
     const ff = spawnKid('ffmpeg', cfg.ffmpeg, a, { env: xenv, stdio: ['ignore', 'pipe', 'pipe'] });
     let st = {}; let buf = '';
     ff.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); const m = /^(\w+)=(.*)$/.exec(l); if (m) st[m[1]] = m[2].trim(); } });
     let errs = ''; ff.stderr.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) { errs = redact(l).slice(0, 200); log(`ffmpeg: ${errs}`); } });
+    for (let i = 0; i < 40 && !(Number(st.frame) > 0) && !dead; i++) await sleep(250);
+    slateOff(); // the camera's frames are on the path: the slate is done
     log(cfg.rtmp ? 'ffmpeg started (NVENC): MediaMTX + the RTMP address' : 'ffmpeg started (NVENC): MediaMTX only (no NANA_RTMP_URL)');
 
     const t0 = Date.now(); let prev = { frame: 0, at: Date.now(), chrome: ticks(profile), ff: ticks('x11grab'), enc: 0 }; let stuck = 0, dup0 = 0, bytes0 = (await pathState()).bytes;
     const hz = 100;
     while (!dead && !stopping && Date.now() - t0 < cfg.recycleH * 3600 * 1000) {
-      await sleep(30000);
+      for (let i = 0; i < 30 && !dead && !stopping; i++) await sleep(1000); // 30 s between reports, but a dead child is seen within a second (the slate goes on at once)
       if (dead) break;
       const now = Date.now(), dt = (now - prev.at) / 1000, frame = Number(st.frame) || 0;
       const fps = ((frame - prev.frame) / dt).toFixed(1);
@@ -274,12 +306,14 @@ async function runX11(login) {
 async function cameraLoop() {
   let wait = 3000;
   while (!stopping) {
+    slateOn();
     try {
       const login = await cameraLogin();
       const t = Date.now();
       await (cfg.mode === 'whip' ? runChrome(login) : runX11(login));
       wait = Date.now() - t > 60000 ? 3000 : Math.min(wait * 2, 30000);
     } catch (err) { log(`camera: ${err.message}`); wait = Math.min(wait * 2, 30000); }
+    if (!stopping) slateOn();
     if (!stopping) await sleep(wait);
   }
 }
