@@ -72,7 +72,7 @@
           {
             "id": "7",
             "name": "Sequence",
-            "desc": "đi ngủ",
+            "desc": "đi ngủ: vào nhà, tới giường",
             "args": {},
             "input": [],
             "output": [],
@@ -106,7 +106,7 @@
                 "name": "Goto",
                 "desc": "",
                 "args": {
-                  "spot": "bedSide"
+                  "spot": "doorInside"
                 },
                 "input": [],
                 "output": [],
@@ -114,6 +114,17 @@
               },
               {
                 "id": "11",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "bedSide"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "12",
                 "name": "Act",
                 "desc": "",
                 "args": {
@@ -127,7 +138,7 @@
                 "children": []
               },
               {
-                "id": "12",
+                "id": "13",
                 "name": "Say",
                 "desc": "",
                 "args": {
@@ -143,7 +154,7 @@
                 "children": []
               },
               {
-                "id": "13",
+                "id": "14",
                 "name": "Act",
                 "desc": "",
                 "args": {
@@ -156,7 +167,7 @@
                 "children": []
               },
               {
-                "id": "14",
+                "id": "15",
                 "name": "Act",
                 "desc": "lên giường",
                 "args": {
@@ -174,7 +185,7 @@
         ]
       },
       {
-        "id": "15",
+        "id": "16",
         "name": "Loop",
         "desc": "phần chính",
         "args": {
@@ -185,7 +196,7 @@
         "output": [],
         "children": [
           {
-            "id": "16",
+            "id": "17",
             "name": "Weighted",
             "desc": "trở mình",
             "args": {
@@ -199,7 +210,7 @@
             "output": [],
             "children": [
               {
-                "id": "17",
+                "id": "18",
                 "name": "Sequence",
                 "desc": "ngủ say",
                 "args": {},
@@ -207,7 +218,7 @@
                 "output": [],
                 "children": [
                   {
-                    "id": "18",
+                    "id": "19",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -223,7 +234,7 @@
                 ]
               },
               {
-                "id": "19",
+                "id": "20",
                 "name": "Sequence",
                 "desc": "trở mình",
                 "args": {},
@@ -231,7 +242,7 @@
                 "output": [],
                 "children": [
                   {
-                    "id": "20",
+                    "id": "21",
                     "name": "Activity",
                     "desc": "",
                     "args": {
@@ -244,7 +255,7 @@
                     "children": []
                   },
                   {
-                    "id": "21",
+                    "id": "22",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -259,7 +270,7 @@
                 ]
               },
               {
-                "id": "22",
+                "id": "23",
                 "name": "Sequence",
                 "desc": "trở mình sang bên",
                 "args": {},
@@ -267,7 +278,7 @@
                 "output": [],
                 "children": [
                   {
-                    "id": "23",
+                    "id": "24",
                     "name": "Face",
                     "desc": "",
                     "args": {
@@ -279,7 +290,7 @@
                     "children": []
                   },
                   {
-                    "id": "24",
+                    "id": "25",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -298,7 +309,7 @@
         ]
       },
       {
-        "id": "25",
+        "id": "26",
         "name": "Sequence",
         "desc": "đóng",
         "args": {},
@@ -306,7 +317,7 @@
         "output": [],
         "children": [
           {
-            "id": "26",
+            "id": "27",
             "name": "Act",
             "desc": "",
             "args": {

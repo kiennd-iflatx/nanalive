@@ -50,7 +50,7 @@
             "name": "Goto",
             "desc": "",
             "args": {
-              "spot": "bedSide"
+              "spot": "doorInside"
             },
             "input": [],
             "output": [],
@@ -58,6 +58,17 @@
           },
           {
             "id": "6",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "bedSide"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "7",
             "name": "Act",
             "desc": "",
             "args": {
@@ -73,7 +84,7 @@
         ]
       },
       {
-        "id": "7",
+        "id": "8",
         "name": "Loop",
         "desc": "phần chính",
         "args": {
@@ -84,15 +95,22 @@
         "output": [],
         "children": [
           {
-            "id": "8",
-            "name": "Shuffle",
+            "id": "9",
+            "name": "Weighted",
             "desc": "trở mình",
-            "args": {},
+            "args": {
+              "weights": [
+                2,
+                2,
+                1,
+                1
+              ]
+            },
             "input": [],
             "output": [],
             "children": [
               {
-                "id": "9",
+                "id": "10",
                 "name": "Act",
                 "desc": "",
                 "args": {
@@ -106,7 +124,7 @@
                 "children": []
               },
               {
-                "id": "10",
+                "id": "11",
                 "name": "Act",
                 "desc": "",
                 "args": {
@@ -119,7 +137,7 @@
                 "children": []
               },
               {
-                "id": "11",
+                "id": "12",
                 "name": "Sequence",
                 "desc": "xoay người",
                 "args": {},
@@ -127,7 +145,7 @@
                 "output": [],
                 "children": [
                   {
-                    "id": "12",
+                    "id": "13",
                     "name": "Face",
                     "desc": "",
                     "args": {
@@ -139,7 +157,7 @@
                     "children": []
                   },
                   {
-                    "id": "13",
+                    "id": "14",
                     "name": "Act",
                     "desc": "",
                     "args": {
@@ -154,7 +172,7 @@
                 ]
               },
               {
-                "id": "14",
+                "id": "15",
                 "name": "Act",
                 "desc": "",
                 "args": {
@@ -171,7 +189,7 @@
         ]
       },
       {
-        "id": "15",
+        "id": "16",
         "name": "Sequence",
         "desc": "đóng",
         "args": {},
@@ -179,7 +197,7 @@
         "output": [],
         "children": [
           {
-            "id": "16",
+            "id": "17",
             "name": "Act",
             "desc": "",
             "args": {

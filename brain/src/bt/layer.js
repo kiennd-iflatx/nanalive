@@ -15,9 +15,13 @@ import { validateCommands } from '../commands.js';
 import { Vocab, normCam } from '../scene/vocab.js';
 import { classify, parseRequest, RequestQueue, LINES, fillLine } from '../scene/attention.js';
 import { topicIsFit } from '../scene/planner.js';
-import { BTree, CORE_NODES, loadTreeDir, weightedIndex, RUNNING, SUCCESS, FAILURE } from './core.js';
-import { NANA_NODES } from './nana-nodes.js';
+import { NanaContext, readTreeDir } from './context.js';
+import { weightedIndex } from './nodes.js';
 import { checkTrees } from './check.js';
+
+const RUNNING = 'running';
+const SUCCESS = 'success';
+const FAILURE = 'failure';
 
 export const BT_DEFAULTS = {
   enabled: true,
@@ -43,6 +47,8 @@ const BT_LINES = {
   open: ['Giờ Nana {title} nha.', 'Nào, {title} thôi~', 'Tới giờ {title} rồi nè.'],
   close: ['Xong rồi nè~', 'Vậy là xong, nghỉ xíu nha.', 'Ổn rồi, giờ làm việc khác thôi.'],
   rainIn: LINES.rainIn, rainOut: LINES.rainOut, sun: LINES.sun, greet: LINES.greet, greetBack: LINES.greetBack, shortNow: LINES.shortNow,
+  sleepyShort: ['Ưm… khuya rồi {who} ơi, mai Nana múa nhé~', 'Hả… Nana đang ngủ mà {who}, mai nha…', 'Khuya rồi, để sáng mai Nana làm cho {who} nha…'],
+  sleepyLong: ['Ưm… khuya rồi {who} ơi, sáng mai Nana {topic} nha~', 'Nana buồn ngủ quá, mai Nana {topic} cho {who} nhé…'],
   khiaLost: ['Huhu thua mất rồi… lần sau Nana cố hơn.', 'Thua rồi, buồn xíu thôi nha.'],
   khiaWon: ['Yay! Nana thắng rồi nè!', 'Thắng rồi, vui ghê!'],
   khiaOther: ['Ơ, ai đang nhắm Nana đó?!', 'Bắt đầu rồi, hồi hộp ghê!'],
@@ -62,12 +68,15 @@ export class BtLayer {
     this.log = (s) => brain.log(`[bt] ${s}`);
     this.vocab = new Vocab(cfg, { seenSpots: brain.seenSpots });
     const base = cfg.paths.brain || BRAIN_DIR;
-    this.lib = loadTreeDir(path.resolve(base, this.S.treesDir));
+    this.data = readTreeDir(path.resolve(base, this.S.treesDir));
     this.jobs = JSON.parse(fs.readFileSync(path.resolve(base, this.S.jobsFile), 'utf8')).jobs;
-    const problems = checkTrees(this.lib, { cfg, vocab: this.vocab, jobs: this.jobs, root: this.S.root });
+    this.ctx = new NanaContext(this.data);
+    const problems = checkTrees(this.data, { cfg, vocab: this.vocab, jobs: this.jobs, root: this.S.root, defs: this.ctx.nodeDefs });
     for (const p of problems) this.log(`tree check: ${p}`);
     this.problems = problems;
-    this.nodes = { ...CORE_NODES, ...NANA_NODES };
+    this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
+    this.gameDay = 0;      // +1 each game morning (state.hour passes 5.5): "once a day" is per game day
+    this.lastHour = null;
     this.root = this.instance(this.S.root, {});
     this.runner = { onDone: (id, ok, why, now) => this.onDone(id, ok, why, now) };
     // what happened, for the trees' conditions
@@ -94,16 +103,21 @@ export class BtLayer {
     this.stats = { jobs: 0, calls: { decide: 0, answer: 0 }, usd: 0, aiDecides: 0, codeDecides: 0, holds: 0 };
   }
 
-  instance(name, ctx) {
-    const t = this.lib.get(name);
-    if (!t) throw new Error(`no tree "${name}" in ${this.S.treesDir}`);
-    return new BTree(t, { nodes: this.nodes, lib: this.lib, rand: this.rand, ctx: { layer: this, now: () => this.now(), ...ctx } });
-  }
+  // A Tree (its own running state) of one tree file; owner = what its nodes read: { layer, job?, side? }.
+  instance(name, owner) { return this.ctx.instance(name, { layer: this, ...owner }); }
 
   // ---------- facts for the nodes ----------
 
   now() { return this.b.now(); }
+  // The game hour (state.hour from the body: a game day is 90 real minutes); the machine's clock only before the first state.
   hour() { const h = this.b.state.hour; if (typeof h === 'number') return h; const d = new Date(this.now()); return d.getHours() + d.getMinutes() / 60; }
+
+  // A new game day starts when the hour passes 5.5 (dawn).
+  trackDay() {
+    const h = this.hour();
+    if (this.lastHour != null && this.lastHour < 5.5 && h >= 5.5 && h < 12) this.gameDay += 1;
+    this.lastHour = h;
+  }
   raining() { return isRain(this.b.state.weather); }
   night() { return typeof this.b.state.night === 'boolean' ? this.b.state.night : (this.hour() >= 19 || this.hour() < 6); }
   crisis() { return this.now() < this.crisisUntil; }
@@ -132,7 +146,7 @@ export class BtLayer {
       this.lastAct = fields.name;
     }
     const id = this.b.sendHeavy(op, fields);
-    if (id) this.sent.add(id);
+    if (id) { this.sent.add(id); this.bodyGen += 1; }
     return id;
   }
 
@@ -173,8 +187,8 @@ export class BtLayer {
   onHello() {
     this.sent.clear();
     this.done.clear();
-    this.root.reset();
-    if (this.job) this.job.inst.reset(); // the body was reset: the job starts its tree again
+    this.root.interrupt();
+    this.bodyGen += 1; // the body was reset: running leaves send again
     for (const k of ['request', 'reaction']) { this.sideInst[k] = null; }
   }
 
@@ -202,6 +216,14 @@ export class BtLayer {
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
     const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này') };
+    // Asleep: every request still gets an answer within seconds. She sits up, rubs her eyes, says softly that it is
+    // late and she will do it tomorrow, and lies down again (the request is not kept: the night is quiet).
+    if (this.asleep()) {
+      this.say(fillLine(pick(req.short ? BT_LINES.sleepyShort : BT_LINES.sleepyLong, this.rand), v), { reply: true });
+      if (!this.side.request.some((x) => x.tree === 'wake-sleepy')) this.side.request.push({ tree: 'wake-sleepy', who, title: req.title, topic: req.topic, at: now });
+      this.journal(now, { kind: 'request', who, what: req.title, how: 'asleep' });
+      return;
+    }
     if (req.short) {
       if (this.queue.quotaLeft(who, now) <= 0) { this.say(fillLine(pick(LINES.quota, this.rand), v), { reply: true }); return; }
       this.queue.countAsk(who, now);
@@ -257,9 +279,10 @@ export class BtLayer {
   // ---------- the loop ----------
 
   step(now) {
+    this.trackDay();
     this.checkAnswer(now);
-    const s = this.root.tick();
-    void s;
+    if (!this.job && !this.decision.ready && !this.decision.pending) this.requestDecision(now);
+    this.root.tick();
   }
 
   // ---------- side trees: a viewer's short request, a reaction ----------
@@ -270,18 +293,18 @@ export class BtLayer {
     const item = this.side[k][0];
     if (!item) return FAILURE;
     if (!this.sideInst[k]) {
-      this.sideInst[k] = this.instance(item.tree, { side: item, job: this.job });
+      this.sideInst[k] = this.instance(item.tree, { side: item });
       if (item.key) this.say(pick(BT_LINES[item.key] || [], this.rand));
       if (item.face) this.light({ op: 'face', name: item.face, sec: 6 });
     }
     const s = this.sideInst[k].tick();
-    if (s === RUNNING) return RUNNING;
+    if (s === RUNNING || s === 'interrupted') return RUNNING;
     this.side[k].shift();
     this.sideInst[k] = null;
     return SUCCESS;
   }
 
-  haltSide(k) { if (this.sideInst[k]) { this.sideInst[k].reset(); this.sideInst[k] = null; } }
+  haltSide(k) { if (this.sideInst[k]) { this.sideInst[k].interrupt(); this.sideInst[k] = null; } }
 
   // ---------- jobs ----------
 
@@ -291,19 +314,30 @@ export class BtLayer {
     const j = this.job;
     if (!j) return FAILURE;
     const s = j.inst.tick();
-    if (s === RUNNING) return RUNNING;
+    if (s === RUNNING || s === 'interrupted') return RUNNING;
+    if (s !== SUCCESS && s !== FAILURE) this.log(`job tree ${j.tree}: ${s}`);
     this.endJob(s !== SUCCESS ? 'failed' : j.wrap ? 'wrapped' : 'done');
     return SUCCESS;
   }
 
-  suspendJob() { if (this.job) this.job.inst.suspend(); }
+  // Wrap the job up (its closing part plays): a viewer's request waits, or the part of the game day it belongs to is
+  // over ("đổi buổi thì kết thúc việc gọn rồi chọn việc mới hợp giờ"). Jobs a viewer asked for run to their end.
+  wrapUp(owner) {
+    const j = owner?.job || this.job;
+    if (!j) return false;
+    if (j.wrap) return true;
+    if (j.requestedBy || j.fallback) return false;
+    const e = this.jobs.find((x) => x.id === j.id);
+    if (e && !inHours(this.hour(), [(e.hours[0] - 0.6 + 24) % 24, (e.hours[1] + 0.75) % 24 || 24])) j.wrap = 'hour';
+    return !!j.wrap;
+  }
 
   endJob(why) {
     const j = this.job;
     if (!j) return;
     const now = this.now();
     this.job = null;
-    this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, result: why, source: j.source });
+    this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, result: why, source: j.source });
     if (j.projectId && why === 'done') this.b.memory.project(j.projectId, j.step || j.title, now);
     this.journal(now, { kind: 'job_end', job: j.id, title: j.title, result: why, min: Math.round((now - j.startedAt) / 6e4) });
     this.b.memory.save();
@@ -322,41 +356,50 @@ export class BtLayer {
 
   prefetchNext() { if (!this.decision.pending && !this.decision.ready) this.requestDecision(this.now()); }
 
-  // Candidates by code: hour, weather, mood, what she did today; never the job she just did.
+  // Candidates by code: hour (game), weather, mood, what she did this game day; never the job she just did.
+  // First the jobs whose hours have a little time left; else the ones that are about to start or end; else the fallback.
   candidates(now) {
     const hour = this.hour();
     const rain = this.raining();
     const mood = this.b.mood.snapshot();
-    const recent = this.history.since(now - 16 * 3600e3);
+    const today = this.history.rows.filter((r) => r.gameDay === this.gameDay);
+    const recent = this.history.rows.slice(-3);
     const cur = this.job ? [{ id: this.job.id, tree: this.job.tree }] : [];
     const lastTree = this.job?.tree || this.history.rows[this.history.rows.length - 1]?.tree;
-    const out = [];
-    for (const j of this.jobs) {
-      if (j.tree === lastTree) continue;            // no job twice in a row
-      if (!inHours(hour, j.hours)) continue;
-      if (j.rainOnly && !rain) continue;
-      if (j.oncePerDay && [...recent, ...cur].some((r) => r.id === j.id)) continue; // a meal, the hens' breakfast: once a day
-      let s = j.w;
-      if (rain && j.outdoor) s *= 0.15;
-      if (mood.energy < 0.3 && /tea|read|write|porch|craft/.test(j.tree)) s *= 1.3;
-      if (mood.joy > 0.7 && /garden|hens|cook|sweep/.test(j.tree)) s *= 1.2;
-      const doneToday = recent.filter((r) => r.tree === j.tree).length;
-      if (!j.night) s *= 1 / (1 + doneToday * 0.8);
-      if (recent.slice(-3).some((r) => r.tree === j.tree) && !j.night) s *= 0.5;
-      s *= 0.85 + this.rand() * 0.3;
-      const topic = j.topics?.length ? j.topics[Math.floor(this.rand() * j.topics.length)] : null;
-      out.push({ id: j.id, tree: j.tree, title: j.title, topic, score: Math.round(s * 100) / 100 });
+    const fits = [
+      (j) => inHours(hour, [j.hours[0], (j.hours[1] - 1 + 24) % 24]), // at least ~3 real minutes of its hours left
+      (j) => inHours(hour, [(j.hours[0] - 0.6 + 24) % 24, j.hours[1]]),
+    ];
+    for (const fit of fits) {
+      const out = [];
+      for (const j of this.jobs) {
+        if (j.tree === lastTree) continue;            // no job twice in a row
+        if (!fit(j)) continue;
+        if (j.rainOnly && !rain) continue;
+        if (j.oncePerDay && [...today, ...cur].some((r) => r.id === j.id)) continue; // a meal, the hens' breakfast: once a game day
+        let s = j.w;
+        if (rain && j.outdoor) s *= 0.15;
+        if (mood.energy < 0.3 && /tea|read|write|porch|craft/.test(j.tree)) s *= 1.3;
+        if (mood.joy > 0.7 && /garden|hens|cook|sweep/.test(j.tree)) s *= 1.2;
+        const doneToday = today.filter((r) => r.tree === j.tree).length;
+        if (!j.night) s *= 1 / (1 + doneToday * 0.8);
+        if (recent.some((r) => r.tree === j.tree) && !j.night) s *= 0.5;
+        s *= 0.85 + this.rand() * 0.3;
+        const topic = j.topics?.length ? j.topics[Math.floor(this.rand() * j.topics.length)] : null;
+        out.push({ id: j.id, tree: j.tree, title: j.title, topic, score: Math.round(s * 100) / 100 });
+      }
+      if (out.length) return out.sort((a, b) => b.score - a.score);
     }
-    if (!out.length) { const f = this.jobs.find((x) => x.tree !== lastTree && x.fallback) || this.jobs.find((x) => x.tree !== lastTree); out.push({ id: f.id, tree: f.tree, title: f.title, topic: null, score: 0 }); }
-    out.sort((a, b) => b.score - a.score);
-    return out;
+    const f = this.jobs.find((x) => x.fallback && x.tree !== lastTree) || this.jobs.find((x) => x.tree !== lastTree && !x.night && !x.oncePerDay);
+    return [{ id: f.id, tree: f.tree, title: f.title, topic: null, score: 0, fallback: true }];
   }
 
   useAI(now) {
     const b = this.b;
     if (!this.S.aiDecide || b.mind.kind === 'mock' || typeof b.mind.decide !== 'function') return false;
     if (b.cost.overBudget(now)) return false;
-    if (this.night() && (this.asleep() || this.hour() >= 23 || this.hour() < 5)) return false; // the night: code only
+    const h = this.hour();
+    if (this.asleep() || h >= 22.5 || h < 5.5) return false; // the night: code only
     return true;
   }
 
@@ -397,7 +440,7 @@ export class BtLayer {
     const best = top.slice(0, 3);
     const c = best[weightedIndex(best.map((x) => x.score), this.rand)] || top[0];
     const entry = this.jobs.find((j) => j.id === c.id);
-    return { entry, topic: c.topic, title: null, open: null, close: null, why: 'code', source: 'code', ending };
+    return { entry, topic: c.topic, title: null, open: null, close: null, why: 'code', source: 'code', ending, fallback: !!c.fallback };
   }
 
   requestJob(req, ending) {
@@ -413,12 +456,10 @@ export class BtLayer {
     const e = d.entry;
     if (d.close) this.say(d.close);
     const title = d.title || (d.topic && e.titleWithTopic ? fillLine(e.titleWithTopic, { topic: d.topic }) : e.title);
-    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
+    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, gameDay: this.gameDay, fallback: !!d.fallback, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
     const proj = !job.requestedBy && e.project ? this.openProject() : null;
     if (proj) { job.projectId = proj.id; job.step = proj.step; job.topic = job.topic || proj.goal; }
     job.inst = this.instance(e.tree, { job });
-    job.inst.ctx.wrapUp = () => job.wrap;
-    job.inst.ctx.onLoopEnd = () => this.prefetchNext();
     this.job = job;
     if (d.open) this.say(d.open);
     this.stats.jobs += 1;
@@ -461,7 +502,10 @@ export class BtLayer {
     const j = this.job;
     const scene = j ? { title: j.title, doing: j.title, kind: j.tree, talkable: !this.asleep(), for: j.requestedBy } : null;
     const lore = matchLore(b.lore, chat.map((c) => c.text).join(' '));
-    const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, effort: this.cfg.models.answerEffort || 'low' };
+    // the model by need: a real question -> models.reply (Sonnet); chatter -> models.answerQuick (Haiku, short and cheap)
+    const M = this.cfg.models;
+    const model = kind === 'question' ? M.reply : (M.answerQuick || M.reply);
+    const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' ? M.answerEffort : M.answerQuickEffort) || 'low' };
     const mind = b.pickMind({ chat: take }, now);
     const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false };
     this.answering = a;
