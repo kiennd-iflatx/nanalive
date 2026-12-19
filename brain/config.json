@@ -41,7 +41,7 @@
     "webSearchPerRequest": 0.01
   },
   "budget": {
-    "dailyUsd": 5.0,
+    "dailyUsd": 2.0,
     "frugalEveryMin": 15
   },
   "gate": {
@@ -198,7 +198,7 @@
     "en": "Oops, Nana spaced out a little, one sec~"
   },
   "game": {
-    "url": "http://127.0.0.1:3600",
+    "url": "http://127.0.0.1:7792",
     "reconnectMinMs": 1000,
     "reconnectMaxMs": 15000
   },
