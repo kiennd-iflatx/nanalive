@@ -28,14 +28,14 @@ export function deepMerge(a, b) {
   return out;
 }
 
-// Loads the API key file into process.env. The key is never printed or logged.
+// Loads the secrets file into process.env (CLAUDE_API_KEY, RESIDENT_BRIDGE_KEY). A key is never printed or logged.
 export function loadEnvFile() {
   const file = process.env.NANA_ENV_FILE || path.resolve(BRAIN_DIR, '..', '.env');
   if (!fs.existsSync(file)) return false;
   try {
-    // Only the one variable we need is taken from the file; nothing is printed.
+    // Only the variables we need are taken from the file; nothing is printed.
     const vars = parseEnv(fs.readFileSync(file, 'utf8'));
-    if (vars.CLAUDE_API_KEY && !process.env.CLAUDE_API_KEY) process.env.CLAUDE_API_KEY = vars.CLAUDE_API_KEY;
+    for (const k of ['CLAUDE_API_KEY', 'RESIDENT_BRIDGE_KEY', 'NANA_GAME_URL']) if (vars[k] && !process.env[k]) process.env[k] = vars[k];
     return !!process.env.CLAUDE_API_KEY;
   } catch { return false; }
 }

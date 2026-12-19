@@ -2,13 +2,16 @@
   "name": "nana-brain",
   "private": true,
   "type": "module",
-  "description": "The brain of Nana: bridge server, gate, mind, mood, memory",
+  "description": "The brain of Nana: client of the game server (namespace /resident), gate, mind, mood, memory",
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
-    "ws": "^8.18.0"
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io": "^4.8.4"
   }
 }

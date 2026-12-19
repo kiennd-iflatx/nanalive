@@ -1,4 +1,4 @@
-// Entry: npm run brain [-- --mock] [-- --config path] [-- --port N]
+// Entry: npm run brain [-- --mock] [-- --config path] [-- --port N] [-- --game http://127.0.0.1:3600]
 import { loadConfig, loadEnvFile } from './config.js';
 import { Brain } from './brain.js';
 import { startServer } from './server.js';
@@ -12,15 +12,16 @@ const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : un
 const overrides = {};
 if (opt('--port')) overrides.port = Number(opt('--port'));
 if (opt('--data')) overrides.dataDir = opt('--data');
+if (opt('--game')) process.env.NANA_GAME_URL = opt('--game'); // (beats the config's game.url)
 const cfg = loadConfig(opt('--config'), overrides);
 ensureDir(cfg.paths.data);
 
 const stamp = () => new Date().toTimeString().slice(0, 8);
 const log = (s) => console.log(`${stamp()} ${s}`);
 
+loadEnvFile(); // the secrets file: RESIDENT_BRIDGE_KEY (the link) and CLAUDE_API_KEY (the mind); never printed
 let mind = null;
 if (!flag('--mock')) {
-  loadEnvFile();
   if (process.env.CLAUDE_API_KEY) {
     const { ClaudeMind } = await import('./mind/claude.js');
     const { loadCatalog } = await import('./music.js');
@@ -37,7 +38,7 @@ try {
   log(err.code === 'EADDRINUSE' ? `port ${cfg.port} is already in use (another brain running?). Use --port N or stop the other one.` : `cannot start: ${err.message}`);
   process.exit(1);
 }
-log(`Nana brain listening: ws://${cfg.host}:${srv.port}/bridge  music: http://${cfg.host}:${srv.port}/music/  mind: ${brain.mind.kind}${brain.mind.kind === 'claude' ? ` (${cfg.models.reply})` : ''}`);
+log(`Nana brain: game ${process.env.NANA_GAME_URL || cfg.game.url}/resident  music: http://${cfg.host}:${srv.port}/music/  mind: ${brain.mind.kind}${brain.mind.kind === 'claude' ? ` (${cfg.models.reply})` : ''}`);
 
 const stop = async () => { log('stopping'); brain.memory.save(); await srv.close(); process.exit(0); };
 process.on('SIGINT', stop);

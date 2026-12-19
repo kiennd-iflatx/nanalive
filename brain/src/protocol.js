@@ -1,5 +1,18 @@
-// Bridge protocol v1 (the-viec/nana/bridge-protocol.md): parse tab -> brain messages,
-// build brain -> tab commands. Everything from the tab is untrusted data.
+// Bridge protocol v1 (game side: shared/resident-bridge.ts): parse game -> brain messages,
+// build brain -> game commands. Everything from the game is untrusted data.
+
+// The game server's v1 (shared/resident-bridge.ts, namespace /resident) -> the brain's own tab messages.
+// hello -> { t:'hello' }; a `done` carries `err` where the brain reads `why`; 'replaced' (another brain took over) and
+// anything unknown is dropped (null). state / visitor / left / chat pass through (parseTabMessage cleans them).
+export function fromGame(msg) {
+  if (!msg || typeof msg !== 'object') return null;
+  if (msg.t === 'state') return msg;
+  if (msg.t !== 'event') return null;
+  if (msg.kind === 'hello') return { t: 'hello', who: 'nana', build: `game-v${msg.v ?? 1}`, lang: 'vi' };
+  if (msg.kind === 'done') return { t: 'event', kind: 'done', id: msg.id, ok: !!msg.ok, why: msg.err ?? msg.why ?? null };
+  if (EVENT_KINDS.includes(msg.kind)) return msg;
+  return null;
+}
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia'];

@@ -1,31 +1,42 @@
 # Nana brain
 
-The brain of Nana, the AI resident of the game streamed as a chill live channel. The game tab
-is Nana's body; this program is her mind. They talk only through the bridge protocol
-(`the-viec/nana/bridge-protocol.md`): the brain is the WebSocket server at
-`ws://127.0.0.1:7788/bridge` and serves the mp3 files of `nana-live/music/` at
-`http://127.0.0.1:7788/music/<file>`.
+The brain of Nana, the AI resident of the game streamed as a chill live channel. Her body lives
+on the game server (ZooOnline `server/src/resident`); this program is her mind. It is a
+**client of the game server**: socket.io namespace `/resident` of `NANA_GAME_URL` (default
+`http://127.0.0.1:3600`), handshake `auth { key }` with `RESIDENT_BRIDGE_KEY`, one JSON message
+type `resident` (v1: `shared/resident-bridge.ts` in the game; `src/protocol.js` maps it). The
+game's hello/state/visitor/left/chat/done events come in; say/act/goto/face/activity/music/body/
+chatEcho commands go out. The brain also keeps a small http server on `127.0.0.1:7788`
+**only** for `/music/<file>` (the mp3 files of `nana-live/music/`, Range support; the camera
+page plays those URLs) and `/health`.
 
 ## Start
 
 ```bash
-npm run brain:install          # once: installs @anthropic-ai/sdk and ws into brain/node_modules
+npm run brain:install          # once: installs @anthropic-ai/sdk and socket.io-client into brain/node_modules
+# secrets: environment or the .env file (NANA_ENV_FILE, else nana-live/.env; git-ignored):
+#   RESIDENT_BRIDGE_KEY=<the same value the game server has>   CLAUDE_API_KEY=<optional: no key = mock mind>
 npm run brain                  # real mind (Claude) if CLAUDE_API_KEY is found, else the mock mind
 npm run brain -- --mock        # mock mind only (offline, no tokens)
-npm run brain -- --port 7790   # another port (default from config.json)
-npm run brain:fake-tab -- ws://127.0.0.1:7788/bridge "chào Nana"   # a fake tab: hello -> chat -> commands
+npm run brain -- --game http://127.0.0.1:3600   # another game server (also NANA_GAME_URL; config.json game.url)
+npm run brain -- --port 7790   # another port for the music/health door (default from config.json)
+npm run brain:fake-game -- 3600 "chào Nana"   # a fake game server (no browser): same key in env, then run the brain at it
 npm run brain:replay -- brain/replays/sample.jsonl                   # re-run saved events through gate + mock mind
 npm run brain:test             # unit + end-to-end tests (node:test)
 ```
 
-The key: only the environment variable `CLAUDE_API_KEY`. At start the brain reads it from the
-file named by `NANA_ENV_FILE`, else from `nana-live/.env` (only that one variable is taken; it is
-never printed or logged; `.env` is git-ignored). No key: the mock mind runs.
-Health: `http://127.0.0.1:7788/health` (tab connected, mind, mood, cost today).
+Against the game on test server 3600: start the game server with `RESIDENT_BRIDGE_KEY` set to a
+secret value, mark the account resident (`node scripts/set-resident.js <name>`), put the same
+value in nana-live `.env`, run `npm run brain`, then open Nana's page (the camera) of that
+account. No key = the brain does not connect (it logs that); a wrong key is refused and retried
+with a growing wait (1 s up to 15 s); a lost link is retried the same way (the body walks on its
+own meanwhile). Keys are never printed or logged. Only one brain per body: a second one replaces
+the first, and the replaced one does not reconnect.
+Health: `http://127.0.0.1:7788/health` (link up, mind, mood, cost today).
 
 ## How it works (one agent, sleeping between turns)
 
-- **Inbox** (`data/inbox.jsonl`): every tab event is written before it is handled and acked after;
+- **Inbox** (`data/inbox.jsonl`): every game event is written before it is handled and acked after;
   duplicates within 30 s are dropped; unacked events come back after a restart.
 - **Gate** (`src/gate.js`): decides when to wake the mind: chat batch (5 s after the first line,
   at most 10 s, or 10 lines), a visitor (once per 10 min per person), weather change, khỉa events,

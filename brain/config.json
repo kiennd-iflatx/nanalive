@@ -168,5 +168,10 @@
   "fallbackLine": {
     "vi": "Ơ… Nana lơ đãng xíu, đợi Nana chút nha~",
     "en": "Oops, Nana spaced out a little, one sec~"
+  },
+  "game": {
+    "url": "http://127.0.0.1:3600",
+    "reconnectMinMs": 1000,
+    "reconnectMaxMs": 15000
   }
 }

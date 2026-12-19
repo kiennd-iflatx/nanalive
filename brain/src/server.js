@@ -1,19 +1,22 @@
-// Bridge server: WebSocket at ws://<host>:<port>/bridge (one tab at a time) and the mp3 files
-// of the music folder at http://<host>:<port>/music/<file> (with Range support for seeking).
+// The brain's two doors. (1) A socket.io CLIENT of the game server: namespace /resident of cfg.game.url (default
+// http://127.0.0.1:3600), handshake auth { key } = RESIDENT_BRIDGE_KEY (never logged); messages are the v1 JSON of event
+// 'resident' (see protocol.js fromGame); reconnects with a growing wait. (2) A small http server on cfg.host:cfg.port ONLY for
+// /health and the mp3 files of the music folder at /music/<file> (Range support): the camera page plays those URLs.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { WebSocketServer } from 'ws';
+import { io as connect } from 'socket.io-client';
+import { fromGame } from './protocol.js';
 
 const MP3_RE = /^[A-Za-z0-9._-]+\.mp3$/;
 
-export function startServer({ cfg, brain, log = () => {} }) {
+export function startServer({ cfg, brain, log = () => {}, key = process.env.RESIDENT_BRIDGE_KEY, gameUrl = process.env.NANA_GAME_URL || cfg.game?.url }) {
   const musicDir = cfg.paths.music;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      res.end(JSON.stringify({ ok: true, tab: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4 }));
+      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4 }));
       return;
     }
     if (url.pathname.startsWith('/music/') && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -42,22 +45,41 @@ export function startServer({ cfg, brain, log = () => {} }) {
     res.writeHead(404); res.end();
   });
 
-  const wss = new WebSocketServer({ server, path: '/bridge', maxPayload: 64 * 1024 });
-  wss.on('error', () => {}); // listen errors are reported by server.listen below
-  let current = null;
-  wss.on('connection', (ws) => {
-    if (current && current.readyState === current.OPEN) { log('new tab connected: closing the old one'); current.close(4000, 'replaced'); }
-    current = ws;
-    brain.attach((cmd) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(cmd)); });
-    log('tab connected');
-    ws.on('message', (data) => {
-      try { brain.onMessage(data.toString()); } catch (err) { log(`message error: ${err.message}`); }
+  // The link to the game server. No key = no connection (the namespace would refuse it anyway).
+  let sock = null, closing = false;
+  if (!gameUrl || !key) {
+    log(!key ? 'RESIDENT_BRIDGE_KEY is not set: not connecting to the game server (set it in the environment or in the .env file)' : 'no game url: not connecting');
+  } else {
+    sock = connect(`${gameUrl.replace(/\/+$/, '')}/resident`, {
+      auth: { key }, transports: ['websocket'], reconnection: true,
+      reconnectionDelay: cfg.game?.reconnectMinMs ?? 1000, reconnectionDelayMax: cfg.game?.reconnectMaxMs ?? 15000, randomizationFactor: 0.3,
     });
-    ws.on('close', () => {
-      if (current === ws) { current = null; brain.detach(); log('tab disconnected'); }
+    let refused = null, replaced = false, wait = cfg.game?.reconnectMinMs ?? 1000, retry = null;
+    // socket.io retries a lost transport by itself, but not a refusal (wrong key) nor a drop by the game: we do, with a growing wait.
+    // Not when another brain took over this body (that one is the live one; two brains would fight for it).
+    const again = () => {
+      if (sock.active || retry || replaced) return;
+      retry = setTimeout(() => { retry = null; if (!sock.connected && !closing) sock.connect(); }, wait);
+      wait = Math.min(wait * 2, cfg.game?.reconnectMaxMs ?? 15000);
+    };
+    sock.on('connect', () => {
+      refused = null; replaced = false; wait = cfg.game?.reconnectMinMs ?? 1000;
+      brain.attach((cmd) => { if (sock.connected) sock.emit('resident', cmd); });
+      log(`connected to the game server ${gameUrl}`);
     });
-    ws.on('error', () => {});
-  });
+    sock.on('resident', (msg) => {
+      try {
+        const m = fromGame(msg);
+        if (m) brain.onMessage(m);
+        else if (msg?.kind === 'replaced') { replaced = true; log('another brain took over this body: not reconnecting'); }
+      } catch (err) { log(`message error: ${err.message}`); }
+    });
+    sock.on('disconnect', (why) => { brain.detach(); log(`disconnected from the game server (${why})`); again(); });
+    sock.on('connect_error', (err) => {
+      if (refused !== err.message) { refused = err.message; log(`cannot reach the game server ${gameUrl}: ${err.message} (trying again)`); }
+      again();
+    });
+  }
 
   let stepping = false;
   const timer = setInterval(async () => {
@@ -70,9 +92,9 @@ export function startServer({ cfg, brain, log = () => {} }) {
     server.once('error', (err) => { clearInterval(timer); reject(err); });
     server.listen(cfg.port, cfg.host, () => {
       resolve({
-        server, wss,
+        server, sock,
         port: server.address().port,
-        close: () => new Promise((r) => { clearInterval(timer); for (const c of wss.clients) c.terminate(); wss.close(); server.close(() => r()); }),
+        close: () => new Promise((r) => { clearInterval(timer); closing = true; if (sock) sock.close(); server.closeAllConnections?.(); server.close(() => r()); }),
       });
     });
   });
