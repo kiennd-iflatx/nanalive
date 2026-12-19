@@ -15,15 +15,15 @@ const MP3_RE = /^[A-Za-z0-9._-]+\.mp3$/;
 // path nana) and a chat box under it. A line typed here goes straight into the brain as a viewer chat (src 'dev').
 const TEST_PAGE = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nana live – thử</title><style>
-body{margin:0;background:#1d1a16;color:#3b2a1a;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#1d1a16;color:#3b2a1a;font:16px system-ui,sans-serif}
 .wrap{max-width:1280px;margin:0 auto;padding:12px}
 .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 form{display:flex;gap:8px;margin-top:10px}
-input{padding:10px;border:2px solid #7a5230;border-radius:8px;font:16px system-ui;background:#fff8ec}
-#name{width:120px}#text{flex:1}
-button{padding:10px 18px;border:2px solid #4d6b2a;border-radius:8px;background:#6f9a3a;color:#fff;font-weight:700;cursor:pointer}
-ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
+input{min-width:0;padding:10px;border:2px solid #7a5230;border-radius:8px;font:16px system-ui;background:#fff8ec}
+#name{flex:0 0 28%}#text{flex:1 1 auto}
+button{flex:none;padding:10px 14px;border:2px solid #4d6b2a;border-radius:8px;background:#6f9a3a;color:#fff;font-weight:700;cursor:pointer}
+ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
 li{margin:2px 0}b{color:#8a3b1a}
 </style></head><body><div class="wrap">
 <div class="vid"><iframe src="" id="v" allow="autoplay" allowfullscreen></iframe></div>
