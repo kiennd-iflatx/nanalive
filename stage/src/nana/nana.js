@@ -20,6 +20,60 @@ import { HandIK } from './ik.js';
 const TAU = Math.PI * 2;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
+// walking (stage-motion): the gaits' rate range, how fast she speeds up and slows (m/s²), where the last step ends,
+// the turning (rad/s, rad/s²), a turn bigger than this is turned on the spot first, the glide of the last few cm (m/s)
+const GAIT_RATE = [0.45, 1.35];
+const WALK_ACC = 1.1; const WALK_DEC = 0.9; const STOP_AT = 0.06;
+const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.6; const GLIDE = 0.25;
+const WALKING = /^(ual_)?(walk|jog|turn|crouch_walk)/;
+const D2R = Math.PI / 180; const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _ea = new THREE.Euler(); const _eb = new THREE.Euler();
+const _fl = new THREE.Vector3(); const _fr = new THREE.Vector3(); const _ft = new THREE.Vector3();
+// the middle of a foot (ankle and toe), world
+function footPoint(model, side, out) {
+  model.bones[`${side}Foot`].getWorldPosition(out);
+  return out.add(model.bones[`${side}ToeBase`].getWorldPosition(_ft)).multiplyScalar(0.5);
+}
+// Which foot stands on the ground, frame by frame: the lower one, but a foot still swinging forward (against her body)
+// does not take over until it is down on the ground or starts to go back (heel strike); -> the shift that keeps the
+// standing foot where it was ({ x, z }, world), never backwards along her way.
+class Planter {
+  constructor() { this.foot = null; this.at = null; this.prev = { Left: null, Right: null }; this.low = { Left: Infinity, Right: Infinity }; }
+  step(L, R, root, heading, dt) {
+    const fx = Math.sin(heading); const fz = Math.cos(heading);
+    const loc = (P) => (P.x - root.x) * fx + (P.z - root.z) * fz; // forward of her root
+    const v = {}; const P = { Left: L, Right: R };
+    for (const s of ['Left', 'Right']) { const l = loc(P[s]); v[s] = this.prev[s] == null ? 0 : (l - this.prev[s]) / dt; this.prev[s] = l; this.low[s] = Math.min(this.low[s], P[s].y); }
+    if (!this.foot) { this.foot = L.y <= R.y ? 'Left' : 'Right'; this.at = { x: P[this.foot].x, z: P[this.foot].z }; return { x: 0, z: 0 }; }
+    const o = this.foot === 'Left' ? 'Right' : 'Left';
+    const down = P[o].y <= this.low[o] + 0.008; // (on the ground: within 8 mm of its lowest)
+    if (!this.hold && P[o].y < P[this.foot].y - 0.004 && (down || v[o] <= 0.05)) { this.foot = o; this.at = { x: P[o].x, z: P[o].z }; return { x: 0, z: 0 }; }
+    let dx = this.at.x - P[this.foot].x; let dz = this.at.z - P[this.foot].z;
+    const along = dx * fx + dz * fz;
+    if (along < 0) { dx -= along * fx; dz -= along * fz; }
+    return { x: dx, z: dz };
+  }
+}
+
+// how fast a gait carries her at rate 1 (m/s), measured once on her own skeleton with the feet planted (as lockFeet)
+export function gaitSpeed(name) {
+  const c = CLIPS[name];
+  if (!c) return 1;
+  if (c._gait != null) return c._gait;
+  const m = buildModel({}); const g = new THREE.Group(); g.add(m.group);
+  const an = new Animator(m.bones, m.rest); an.play(name, { fade: 0 });
+  const dt = 1 / 60; const pl = new Planter(); let z = 0; let t = 0; let z0 = null; const A = new THREE.Vector3(); const B = new THREE.Vector3();
+  const warm = c.dur; const end = warm + c.dur * 2;
+  while (t < end) {
+    an.update(dt); t += dt;
+    g.position.z = z; g.updateMatrixWorld(true);
+    const d = pl.step(footPoint(m, 'Left', A), footPoint(m, 'Right', B), g.position, 0, dt);
+    z += d.z;
+    if (z0 == null && t >= warm) z0 = { z, t };
+  }
+  c._gait = z0 ? Math.max(0.05, (z - z0.z) / (t - z0.t)) : (c.speed || 1);
+  return c._gait;
+}
+
 export function createNana({ look = 'ranger', hat = true, spots = null, obstacles = null, rand = Math.random } = {}) {
   return new Nana({ look, hat, spots, obstacles, rand });
 }
@@ -47,6 +101,8 @@ export class Nana {
     this.blinkT = 0;
     this.lookTarget = null;
     this.look = { yaw: 0, pitch: 0 };
+    this.interests = null; // () => [{ x, y, z, kind }]: what she may glance at (the stage: the hens, the cat, the dog, the camera)
+    this.glance = null; this.glanceIn = 3 + rand() * 3; this.breathT = rand() * 4;
     this.walk = null;
     this.planner = null;  // (from, to) => [{x,z}…] (the stage sets it: paths round walls and furniture)
     this.atSpot = null;   // the spot she walked to and stands at (null while walking or after walking to a point)
@@ -155,6 +211,9 @@ export class Nana {
   }
 
   // carry: true or a prop name: walk with both hands holding it in front (walk_carry; basket unless named)
+  // stage-motion: her feet carry her (the foot on the ground stays where it is: the body moves by what the step gives,
+  // nana.lockFeet); she speeds up over the first steps and slows over the last ones; a small turn is walked in an arc,
+  // only a big one is turned on the spot first, stepping; the turn's speed eases in and out.
   walkTo(target, { speed = 1.0, fade = 0.35, carry = null } = {}) {
     const goal = this.resolveTarget(target);
     this.stopWalk();
@@ -167,50 +226,68 @@ export class Nana {
       if (path && path.length) points = [...path.slice(0, -1).map((q) => ({ x: q.x, z: q.z })), goal];
     }
     if (typeof carry === 'string') this.hold(carry);
-    const gait = speed < 0.8 ? 'walk_slow' : speed > 1.7 ? 'jog' : carry ? 'walk_carry' : 'walk';
+    const gait = speed < 0.6 ? 'walk_slow' : speed > 1.7 ? 'jog' : carry ? 'walk_carry' : 'walk';
     let clip = preferClip(gait, this.useLibrary);
-    if ((CLIPS[clip].speed || 1) * 1.4 < speed) clip = gait; // the library's gait is too slow for this: the hand-made one
+    if (gaitSpeed(clip) * GAIT_RATE[1] < speed) clip = gait; // the library's gait is too slow for this: the hand-made one
     let resolve;
     const p = new Promise((r) => { resolve = r; });
-    this.walk = { goal, speed, clip, phase: 'turn', resolve, fade, stuck: 0, points, spotName };
+    this.walk = { goal, speed, clip, phase: 'turn', resolve, fade, stuck: 0, points, spotName, v: 0, w: this.walk?.w || 0 };
     const first = points[0];
     const d = Math.hypot(goal.x - this.position.x, goal.z - this.position.z);
-    if (d < 0.05) { this.walk.phase = 'face'; } else if (Math.abs(this.angleTo(first)) > 0.7) this.anim.play('turn', { fade: 0.25 });
+    if (d < 0.05) { this.walk.phase = 'face'; this.restFrom(); } else if (Math.abs(this.angleTo(first)) > BIG_TURN) this.anim.play('turn', { fade: 0.3 });
     else { this.walk.phase = 'go'; this.anim.play(clip, { fade }); }
     return p;
   }
 
-  stopWalk() { if (this.walk) { this.walk.resolve(false); this.walk = null; } }
+  stopWalk() { if (this.walk) { this.walk.resolve(false); this.walk = null; } this.anim.adds.close = {}; }
 
   angleTo(g) { return wrap(Math.atan2(g.x - this.position.x, g.z - this.position.z) - this.heading); }
+
+  // the loop she rests in after walking (what she did before, or standing)
+  restFrom() {
+    const last = this.anim.lastLoop;
+    this.anim.play(last && !/^(ual_)?(walk|jog|turn|crouch_walk)/.test(last) ? last : preferClip('idle', this.useLibrary), { fade: 0.45 });
+  }
+
+  // turn toward an angle with the turning speed easing in and out (rad/s, rad/s²); -> what is left to turn (rad)
+  turnTo(to, dt, maxW = TURN_W, acc = TURN_ACC) {
+    const w = this.walk;
+    const d = wrap(to - this.heading);
+    const stopW = Math.sqrt(2 * acc * Math.abs(d)); // (as fast as still lets her stop on the angle)
+    const want = Math.sign(d) * Math.min(maxW, stopW);
+    w.w += Math.max(-acc * dt, Math.min(acc * dt, want - w.w));
+    const step = Math.abs(w.w * dt) > Math.abs(d) ? d : w.w * dt;
+    // turning on the spot (the turn's steps): round the foot that is down, not round her middle (that foot stays put)
+    const pivot = this.anim.current === 'turn' && Math.abs(step) > 1e-5;
+    let P = null;
+    if (pivot) { this.object3d.updateMatrixWorld(true); const L = footPoint(this.model, 'Left', _fl); const R = footPoint(this.model, 'Right', _fr); P = (L.y <= R.y ? L : R).clone(); }
+    this.heading = this.heading + step;
+    if (pivot) {
+      this.object3d.updateMatrixWorld(true);
+      const L = footPoint(this.model, 'Left', _fl); const R = footPoint(this.model, 'Right', _fr); const Q = L.y <= R.y ? L : R;
+      this.position.x += P.x - Q.x; this.position.z += P.z - Q.z;
+    }
+    return Math.abs(wrap(to - this.heading));
+  }
 
   stepWalk(dt) {
     const w = this.walk;
     if (!w) return;
-    const turnRate = 3.2; // rad/s
-    const turn = (to) => { const d = wrap(to - this.heading); this.heading = this.heading + Math.sign(d) * Math.min(Math.abs(d), turnRate * dt); return Math.abs(d); };
     if (w.phase === 'turn') {
-      if (turn(this.heading + this.angleTo(w.points[0])) < 0.25) { w.phase = 'go'; this.anim.play(w.clip, { fade: w.fade }); }
+      if (this.turnTo(this.heading + this.angleTo(w.points[0]), dt) < 0.35) { w.phase = 'go'; this.anim.play(w.clip, { fade: w.fade }); }
       return;
     }
     if (w.phase === 'go') {
-      const natural = CLIPS[w.clip].speed || 1;
-      const v = Math.min(w.speed, natural * 1.4);
-      this.anim.setSpeed(v / natural);
+      const natural = gaitSpeed(w.clip);
       // a corner of the path: walk on to the next one without stopping (turning as she goes)
-      while (w.points.length > 1 && Math.hypot(w.points[0].x - this.position.x, w.points[0].z - this.position.z) < Math.max(0.3, v * dt * 2)) w.points.shift();
+      while (w.points.length > 1 && Math.hypot(w.points[0].x - this.position.x, w.points[0].z - this.position.z) < Math.max(0.35, w.v * 0.5)) w.points.shift();
       const aim = w.points[0];
       const dx = aim.x - this.position.x;
       const dz = aim.z - this.position.z;
       const dist = Math.hypot(dx, dz);
-      if (w.points.length === 1 && dist <= Math.max(0.06, v * dt)) {
-        this.position.x = w.goal.x; this.position.z = w.goal.z;
-        w.phase = 'face';
-        this.anim.play(this.anim.lastLoop && !/^(ual_)?(walk|jog|turn|crouch_walk)/.test(this.anim.lastLoop) ? this.anim.lastLoop : preferClip('idle', this.useLibrary), { fade: 0.4 });
-        return;
-      }
+      const left = dist + w.points.slice(1).reduce((s, q, i, a) => s + Math.hypot(q.x - (i ? a[i - 1] : aim).x, q.z - (i ? a[i - 1] : aim).z), 0);
       // steer: toward the goal, away from what is in the way (a circle within 1.2 m ahead)
-      let ax = dx / dist; let az = dz / dist;
+      let ax = dx / (dist || 1); let az = dz / (dist || 1);
       for (const o of this.planner ? [] : this.obstacles) {
         const ox = o.x - this.position.x; const oz = o.z - this.position.z;
         const od = Math.hypot(ox, oz);
@@ -224,16 +301,69 @@ export class Nana {
           const n = Math.hypot(ax, az); ax /= n; az /= n;
         }
       }
-      turn(Math.atan2(ax, az));
-      const f = Math.cos(wrap(Math.atan2(ax, az) - this.heading)); // slow down while turning hard
-      const step = v * dt * Math.max(0.2, f);
-      this.position.x += Math.sin(this.heading) * step;
-      this.position.z += Math.cos(this.heading) * step;
+      const off = Math.abs(wrap(Math.atan2(ax, az) - this.heading));
+      this.turnTo(Math.atan2(ax, az), dt, TURN_W * 0.75);
+      // the speed: up over the first steps, down over the last ones, slower in a sharp turn; the steps' rate follows
+      const top = Math.min(w.speed, natural * GAIT_RATE[1]) * (off > 0.9 ? 0.45 : off > 0.45 ? 0.75 : 1);
+      const brake = Math.max(natural * GAIT_RATE[0], Math.sqrt(2 * WALK_DEC * Math.max(0, left - STOP_AT)));
+      const want = Math.min(top, brake);
+      w.v += Math.max(-WALK_DEC * 1.5 * dt, Math.min(WALK_ACC * dt, want - w.v));
+      this.anim.setSpeed(Math.max(GAIT_RATE[0], w.v / natural));
+      // near the goal: she stops on the foot that stands now, when what is left is where that foot is (her rest
+      // stance centres her over it): the other foot then comes up beside it in a small lifted step ('face'), the last
+      // cm glide in
+      const pf = this.plant?.foot ? footPoint(this.model, this.plant.foot, _ft) : null;
+      const ahead = pf ? (pf.x - this.position.x) * Math.sin(this.heading) + (pf.z - this.position.z) * Math.cos(this.heading) : 0;
+      if (w.points.length === 1 && ((pf && ahead >= -0.03 && left <= ahead + 0.015) || left <= 0.01)) {
+        w.phase = 'face';
+        // the closing step: the foot that is not standing lifts on its way to her rest stance (an arc over the fade,
+        // down at its end), so it does not drag along the ground; the standing one stays standing
+        const foot = this.plant ? (this.plant.foot === 'Left' ? 'Right' : 'Left') : null;
+        if (foot) { const of = footPoint(this.model, foot, new THREE.Vector3()); w.close = { foot, t: 0, dur: 0.5, lift: Math.min(1.3, 0.4 + Math.hypot(of.x - pf.x, of.z - pf.z) / 0.25) }; this.plant.hold = true; }
+        this.restFrom();
+      }
       return;
     }
     if (w.phase === 'face') {
-      if (w.goal.facing == null || turn(w.goal.facing) < 0.02) { const r = w.resolve; this.walk = null; this.atSpot = w.spotName; r(true); }
+      if (w.close) {
+        const c = w.close; c.t += dt;
+        const u = Math.min(1, c.t / c.dur); const b = Math.sin(Math.PI * u);
+        this.anim.adds.close = u >= 1 ? {} : { [`${c.foot}UpLeg`]: _qa.setFromEuler(_ea.set(-14 * b * c.lift * D2R, 0, 0)).clone(), [`${c.foot}Leg`]: _qb.setFromEuler(_eb.set(30 * b * c.lift * D2R, 0, 0)).clone() };
+        if (u >= 1) { w.close = null; if (this.plant) this.plant.hold = false; }
+      }
+      if (w.close) return; // (the closing step first)
+      // what is left of the way: glided in (a few cm at most) while she does not turn, the last turn to her facing,
+      // stepping if it is big
+      const turning = this.anim.current === 'turn';
+      const gx = w.goal.x - this.position.x; const gz = w.goal.z - this.position.z; const gd = Math.hypot(gx, gz);
+      const k = turning ? 0 : gd < 0.003 ? 1 : Math.min(1, (GLIDE * dt) / gd);
+      this.position.x += gx * k; this.position.z += gz * k;
+      let left = 0;
+      if (w.goal.facing == null) w.w = 0;
+      else {
+        left = this.turnTo(w.goal.facing, dt, TURN_W * 0.8);
+        if (left > 0.35 && this.anim.current !== 'turn') this.anim.play('turn', { fade: 0.3 });
+        if (left <= 0.35 && this.anim.current === 'turn') this.restFrom();
+      }
+      if (left < 0.01 && !turning && gd * (1 - k) < 0.003 && Math.abs(w.w) < 0.05) {
+        if (w.goal.facing != null) this.heading = w.goal.facing;
+        this.position.x = w.goal.x; this.position.z = w.goal.z;
+        const r = w.resolve; this.walk = null; this.atSpot = w.spotName; this.plant = null; r(true);
+      }
     }
+  }
+
+  // The foot on the ground stays where it is (stage-motion): after the pose of this frame, the body is moved by how far
+  // that foot would have slid (all of it while she walks, none when she stands still: the lock follows the walking
+  // motions' weight). The foot on the ground: the lower one; it changes when the other comes down.
+  lockFeet(dt) {
+    // (turning on the spot: no lock, the turn steps round her middle; the walk's own steps carry her)
+    const k = this.anim.base.reduce((s, a) => s + (WALKING.test(a.clip.name) && a.clip.name !== 'turn' ? a.w : 0), 0);
+    if (!this.walk || k < 0.02) { this.plant = null; return; }
+    this.object3d.updateMatrixWorld(true);
+    if (!this.plant) this.plant = new Planter();
+    const d = this.plant.step(footPoint(this.model, 'Left', _fl), footPoint(this.model, 'Right', _fr), this.position, this.heading, dt);
+    this.position.x += d.x; this.position.z += d.z; // (also while the steps fade in and out: the foot down stays down)
   }
 
   // ---------- each frame ----------
@@ -242,7 +372,18 @@ export class Nana {
     this.stepWalk(dt);
     this.actor.update(dt);
     this.stepLook(dt);
+    this.stepBreath(dt);
+    // a thing in hand changes: the old one goes into her hand, the new one comes out of it, and the hand dips toward
+    // her side meanwhile (as if putting one away and taking the other)
+    const ch = this.model.props.update(dt);
+    const dip = {};
+    for (const [hand, p] of Object.entries(ch)) {
+      const b = p < 1 ? Math.sin(Math.PI * p) : 0;
+      if (b > 0.001) { dip[`${hand}Arm`] = new THREE.Quaternion().setFromEuler(_ea.set(10 * b * D2R, 0, 0)); dip[`${hand}ForeArm`] = new THREE.Quaternion().setFromEuler(_ea.set(-24 * b * D2R, 0, 0)); }
+    }
+    this.anim.adds.dip = dip;
     this.anim.update(dt);
+    this.lockFeet(dt);
     this.ik.update(dt);
     this.syncAuto();
     // blink: every 2-5 s, 0.12 s
@@ -262,6 +403,43 @@ export class Nana {
     }
   }
 
+  // Glances (stage-motion: she is never stiff): every few seconds, a short look at something near (a hen, the cat,
+  // the dog; the camera now and then, rarely) or just round about; while she works, less often and less far. Not
+  // while she walks, sleeps, follows her hand or is told where to look.
+  stepGlance(dt, busy) {
+    const pose = this.motion || '';
+    const still = !this.walk && !busy && !/^(sleep|lie_down|sit_up_bed|sit_down|stand_up|sit_floor_down|stand_up_floor|turn)/.test(pose);
+    if (this.glance) { this.glance.left -= dt; if (this.glance.left <= 0 || !still) { this.glance = null; this.glanceIn = (this.isIdle() ? 3.5 : 8) + this.rand() * (this.isIdle() ? 4 : 8); } return; }
+    if (!still) return;
+    this.glanceIn -= dt;
+    if (this.glanceIn > 0) return;
+    const idle = this.isIdle();
+    this.glanceIn = (idle ? 3.5 : 8) + this.rand() * (idle ? 4 : 8);
+    this.object3d.updateMatrixWorld(true);
+    const me = this.position; const h = this.heading;
+    const around = (this.interests?.() || []).filter((p) => {
+      const d = Math.hypot(p.x - me.x, p.z - me.z); const a = Math.abs(wrap(Math.atan2(p.x - me.x, p.z - me.z) - h));
+      return d > 0.4 && d < (p.kind === 'camera' ? 8 : 7) && a < (p.kind === 'camera' ? 1.2 : 1.9);
+    });
+    const cam = around.find((p) => p.kind === 'camera');
+    const things = around.filter((p) => p.kind !== 'camera');
+    let at;
+    if (cam && this.rand() < 0.12) at = cam; // (the camera: rarely)
+    else if (things.length && this.rand() < 0.75) at = things[Math.floor(this.rand() * things.length) % things.length];
+    else { const a = h + (this.rand() - 0.5) * 1.4; at = { x: me.x + Math.sin(a) * 3, y: (me.y || 0) + 0.6 + this.rand() * 0.8, z: me.z + Math.cos(a) * 3 }; }
+    this.glance = { at: new THREE.Vector3(at.x, at.y ?? 0.3, at.z), left: (idle ? 1.4 : 0.9) + this.rand() * (idle ? 1.4 : 0.8), max: idle ? 0.9 : 0.5, kind: at.kind || 'about' };
+  }
+  isIdle() { return /^(ual_)?(idle|sit_chair|sit_floor|sit_edge|sit_rock|look_around|idle_look|idle_shift)/.test(this.motion || ''); }
+
+  // breathing: the chest rises and falls a little, always (slower and deeper asleep)
+  stepBreath(dt) {
+    const asleep = /^sleep/.test(this.motion || '');
+    const T = asleep ? 5.2 : 3.8; const A = asleep ? 1.8 : 1.1;
+    this.breathT = (this.breathT + dt / T) % 1;
+    const b = Math.sin(this.breathT * Math.PI * 2) * A * D2R;
+    this.anim.adds.breath = { Spine1: _qa.setFromEuler(_ea.set(-0.4 * b, 0, 0)).clone(), Spine2: _qb.setFromEuler(_eb.set(-b, 0, 0)).clone(), Neck: new THREE.Quaternion().setFromEuler(_ea.set(1.1 * b, 0, 0)) };
+  }
+
   // head and eyes toward a point: the neck takes 40 %, the head 60 %, within ±70° sideways and ±35° up / down
   stepLook(dt) {
     const want = { yaw: 0, pitch: 0 };
@@ -269,18 +447,22 @@ export class Nana {
     let look = this.lookTarget;
     let fromHand = false;
     if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) { look = this.ik.resolve(t, new THREE.Vector3()); fromHand = true; } }
+    this.stepGlance(dt, !!look);
+    let glancing = false;
+    if (!look && this.glance) { look = this.glance.at; glancing = true; }
     if (look) {
       const head = new THREE.Vector3();
       this.model.bones.Head.getWorldPosition(head);
       const local = this.object3d.worldToLocal(look.clone());
       const hl = this.object3d.worldToLocal(head.clone());
       const d = local.sub(hl);
-      const yawMax = fromHand ? 0.5 : 1.22; // (following the hand: a glance, not a turn away from the camera)
+      const yawMax = fromHand ? 0.5 : glancing ? this.glance.max : 1.22; // (following the hand: a glance, not a turn away from the camera)
       want.yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -yawMax, yawMax);
       // (following the hand: the head bows at most ~14°, the big head would hide the face; the eyes do the rest)
       want.pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, fromHand ? 0.25 : 0.6);
     }
-    const k = 1 - Math.exp(-dt * 6);
+    const k = 1 - Math.exp(-dt * (glancing || this.look.glanced ? 3.2 : 6)); // (a glance turns the head slower: calm)
+    this.look.glanced = glancing;
     this.look.yaw += (want.yaw - this.look.yaw) * k;
     this.look.pitch += (want.pitch - this.look.pitch) * k;
     const ex = this.anim.extra;

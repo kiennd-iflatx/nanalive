@@ -49,12 +49,14 @@ export class HandIK {
     if (typeof t !== 'string') return null;
     const [thing, hook] = t.split('.');
     for (const hand of ['Right', 'Left']) {
-      if (this.nana.model.props.held[hand] !== thing) continue;
-      const m = this.nana.model.props.mesh(hand);
+      const pr = this.nana.model.props;
+      if (pr.held[hand] !== thing && pr.shown?.[hand]?.name !== thing) continue; // (also while it is still going into her hand)
+      const m = pr.cache.get(`${thing}:${hand}`);
       const p = PROPS[thing].hooks?.[hook || Object.keys(PROPS[thing].hooks || {})[0]];
       if (!m || !p) continue;
       m.updateWorldMatrix(true, false);
-      return out.set(p[0] * SCALE, p[1] * SCALE, p[2] * SCALE).applyMatrix4(m.matrixWorld);
+      const k = (m.userData.full || 1) / (m.scale.x || 1); // (where the hook is at full size, while the thing grows or shrinks in hand)
+      return out.set(p[0] * SCALE * k, p[1] * SCALE * k, p[2] * SCALE * k).applyMatrix4(m.matrixWorld);
     }
     const hk = this.nana.hooks?.[t];
     return hk ? this.resolve(hk, out) : null;
@@ -84,7 +86,7 @@ export class HandIK {
       const tipW = r.tip ? this.resolve(r.tip, new THREE.Vector3()) : null;
       const tipLocal = tipW ? handBone.worldToLocal(tipW) : r.tip && r.lastTip ? r.lastTip.clone() : GRIP.clone();
       if (tipW) r.lastTip = tipLocal.clone();
-      solve(bones[`${h}Arm`], bones[`${h}ForeArm`], handBone, T, r.w, h === 'Left' ? 1 : -1, tipLocal);
+      solve(bones[`${h}Arm`], bones[`${h}ForeArm`], handBone, T, r.w * r.w * (3 - 2 * r.w), h === 'Left' ? 1 : -1, tipLocal); // (eased in and out: stage-motion)
       const eff = handBone.localToWorld(tipLocal.clone());
       r.err = eff.distanceTo(T);
       if (!r.reached && r.w >= 1 && r.err < 0.03) { r.reached = true; r.resolve?.(true); r.resolve = null; }

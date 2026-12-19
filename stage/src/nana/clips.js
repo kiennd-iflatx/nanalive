@@ -80,13 +80,39 @@ const walkPose = (k, knee, armS, fore, lean = 2) => [
   merge(leg('R', [-4, 0, 0], [20, 0, 0]), leg('L', [-6, 0, 0], [knee * 1.4, 0, 0]), REST_ARMS, { Spine: [lean, 0, 0] }),
 ];
 const bob = (dur, h) => cycle(dur, [[0, 0, 0], [0, h, 0], [0, 0, 0], [0, h, 0]]);
+// stage-motion: a walk built from the gait cycle (per leg: heel down at 0, foot flat, mid-stance, heel off, toe off at
+// 0.6, the swing with the knee bent most at 0.75 so the foot clears the ground, the leg reaching forward at 0.9; the
+// other leg half a cycle later): both feet are down around each heel strike (no shuffling foot), the standing foot
+// goes back under her at an even pace (so the planted foot carries her steadily), the arms swing against the legs.
+// k: the hip's swing (deg), knee: the swing's knee bend, armS / fore: the arms, lean: forward, n keys a cycle.
+const GAIT = (knee) => [ // phase, hip (× k: - = forward), knee (deg), foot (+ = toes down)
+  [0, -1, 4, -6], [0.1, -0.72, 14, 0], [0.3, -0.12, 7, 0], [0.5, 0.62, 9, 8], [0.6, 0.86, 30, 18],
+  [0.75, 0.15, knee, 4], [0.9, -0.92, knee * 0.35, -8], [1, -1, 4, -6]];
+const gaitAt = (ph, knee) => {
+  const G = GAIT(knee);
+  ph = ((ph % 1) + 1) % 1;
+  let i = 0; while (i < G.length - 2 && ph >= G[i + 1][0]) i += 1;
+  const [a, b] = [G[i], G[i + 1]]; const u = (ph - a[0]) / (b[0] - a[0]);
+  return a.slice(1).map((x, j) => x + (b[j + 1] - x) * u);
+};
+const gaitPose = ({ k, knee, armS, fore, lean = 2, twist = 4 }, ph) => {
+  const side = (p) => { const [h, kn, f] = gaitAt(p, knee); return [h * k, kn, f]; };
+  const [hL, kL, fL] = side(ph); const [hR, kR, fR] = side(ph + 0.5);
+  const c = Math.cos(ph * 2 * Math.PI);
+  return merge(leg('L', [hL, 0, 0], [kL, 0, 0], [fL, 0, 0]), leg('R', [hR, 0, 0], [kR, 0, 0], [fR, 0, 0]),
+    arm('L', [(hR / k) * armS, 0, 7], [fore * (1.3 - 0.3 * c), 0, 0]), arm('R', [(hL / k) * armS, 0, -7], [fore * (1.3 + 0.3 * c), 0, 0]),
+    { Spine: [lean, -twist * c, 0], Spine2: [0, twist * 1.5 * c, 0], Hips: [0, 0, 1.5 * Math.cos(ph * 2 * Math.PI)] });
+};
+const gaitKeys = (dur, o, n = 12) => Array.from({ length: n + 1 }, (_, i) => [(dur * i) / n, gaitPose(o, i / n)]);
+// the hips: lowest just after each heel strike (both feet down, knees giving a little), back up over the standing foot
+const gaitBob = (dur, h) => Array.from({ length: 9 }, (_, i) => [(dur * i) / 8, [0, -h * 0.5 * (1 + Math.cos(((i / 8) * 4 - 0.2) * Math.PI)), 0]]);
 // (speed: m/s at rate 1, the stance foot's speed measured on the skeleton: walkTo plays faster or slower to match)
-clip('walk', 'đi', 'base', 1.0, cycle(1.0, walkPose(26, 30, 22, -14)), { loop: true, root: bob(1.0, 0.05), speed: 0.8 });
-clip('walk_slow', 'đi chậm', 'base', 1.4, cycle(1.4, walkPose(17, 22, 12, -10)), { loop: true, root: bob(1.4, 0.03), speed: 0.35 });
+clip('walk', 'đi', 'base', 1.0, gaitKeys(1.0, { k: 24, knee: 62, armS: 20, fore: -14 }), { loop: true, root: gaitBob(1.0, 0.05), speed: 0.8 });
+clip('walk_slow', 'đi chậm', 'base', 1.4, gaitKeys(1.4, { k: 16, knee: 52, armS: 11, fore: -10, twist: 2 }), { loop: true, root: gaitBob(1.4, 0.03), speed: 0.35 });
 clip('jog', 'chạy nhẹ', 'base', 0.66, cycle(0.66, walkPose(40, 62, 34, -72, 9)), { loop: true, root: bob(0.66, 0.09), speed: 2.2 });
-clip('walk_carry', 'đi mang đồ', 'base', 1.1, cycle(1.1, walkPose(22, 26, 0, 0).map((p) => merge(p, HOLD))), { loop: true, root: bob(1.1, 0.04), speed: 0.45, prop: { name: 'basket', hand: 'Right' } });
+clip('walk_carry', 'đi mang đồ', 'base', 1.1, gaitKeys(1.1, { k: 20, knee: 56, armS: 0, fore: 0, twist: 1 }).map(([t, p]) => [t, merge(p, HOLD)]), { loop: true, root: gaitBob(1.1, 0.04), speed: 0.45, prop: { name: 'basket', hand: 'Right' } });
 clip('turn', 'quay người (bước tại chỗ)', 'base', 0.8, cycle(0.8, [
-  merge(STAND, leg('L', [-16, 0, 0], [26, 0, 0]), { Spine: [0, 6, 0] }), merge(STAND), merge(STAND, leg('R', [-16, 0, 0], [26, 0, 0]), { Spine: [0, -6, 0] }), merge(STAND)]), { loop: true, root: bob(0.8, 0.02) });
+  merge(STAND, leg('L', [-20, 0, 0], [40, 0, 0]), { Spine: [0, 6, 0] }), merge(STAND), merge(STAND, leg('R', [-20, 0, 0], [40, 0, 0]), { Spine: [0, -6, 0] }), merge(STAND)]), { loop: true, root: bob(0.8, 0.02) });
 
 // --- sitting, getting up, the floor, kneeling, lying
 clip('sit_chair', 'ngồi ghế', 'base', 3.6, cycle(3.6, [merge(SIT, { Spine2: [-1, 0, 0] }), merge(SIT, { Spine2: [2, 0, 0], Head: [-2, 0, 0] })]), { loop: true, root: [[0, [0, SIT_Y, -0.05]]] });
@@ -102,6 +128,10 @@ clip('sit_edge', 'ngồi mép, chân đung đưa', 'base', 2.4, cycle(2.4, [
 clip('stand_up_floor', 'đứng dậy từ ngồi bệt', 'base', 1.2, [[0, merge(FLOOR_LEGS, { Spine: [-4, 0, 0] })],
   [0.6, merge(KNEEL_LEGS, both({ LeftArm: [-30, 0, 10], LeftForeArm: [-20, 0, 0] }), { Spine: [30, 0, 0] })], [1.2, STAND]],
 { root: [[0, [0, FLOOR_Y, -0.1]], [0.6, [0, KNEEL_Y, -0.2]], [1.2, [0, 0, 0]]], then: 'hold', next: 'idle' });
+// stage-motion: down onto the floor from standing (the way back of stand_up_floor: a knee down, then the seat)
+clip('sit_floor_down', 'ngồi bệt xuống', 'base', 1.3, [[0, STAND],
+  [0.65, merge(KNEEL_LEGS, both({ LeftArm: [-30, 0, 10], LeftForeArm: [-20, 0, 0] }), { Spine: [28, 0, 0] })], [1.3, merge(FLOOR_LEGS, { Spine: [-4, 0, 0] })]],
+{ root: [[0, [0, 0, 0]], [0.65, [0, KNEEL_Y, -0.2]], [1.3, [0, FLOOR_Y, -0.1]]], then: 'hold' });
 clip('kneel', 'quỳ', 'base', 3, cycle(3, [merge(KNEEL_LEGS, REST_ARMS, { Spine: [4, 0, 0] }), merge(KNEEL_LEGS, REST_ARMS, { Spine: [6, 0, 0], Head: [4, 0, 0] })]), { loop: true, root: [[0, [0, KNEEL_Y, -0.4]]] });
 clip('squat', 'ngồi xổm', 'base', 3, cycle(3, [merge(SQUAT_LEGS, both({ LeftArm: [-30, 0, 8], LeftForeArm: [-30, 0, 0] }), { Spine: [22, 0, 0], Head: [-14, 0, 0] }),
   merge(SQUAT_LEGS, both({ LeftArm: [-32, 0, 8], LeftForeArm: [-34, 0, 0] }), { Spine: [24, 0, 0], Head: [-10, 0, 0] })]), { loop: true, root: [[0, [0, SQUAT_Y, -0.1]]] });

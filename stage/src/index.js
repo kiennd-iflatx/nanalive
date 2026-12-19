@@ -264,6 +264,13 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
 
   let cutTarget = null;
   let camAt = null; // (the last camera drawn: the rain and the snow fall round it)
+  // what she may glance at when she stands or sits still (stage-motion): the hens, the cat, the dog, the camera
+  nana.interests = () => {
+    const out = [];
+    if (zoo) for (const a of zoo.list) if (a.object3d.visible !== false) out.push({ x: a.object3d.position.x, y: a.object3d.position.y + 0.25, z: a.object3d.position.z, kind: a.kind });
+    if (camAt) out.push({ x: camAt.x, y: camAt.y, z: camAt.z, kind: 'camera' });
+    return out;
+  };
   let lastAct = null;
   // Nana as the yard sees her
   const herNow = () => {

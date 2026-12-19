@@ -162,23 +162,22 @@ export class FaceRig {
   visible() { return [...this.cache.entries()].filter(([, m]) => m.visible).map(([k]) => k); }
 }
 
-// Things in her hands: one mesh per thing, glued to a hand bone, made when first held.
+// Things in her hands: one mesh per thing, glued to a hand bone, made when first held. stage-motion: a change of
+// thing is never a pop: the old one shrinks into her hand (OUT s), then the new one grows out of it (IN s); held is
+// what she holds or is about to hold, shown what is drawn now (and how big, 0..1); settle() finishes at once (sheets).
+const PROP_OUT = 0.22; const PROP_IN = 0.3;
+const easeProp = (u) => u * u * (3 - 2 * u);
 export class PropRig {
   constructor(bones, mat) {
     this.bones = bones;
     this.mat = mat;
     this.cache = new Map();
     this.held = { Right: null, Left: null };
+    this.shown = { Right: { name: null, s: 0, t: 9 }, Left: { name: null, s: 0, t: 9 } };
   }
 
-  hold(name, hand = 'Right') {
-    const cur = this.held[hand];
-    if (cur === name) return;
-    if (cur) this.cache.get(`${cur}:${hand}`).visible = false;
-    this.held[hand] = name || null;
-    if (!name) return;
+  make(name, hand) {
     const def = PROPS[name];
-    if (!def) { this.held[hand] = null; return; }
     const key = `${name}:${hand}`;
     if (!this.cache.has(key)) {
       const m = new THREE.Mesh(bake(def.boxes, PROP_COLOURS), this.mat);
@@ -186,13 +185,54 @@ export class PropRig {
       m.castShadow = true;
       m.position.set(def.at[0] * SCALE, def.at[1] * SCALE, def.at[2] * SCALE);
       m.rotation.set(...def.rot);
-      if (def.scale) m.scale.setScalar(def.scale); // (stage-fix1: small things read on the stream: the knife, the sickle…)
+      m.userData.full = def.scale || 1; // (stage-fix1: small things read on the stream: the knife, the sickle…)
+      m.scale.setScalar(m.userData.full);
+      m.visible = false;
       this.bones[`${hand}Hand`].add(m);
       this.cache.set(key, m);
     }
-    this.cache.get(key).visible = true;
+    return this.cache.get(key);
   }
 
-  // the mesh of what a hand holds (or null)
+  hold(name, hand = 'Right') {
+    name = name && PROPS[name] ? name : null;
+    if (this.held[hand] === name) return;
+    this.held[hand] = name;
+    if (name) this.make(name, hand);
+    const sh = this.shown[hand];
+    if (sh.name !== name) sh.t = 0; // (a change starts: the hand's dip follows it, nana.js)
+  }
+
+  // each frame: the shrinking and growing; -> { hand: 0..1 } how far each changing hand is through its change
+  update(dt) {
+    const out = {};
+    for (const hand of ['Right', 'Left']) {
+      const sh = this.shown[hand]; const want = this.held[hand];
+      const win = PROP_OUT + PROP_IN;
+      if (sh.name === want && (sh.s >= 1 || !want) && sh.t >= win) continue;
+      sh.t += dt;
+      if (sh.name !== want) {
+        if (sh.name && sh.s > 0) sh.s = Math.max(0, sh.s - dt / PROP_OUT);
+        if (!sh.name || sh.s <= 0) { if (sh.name) this.cache.get(`${sh.name}:${hand}`).visible = false; sh.name = want; sh.s = 0; }
+      } else if (want) sh.s = Math.min(1, sh.s + dt / PROP_IN);
+      if (sh.name) { const m = this.cache.get(`${sh.name}:${hand}`); m.visible = sh.s > 0.001; m.scale.setScalar(m.userData.full * Math.max(0.001, easeProp(sh.s))); }
+      out[hand] = Math.min(1, sh.t / win); // (the hand's dip runs its whole course, even when nothing new comes)
+      if (sh.name === want && !want) sh.s = 0;
+    }
+    return out;
+  }
+
+  // every change finished at once (contact sheets, a fresh pose)
+  settle() {
+    for (const hand of ['Right', 'Left']) {
+      const sh = this.shown[hand];
+      if (sh.name && sh.name !== this.held[hand]) this.cache.get(`${sh.name}:${hand}`).visible = false;
+      sh.name = this.held[hand]; sh.s = sh.name ? 1 : 0; sh.t = PROP_OUT + PROP_IN;
+      if (sh.name) { const m = this.cache.get(`${sh.name}:${hand}`); m.visible = true; m.scale.setScalar(m.userData.full); }
+    }
+  }
+
+  // the mesh of what a hand holds or is about to hold (or null); view: what is drawn now { name, s }
   mesh(hand) { const n = this.held[hand]; return n ? this.cache.get(`${n}:${hand}`) : null; }
+  view(hand) { const sh = this.shown[hand]; return sh.name && sh.s > 0 ? { name: sh.name, s: easeProp(sh.s) } : null; }
 }

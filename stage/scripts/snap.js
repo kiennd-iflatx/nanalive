@@ -1,5 +1,6 @@
 // Contact sheets drawn on the CPU (no GPU, no browser), for checking poses, faces and things in hand:
 //   node scripts/snap.js turn|faces|clips|<clip,clip,…> [out.png] [--look ranger] [--t 0.5] [--ual]
+//   node scripts/snap.js strip:walk,sit,stand,pick [out.png] [--ual]   (stage-motion: 8 frames a motion)
 // The real sheets come from the character lab on the GPU (character-lab.html?sheet=…, see NANA-CHARACTER-NOP.md).
 import '../src/live-look.js'; // FIRST: colours as the live writes them (colour management off)
 import * as THREE from 'three';
@@ -15,6 +16,22 @@ if (args.includes('--ual')) { // the UAL library too (assets/ual/), so its clips
   await loadUAL(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 const kind = args[0] || 'turn';
+// stage-motion: strip:walk,sit,stand,pick: one row of 8 frames per motion (src/lab/strips.js)
+if (kind.startsWith('strip')) {
+  const { stripItems } = await import('../src/lab/strips.js');
+  const names = (kind.split(':')[1] || 'walk,sit,stand,pick').split(',');
+  const cell = 220; const img = makeImage(8 * cell, names.length * cell);
+  for (const [r, name] of names.entries()) {
+    const items = await stripItems(createNana, name);
+    items.forEach((it, i) => {
+      const scene = new THREE.Scene(); scene.add(it.nana.object3d); if (it.nana.sheetSet) scene.add(it.nana.sheetSet);
+      draw(img, scene, sheetCamera(it), [i * cell, r * cell, cell, cell]);
+    });
+  }
+  const o = args[1] && !args[1].startsWith('--') ? args[1] : '/tmp/nana-strips.png';
+  writePng(o, img); console.log(o, names.join(' | '));
+  process.exit(0);
+}
 const out = args[1] && !args[1].startsWith('--') ? args[1] : `/tmp/nana-${kind.replace(/[^a-z_]/gi, '')}.png`;
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const look = opt('look', 'ranger');

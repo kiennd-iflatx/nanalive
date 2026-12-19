@@ -114,7 +114,7 @@ const ROOT_Y = (name) => { const r = CLIPS[name]?.root; return Array.isArray(r) 
 export function pose(name) {
   if (!name || !CLIPS[name]) return 'stand';
   if (/^sleep|^lie_down$/.test(name)) return 'lie';
-  if (name === 'sit_floor' || name === 'sit_up_bed') return 'floor';
+  if (name === 'sit_floor' || name === 'sit_up_bed' || name === 'sit_floor_down') return 'floor';
   if (name === 'stand_up' || name === 'stand_up_floor' || name === 'ual_sit_exit') return 'stand';
   if (/^sit_|^fish|^sew$|^knit$|^ual_sit/.test(name)) return 'sit';
   return ROOT_Y(name) <= -0.4 ? 'low' : 'stand';
@@ -196,6 +196,9 @@ export function createActor(nana, { rand = Math.random } = {}) {
       if (pose(now) === 'lie' && pose(clip) !== 'lie') steps.push('sit_up_bed', ...(pose(clip) === 'floor' ? [] : ['stand_up_floor']));
       else if (pose(now) === 'floor' && pose(clip) !== 'floor' && pose(clip) !== 'lie') steps.push('stand_up_floor');
       else if (pose(now) === 'sit' && pose(clip) !== 'sit') steps.push('stand_up');
+      // down to the floor or to lie from standing (or from a chair, once up): a knee down and the seat first
+      const low = (p) => p === 'floor' || p === 'lie';
+      if (low(pose(clip)) && !low(pose(now)) && pose(entry.start) !== 'floor' && (!entry.start || pose(entry.start) !== 'stand')) steps.push('sit_floor_down');
       if (entry.start && pose(now) !== pose(clip)) steps.push(entry.start);
       let p = Promise.resolve();
       for (const st of steps.map((x) => preferClip(x, lib)).filter((x) => CLIPS[x])) p = p.then(() => (run?.clip === clip ? nana.play(st, { fade: 0.3 }) : undefined));

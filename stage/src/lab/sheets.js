@@ -68,6 +68,7 @@ export function poseItem(createNana, it, { look = 'ranger', at = NaN } = {}) {
   const n = Math.round(t * 30);
   for (let s = 0; s < n; s += 1) nana.update(1 / 30);
   if (nana.motion !== clip) { nana.play(clip, { fade: 0 }); for (let s = 0; s < n; s += 1) nana.anim.update(1 / 30); nana.syncAuto(); }
+  nana.model.props.settle(); // (stage-motion: in hand at once, no growing)
   nana.model.face.blinking = false;
   nana.model.face.refresh();
   nana.heading = it.heading || 0;
