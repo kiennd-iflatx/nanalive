@@ -1,306 +1,366 @@
 {
-  "_doc": "Brain v2 job catalog: which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight); w = base weight; topics = what exactly (one is picked, the model may choose another); oncePerDay = a meal, the hens' breakfast; outdoor = rain sends her under the porch; night = sleeping hours (no AI, no 'done today' penalty); project = may carry a step of her multi-day project; fallback = used when nothing else fits. The code picks among the best three by weight (the model picks among the best five), never the tree she just did; a oncePerDay job done in the last 16 h is left out.",
+  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits.",
   "jobs": [
     {
-      "id": "feed-hens",
-      "tree": "feed-hens",
+      "id": "wake",
+      "tree": "wake",
+      "title": "Thức dậy, mở cửa đón sáng",
+      "hours": [
+        5,
+        7
+      ],
+      "w": 1,
+      "anchor": 1,
+      "oncePerDay": true,
+      "minMin": 1
+    },
+    {
+      "id": "hens",
+      "tree": "hens",
       "title": "Cho gà ăn sáng",
       "hours": [
-        5.5,
+        5,
         10
       ],
       "w": 3,
+      "anchor": 2,
+      "oncePerDay": true,
       "outdoor": true,
-      "oncePerDay": true
+      "minMin": 2.5
     },
     {
       "id": "eggs",
-      "tree": "feed-hens",
-      "title": "Thăm gà, nhặt trứng",
+      "tree": "hens",
+      "title": "Ra chuồng nhặt trứng",
       "hours": [
         14,
         18
       ],
       "w": 1.2,
+      "variant": "eggs",
+      "oncePerDay": true,
       "outdoor": true,
-      "oncePerDay": true
+      "minMin": 2
     },
     {
       "id": "water-morning",
-      "tree": "water-garden",
-      "title": "Tưới vườn rau buổi sáng",
+      "tree": "water",
+      "title": "Kéo nước giếng, tưới luống",
       "hours": [
         6,
-        11
+        10
       ],
-      "w": 2.6,
-      "outdoor": true,
+      "w": 2.2,
       "oncePerDay": true,
-      "project": true
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
     },
     {
       "id": "water-evening",
-      "tree": "water-garden",
+      "tree": "water",
       "title": "Tưới vườn buổi chiều",
       "hours": [
         15,
-        18.5
+        18
       ],
-      "w": 2,
+      "w": 1.8,
+      "oncePerDay": true,
       "outdoor": true,
-      "oncePerDay": true
+      "noRain": true,
+      "minMin": 3
     },
     {
-      "id": "cook-breakfast",
-      "tree": "cook",
-      "title": "Nấu bữa sáng",
-      "titleWithTopic": "Nấu {topic}",
-      "topics": [
-        "cháo trắng",
-        "trứng ốp la",
-        "bánh mì nướng"
-      ],
+      "id": "garden",
+      "tree": "garden",
+      "title": "Chăm luống: nhổ cỏ, bắt sâu",
       "hours": [
-        6.3,
-        9
+        7,
+        11
       ],
-      "w": 3,
-      "oncePerDay": true
+      "w": 2.2,
+      "oncePerDay": true,
+      "outdoor": true,
+      "minMin": 3
+    },
+    {
+      "id": "harvest",
+      "tree": "harvest",
+      "title": "Hái rau, hái quả",
+      "hours": [
+        8,
+        16.5
+      ],
+      "w": 1.6,
+      "oncePerDay": true,
+      "outdoor": true,
+      "minMin": 3
+    },
+    {
+      "id": "laundry",
+      "tree": "laundry",
+      "title": "Giặt và phơi đồ",
+      "hours": [
+        8,
+        11
+      ],
+      "w": 1.5,
+      "variant": "wash",
+      "oncePerDay": true,
+      "outdoor": true,
+      "clearOnly": true,
+      "minMin": 3
+    },
+    {
+      "id": "laundry-collect",
+      "tree": "laundry",
+      "title": "Thu đồ phơi",
+      "hours": [
+        15,
+        17
+      ],
+      "w": 4,
+      "variant": "collect",
+      "after": "laundry",
+      "oncePerDay": true,
+      "outdoor": true,
+      "minMin": 1.5
     },
     {
       "id": "cook-lunch",
       "tree": "cook",
       "title": "Nấu bữa trưa",
+      "hours": [
+        10,
+        13
+      ],
+      "w": 3,
+      "anchor": 3,
+      "oncePerDay": true,
       "titleWithTopic": "Nấu {topic}",
       "topics": [
         "canh bí",
-        "cơm trưa",
-        "rau luộc chấm trứng"
+        "cơm rau",
+        "canh rau ngót",
+        "trứng chiên",
+        "cháo gà"
       ],
-      "hours": [
-        10.5,
-        13
-      ],
-      "w": 3.5,
-      "oncePerDay": true
-    },
-    {
-      "id": "cook-cake",
-      "tree": "cook",
-      "title": "Làm bánh",
-      "titleWithTopic": "Làm {topic}",
-      "topics": [
-        "bánh flan",
-        "bánh bông lan",
-        "bánh chuối"
-      ],
-      "hours": [
-        14,
-        17
-      ],
-      "w": 1.4,
-      "oncePerDay": true
+      "minMin": 4
     },
     {
       "id": "cook-dinner",
       "tree": "cook",
       "title": "Nấu cơm chiều",
-      "titleWithTopic": "Nấu {topic}",
-      "topics": [
-        "cơm chiều",
-        "canh rau ngót",
-        "cá kho"
-      ],
       "hours": [
         17,
-        19.5
+        20
       ],
-      "w": 3.5,
-      "oncePerDay": true
+      "w": 3,
+      "anchor": 4,
+      "oncePerDay": true,
+      "titleWithTopic": "Nấu {topic}",
+      "topics": [
+        "cơm canh bí",
+        "rau xào",
+        "canh cà chua trứng",
+        "cháo trắng",
+        "súp rau củ"
+      ],
+      "minMin": 4
     },
     {
-      "id": "sweep-yard",
-      "tree": "sweep-yard",
-      "title": "Quét sân",
+      "id": "bake",
+      "tree": "bake",
+      "title": "Làm bánh",
+      "hours": [
+        14,
+        17
+      ],
+      "w": 1.6,
+      "oncePerDay": true,
+      "titleWithTopic": "Làm {topic}",
+      "topics": [
+        "bánh flan",
+        "bánh bông lan",
+        "bánh mì",
+        "bánh chuối"
+      ],
+      "minMin": 4
+    },
+    {
+      "id": "tea",
+      "tree": "tea",
+      "title": "Pha trà nghỉ tay",
+      "hours": [
+        9,
+        21
+      ],
+      "w": 1.2,
+      "minMin": 2
+    },
+    {
+      "id": "sweep",
+      "tree": "sweep",
+      "title": "Quét sân, quét hiên",
       "hours": [
         7,
         17
       ],
       "w": 1.4,
-      "outdoor": true
+      "outdoor": true,
+      "minMin": 2
     },
     {
-      "id": "tea",
-      "tree": "tea",
-      "title": "Pha trà, uống trà",
-      "hours": [
-        7,
-        21
-      ],
-      "w": 1.0
-    },
-    {
-      "id": "read-morning",
-      "tree": "read",
-      "title": "Đọc sách buổi sáng",
-      "titleWithTopic": "Đọc {topic}",
-      "topics": [
-        "sách về vườn",
-        "sách nấu ăn"
-      ],
-      "hours": [
-        8,
-        11
-      ],
-      "w": 1,
-      "oncePerDay": true
-    },
-    {
-      "id": "read-afternoon",
+      "id": "read",
       "tree": "read",
       "title": "Đọc sách",
-      "titleWithTopic": "Đọc {topic}",
-      "topics": [
-        "Hoàng tử bé",
-        "sách về vườn",
-        "truyện ngắn"
-      ],
       "hours": [
         13,
-        17.5
+        17
       ],
-      "w": 2
+      "w": 1.5,
+      "titleWithTopic": "Đọc {topic}",
+      "topics": [
+        "truyện cổ tích",
+        "sách làm vườn",
+        "truyện tranh",
+        "sách nấu ăn",
+        "thơ"
+      ],
+      "minMin": 3
     },
     {
       "id": "read-night",
       "tree": "read",
-      "title": "Đọc truyện trước khi ngủ",
-      "titleWithTopic": "Đọc {topic}",
-      "topics": [
-        "truyện cổ tích",
-        "Hoàng tử bé"
-      ],
+      "title": "Đọc sách trước khi ngủ",
       "hours": [
         20,
         23
       ],
-      "w": 1.4
+      "w": 1.3,
+      "variant": "bed",
+      "titleWithTopic": "Đọc {topic} trên giường",
+      "topics": [
+        "truyện cổ tích",
+        "thơ",
+        "truyện ngắn"
+      ],
+      "minMin": 2.5
     },
     {
-      "id": "write-diary",
-      "tree": "write-diary",
+      "id": "write",
+      "tree": "write",
       "title": "Viết nhật ký",
       "hours": [
         19,
         23
       ],
-      "w": 2.4,
-      "oncePerDay": true
+      "w": 1.6,
+      "oncePerDay": true,
+      "minMin": 3
     },
     {
-      "id": "craft",
-      "tree": "craft",
-      "title": "Làm đồ thủ công",
-      "titleWithTopic": "Làm {topic}",
-      "topics": [
-        "khăn len",
-        "túi vải nhỏ",
-        "hạc giấy",
-        "thiệp vẽ tay",
-        "vòng hoa khô"
-      ],
+      "id": "fish",
+      "tree": "fish",
+      "title": "Câu cá ở cầu tàu",
       "hours": [
-        8,
-        22
+        15,
+        19
       ],
-      "w": 1.2
+      "w": 1.5,
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
     },
     {
-      "id": "porch-sky",
-      "tree": "porch-sky",
-      "title": "Ngồi hiên ngắm trời",
-      "hours": [
-        6,
-        20
-      ],
-      "w": 1.1
-    },
-    {
-      "id": "rain-porch",
-      "tree": "porch-sky",
+      "id": "rainwatch",
+      "tree": "rainwatch",
       "title": "Ngồi hiên nghe mưa",
       "hours": [
         6,
         22
       ],
       "w": 4,
-      "rainOnly": true
-    },
-    {
-      "id": "stargaze",
-      "tree": "porch-sky",
-      "title": "Ngắm trăng sao",
-      "hours": [
-        20,
-        23
-      ],
-      "w": 1.4
+      "rainOnly": true,
+      "minMin": 3
     },
     {
       "id": "walk",
       "tree": "walk",
-      "title": "Đi dạo quanh nhà",
+      "title": "Đi dạo vòng quanh trại",
       "hours": [
         7,
         19
       ],
-      "w": 1.3,
-      "outdoor": true
+      "w": 1.4,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
     },
     {
-      "id": "idle-house",
-      "tree": "idle-house",
-      "title": "Loanh quanh dọn nhà",
+      "id": "stargaze",
+      "tree": "stargaze",
+      "title": "Ngắm sao trên đồi",
+      "hours": [
+        20,
+        24
+      ],
+      "w": 1.6,
+      "oncePerDay": true,
+      "outdoor": true,
+      "clearOnly": true,
+      "minMin": 3
+    },
+    {
+      "id": "music",
+      "tree": "music",
+      "title": "Nghe nhạc, múa một chút",
       "hours": [
         7,
-        22
+        21
+      ],
+      "w": 0.6,
+      "minMin": 1
+    },
+    {
+      "id": "bedtime",
+      "tree": "bedtime",
+      "title": "Chuẩn bị đi ngủ",
+      "hours": [
+        21.5,
+        23.5
       ],
       "w": 1,
-      "fallback": true
+      "anchor": 5,
+      "oncePerDay": true,
+      "minMin": 1
     },
     {
       "id": "sleep",
       "tree": "sleep",
       "title": "Ngủ",
       "hours": [
-        22.9,
-        5.5
+        22,
+        5.4
       ],
-      "w": 6,
-      "night": true
+      "w": 1,
+      "anchor": 6,
+      "after": "bedtime",
+      "afterBy": 23.5,
+      "night": true,
+      "endAt": 5.4
     },
     {
-      "id": "sleep-deep",
-      "tree": "sleep-deep",
-      "title": "Ngủ say",
+      "id": "idle-house",
+      "tree": "idle-house",
+      "title": "Dọn nhà xíu",
       "hours": [
         0,
-        5.5
+        24
       ],
-      "w": 6,
-      "night": true
-    },
-    {
-      "id": "night-wake",
-      "tree": "night-wake",
-      "title": "Thức giấc giữa đêm",
-      "hours": [
-        23.5,
-        5.2
-      ],
-      "w": 1.3,
-      "night": true,
-      "oncePerDay": false
+      "w": 0.1,
+      "fallback": true
     }
   ]
 }

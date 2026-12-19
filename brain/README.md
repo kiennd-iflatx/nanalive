@@ -88,6 +88,16 @@ from the app; a game day is 90 real minutes): a job wraps up when its part of th
 only at `AskAI`: the next job (Haiku, `models.decide`), chatter (Haiku, `models.answerQuick`), questions (Sonnet,
 `models.reply`); code at night and over budget. `npm run bt:sim` = 24 h fast-forward on the game clock.
 
+The script (`docs/NANA-SCRIPT.md`, BRAIN-SCRIPT-NOP.md): the 19 jobs are trees named like the script (`wake`, `hens`,
+`water`, `garden`, `harvest`, `cook`, `bake`, `tea`, `sweep`, `laundry`, `read`, `write`, `fish`, `rainwatch`, `walk`,
+`stargaze`, `music`, `bedtime`, `sleep`): open / loop of shuffled beat groups (A/B/W) / close, one row of the beat table
+= `Activity(card, camera)` + `Act` (the "act hiện có" column; `busy` = hands busy). The day: anchors (wake → hens,
+lunch, dinner, bedtime → sleep) by code, a job never crosses Sáng / Chiều / Tối / Đêm (`src/bt/clock.js`), weather
+(§2.3) in the candidates. Multi-day projects: `bt-projects.json` + `trees/project-*.json` (`RunProject` inside a
+regular job, progress in memory `meta.btProjects`). Viewers (§5): speech budget, grouped greetings, a dance ≤ 1 / 10
+min, chat never wakes her (the crisis line still goes out), rude lines get no reaction: in `src/bt/layer.js`; the
+checks of §5.4 are `test/bt-script.test.js`.
+
 ## Scene layer (SCENES-DEV.md, `src/scene/`)
 
 With `config.json` `scenes.enabled` (default on) Nana always has a job of 5-30 minutes with a beginning and an end:

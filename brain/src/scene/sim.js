@@ -8,6 +8,7 @@ import path from 'node:path';
 import { loadConfig } from '../config.js';
 import { Brain } from '../brain.js';
 import { MockMind } from '../mind/mock.js';
+import { gameHourAt } from '../bt/clock.js';
 
 // Rough sizes of real calls (Sonnet 5.5), pessimistic: the cache is written again on every plan (5 min TTL).
 export const EST_USAGE = {
@@ -34,20 +35,15 @@ export class CostedMind {
   // brain v2: the pick is the mock's (the code's best candidate), the cost is a real call's
   async decide(input) { const r = await this.mock.decide(input); return { ...r, usage: EST_USAGE.decide, model: this.decideModel }; }
 
+  async diary(input) { const r = await this.mock.diary(input); return { ...r, usage: EST_USAGE.decide, model: this.decideModel }; }
+
   async research() { return { error: 'sim: no web', data: null, usage: EST_USAGE.research, model: this.model, ms: 1 }; }
 
   async reflect(x) { return this.mock.reflect(x); }
 }
 
-// The app's game clock (app/game-copy/shared/world-clock.ts + director/film/rules.js hourOfDayT): one game day =
-// 90 real minutes, phases morning 20' (6-12 h), afternoon 20' (12-17 h), evening 20' (17-20 h), night 30' (20-6 h).
-const PHASES = [[20, 6, 12], [20, 12, 17], [20, 17, 20], [30, 20, 30]];
-export function gameHourAt(ms) {
-  const day = 90 * 60e3;
-  let x = ((ms % day) + day) % day / 60e3;
-  for (const [min, h0, h1] of PHASES) { if (x < min) return (h0 + (h1 - h0) * (x / min)) % 24; x -= min; }
-  return 6;
-}
+// The app's game clock (src/bt/clock.js): one game day = 90 real minutes.
+export { gameHourAt };
 
 export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear' } = {}) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));

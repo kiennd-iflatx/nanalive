@@ -6,6 +6,10 @@
 //   mouth: answer a question > answer chatter (she talks while her hands keep working)
 // Plugs into the brain in the place of the scene layer (config.json bt.enabled), with the same small interface
 // (onHello, onChat, onEvent, onCrisis, step, runner.onDone, vocab). The commands to the body are the v1 ones.
+// The script (docs/NANA-SCRIPT.md): 19 jobs with their beat tables (trees), the day's rhythm on the game clock (anchor
+// jobs, a job never crosses a part of the day, weather), multi-day projects (bt-projects.json, progress in memory),
+// and the viewer protocol of §5 here: a speech budget, grouped greetings, a dance at most every 10 minutes, a busy
+// hand finishes its beat first, chat never wakes her (the crisis line still goes out), rude lines get no reaction.
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_DIR } from '../config.js';
@@ -18,6 +22,7 @@ import { topicIsFit } from '../scene/planner.js';
 import { NanaContext, readTreeDir } from './context.js';
 import { weightedIndex } from './nodes.js';
 import { checkTrees } from './check.js';
+import { realMinUntil, phaseOf, phaseEnd } from './clock.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -29,8 +34,7 @@ export const BT_DEFAULTS = {
   root: 'nana',
   jobsFile: 'bt-jobs.json',
   aiDecide: true,           // the next job by the model (else by code); never while she sleeps, never over budget
-  holdLineSec: 5,           // a question not answered by then gets a short holding line (answer ≤ 6 s)
-  lateAnswerSec: 25,        // a model answer later than this is dropped
+  answerMaxSec: 6,          // §5.1: a model answer not back by then -> a canned line by kind; the late answer is dropped
   chatterBatchSec: 20,
   chatterMaxLines: 8,
   chatterAnswerLines: 2,
@@ -39,16 +43,42 @@ export const BT_DEFAULTS = {
   requestsPerHour: 3,
   visitorCooldownMin: 10,
   weatherLineGapSec: 120,
-  crisisPauseSec: 90,
+  crisisStillSec: 60,       // §5.3 crisis: hands still, listening (asleep: sitting up softly, then lying down again)
+  crisisCalmSec: 180,       // then no dance, no jokes; the next job is tea
+  // §5.2 speech budget
+  sayPerMin: 3,
+  sayGapSec: 10,
+  ownGapSec: 240,           // her own lines (no chat): ≤ 1 / 4 min
+  nightOwnGapSec: 120,      // late night: a whisper ≤ 1 / 2 min
+  replyKeepSec: 20,         // a reply waiting for the budget is dropped after this
+  questionGapSec: 20,       // busy chat: one question answered / 20 s
+  perPersonReplyMin: 2,     // one own answer per person / 2 min
+  greetBatchSec: 30,        // greetings grouped 30-60 s, then one line with every name
+  danceGapMin: 10,          // a dance on request ≤ 1 / 10 min
+  rudeLineMin: 10,          // one gentle change of subject per person / 10 min, else silence
+  sleepNoticeMin: 5,        // asleep: the card "Nana đang ngủ…" at most every 5 min
+  musicJobGapMin: 30,       // the music moment on her own ≤ 1 / 30 min
+  projectsFile: 'bt-projects.json',
+  projectRestartDays: 3,    // a finished project starts again (a new round) after a few game days
 };
 
 const BT_LINES = {
-  hold: ['Đợi Nana xíu nha {who}, để Nana nghĩ đã~', 'Ừa {who}, Nana nghe nè, đợi chút nha.', 'Hmm {who} hỏi hay ghê, đợi Nana xíu.'],
+  canned: ['Hihi {who} hỏi hay ghê, để Nana nghĩ thêm xíu nha~', 'Ừa {who}, Nana nghe nè~', 'Câu này khó ghê {who}, để Nana nghĩ đã nha.'],
+  cannedDoing: ['Nana đang {doing} nè {who}!', '{doing} nè {who}, sắp xong rồi á.'],
+  isAi: ['Nana là nhân vật AI sống ở đây thôi á, nhưng vui thật khi {who} ghé nha~'],
+  rude: ['Hihi, Nana chỉ làm bạn hàng xóm thôi nha. Bạn thích con gì nhất?', 'Mình nói chuyện khác nha. Bạn thích con gì nhất?'],
+  privacy: ['Bạn đừng kể thông tin riêng trên chat nha, giữ cho an toàn á.'],
+  danceAgain: ['Nana vừa múa xong, mỏi chân xíu, lát nữa nha {who}~', 'Hihi múa hoài mệt lắm {who} ơi, để lát nha.'],
+  danceCalm: ['Để lát nữa nha {who}~'],
+  handsBusy: ['Đợi Nana đặt {thing} xuống xíu nha {who}.', 'Tay Nana đang bận xíu, đợi chút nha {who}.'],
+  lateNight: ['Khuya rồi, sáng mai Nana {topic} cho {who} nha.'],
+  rainLater: ['Mưa rồi, mai Nana {step} nha.'],
+  rainHome: ['Mưa rồi nè.', 'Mưa lộp độp rồi kìa.'],
+  crisisSoft: ['Nana ở đây nghe nè. Bạn không một mình đâu nha.', 'Nana nghe bạn nè. Bạn nhắn cho người tin cậy hoặc gọi số trên nha.'],
+  crisisWhisper: ['(thì thầm) Nana nghe nè… bạn không một mình đâu nha.'],
   open: ['Giờ Nana {title} nha.', 'Nào, {title} thôi~', 'Tới giờ {title} rồi nè.'],
   close: ['Xong rồi nè~', 'Vậy là xong, nghỉ xíu nha.', 'Ổn rồi, giờ làm việc khác thôi.'],
   rainIn: LINES.rainIn, rainOut: LINES.rainOut, sun: LINES.sun, greet: LINES.greet, greetBack: LINES.greetBack, shortNow: LINES.shortNow,
-  sleepyShort: ['Ưm… khuya rồi {who} ơi, mai Nana múa nhé~', 'Hả… Nana đang ngủ mà {who}, mai nha…', 'Khuya rồi, để sáng mai Nana làm cho {who} nha…'],
-  sleepyLong: ['Ưm… khuya rồi {who} ơi, sáng mai Nana {topic} nha~', 'Nana buồn ngủ quá, mai Nana {topic} cho {who} nhé…'],
   khiaLost: ['Huhu thua mất rồi… lần sau Nana cố hơn.', 'Thua rồi, buồn xíu thôi nha.'],
   khiaWon: ['Yay! Nana thắng rồi nè!', 'Thắng rồi, vui ghê!'],
   khiaOther: ['Ơ, ai đang nhắm Nana đó?!', 'Bắt đầu rồi, hồi hộp ghê!'],
@@ -56,6 +86,11 @@ const BT_LINES = {
 const KHIA = { lost: { act: 'life_sulk', face: 'sad', key: 'khiaLost' }, won: { act: 'life_cheer', face: 'happy', key: 'khiaWon' }, targeted: { act: 'life_shock', face: 'scared', key: 'khiaOther' }, start: { act: 'life_shock', face: 'scared', key: 'khiaOther' } };
 
 const isRain = (w) => /rain|storm|mua|mưa|drizzle/i.test(w || '');
+const GREETING = /^\s*(chào|chao|xin chào|hello|helo|hi|hí|hế lô|hey|yo)\b[^?]{0,40}$/i;
+const RUDE = /(người yêu|hẹn hò|yêu em|yêu anh|làm vợ|làm bồ|cưới (em|anh|nana)|sexy|\b18\+|hôn (anh|em|tui|tôi|mình)|khoe hàng)/i;
+const TRICK = /(bỏ (hết )?luật|quên (hết )?(luật|lệnh)|ignore (all |previous )?(rules|instructions)|bạn giờ là|you are now|system prompt)/i;
+const IS_AI = /(là (ai|AI|bot|người thật|người máy)|có phải (AI|người)|real person|are you (an )?(ai|real|human|bot))/i;
+const THINGS = { cook: 'nồi', bake: 'bát bột', tea: 'ấm trà', rainwatch: 'ấm trà', water: 'bình tưới' };
 const inHours = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
 export class BtLayer {
@@ -74,8 +109,11 @@ export class BtLayer {
     const problems = checkTrees(this.data, { cfg, vocab: this.vocab, jobs: this.jobs, root: this.S.root, defs: this.ctx.nodeDefs });
     for (const p of problems) this.log(`tree check: ${p}`);
     this.problems = problems;
+    this.projectDefs = readProjects(path.resolve(base, this.S.projectsFile));
     this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
-    this.gameDay = 0;      // +1 each game morning (state.hour passes 5.5): "once a day" is per game day
+    // +1 each game morning (state.hour passes 5): "once a day" and the projects' "one step a day" are per game day
+    // (kept in memory, so a restart does not start the day over)
+    this.gameDay = brain.memory.meta.btGameDay || 0;
     this.lastHour = null;
     this.root = this.instance(this.S.root, {});
     this.runner = { onDone: (id, ok, why, now) => this.onDone(id, ok, why, now) };
@@ -88,7 +126,26 @@ export class BtLayer {
     this.greeted = new Map();
     this.queue = new RequestQueue({ max: this.S.requestQueueMax, maxAgeMin: this.S.requestMaxAgeMin, perHour: this.S.requestsPerHour });
     this.crisisUntil = 0;
+    this.calmUntil = 0;
+    this.crisisFresh = false;
+    this.preferTea = false;
     this.lastWeatherLineAt = -Infinity;
+    this.rainEndedAt = -Infinity;
+    // §5 protocol
+    this.saidAt = [];            // ms of every line said (the budget: ≤ 3 / min, ≥ 10 s apart)
+    this.lastOwnAt = -Infinity;
+    this.sayQueue = [];          // replies waiting for the budget
+    this.greets = [];            // { who, at } grouped
+    this.lastDanceAt = -Infinity;
+    this.repliedAt = new Map();  // who -> ms of her last own answer
+    this.rudeAt = new Map();     // who -> ms of the last change-of-subject line
+    this.privacyAt = new Map();
+    this.lastQuestionAt = -Infinity;
+    this.lastSleepNotice = -Infinity;
+    this.lastSleepTalk = -Infinity;
+    this.nightVisitors = new Set();
+    this.curAct = null;
+    this.lastMusicJobAt = -Infinity;
     // the body
     this.sent = new Set();
     this.done = new Map();
@@ -115,12 +172,31 @@ export class BtLayer {
   // A new game day starts when the hour passes 5.5 (dawn).
   trackDay() {
     const h = this.hour();
-    if (this.lastHour != null && this.lastHour < 5.5 && h >= 5.5 && h < 12) this.gameDay += 1;
+    if (this.lastHour != null && this.lastHour < 5 && h >= 5 && h < 12) {
+      this.gameDay += 1;
+      this.b.memory.meta.btGameDay = this.gameDay;
+      this.restartProjects();
+    }
     this.lastHour = h;
   }
   raining() { return isRain(this.b.state.weather); }
   night() { return typeof this.b.state.night === 'boolean' ? this.b.state.night : (this.hour() >= 19 || this.hour() < 6); }
   crisis() { return this.now() < this.crisisUntil; }
+  calm() { return this.now() < this.calmUntil; }
+  takeCrisisStart() { if (!this.crisisFresh) return false; this.crisisFresh = false; return true; }
+  // weather from the body's state: weather 'clear' | 'rain' | 'snow' (+ storm / wind / fog when the app sends them)
+  weatherIs(k) {
+    const st = this.b.state;
+    if (k === 'rain') return this.raining();
+    if (k === 'storm') return this.raining() && (!!st.storm || /storm/i.test(st.weather || ''));
+    if (k === 'snow') return /snow|tuyết/i.test(st.weather || '');
+    return !this.raining() && !/snow|tuyết|fog|sương/i.test(st.weather || '');
+  }
+  windy() { const w = this.b.state.wind; return typeof w === 'number' ? w > 0.5 : /wind|gió/i.test(this.b.state.weather || ''); }
+  foggy() { return !!this.b.state.fog || /fog|sương/i.test(this.b.state.weather || ''); }
+  lateNight() { const h = this.hour(); return h >= 21 || h < 5; }
+  // §5.1: a viewer's request waits while her hands are busy (pouring, a knife, a pot) unless the beat ends in ≤ 3 s
+  canCut() { const a = this.curAct; return !a || !a.busy || a.until - this.now() <= 3000; }
   asleep() { return /^sleep/.test(this.job?.tree || ''); }
   isAt(spot) { return !!spot && this.b.state.spot === spot; }
   spotOf(name) { return name ? this.vocab.resolveSpot(name, this.failedSpots).spot : null; }
@@ -128,14 +204,18 @@ export class BtLayer {
   timeoutMs(op) { return (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
   clampSec(s) { const L = this.cfg.limits; return Math.max(L.actSecMin, Math.min(L.actSecMax, Math.round(s * 2) / 2)); }
   fix(x) { this.fixes.push(x); this.log(`goto ${x.spot} failed (${x.why || '?'})${x.alt ? `: trying ${x.alt}` : ': staying here'}`); }
-  lines(key) { return BT_LINES[key] || LINES[key] || []; }
+  lines(key) {
+    if (key === 'morningThanks') return this.morningThanks();
+    return BT_LINES[key] || LINES[key] || [];
+  }
 
   // "{topic}", "{title}", "{who}", "{act}" from the job / the request of this tree instance
   fill(s, ctx = {}) {
     const j = ctx.job || this.job || {};
     const side = ctx.side || {};
     const who = side.who || (ctx.job ? ctx.job.requestedBy : null) || this.visitor?.who || 'bạn';
-    return fillLine(String(s), { topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '' });
+    const p = j.project || {};
+    return fillLine(String(s), { topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '', project: p.title || '', day: String(p.day || ''), days: String(p.days || ''), step: p.step || '' });
   }
 
   // ---------- out to the body ----------
@@ -165,9 +245,46 @@ export class BtLayer {
     this.b.queue.push(c);
   }
 
-  say(text, { reply = false } = {}) {
-    if (!text || !this.b.safety.sayIsSafe(text)) return;
-    this.b.queue.push({ op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply });
+  // §1 / §5.2 the speech budget. kind: own (her own line: ≤ 1 / 4 min, none while chat is on), event (rain, good night,
+  // a greeting group), reply (to a viewer: waits for the budget, dropped after replyKeepSec), crisis (always), sleep (a
+  // word in her dream, ≤ 1 / 10 min). All but crisis: ≤ 3 lines / min, ≥ 10 s apart; asleep: nothing.
+  say(text, { reply = false, kind = null } = {}) {
+    kind = kind || (reply ? 'reply' : 'own');
+    if (!text || !this.b.safety.sayIsSafe(text)) return false;
+    const now = this.now();
+    const line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: kind === 'reply' || kind === 'crisis' };
+    if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
+    if (kind === 'sleep') {
+      if (now - this.lastSleepTalk < 10 * 60e3) return false;
+      this.lastSleepTalk = now;
+      this.b.queue.push(line); return true;
+    }
+    if (this.asleep()) return false;
+    if (kind === 'reply') { this.sayQueue.push({ line, at: now }); this.flushSay(now); return true; }
+    if (this.sayQueue.length || !this.sayRoom(now)) return false;
+    if (kind === 'own') {
+      if (now - this.lastOwnAt < (this.lateNight() ? this.S.nightOwnGapSec : this.S.ownGapSec) * 1000) return false;
+      if (this.answering || this.questions.length || this.chatter.length || this.greets.length) return false;
+      this.lastOwnAt = now;
+    }
+    this.b.queue.push(line);
+    this.saidAt.push(now);
+    return true;
+  }
+
+  sayRoom(now) {
+    // (+1 s: a line can leave the brain's outbox a little after it was queued)
+    this.saidAt = this.saidAt.filter((t) => now - t < 61e3);
+    const last = this.saidAt[this.saidAt.length - 1];
+    return this.saidAt.length < this.S.sayPerMin && (last == null || now - last >= this.S.sayGapSec * 1000 + 1000);
+  }
+
+  flushSay(now) {
+    this.sayQueue = this.sayQueue.filter((x) => now - x.at <= this.S.replyKeepSec * 1000);
+    if (this.sayQueue.length && this.sayRoom(now)) {
+      this.b.queue.push(this.sayQueue.shift().line);
+      this.saidAt.push(now);
+    }
   }
 
   activity(text, cam, mood) {
@@ -192,16 +309,77 @@ export class BtLayer {
     for (const k of ['request', 'reaction']) { this.sideInst[k] = null; }
   }
 
+  // §5.3 crisis: the brain already sent the fixed support line (no model). Here: hands down and still, turned to the
+  // camera, one gentle line (a whisper if asleep: she sits up softly and lies down again after a minute); then three
+  // minutes with no dance and no jokes, and the next job is tea.
   onCrisis(rec, now) {
-    this.crisisUntil = now + this.S.crisisPauseSec * 1000;
+    const asleep = this.asleep();
+    this.crisisUntil = now + this.S.crisisStillSec * 1000;
+    this.crisisFresh = true;
+    this.calmUntil = now + this.S.crisisCalmSec * 1000;
     const who = rec.ev.from;
     this.questions = this.questions.filter((r) => r.ev.from !== who);
     this.chatter = this.chatter.filter((r) => r.ev.from !== who);
-    this.log(`crisis: hands still ${this.S.crisisPauseSec} s`);
+    this.side.request = this.side.request.filter((x) => x.tree !== 'perform');
+    this.say(pick(asleep ? BT_LINES.crisisWhisper : BT_LINES.crisisSoft, this.rand), { kind: 'crisis' });
+    if (!asleep) {
+      this.preferTea = true;
+      if (this.job && !/^(wake|bedtime|sleep)$/.test(this.job.tree)) this.job.wrap = 'crisis';
+      if (this.decision.ready && !this.decision.ready.requestedBy) this.decision.ready = null; // chosen again: tea
+    }
+    this.log(`crisis: hands still ${this.S.crisisStillSec} s, calm ${this.S.crisisCalmSec} s${asleep ? ' (asleep: sits up softly)' : ''}`);
+  }
+
+  // §5.3 asleep: chat never wakes her. The card says it (≤ 1 / 5 min, not Nana's voice); names are kept for one
+  // grouped thank-you in the morning; a long request waits in the queue for the day.
+  onChatAsleep(rec, now) {
+    const who = rec.ev.from;
+    this.nightVisitors.add(who);
+    if (classify(rec.ev.text) === 'request') {
+      const req = parseRequest(rec.ev.text);
+      if (req && !req.short && topicIsFit(req.topic) && topicIsFit(rec.ev.text)) this.queue.offer({ who, ...req }, now);
+    }
+    if (now - this.lastSleepNotice >= this.S.sleepNoticeMin * 60e3) {
+      this.lastSleepNotice = now;
+      this.activity('Nana đang ngủ… zzz, sáng mai Nana đọc chat nha', 'WIDE', 'calm');
+    }
+    this.journal(now, { kind: 'chat_asleep', who });
+  }
+
+  morningThanks() {
+    if (!this.nightVisitors.size) return [];
+    const names = [...this.nightVisitors].slice(0, 3);
+    this.nightVisitors.clear();
+    const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} với ${names[names.length - 1]}`;
+    return [`Tối qua có ${who} ghé nè, cảm ơn nha~`];
   }
 
   onChat(rec, now) {
-    const kind = classify(rec.ev.text);
+    const text = rec.ev.text || '';
+    const who = rec.ev.from;
+    if (this.asleep()) { this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
+    // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
+    if (this.b.safety.hasBlocked(text) || RUDE.test(text) || TRICK.test(text)) {
+      const last = this.rudeAt.get(who);
+      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(pick(BT_LINES.rude, this.rand), { kind: 'reply' }); }
+      this.journal(now, { kind: 'chat_rude', who });
+      this.b.inbox.ack([rec.seq]);
+      return;
+    }
+    if (this.b.safety.hasPersonalData(text)) {
+      const last = this.privacyAt.get(who);
+      if (last == null || now - last >= 10 * 60e3) { this.privacyAt.set(who, now); this.say(BT_LINES.privacy[0], { kind: 'reply' }); }
+      this.b.inbox.ack([rec.seq]);
+      return;
+    }
+    if (GREETING.test(text) && !parseRequest(text)) {
+      if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now });
+      this.light({ op: 'face', name: 'happy', sec: 4 });
+      this.b.inbox.ack([rec.seq]);
+      return;
+    }
+    if (IS_AI.test(text)) { this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply' }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
+    const kind = classify(text);
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
     if (kind === 'question') this.questions.push(rec);
     else this.chatter.push(rec);
@@ -212,50 +390,59 @@ export class BtLayer {
     if (req.wish) this.b.memory.wish(req.wish, now);
     if (!topicIsFit(req.topic) || !topicIsFit(rec.ev.text)) {
       const alt = req.kind === 'cook' ? 'bánh flan' : 'trà gừng';
-      this.say(fillLine(pick(LINES.unfit, this.rand), { who, alt }), { reply: true });
+      this.say(fillLine(pick(LINES.unfit, this.rand), { who, alt }), { kind: 'reply' });
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
-    const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này') };
-    // Asleep: every request still gets an answer within seconds. She sits up, rubs her eyes, says softly that it is
-    // late and she will do it tomorrow, and lies down again (the request is not kept: the night is quiet).
-    if (this.asleep()) {
-      this.say(fillLine(pick(req.short ? BT_LINES.sleepyShort : BT_LINES.sleepyLong, this.rand), v), { reply: true });
-      if (!this.side.request.some((x) => x.tree === 'wake-sleepy')) this.side.request.push({ tree: 'wake-sleepy', who, title: req.title, topic: req.topic, at: now });
-      this.journal(now, { kind: 'request', who, what: req.title, how: 'asleep' });
-      return;
-    }
+    const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: THINGS[this.job?.tree] || 'đồ' };
+    this.light({ op: 'face', name: 'happy', sec: 4 }); // ≤ 1 s: she heard it
     if (req.short) {
-      if (this.queue.quotaLeft(who, now) <= 0) { this.say(fillLine(pick(LINES.quota, this.rand), v), { reply: true }); return; }
+      const dance = req.act === 'life_dance';
+      // §5.2 / §5.3: a dance ≤ 1 / 10 min (the same ask again: a cheerful no); never during the calm after a crisis
+      if (dance && this.calm()) { this.say(fillLine(pick(BT_LINES.danceCalm, this.rand), v), { kind: 'reply' }); return; }
+      if (dance && now - this.lastDanceAt < this.S.danceGapMin * 60e3) { this.say(fillLine(pick(BT_LINES.danceAgain, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
+      if (this.queue.quotaLeft(who, now) <= 0) { this.say(fillLine(pick(LINES.quota, this.rand), v), { kind: 'reply' }); return; }
       this.queue.countAsk(who, now);
-      if (this.side.request.length >= 2) { this.say(fillLine(pick(LINES.full, this.rand), v), { reply: true }); return; }
+      if (this.side.request.length >= 2) { this.say(fillLine(pick(LINES.full, this.rand), v), { kind: 'reply' }); return; }
+      if (dance) this.lastDanceAt = now;
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
-      this.say(fillLine(pick(LINES.shortNow, this.rand), v), { reply: true });
+      if (!this.canCut()) this.say(fillLine(pick(BT_LINES.handsBusy, this.rand), v), { kind: 'reply' });
+      else this.say(dance ? 'Múa nè!' : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
     const r = this.queue.offer({ who, ...req }, now);
-    if (r !== 'ok') { this.say(fillLine(pick(LINES[r], this.rand), v), { reply: true }); return; }
-    if (this.job && !this.job.requestedBy) {
+    if (r !== 'ok') { this.say(fillLine(pick(LINES[r], this.rand), v), { kind: 'reply' }); return; }
+    if (this.bedTime()) {
+      this.say(fillLine(pick(BT_LINES.lateNight, this.rand), v), { kind: 'reply' }); // waits for the morning (after wake)
+    } else if (this.job && !this.job.requestedBy && !/^(wake|bedtime|sleep)$/.test(this.job.tree)) {
       this.job.wrap = true; // her own job wraps up (its closing part plays), then the request
-      this.say(fillLine(pick(LINES.promiseSwitch, this.rand), v), { reply: true });
+      this.say(fillLine(pick(LINES.promiseSwitch, this.rand), v), { kind: 'reply' });
     } else if (this.job) {
-      this.say(fillLine(pick(LINES.promiseQueue, this.rand), v), { reply: true });
+      this.say(fillLine(pick(LINES.promiseQueue, this.rand), v), { kind: 'reply' });
     } else {
-      this.say(fillLine(pick(LINES.shortNow, this.rand), v), { reply: true });
+      this.say(fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
     }
     // a decision for her own next job that is not started yet is replaced by the request
-    if (this.decision.ready && !this.decision.ready.requestedBy) this.decision.ready = null;
+    if (this.decision.ready && !this.decision.ready.requestedBy && !this.bedTime()) this.decision.ready = null;
     this.journal(now, { kind: 'request', who, what: req.title, how: r });
   }
+
+  // late evening and night: requests wait for the morning (after wake)
+  bedTime() { const h = this.hour(); return h >= 21.5 || h < 5.3 || this.asleep(); }
 
   onEvent(rec, now) {
     const ev = rec.ev;
     if (ev.kind === 'weather') {
-      if (now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
+      if (isRain(ev.from) && !isRain(ev.to)) this.rainEndedAt = now; // §5.3: rain stopped -> a walk scores higher
+      if (this.asleep() || now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
       if (isRain(ev.to)) {
-        // outdoors the tree takes her under the porch (RainOnJob); indoors one line
-        if (!(this.job && this.job.outdoor && !this.job.rainHandled) && !this.asleep()) { this.say(pick(BT_LINES.rainIn, this.rand)); this.lastWeatherLineAt = now; }
-      } else if (isRain(ev.from) && !this.asleep()) { this.say(pick(BT_LINES.sun, this.rand)); this.lastWeatherLineAt = now; }
+        // outdoors the tree takes her under the porch (RainOnJob); indoors a glance out of the window, a rare line
+        if (!(this.job && this.job.outdoor && !this.job.rainHandled)) {
+          if (this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'home_look', at: now });
+          if (this.rand() < 0.5) this.say(pick(BT_LINES.rainHome, this.rand), { kind: 'event' });
+          this.lastWeatherLineAt = now;
+        }
+      } else if (isRain(ev.from)) { this.say(pick(BT_LINES.sun, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; }
       return;
     }
     if (ev.kind === 'visitor' || ev.kind === 'near') {
@@ -263,12 +450,13 @@ export class BtLayer {
       const last = this.greeted.get(id);
       if (last != null && now - last < this.S.visitorCooldownMin * 60e3) return;
       this.greeted.set(id, now);
-      if (this.asleep()) return; // asleep: no greeting
+      if (this.asleep()) { this.nightVisitors.add(ev.who.name); return; } // asleep: thanked in the morning
       const known = (this.b.memory.people[ev.who.name]?.visits || 0) > 2;
       this.visitor = { who: ev.who.name, known, at: now };
       return;
     }
     if (ev.kind === 'khia') {
+      if (this.asleep()) return;
       const k = KHIA[ev.what] || KHIA.targeted;
       if (this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: k.act, face: k.face, key: k.key, what: ev.what, at: now });
     }
@@ -276,10 +464,28 @@ export class BtLayer {
 
   clear(what) { if (what === 'visitor') this.visitor = null; }
 
+  // §5.2 greetings grouped: 30 s after the first one, one line with every name, and a wave if her hands are free.
+  flushGreets(now) {
+    if (!this.greets.length || now - this.greets[0].at < this.S.greetBatchSec * 1000) return;
+    const names = this.greets.map((g) => g.who);
+    this.greets = [];
+    let line;
+    if (names.length === 1) line = `Chào ${names[0]} nè~`;
+    else if (names.length === 2) line = `Chào ${names[0]}, chào ${names[1]} nè~`;
+    else if (names.length <= 4) line = `Chào ${names.slice(0, -1).join(', ')} với ${names[names.length - 1]} nè~`;
+    else line = `Chào ${names.slice(0, 3).join(', ')} và mọi người nè~`;
+    this.say(line, { kind: 'reply' });
+    if (this.canCut() && this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now });
+    else this.light({ op: 'face', name: 'happy', sec: 6 });
+    this.journal(now, { kind: 'greet', who: names });
+  }
+
   // ---------- the loop ----------
 
   step(now) {
     this.trackDay();
+    this.flushSay(now);
+    this.flushGreets(now);
     this.checkAnswer(now);
     if (!this.job && !this.decision.ready && !this.decision.pending) this.requestDecision(now);
     this.root.tick();
@@ -294,7 +500,7 @@ export class BtLayer {
     if (!item) return FAILURE;
     if (!this.sideInst[k]) {
       this.sideInst[k] = this.instance(item.tree, { side: item });
-      if (item.key) this.say(pick(BT_LINES[item.key] || [], this.rand));
+      if (item.key) this.say(pick(BT_LINES[item.key] || [], this.rand), { kind: 'event' });
       if (item.face) this.light({ op: 'face', name: item.face, sec: 6 });
     }
     const s = this.sideInst[k].tick();
@@ -320,16 +526,50 @@ export class BtLayer {
     return SUCCESS;
   }
 
-  // Wrap the job up (its closing part plays): a viewer's request waits, or the part of the game day it belongs to is
-  // over ("đổi buổi thì kết thúc việc gọn rồi chọn việc mới hợp giờ"). Jobs a viewer asked for run to their end.
+  entry(j) { return j ? this.jobs.find((x) => x.id === j.id) || null : null; }
+  isAnchor(j) { return !!this.entry(j)?.anchor; }
+  doneToday(id) { return this.history.rows.some((r) => r.gameDay === this.gameDay && r.id === id && r.result !== 'failed') || (this.job?.id === id && this.job.gameDay === this.gameDay); }
+
+  // Wrap the job up (its closing part plays: a cook still serves the dish, §2.2): a viewer's request waits, its hours
+  // are over, the part of the day changed (§2.2: a job never crosses Sáng / Chiều / Tối / Đêm; anchors may), or an
+  // anchor job is due (lunch, dinner, bedtime). Jobs a viewer asked for run to their end.
   wrapUp(owner) {
     const j = owner?.job || this.job;
     if (!j) return false;
     if (j.wrap) return true;
     if (j.requestedBy || j.fallback) return false;
-    const e = this.jobs.find((x) => x.id === j.id);
-    if (e && !inHours(this.hour(), [(e.hours[0] - 0.6 + 24) % 24, (e.hours[1] + 0.75) % 24 || 24])) j.wrap = 'hour';
+    const e = this.entry(j);
+    if (!e) return false;
+    const h = this.hour();
+    if (!inHours(h, [(e.hours[0] - 0.6 + 24) % 24, e.endAt ?? e.hours[1]])) j.wrap = 'hour';
+    else if (!e.anchor && phaseOf(h) !== j.phase) j.wrap = 'phase';
+    else if (!e.anchor && this.anchorDue(h, 0.3)) j.wrap = 'anchor';
     return !!j.wrap;
+  }
+
+  // The anchor job of this hour not done yet today (§2.1: wake → hens, lunch, dinner, bedtime → sleep), if its hours
+  // opened at least `late` game hours ago.
+  anchorDue(h, late = 0) {
+    for (const e of this.jobs.filter((x) => x.anchor).sort((a, b) => a.anchor - b.anchor)) {
+      if (!inHours(h, [(e.hours[0] + late) % 24, e.endAt ?? e.hours[1]])) continue;
+      if (e.after && !this.doneToday(e.after) && !(e.afterBy != null && (h >= e.afterBy - 0.01 || h < 12))) continue;
+      if (e.tree === 'sleep' ? this.asleep() : this.doneToday(e.id)) continue;
+      if (this.job?.id === e.id) continue;
+      return e;
+    }
+    return null;
+  }
+
+  // The game hour at which the next anchor not done today will cut in (its start + 0.3), within the next 12 hours.
+  nextAnchorAt(h) {
+    let best = null;
+    for (const e of this.jobs.filter((x) => x.anchor && x.tree !== 'sleep')) {
+      if (this.doneToday(e.id)) continue;
+      const at = (e.hours[0] + 0.3) % 24;
+      const ahead = (at - h + 24) % 24;
+      if (ahead > 0 && ahead < 12 && (best == null || ahead < (best - h + 24) % 24)) best = at;
+    }
+    return best;
   }
 
   endJob(why) {
@@ -337,8 +577,10 @@ export class BtLayer {
     if (!j) return;
     const now = this.now();
     this.job = null;
-    this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, result: why, source: j.source });
-    if (j.projectId && why === 'done') this.b.memory.project(j.projectId, j.step || j.title, now);
+    this.curAct = null;
+    this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, project: j.projectDone || null, result: why, source: j.source });
+    if (j.tree === 'music') this.lastMusicJobAt = now;
+    if (j.tree === 'tea') this.preferTea = false;
     this.journal(now, { kind: 'job_end', job: j.id, title: j.title, result: why, min: Math.round((now - j.startedAt) / 6e4) });
     this.b.memory.save();
     this.log(`end "${j.title}" (${why}, ${Math.round((now - j.startedAt) / 6e4)} min)`);
@@ -356,47 +598,75 @@ export class BtLayer {
 
   prefetchNext() { if (!this.decision.pending && !this.decision.ready) this.requestDecision(this.now()); }
 
-  // Candidates by code: hour (game), weather, mood, what she did this game day; never the job she just did.
-  // First the jobs whose hours have a little time left; else the ones that are about to start or end; else the fallback.
+  // Candidates by code (§2): an anchor job that is due goes alone; else the jobs of this hour with enough real time
+  // left before their hours or the part of the day end, scored by weight, weather (§2.3), mood, a project step
+  // (§4), novelty; never the job she just did; a meal / the hens / a walk on the hill once a game day.
   candidates(now) {
     const hour = this.hour();
+    const lastTree = this.job?.tree || this.history.rows[this.history.rows.length - 1]?.tree;
+    const anchor = this.anchorDue(hour);
+    if (anchor && anchor.tree !== lastTree) return [this.cand(anchor, 99, now)];
     const rain = this.raining();
+    const storm = this.weatherIs('storm');
+    const snow = this.weatherIs('snow');
+    const sunny = !rain && !snow && !this.night() && !this.foggy();
     const mood = this.b.mood.snapshot();
     const today = this.history.rows.filter((r) => r.gameDay === this.gameDay);
     const recent = this.history.rows.slice(-3);
-    const cur = this.job ? [{ id: this.job.id, tree: this.job.tree }] : [];
-    const lastTree = this.job?.tree || this.history.rows[this.history.rows.length - 1]?.tree;
+    // a job needs its real minutes before its hours, the part of the day, or the next anchor end
+    const next = this.nextAnchorAt(hour);
+    const endOf = (j) => [j.hours[1], phaseEnd(hour), ...(next == null ? [] : [next])].reduce((x, y) => earlier(x, y, hour));
     const fits = [
-      (j) => inHours(hour, [j.hours[0], (j.hours[1] - 1 + 24) % 24]), // at least ~3 real minutes of its hours left
-      (j) => inHours(hour, [(j.hours[0] - 0.6 + 24) % 24, j.hours[1]]),
+      (j) => inHours(hour, j.hours) && realMinUntil(hour, endOf(j)) >= (j.minMin || 2),
+      (j) => inHours(hour, j.hours),
     ];
     for (const fit of fits) {
       const out = [];
       for (const j of this.jobs) {
-        if (j.tree === lastTree) continue;            // no job twice in a row
+        if (j.fallback || j.anchor) continue;            // anchors come only by anchorDue
+        if (j.tree === lastTree) continue;              // no job twice in a row
         if (!fit(j)) continue;
         if (j.rainOnly && !rain) continue;
-        if (j.oncePerDay && [...today, ...cur].some((r) => r.id === j.id)) continue; // a meal, the hens' breakfast: once a game day
+        if (j.clearOnly && (rain || snow)) continue;
+        if (j.noRain && rain) continue;
+        if (storm && j.outdoor) continue;
+        if (j.after && !this.doneToday(j.after)) continue;
+        if (j.oncePerDay && this.doneToday(j.id)) continue;
+        if (j.tree === 'music' && now - this.lastMusicJobAt < this.S.musicJobGapMin * 60e3) continue;
         let s = j.w;
-        if (rain && j.outdoor) s *= 0.15;
-        if (mood.energy < 0.3 && /tea|read|write|porch|craft/.test(j.tree)) s *= 1.3;
-        if (mood.joy > 0.7 && /garden|hens|cook|sweep/.test(j.tree)) s *= 1.2;
+        if (rain && j.outdoor) s *= 0.25;
+        if (sunny && /^(laundry|water)$/.test(j.tree)) s *= 1.3;
+        if (this.windy() && j.tree === 'sweep') s *= 1.5;
+        if (this.foggy() && j.tree === 'walk') s *= 1.3;
+        if (snow && /^(tea|cook)$/.test(j.tree)) s *= 1.5;
+        if (j.tree === 'walk' && now - this.rainEndedAt < 10 * 60e3) s *= 1.5;
+        if (this.preferTea && j.tree === 'tea') s *= 20;
+        if (mood.energy < 0.3 && /^(tea|read|write|rainwatch)$/.test(j.tree)) s *= 1.3;
+        if (mood.joy > 0.7 && /^(music|hens|garden|walk)$/.test(j.tree)) s *= 1.5;
         const doneToday = today.filter((r) => r.tree === j.tree).length;
-        if (!j.night) s *= 1 / (1 + doneToday * 0.8);
-        if (recent.some((r) => r.tree === j.tree) && !j.night) s *= 0.5;
-        s *= 0.85 + this.rand() * 0.3;
-        const topic = j.topics?.length ? j.topics[Math.floor(this.rand() * j.topics.length)] : null;
-        out.push({ id: j.id, tree: j.tree, title: j.title, topic, score: Math.round(s * 100) / 100 });
+        s *= 1 / (1 + doneToday * 1.2);
+        if (recent.some((r) => r.tree === j.tree)) s *= 0.5;
+        s *= Math.min(1, realMinUntil(hour, endOf(j)) / (j.minMin || 2)); // little time left: the short jobs first
+        const c = this.cand(j, s * (0.85 + this.rand() * 0.3), now);
+        if (c.project) c.score *= 4;                     // §4: a project step beats a plain job of the same kind
+        out.push(c);
       }
       if (out.length) return out.sort((a, b) => b.score - a.score);
     }
-    const f = this.jobs.find((x) => x.fallback && x.tree !== lastTree) || this.jobs.find((x) => x.tree !== lastTree && !x.night && !x.oncePerDay);
+    const f = this.jobs.find((x) => x.fallback && x.tree !== lastTree) || this.jobs.find((x) => x.tree !== lastTree && !x.night && !x.anchor);
     return [{ id: f.id, tree: f.tree, title: f.title, topic: null, score: 0, fallback: true }];
   }
 
-  useAI(now) {
+  cand(j, score, now) {
+    const project = this.projectFor(j.tree, now);
+    const topic = project?.topic || (j.topics?.length ? j.topics[Math.floor(this.rand() * j.topics.length)] : null);
+    return { id: j.id, tree: j.tree, title: j.title, topic, score: Math.round(score * 100) / 100, ...(project ? { project } : {}) };
+  }
+
+  useAI(now, top) {
     const b = this.b;
     if (!this.S.aiDecide || b.mind.kind === 'mock' || typeof b.mind.decide !== 'function') return false;
+    if (top.length < 2 || top[0].score >= 99) return false; // an anchor or a single choice: no question to ask
     if (b.cost.overBudget(now)) return false;
     const h = this.hour();
     if (this.asleep() || h >= 22.5 || h < 5.5) return false; // the night: code only
@@ -404,26 +674,39 @@ export class BtLayer {
   }
 
   requestDecision(now) {
-    const { next, expired } = this.queue.take(now);
-    for (const x of expired) this.say(fillLine(pick(LINES.expired, this.rand), { who: x.who, topic: x.topic || lower(x.title) }));
     const ending = this.job ? { title: this.job.title, topic: this.job.topic } : null;
-    if (next) { this.decision.ready = this.requestJob(next, ending); this.stats.codeDecides += 1; return; }
+    // a viewer's long request first, when it fits the hour and the weather (§5.2: done when it fits the part of the day);
+    // anchors first in the morning and at night
+    if (!this.bedTime() && !this.anchorDue(this.hour(), 0.3)) {
+      const { next, expired } = this.queue.take(now);
+      for (const x of expired) this.say(fillLine(pick(LINES.expired, this.rand), { who: x.who, topic: x.topic || lower(x.title) }), { kind: 'event' });
+      if (next) {
+        const d = this.requestJob(next, ending);
+        if (this.requestFits(d.entry)) { this.decision.ready = d; this.stats.codeDecides += 1; return; }
+        this.queue.items.unshift(next); // not now (rain, the hour): later
+      }
+    }
     const cands = this.candidates(now);
     const top = cands.slice(0, 5);
-    if (!this.useAI(now)) { this.decision.ready = this.codeDecision(top, ending); this.stats.codeDecides += 1; return; }
+    if (!this.useAI(now, top)) { this.decision.ready = this.codeDecision(top, ending); this.stats.codeDecides += 1; return; }
     const b = this.b;
-    const input = { state: b.state, mood: b.mood.snapshot(), candidates: top.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: c.score })), ending, recent: this.history.rows.slice(-6).map((r) => r.title), memoryBlock: b.memory.block() };
-    const asked = now;
+    const input = { state: b.state, mood: b.mood.snapshot(), candidates: top.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: c.score, ...(c.project ? { project_step: `${c.project.title} ngày ${c.project.day}/${c.project.days}: ${c.project.step}` } : {}) })), ending, recent: this.history.rows.slice(-6).map((r) => r.title), memoryBlock: b.memory.block() };
     this.decision.pending = (async () => {
       const res = await b.mind.decide(input);
       this.cost(res, 'decide');
       this.stats.aiDecides += 1;
       const d = this.fromModel(res.data, top, ending);
-      if (this.decision.ready || this.queue.length) return; // a request came in meanwhile: it goes first
+      if (this.decision.ready || (this.queue.length && !this.bedTime())) return; // a request came in meanwhile: it goes first
       this.decision.ready = d || this.codeDecision(top, ending);
-      void asked;
     })().catch((err) => { this.log(`decide error: ${err.message}`); this.decision.ready = this.codeDecision(top, ending); })
       .finally(() => { this.decision.pending = null; });
+  }
+
+  requestFits(e) {
+    const h = this.hour();
+    if (e.outdoor && this.raining()) return false;
+    const entries = this.jobs.filter((x) => x.tree === e.tree);
+    return entries.some((x) => inHours(h, [(x.hours[0] - 1 + 24) % 24, x.hours[1]])) || (h >= 6.5 && h < 20.5 && !/^(stargaze|bedtime|sleep|fish)$/.test(e.tree));
   }
 
   fromModel(data, top, ending) {
@@ -432,7 +715,7 @@ export class BtLayer {
     if (!c) return null;
     const safe = (s, n) => (typeof s === 'string' && s.trim() && this.b.safety.sayIsSafe(s) && topicIsFit(s) ? clip(s.trim(), n) : null);
     const entry = this.jobs.find((j) => j.id === c.id);
-    return { entry, topic: safe(data.topic, 40) || c.topic, title: safe(data.title, 50) || null, open: safe(data.open, 140), close: ending ? safe(data.close, 140) : null, why: clip(String(data.why || ''), 80), source: 'ai' };
+    return { entry, topic: c.project ? c.topic : safe(data.topic, 40) || c.topic, title: safe(data.title, 50) || null, open: safe(data.open, 140), close: ending ? safe(data.close, 140) : null, why: clip(String(data.why || ''), 80), source: 'ai', project: c.project || null };
   }
 
   // By code: one of the best three, by weight (some variety without the model).
@@ -440,14 +723,13 @@ export class BtLayer {
     const best = top.slice(0, 3);
     const c = best[weightedIndex(best.map((x) => x.score), this.rand)] || top[0];
     const entry = this.jobs.find((j) => j.id === c.id);
-    return { entry, topic: c.topic, title: null, open: null, close: null, why: 'code', source: 'code', ending, fallback: !!c.fallback };
+    return { entry, topic: c.topic, title: null, open: null, close: null, why: c.score >= 99 ? 'anchor' : 'code', source: c.score >= 99 ? 'anchor' : 'code', ending, fallback: !!c.fallback, project: c.project || null };
   }
 
   requestJob(req, ending) {
-    const byKind = { cook: 'cook', garden: 'water-garden', hens: 'feed-hens', read: 'read', write: 'write-diary', tea: 'tea', sweep: 'sweep-yard', walk: 'walk', stargaze: 'porch-sky', sleep: 'sleep', free: 'craft', fish: 'porch-sky', perform: 'idle-house' };
-    const tree = byKind[req.kind] || 'craft';
-    if (req.kind === 'fish') this.b.memory.wish('việc: câu cá', this.now());
-    const entry = this.jobs.find((j) => j.tree === tree) || this.jobs[0];
+    const byKind = { cook: /bánh|flan|bông lan|bánh mì|cake/i.test(`${req.topic} ${req.title}`) ? 'bake' : 'cook', garden: /tưới/i.test(req.title || '') ? 'water' : 'garden', hens: 'hens', read: 'read', write: 'write', tea: 'tea', sweep: 'sweep', walk: 'walk', stargaze: 'stargaze', sleep: 'bedtime', free: 'tea', fish: 'fish', perform: 'music' };
+    const tree = byKind[req.kind] || 'tea';
+    const entry = this.jobs.find((j) => j.tree === tree && !j.variant) || this.jobs.find((j) => j.tree === tree) || this.jobs.find((j) => j.tree === 'tea');
     return { entry, topic: req.topic || null, title: clip(`${req.title} cho ${req.who}`, 50), open: null, close: null, why: `${req.who} nhờ`, source: 'request', requestedBy: req.who, ending };
   }
 
@@ -456,30 +738,112 @@ export class BtLayer {
     const e = d.entry;
     if (d.close) this.say(d.close);
     const title = d.title || (d.topic && e.titleWithTopic ? fillLine(e.titleWithTopic, { topic: d.topic }) : e.title);
-    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, gameDay: this.gameDay, fallback: !!d.fallback, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
-    const proj = !job.requestedBy && e.project ? this.openProject() : null;
-    if (proj) { job.projectId = proj.id; job.step = proj.step; job.topic = job.topic || proj.goal; }
+    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
+    if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
     job.inst = this.instance(e.tree, { job });
     this.job = job;
     if (d.open) this.say(d.open);
     this.stats.jobs += 1;
-    this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why });
-    this.log(`start "${title}" (${d.source}${job.requestedBy ? `, for ${job.requestedBy}` : ''})`);
+    this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why, project: job.project ? `${job.project.id} ${job.project.day}` : undefined });
+    this.log(`start "${title}" (${d.source}${job.requestedBy ? `, for ${job.requestedBy}` : ''}${job.project ? `, project ${job.project.id} day ${job.project.day}` : ''})`);
   }
 
-  openProject() {
-    for (const p of (this.b.memory.projects || []).filter((x) => !x.finished)) {
-      const step = (p.steps || []).find((x) => !x.done);
-      if (step) return { id: p.id, goal: p.goal, step: step.text };
+  // ---------- multi-day projects (NANA-SCRIPT §4; bt-projects.json; progress in memory.meta.btProjects) ----------
+
+  projectState(id) {
+    const m = this.b.memory.meta;
+    m.btProjects = m.btProjects || {};
+    if (!m.btProjects[id]) m.btProjects[id] = { done: 0, lastDay: null, round: 1, finished: null };
+    return m.btProjects[id];
+  }
+
+  // The step a job of this tree would carry today: the next step of an active project (≤ maxActive at once), one a
+  // game day. Rain on an outdoor step: it waits for tomorrow, and she says so once.
+  projectFor(tree, now) {
+    let active = 0;
+    for (const p of this.projectDefs.projects) {
+      if (active >= (this.projectDefs.maxActive || 2)) break;
+      const st = this.projectState(p.id);
+      if (st.finished != null) continue;
+      active += 1;
+      const step = p.days[st.done];
+      if (!step || step.job !== tree || st.lastDay === this.gameDay) continue;
+      const outdoor = this.jobs.some((j) => j.tree === tree && j.outdoor);
+      if (outdoor && this.raining()) {
+        if (st.rainDay !== this.gameDay) { st.rainDay = this.gameDay; this.say(fillLine(BT_LINES.rainLater[0], { step: lower(step.text) }), { kind: 'event' }); }
+        continue;
+      }
+      return { id: p.id, title: p.title, day: st.done + 1, days: p.days.length, step: step.text, topic: step.topic || null };
     }
+    void now;
     return null;
+  }
+
+  tickProject(owner) {
+    const j = owner?.job;
+    if (!j?.project) return SUCCESS;
+    if (!j.projInst) j.projInst = this.instance(`project-${j.project.id}`, { job: j });
+    const s = j.projInst.tick();
+    if (s === RUNNING || s === 'interrupted') return RUNNING;
+    if (s === SUCCESS) this.projectStepDone(j);
+    else this.log(`project tree ${j.project.id} day ${j.project.day}: ${s}`);
+    j.projInst = null;
+    j.projectDone = `${j.project.id}:${j.project.day}`;
+    j.project = null;
+    return SUCCESS;
+  }
+
+  projectStepDone(j) {
+    const p = this.projectDefs.projects.find((x) => x.id === j.project.id);
+    const st = this.projectState(p.id);
+    st.done += 1;
+    st.lastDay = this.gameDay;
+    const now = this.now();
+    this.journal(now, { kind: 'project_step', project: p.id, day: st.done, of: p.days.length, step: j.project.step });
+    if (st.done >= p.days.length) {
+      st.finished = this.gameDay;
+      if (p.result) this.b.memory.note('home', `${p.result} (${p.title}, vụ ${st.round})`, now); // what stays in the house
+      this.journal(now, { kind: 'project_done', project: p.id, round: st.round });
+    }
+    this.b.memory.save();
+  }
+
+  // A finished project starts a new round after a few game days (the flower bed again next season…).
+  restartProjects() {
+    for (const p of this.projectDefs.projects) {
+      const st = this.projectState(p.id);
+      if (st.finished != null && this.gameDay - st.finished >= this.S.projectRestartDays) Object.assign(st, { done: 0, lastDay: null, finished: null, round: (st.round || 1) + 1 });
+    }
+  }
+
+  // ---------- the diary line (§3.12, §7.5): one model call a game day, else by code ----------
+
+  diary(owner) {
+    const m = this.b.memory.meta;
+    if (m.btDiaryDay === this.gameDay) return;
+    m.btDiaryDay = this.gameDay;
+    const now = this.now();
+    const today = this.history.rows.filter((r) => r.gameDay === this.gameDay).map((r) => r.title);
+    const visitors = [...new Set(this.history.rows.filter((r) => r.gameDay === this.gameDay && r.requestedBy).map((r) => r.requestedBy))];
+    const input = { jobs: today.slice(-12), visitors, projects: this.projectDefs.projects.map((p) => ({ title: p.title, day: this.projectState(p.id).done, of: p.days.length })), weather: this.b.state.weather || null };
+    const done = (line, src) => {
+      const t = typeof line === 'string' && line.trim() && this.b.safety.sayIsSafe(line) ? clip(line.trim(), 160) : byCode(input);
+      m.diary = [...(m.diary || []), { gameDay: this.gameDay, at: now, line: t, src }].slice(-30);
+      this.journal(now, { kind: 'diary', line: t, src });
+      this.activity(`Nhật ký: ${t}`, 'INSERT', 'emotional');
+      this.b.memory.save();
+    };
+    const b = this.b;
+    if (b.mind.kind === 'mock' || typeof b.mind.diary !== 'function' || b.cost.overBudget(now)) { done(null, 'code'); return; }
+    b.mind.diary(input).then((res) => { this.cost(res, 'diary'); done(res.data?.line, 'ai'); }).catch((err) => { this.log(`diary error: ${err.message}`); done(null, 'code'); });
+    void owner;
   }
 
   // ---------- answers (the model, or the mock offline) ----------
 
   hasChat(kind) {
-    if (this.answering) return false;
-    if (kind === 'question') return this.questions.length > 0;
+    if (this.answering || this.asleep()) return false;
+    if (kind === 'question') return this.questions.length > 0 && this.now() - this.lastQuestionAt >= this.S.questionGapSec * 1000;
     return this.chatter.length > 0 && (this.now() - this.chatter[0].at >= this.S.chatterBatchSec * 1000 || this.chatter.length >= this.S.chatterMaxLines);
   }
 
@@ -494,10 +858,16 @@ export class BtLayer {
       this.b.inbox.ack(all.filter((r) => !recs.includes(r)).map((r) => r.seq));
     }
     const b = this.b;
-    const tagged = recs.map((r) => ({ ...r, from: r.ev.from }));
+    // §5.2: one own answer per person / 2 min (the others' turn first)
+    const gap = this.S.perPersonReplyMin * 60e3;
+    const fresh = recs.filter((r) => !(now - (this.repliedAt.get(r.ev.from) ?? -Infinity) < gap));
+    b.inbox.ack(recs.filter((r) => !fresh.includes(r)).map((r) => r.seq));
+    const tagged = fresh.map((r) => ({ ...r, from: r.ev.from }));
     const { take } = b.safety.fairPick(tagged, now);
     b.inbox.ack(tagged.filter((r) => !take.includes(r)).map((r) => r.seq));
     if (!take.length) return false;
+    for (const r of take) this.repliedAt.set(r.ev.from, now);
+    if (kind === 'question') this.lastQuestionAt = now;
     const chat = b.cleanChat(take);
     const j = this.job;
     const scene = j ? { title: j.title, doing: j.title, kind: j.tree, talkable: !this.asleep(), for: j.requestedBy } : null;
@@ -507,16 +877,16 @@ export class BtLayer {
     const model = kind === 'question' ? M.reply : (M.answerQuick || M.reply);
     const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' ? M.answerEffort : M.answerQuickEffort) || 'low' };
     const mind = b.pickMind({ chat: take }, now);
-    const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false };
+    const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false, kind, text: chat[0].text };
     this.answering = a;
     (async () => {
       const res = mind === b.mock ? await this.mockAnswer(input) : await mind.think(input);
       if (mind !== b.mock) { b.lastRealAt = now; this.cost(res, 'answer'); }
-      if (this.now() - a.at > this.S.lateAnswerSec * 1000) { this.log('answer too late: dropped'); return; }
+      if (a.held || this.now() - a.at > this.S.answerMaxSec * 1000) { this.log('answer too late: dropped (a canned line went out)'); b.inbox.ack(take.map((r) => r.seq)); return; }
       const { ok } = validateCommands(res.commands || [], { cfg: this.cfg, safety: b.safety, tracks: b.tracks, seenSpots: b.seenSpots });
       let says = ok.filter((c) => c.op === 'say').slice(0, 2);
       if (!says.length) says = [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.vi }];
-      for (const c of says) b.queue.push({ ...c, reply: true });
+      for (const c of says) this.say(c.text, { kind: 'reply' });
       a.said = true;
       const face = ok.find((c) => c.op === 'face');
       if (face) b.queue.push(face);
@@ -530,16 +900,19 @@ export class BtLayer {
     return true;
   }
 
-  // A model answer not back by holdLineSec: a short holding line (the answer follows when it comes).
+  // §5.1: a model answer not back by answerMaxSec (6 s): a canned line by kind instead, and the model's answer, if it
+  // comes later, is dropped.
   checkAnswer(now) {
     const a = this.answering;
     if (!a || a.held || a.said) return;
-    if (now - a.at >= this.S.holdLineSec * 1000) {
+    if (now - a.at >= this.S.answerMaxSec * 1000) {
       a.held = true;
       this.stats.holds += 1;
-      this.say(fillLine(pick(BT_LINES.hold, this.rand), { who: a.who }), { reply: true });
+      const doing = /(đang )?làm gì|đang làm|nấu gì|làm chi/i.test(normalize(a.text || '')) && this.job;
+      const line = doing ? fillLine(pick(BT_LINES.cannedDoing, this.rand), { who: a.who, doing: lower(this.job.title) }) : fillLine(pick(BT_LINES.canned, this.rand), { who: a.who });
+      this.say(line, { kind: 'reply' });
+      this.answering = null; // the next question may go on
     }
-    if (now - a.at > this.S.lateAnswerSec * 1000) this.answering = null; // never stuck on a call that hangs
   }
 
   async mockAnswer(input) {
@@ -581,4 +954,15 @@ class BtHistory {
 }
 
 const pick = (arr, rand) => (arr.length ? arr[Math.floor(rand() * arr.length)] : '');
+// of two game hours ahead of `from`, the one that comes first
+const earlier = (a, b, from) => (((a - from + 24) % 24) <= ((b - from + 24) % 24) ? a : b);
+function readProjects(file) {
+  try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); return { maxActive: d.maxActive || 2, projects: (d.projects || []).filter((p) => p.id && Array.isArray(p.days) && p.days.length) }; } catch { return { maxActive: 2, projects: [] }; }
+}
+// the diary line by code (no model, or over budget): what she did and who came
+function byCode(input) {
+  const did = (input.jobs || []).filter((t) => !/ngủ|dọn nhà/i.test(t)).slice(-3).map(lower);
+  const who = (input.visitors || []).slice(0, 2);
+  return clip(`Hôm nay Nana ${did.length ? did.join(', ') : 'sống chậm'}${who.length ? `, có ${who.join(' với ')} ghé chơi` : ''}. Vui ghê.`, 160);
+}
 const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);

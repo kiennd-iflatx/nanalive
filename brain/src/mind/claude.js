@@ -1,7 +1,7 @@
 // Claude mind: one Messages API call per wake, structured JSON output, prompt caching on
 // the fixed system part and the memory block. The key comes only from CLAUDE_API_KEY.
 import Anthropic from '@anthropic-ai/sdk';
-import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA } from './prompt.js';
+import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA } from './prompt.js';
 
 export class ClaudeMind {
   constructor(cfg, tracks) {
@@ -78,6 +78,17 @@ export class ClaudeMind {
       user: decideMessage(input),
     });
   }
+
+  // Brain v2: the diary line of the game day (Haiku, a short JSON answer, once a game day).
+  async diary(input) {
+    const m = this.cfg.models;
+    return this.call({
+      model: m.decide || m.reply, effort: m.decideEffort || 'low', maxTokens: m.decideMaxTokens || 1500, schema: DIARY_SCHEMA,
+      system: [{ type: 'text', text: this.fixed, cache_control: { type: 'ephemeral' } }],
+      user: diaryMessage(input),
+    });
+  }
+
 
   // Looks something up with the server web search tool (no structured output here: the tool's citations and a JSON
   // schema do not mix), then reads the one JSON object from the text. pause_turn = the server paused a long search

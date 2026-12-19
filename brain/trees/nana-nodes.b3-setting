@@ -1051,7 +1051,7 @@
     "group": [
       "Nana"
     ],
-    "desc": "Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại.",
+    "desc": "Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại. busy: tay bận, không bị chen ngang giữa nhịp.",
     "args": [
       {
         "name": "name",
@@ -1072,6 +1072,11 @@
         "name": "face",
         "type": "string?",
         "desc": "mặt kèm theo"
+      },
+      {
+        "name": "busy",
+        "type": "bool?",
+        "desc": "tay bận (rót, dao, nồi): lời nhờ chờ hết nhịp này"
       }
     ],
     "status": [
@@ -1190,6 +1195,19 @@
     ]
   },
   {
+    "name": "CrisisStart",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Lần đầu thấy khủng hoảng (chỉ đúng một lần mỗi lần khủng hoảng).",
+    "args": [],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
     "name": "DecisionReady",
     "type": "Condition",
     "group": [
@@ -1200,6 +1218,17 @@
     "status": [
       "success",
       "failure"
+    ]
+  },
+  {
+    "name": "Diary",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Dòng nhật ký hôm nay: AI viết 1–2 câu về ngày (1 lần / ngày game), hiện trên thẻ khi INSERT trang giấy; không nói ra.",
+    "status": [
+      "success"
     ]
   },
   {
@@ -1313,7 +1342,7 @@
     "group": [
       "Nana"
     ],
-    "desc": "Có lời nhờ ngắn đang chờ.",
+    "desc": "Có lời nhờ ngắn đang chờ và tay không bận (nhịp tay bận còn > 3 s thì chờ hết nhịp).",
     "args": [],
     "status": [
       "success",
@@ -1365,6 +1394,25 @@
     ],
     "desc": "Đang là đêm (theo game).",
     "args": [],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "JobIs",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Việc hiện tại là cây tree.",
+    "args": [
+      {
+        "name": "tree",
+        "type": "string",
+        "desc": "tên cây việc"
+      }
+    ],
     "status": [
       "success",
       "failure"
@@ -1433,12 +1481,31 @@
     ]
   },
   {
+    "name": "ProjectDay",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Bước dự án hôm nay là ngày day.",
+    "args": [
+      {
+        "name": "day",
+        "type": "int",
+        "desc": "ngày thứ mấy của dự án"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
     "name": "RainOnJob",
     "type": "Condition",
     "group": [
       "Nana"
     ],
-    "desc": "Trời mưa khi việc hiện tại ở ngoài trời.",
+    "desc": "Trời mưa khi việc hiện tại ở ngoài trời (hết nhịp tay bận trước).",
     "args": [],
     "status": [
       "success",
@@ -1455,6 +1522,18 @@
     "status": [
       "success",
       "failure",
+      "running"
+    ]
+  },
+  {
+    "name": "RunProject",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Bước dự án nhiều ngày của hôm nay (luống hoa, bí đỏ…) nếu việc này mang một bước: chạy cây project-<id> (chọn ngày bằng ProjectDay). Không mang bước: xong ngay. Tiến độ lưu trong memory.",
+    "status": [
+      "success",
       "running"
     ]
   },
@@ -1490,7 +1569,7 @@
     "group": [
       "Nana"
     ],
-    "desc": "Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói. Không bao giờ thất bại.",
+    "desc": "Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói. Ngân sách câu nói ở layer (≤ 3 câu/phút, cách ≥ 10 s; câu tự nói ≤ 1 câu / 4 phút; ngủ: im). Không bao giờ thất bại.",
     "args": [
       {
         "name": "text",
@@ -1508,9 +1587,9 @@
         "desc": "0..1, mặc định 1"
       },
       {
-        "name": "reply",
-        "type": "bool?",
-        "desc": "là câu đáp chat"
+        "name": "kind",
+        "type": "string?",
+        "desc": "own (câu tự nói: ≤ 1 câu / 4 phút) | event (mưa, chúc ngủ ngon…) | reply (đáp người xem) | sleep (nói mớ)"
       }
     ],
     "status": [
@@ -1523,12 +1602,57 @@
     "group": [
       "Nana"
     ],
-    "desc": "Như Sequence nhưng thứ tự ngẫu nhiên mỗi lần bắt đầu.",
+    "desc": "Như Sequence nhưng thứ tự ngẫu nhiên mỗi lần bắt đầu (một nhóm A/B/W của bảng nhịp). wrap: giữa hai nhịp, dừng (thành công) khi việc phải kết thúc gọn hoặc vòng lặp đã hết giờ.",
     "children": -1,
+    "args": [
+      {
+        "name": "wrap",
+        "type": "bool?",
+        "desc": "dừng giữa hai nhịp khi việc kết thúc / hết giờ vòng lặp"
+      }
+    ],
     "status": [
       "|success",
       "|failure",
       "|running"
+    ]
+  },
+  {
+    "name": "SideIs",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Lời nhờ đang chạy là động tác act.",
+    "args": [
+      {
+        "name": "act",
+        "type": "string",
+        "desc": "life_dance…"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
+    "name": "Variant",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Biến thể của việc này (catalog bt-jobs.json: variant), ví dụ eggs, collect, bed.",
+    "args": [
+      {
+        "name": "is",
+        "type": "string",
+        "desc": "tên biến thể"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
     ]
   },
   {
@@ -1537,12 +1661,12 @@
     "group": [
       "Nana"
     ],
-    "desc": "Thời tiết: is = rain | clear.",
+    "desc": "Thời tiết: is = rain | storm | snow | clear.",
     "args": [
       {
         "name": "is",
         "type": "string",
-        "desc": "rain | clear"
+        "desc": "rain | storm | snow | clear"
       }
     ],
     "status": [
