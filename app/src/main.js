@@ -185,7 +185,7 @@ requestAnimationFrame(frame);
 window.__nana = {
   ready: true, engine, body, nana, film,
   get director() { return ctl; },
-  cutlog,
+  cutlog, beat: () => beatNow(),
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
 };

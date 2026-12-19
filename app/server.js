@@ -58,6 +58,11 @@ const server = http.createServer((req, res) => {
 
 const io = new Server(server, { serveClient: false, maxHttpBufferSize: 64 * 1024 });
 let brain = null, page = null;
+// the brain's last music, played again to a page that (re)connects (the stream's page reloads; the brain sends music only
+// when a scene picks a new track, and the stream's audio clock and the camera's cuts on the bar need it): kept in logs/
+const MUSIC_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'logs', 'app-last-music.json');
+let lastMusic = null;
+try { lastMusic = JSON.parse(fs.readFileSync(MUSIC_FILE, 'utf8')); } catch { /* none yet */ }
 
 const toBrain = (msg) => { if (brain && brain.connected) brain.emit('resident', msg); };
 const toPage = (msg) => { if (page && page.connected) { page.emit('resident', msg); return true; } return false; };
@@ -72,6 +77,10 @@ B.on('connection', (socket) => {
   socket.on('disconnect', () => { if (brain === socket) { brain = null; log('brain left'); toPage({ t: 'cmd', id: 'srv-body', op: 'body', on: true }); } }); // (no brain: she lives on her own)
   socket.on('resident', (cmd) => {
     if (!cmd || typeof cmd !== 'object') return;
+    if (cmd.t === 'cmd' && cmd.op === 'music') {
+      lastMusic = cmd.url ? { t: 'cmd', op: 'music', url: cmd.url, title: cmd.title ?? null, volume: cmd.volume ?? null } : null;
+      try { fs.writeFileSync(MUSIC_FILE, JSON.stringify(lastMusic)); } catch { /* logs/ missing: memory only */ }
+    }
     if (!toPage(cmd) && cmd.t === 'cmd') socket.emit('resident', { t: 'event', kind: 'done', id: cmd.id ?? null, ok: false, err: 'no page' });
   });
 });
@@ -85,6 +94,7 @@ P.on('connection', (socket) => {
   if (page && page !== socket) { page.emit('resident', { t: 'replaced' }); page.disconnect(true); }
   page = socket;
   log('page connected');
+  if (lastMusic) setTimeout(() => { if (page === socket) toPage({ ...lastMusic, id: 'srv-music' }); }, 2000);
   socket.on('disconnect', () => { if (page === socket) { page = null; log('page left'); } });
   socket.on('resident', (msg) => { if (page === socket && msg && typeof msg === 'object') toBrain(msg); });
 });

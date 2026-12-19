@@ -143,7 +143,7 @@ export function createDirector(o = {}) {
       if (blocked > (spec.size >= 2 ? R.blockMaxNear : R.blockMax)) return no(`hidden ${Math.round(blocked * 100)}%`);
       // the stream: a view that a step of hers would hide is refused (she sweeps, scatters grain, turns round in the coop)
       let fragile = 0;
-      if (SCRIPT && !inside && sight) {
+      if (SCRIPT && !relax && !inside && sight) {
         for (const [dx, dz] of R.robustSteps || []) fragile = Math.max(fragile, blockedShare(pose.pos, { ...subj, x: subj.x + dx, z: subj.z + dz }, sight, [], [subjId]));
         if (fragile > (R.robustMax == null ? 0.4 : R.robustMax)) return no(`fragile ${Math.round(fragile * 100)}%`);
       }
@@ -448,7 +448,7 @@ export function createDirector(o = {}) {
   }
 
   /* ── the stream's camera scripts ── */
-  let pendingRow = null, pendingCut = false;
+  let pendingRow = null, pendingCut = false, relax = false;
   /** The music clock (st.beat = { pos: beats since the track began, bpm, playing }; none: a virtual 60 BPM clock), her job, the measures. */
   function readScript(st, dt) {
     const b = st.beat && st.beat.playing && st.beat.bpm > 0 ? st.beat : null;
@@ -539,7 +539,9 @@ export function createDirector(o = {}) {
     const go = due.hard ? (clock.bar || (clock.beat && clock.secsToBar > (R.hardBarWait || 1.5))) : clock.bar;
     if (!go) return;
     if (due.job) cycleIdx = 0;
-    const c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);
+    let c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);
+    // a hidden / empty / back picture and no robust angle: take any clear one (a step of hers may hide it later: then again)
+    if (!c && due.hard) { relax = true; c = scriptPick(st, sc, due.want) || openingShot(st, sc); relax = false; }
     const was = due;
     if (c) { pendingRow = place(c, st, was.reason); pendingCut = true; if (was.job) jobOpen = false; due = null; }
     else { retryAt = T + R.retry; if (!noAngleLogged) pendingRow = entry({ from: cur.type, to: cur.type, reason: `hold: no clean angle (${due.reason})`, transition: 'none' }); noAngleLogged = true; due = due.hard ? null : due; }
