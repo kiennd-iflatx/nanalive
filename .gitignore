@@ -6,3 +6,6 @@ ref/
 .env
 .env.*
 brain/data/
+bin/
+music/*.mp3
+youtube/
