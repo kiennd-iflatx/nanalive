@@ -128,6 +128,7 @@ export function buildHome(data, { material = null } = {}) {
   }
   const heightAt = (x, z) => floors.reduce((m, f) => (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 ? Math.max(m, f.top) : m), 0);
 
+  const roofs = [{ name: 'house', object: roof }, { name: 'porch', object: porchRoof }]; // what roofs.js fades
   const items = {}; const hooks = {}; const lights = []; const parts = {}; const obstacles = []; const fences = []; const passes = [];
   for (const it of data.items) {
     const make = KINDS[it.kind];
@@ -137,6 +138,7 @@ export function buildHome(data, { material = null } = {}) {
     const g = new THREE.Group(); g.name = `item:${it.id}`;
     if (!k.absolute) { g.position.set(it.at[0], y, it.at[1]); g.rotation.y = it.rot || 0; }
     if (k.boxes.length) g.add(mesh(k.boxes, `item:${it.id}:mesh`));
+    if (k.roof?.length) { const rm = mesh(k.roof, `item:${it.id}:roof`); g.add(rm); roofs.push({ name: it.id, object: rm }); } // (stage-fix3: fades before the lens, roofs.js)
     root.add(g);
     const M = k.absolute ? new THREE.Matrix4() : itemMatrix(it, y);
     for (const [n, p] of Object.entries(k.hooks || {})) { const o = new THREE.Object3D(); o.name = `hook:${it.id}.${n}`; o.position.set(...p); g.add(o); hooks[`${it.id}.${n}`] = o; if (n === Object.keys(k.hooks)[0]) hooks[it.id] ||= o; }
@@ -159,5 +161,5 @@ export function buildHome(data, { material = null } = {}) {
     if (k.fence) fences.push({ id: it.id, ...(k.absolute ? k.fence : { ...k.fence, x0: k.fence.x0 + it.at[0], x1: k.fence.x1 + it.at[0], z0: k.fence.z0 + it.at[1], z1: k.fence.z1 + it.at[1], gates: [[it.at[0] + k.fence.gate[0], it.at[1] + k.fence.gate[1], k.fence.gate[2]]], rot: it.rot || 0 }) });
     items[it.id] = { ...it, group: g, kind: it.kind, def: k, matrix: M, y };
   }
-  return { root, walls, roof, porchRoof, door, glassMat, items, hooks, lights, parts, obstacles, fences, passes, floors, heightAt, house: h };
+  return { root, walls, roof, porchRoof, roofs, door, glassMat, items, hooks, lights, parts, obstacles, fences, passes, floors, heightAt, house: h };
 }

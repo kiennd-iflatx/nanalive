@@ -50,6 +50,11 @@ export const VIEWS = {
   sheavesLine: { label: 'phơi bó lúa', spot: 'laundry', clip: 'look_around', cam: [-6.3, 1.6, 0.6], look: [-8.4, 1.0, -2.6], state: { wheat: 3 } },
   flourDough: { label: 'bao bột, nhồi bột', spot: 'counter', clip: 'knead', cam: [-1.3, 1.3, -5.0], look: [-2.0, 0.5, -6.9], state: { flour: 2, bread: 1 } },
   breadTable: { label: 'ổ bánh mì trên bàn ăn', spot: 'table', clip: 'sit_tea', cam: [-1.75, 1.2, -2.0], look: [-2.95, 0.5, -2.95], state: { bread: 4 } },
+  // stage-fix3: high angles with a roof right before the lens (they fade, roofs.js): home-lab.html?sheet=roofCoop,…
+  roofCoop: { label: 'mái chuồng gà (máy cao, qua mái)', spot: 'coop', clip: 'feed_hens', prop: 'feed_scoop', cam: [12.6, 2.4, 9.6], look: [9.4, 0.9, 7.0] },
+  roofCoopEave: { label: 'mái chuồng gà (máy sát mái)', spot: 'coop', clip: 'feed_hens', prop: 'feed_scoop', cam: [10.4, 2.05, 7.9], look: [9.4, 0.8, 6.8] },
+  roofPorch: { label: 'mái hiên (máy cao trước hiên)', spot: 'porch_rocker', clip: 'sit_rock', cam: [2.4, 3.3, 3.0], look: [2.4, 0.8, 1.0] },
+  roofWell: { label: 'mái giếng (máy sát mái)', spot: 'well', clip: 'well_crank', cam: [6.9, 2.3, 4.0], look: [6.2, 0.9, 5.9] },
 };
 
 // the contact sheet: house at four hours, then the places (≤ 1600 px wide)

@@ -171,8 +171,9 @@ function vegBed({ crop = 'carrot' } = {}) { // 2.0 × 1.0 m, a wooden frame; the
 function flowerBed() { return { size: [2.2, 0.8], crop: 'flowers', boxes: [B(2.2, 0.14, 0.8, 'soil', 0, 0.07), ...[-1.1, 1.1].map((x) => B(0.08, 0.16, 0.86, 'stoneDark', x, 0.08)), B(2.26, 0.16, 0.08, 'stoneDark', 0, 0.08, 0.4), B(2.26, 0.16, 0.08, 'stoneDark', 0, 0.08, -0.4)] }; }
 function compost() { return { size: [1.2, 1.0], boxes: [B(1.2, 0.5, 0.06, 'plankDark', 0, 0.25, -0.47), B(0.06, 0.5, 1.0, 'plankDark', -0.57, 0.25), B(0.06, 0.5, 1.0, 'plankDark', 0.57, 0.25), B(1.1, 0.36, 0.9, 'soilDark', 0, 0.18), B(0.4, 0.12, 0.4, 'leafDark', -0.2, 0.4, 0.1), B(0.3, 0.1, 0.3, 'straw', 0.25, 0.38, -0.1)] }; }
 function shed() {
-  return { size: [2.2, 1.8], boxes: [B(2.2, 1.7, 1.8, 'plank', 0, 0.85), B(2.4, 0.12, 2.1, 'roof', 0, 1.8, 0, [0.12, 0, 0]), B(0.8, 1.4, 0.04, 'woodDark', 0, 0.7, 0.91), B(0.05, 0.05, 0.05, 'metal', 0.3, 0.7, 0.95),
-    B(0.08, 1.1, 0.08, 'woodDark', 0.85, 0.55, 0.95), B(0.06, 0.6, 0.06, 'woodDark', 0.7, 0.4, 0.95, [0, 0, 0.3])] };
+  return { size: [2.2, 1.8], boxes: [B(2.2, 1.7, 1.8, 'plank', 0, 0.85), B(0.8, 1.4, 0.04, 'woodDark', 0, 0.7, 0.91), B(0.05, 0.05, 0.05, 'metal', 0.3, 0.7, 0.95),
+    B(0.08, 1.1, 0.08, 'woodDark', 0.85, 0.55, 0.95), B(0.06, 0.6, 0.06, 'woodDark', 0.7, 0.4, 0.95, [0, 0, 0.3])],
+    roof: [B(2.4, 0.12, 2.1, 'roof', 0, 1.8, 0, [0.12, 0, 0])] }; // (stage-fix3: the roof its own mesh, it fades when it stands before the lens: roofs.js)
 }
 function fruitTree({ fruit = 'apple' } = {}) {
   const c = { apple: 'red', pear: 'yellow', orange: 'orange' }[fruit] || 'red';
@@ -184,13 +185,15 @@ function bigTree() { return { size: [0.7, 0.7], boxes: [B(0.6, 2.6, 0.6, 'trunk'
 function swing() { return { size: [0.7, 0.4], sit: [0, 0.4, 0], boxes: [B(0.02, 2.0, 0.02, 'strawDark', -0.3, 1.45), B(0.02, 2.0, 0.02, 'strawDark', 0.3, 1.45), B(0.7, 0.06, 0.34, 'plank', 0, 0.42)] }; }
 function well() {
   return { size: [1.3, 1.3], boxes: [B(1.3, 0.6, 1.3, 'stone', 0, 0.3), B(1.0, 0.04, 1.0, 'water', 0, 0.55), B(1.36, 0.08, 1.36, 'stoneLight', 0, 0.62), B(0.1, 1.5, 0.1, 'woodDark', -0.6, 1.2), B(0.1, 1.5, 0.1, 'woodDark', 0.6, 1.2),
-    B(1.5, 0.08, 1.0, 'roof', 0, 2.0, 0.25, [0.5, 0, 0]), B(1.5, 0.08, 1.0, 'roof', 0, 2.0, -0.25, [-0.5, 0, 0]), B(1.2, 0.12, 0.12, 'log', 0, 1.3), B(0.06, 0.3, 0.06, 'iron', 0.66, 1.3, 0.15),
-    B(0.26, 0.24, 0.26, 'wood', 0.2, 0.9), B(0.02, 0.4, 0.02, 'strawDark', 0.2, 1.1)], hooks: { crank: [0.66, 1.3, 0.25], bucket: [0.2, 0.95, 0] } };
+    B(1.2, 0.12, 0.12, 'log', 0, 1.3), B(0.06, 0.3, 0.06, 'iron', 0.66, 1.3, 0.15),
+    B(0.26, 0.24, 0.26, 'wood', 0.2, 0.9), B(0.02, 0.4, 0.02, 'strawDark', 0.2, 1.1)],
+    roof: [B(1.5, 0.08, 1.0, 'roof', 0, 2.0, 0.25, [0.5, 0, 0]), B(1.5, 0.08, 1.0, 'roof', 0, 2.0, -0.25, [-0.5, 0, 0])], hooks: { crank: [0.66, 1.3, 0.25], bucket: [0.2, 0.95, 0] } };
 }
 function coop() { // a little hen house on legs with a ramp; nest box on its side
-  return { size: [2.0, 1.6], boxes: [B(2.0, 1.1, 1.6, 'red', 0, 1.0), ...legs4(1.9, 1.5, 0.45, 'woodDark', 0.1), B(2.3, 0.12, 1.0, 'roofDark', 0, 1.76, 0.42, [0.45, 0, 0]), B(2.3, 0.12, 1.0, 'roofDark', 0, 1.76, -0.42, [-0.45, 0, 0]),
+  return { size: [2.0, 1.6], boxes: [B(2.0, 1.1, 1.6, 'red', 0, 1.0), ...legs4(1.9, 1.5, 0.45, 'woodDark', 0.1),
     B(0.4, 0.5, 0.04, 'redDark', 0.3, 0.8, 0.81), B(0.36, 0.06, 1.0, 'plank', 0.3, 0.25, 1.2, [0.45, 0, 0]), B(0.6, 0.4, 0.5, 'plankDark', -1.2, 0.85, 0.2), B(0.5, 0.06, 0.4, 'straw', -1.2, 1.06, 0.2),
-    B(2.04, 0.06, 1.64, 'white', 0, 1.56)], hooks: { nest: [-1.2, 1.1, 0.35], door: [0.3, 0.8, 0.85] },
+    B(2.04, 0.06, 1.64, 'white', 0, 1.56)],
+    roof: [B(2.3, 0.12, 1.0, 'roofDark', 0, 1.76, 0.42, [0.45, 0, 0]), B(2.3, 0.12, 1.0, 'roofDark', 0, 1.76, -0.42, [-0.45, 0, 0])], hooks: { nest: [-1.2, 1.1, 0.35], door: [0.3, 0.8, 0.85] },
     // eggs in the nest box: 0..4 (setState('eggs', n))
     parts: { eggs: [0, 1, 2, 3, 4].map((n) => [[-0.12, 0.08], [0.1, 0.1], [-0.05, -0.08], [0.14, -0.06]].slice(0, n).map(([x, z]) => B(0.09, 0.11, 0.09, 'egg', -1.2 + x, 1.13, 0.2 + z))) } };
 }

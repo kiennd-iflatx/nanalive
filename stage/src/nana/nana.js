@@ -10,7 +10,7 @@
 // Extra (named in the NOP): nana.setLook(name), nana.setHat(on), nana.object3d, nana.actor (act-map.js: brain acts).
 import * as THREE from 'three';
 import { buildModel } from './model.js';
-import { Animator } from './animator.js';
+import { Animator, headSpan } from './animator.js';
 import { CLIPS } from './clips.js';
 import { faceName, FACES } from './faces.js';
 import { propName } from './props.js';
@@ -97,6 +97,9 @@ export class Nana {
     const back = Object.entries(TALKING).find(([k, v]) => v === now && CLIPS[k] && k.startsWith('ual_'))?.[0];
     if (!on && back) this.anim.play(back, { fade: 0.5 });
   }
+  // where her face turns over the whole clip playing now (or a named one), from her body: { min, max, mid, swing }
+  // radians, + = to her left; her face over the shot ≈ heading + mid, give or take swing / 2 (stage-fix3, for the camera)
+  headSpan(name = this.anim.current) { return headSpan(CLIPS[name]); }
   lookAt(point) { this.lookTarget = point ? new THREE.Vector3(point.x, point.y ?? 1.0, point.z) : null; }
 
   // a hand to a point, over the motion (ik.js): target = { x, y, z } | Object3D | 'book.spine' (a thing in hand) |

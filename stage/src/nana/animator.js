@@ -52,6 +52,30 @@ export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
   return out;
 }
 
+// Where her face turns during a whole clip, from her body (stage-fix3, for the camera: the head bone at one instant can
+// say "¾ front" while the look swings 110° the next second, home_look at the jetty end): the head's yaw against the
+// hips' frame (rest pose faces +z, every bone's rest rotation is none), sampled at 10 per second.
+// -> { min, max, mid, swing } radians, + = to her left (the same sense as nana.heading)
+const HEAD_CHAIN = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'];
+const spans = new Map();
+export function headSpan(clip) {
+  if (!clip) return { min: 0, max: 0, mid: 0, swing: 0 };
+  if (spans.has(clip)) return spans.get(clip);
+  const q = new THREE.Quaternion(); const f = new THREE.Vector3(); const s = { q: {}, root: new THREE.Vector3() };
+  let min = Infinity; let max = -Infinity;
+  const n = Math.max(2, Math.ceil((clip.dur || 1) * 10));
+  for (let i = 0; i <= n; i += 1) {
+    sample(clip, ((clip.dur || 1) * i) / n, s);
+    q.identity(); for (const b of HEAD_CHAIN) if (s.q[b]) q.multiply(s.q[b]);
+    f.set(0, 0, 1).applyQuaternion(q);
+    if (Math.hypot(f.x, f.z) < 0.2) continue; // (looking straight down: no yaw)
+    const y = Math.atan2(f.x, f.z); min = Math.min(min, y); max = Math.max(max, y);
+  }
+  const r = Number.isFinite(min) ? { min, max, mid: (min + max) / 2, swing: max - min } : { min: 0, max: 0, mid: 0, swing: 0 };
+  spans.set(clip, r);
+  return r;
+}
+
 export class Animator {
   // bones: { name: THREE.Bone }; rest: { name: rest position (Vector3, metres) }
   constructor(bones, rest, { clips = CLIPS, onClip = null } = {}) {

@@ -4,7 +4,7 @@
 //   stage.spots  stage.setTimeOfDay(h)  stage.setCrop(bedId, i)  stage.nana  stage.update(dt)
 // Extra (named in the NOPs): stage.scene, stage.renderer, stage.render(camera, target?) (cuts the walls in the way),
 // stage.setWeather({ kind, intensity, wind }) (rain, snow, wind: stage-life), stage.event(name) (the yard answers her),
-// stage.cams(spot) (1–3 camera points), stage.cutaway(camera, target), stage.setState(name, value) (laundry, eggs,
+// stage.cams(spot) (1–3 camera points), stage.cutaway(camera, target) (walls, roof; roofs before the lens fade: .roofs), stage.setState(name, value) (laundry, eggs,
 // steam, deskLamp, lamps; stage-season: snowman 0..3, knit 0..1, honey 0..3, wheat 0..4, flour 0..2, bread 0..4;
 // stage-polish: snowmanMelt 0..1, the snowman melts by itself when it stops snowing),
 // stage.setSeason(s) (stage-season), PROJECT_STEPS (the brain's projects day by day -> the states), stage.feedHens(point?), stage.hooks / stage.addHook (for nana.reach), stage.heightAt(x, z),
@@ -18,6 +18,7 @@ import { stageLookAt as liveLookAt, nightness, liveRenderer, SUN_DIR } from './l
 import { buildHome } from './home/build.js';
 import { createNav } from './home/nav.js';
 import { cutaway } from './home/cutaway.js';
+import { createRoofFade } from './home/roofs.js';
 import { spotCams } from './home/cams.js';
 import { vegBedCrop, flowerBedCrop } from './home/crops.js';
 import { createAnimals } from './home/animals.js';
@@ -121,6 +122,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
 
   const full = !!(home && home.house);
   const built = full ? buildHome(home) : null;
+  const roofFade = built ? createRoofFade(built.roofs) : null; // (stage-fix3: roofs before the lens go see-through)
   if (built) scene.add(built.root);
   else {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshToonMaterial({ color: 0x8cbf5f }));
@@ -318,8 +320,10 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       for (const w of built.walls) w.group.visible = !r.hidden.includes(w.name);
       built.roof.visible = !r.roof;
       built.porchRoof.visible = !(r.roof && C.y > home.house.wallH);
+      r.roofs = roofFade.update(C, T, camera.isPerspectiveCamera ? camera : null); // { house, porch, coop, shed, well: opacity }
       return r;
     },
+    roofFade, // (stage-fix3: .enabled = false shows the roofs as they are)
     setCutTarget(t) { cutTarget = t; },
     update(dt) {
       if (hour !== hourTo) {
