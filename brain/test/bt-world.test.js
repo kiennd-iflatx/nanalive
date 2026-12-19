@@ -82,3 +82,17 @@ test('an older body that answers "unknown op" to world: no failure, the jobs go 
   assert.equal(failed, 0);
   assert.ok(sim.brain.bt.stats.jobs >= 10, `jobs ${sim.brain.bt.stats.jobs}`);
 });
+
+test('the snowman on the page: body ball (1), the head on it at that beat (2), the face when done (3), in order', async () => {
+  const start = new Date(2026, 11, 19, 10, 0, 0).getTime();
+  const sim = makeSim({ layer: 'bt', start, season: 'winter', weather: 'snow' });
+  const L = sim.brain.bt;
+  await sim.start();
+  await sim.advance(60_000, () => L.job);
+  L.endJob('test');
+  L.decision.ready = L.codeDecision([{ id: 'snowman', score: 1 }], null);
+  const t0 = sim.now();
+  await sim.advance(10 * 60_000, () => L.job && L.job.id !== 'snowman' && sim.now() - t0 > 30_000);
+  const seq = sim.cmds(t0).filter((c) => c.op === 'world' && c.state && 'snowman' in c.state).map((c) => c.state.snowman);
+  assert.deepEqual(seq, [1, 2, 3]);
+});

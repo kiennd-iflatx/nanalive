@@ -70,3 +70,13 @@ test('the hill stands on the ground: its top at the height her feet follow (it w
   const c = s.cams('hillTop');
   assert.ok(c.some((k) => k.shot === 'MED' && Math.abs(camAngle(s.spots.hillTop, k)) <= 15), 'a front view on the hill');
 });
+
+test('the bed: the cameras look at her face on the pillow (0.62 m behind the spot), from above', async () => {
+  const s = await stageP;
+  const sp = s.spots.bed; const hx = sp.x - Math.sin(sp.facing) * 0.62; const hz = sp.z - Math.cos(sp.facing) * 0.62;
+  for (const c of s.cams('bed').filter((k) => k.shot === 'MED' || k.shot === 'MED34')) {
+    assert.ok(Math.hypot(c.look[0] - hx, c.look[2] - hz) < 0.05, `${c.shot} looks at the pillow`);
+    assert.ok(c.pos[1] - c.look[1] >= 0.6, `${c.shot} from above`);
+    assert.ok(Math.hypot(c.pos[0] - hx, c.pos[2] - hz) <= 1.6, `${c.shot} close`);
+  }
+});

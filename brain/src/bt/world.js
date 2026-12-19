@@ -23,7 +23,8 @@ export const JOB_WORLD = {
   'laundry-collect': { end: { laundry: 0 } }, // brought in
   'laundry-rain': { end: { laundry: 0 } },
   eggs: { start: { eggs: 3 }, end: { eggs: 0 } }, // the day's eggs in the nest, then in her basket
-  snowman: { start: { snowman: 1 }, end: { snowman: 3 } },
+  // (the body ball, then the head on it at the beat of that name, then the face: stage-fix2)
+  snowman: { start: { snowman: 1 }, mid: { at: 'Đặt đầu lên thân', state: { snowman: 2 } }, end: { snowman: 3 } },
   write: { start: { deskLamp: 1 }, end: { deskLamp: 0 } },
 };
 
