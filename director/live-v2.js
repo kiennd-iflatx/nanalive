@@ -48,7 +48,10 @@ export function stageShape(nana) {
     const q = new (m.bones.Head.quaternion.constructor)();
     m.bones.Head.getWorldQuaternion(q);
     const f = v.set(0, 0, 1).applyQuaternion(q);
-    if (Math.hypot(f.x, f.z) > 0.2) heading = Math.atan2(-f.z, f.x);
+    // (only when within 90° of her body's way: in some library clips the head bone's axis turns round, and the test
+    // run's sheet showed her back where the head said three-quarter front)
+    const body = toGameHeading(nana.heading);
+    if (Math.hypot(f.x, f.z) > 0.2) { const hh = Math.atan2(-f.z, f.x); heading = Math.abs(Math.atan2(Math.sin(hh - body), Math.cos(hh - body))) < HALF_PI ? hh : body; }
     var faceDir = { x: f.x, y: f.y, z: f.z }; // (bent over her work her face looks down: the camera sees her face from in front of it, not her cap)
   }
   return { ...(box ? { box } : {}), hands, ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
