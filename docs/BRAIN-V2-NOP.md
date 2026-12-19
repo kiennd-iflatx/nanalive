@@ -28,15 +28,13 @@ Model: chọn việc + đáp chuyện phiếm = Haiku; đáp câu hỏi = Sonnet
 - Câu hỏi → say ≤ 0,8 s (mock); AI chậm → câu giữ chỗ giây thứ 5 (test).
 - AI 4,9 lần/giờ (chọn việc 91, đáp 27). Ước/lần: Haiku 0,0003, Sonnet 0,0062 USD → **≈ 0,12 USD/ngày** với
   34 dòng chat/ngày; mỗi câu hỏi thêm ≈ 0,006 USD. Trần `budget.dailyUsd` = 5.
-
-**Test (nguyên văn):** `# tests 47` / `# pass 47` / `# fail 0`
+- **Test (nguyên văn):** `# tests 47` / `# pass 47` / `# fail 0`
 
 ## Cần thêm động tác
 ngồi viết / ngồi đọc / ngồi uống trà (act khi đang ngồi làm Nana đứng dậy), trở mình khi ngủ, ngồi dậy dụi mắt, mở/gấp
 sổ, lật trang, thái rau, nhào bột, rót nước, kéo nước giếng, khâu/đan, hái hoa, cầm chổi, khoe đồ, hát, câu cá.
 
 ## Đã biết nhưng chưa sửa
-- Test nhạc cũ bỏ qua phần nhạc khi máy không có mp3 (máy GPU có thì chạy đủ).
-- Mô phỏng coi đi bộ 6 s; đi xa thật (≤ 45 s) thì khoảng giữa 2 lệnh dài hơn 15 s (đang đi, không đứng).
+- Test nhạc cũ bỏ qua phần nhạc khi máy không có mp3 (máy GPU có thì chạy đủ). Mô phỏng coi đi bộ 6 s; đi xa thật (≤ 45 s) thì khoảng giữa 2 lệnh dài hơn 15 s (đang đi, không đứng).
 - Ngày game 90 phút: việc 5–30 phút thường bị cắt gọn vì hết buổi (ví dụ bữa sáng chỉ ~5–9 phút).
 - Chưa chạy với khoá API, GPU, stream thật. Lời nhờ lúc ngủ không được nhớ tới sáng.
