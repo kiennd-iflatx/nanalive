@@ -17,13 +17,13 @@ function snap(nana) {
   for (const n of BONE_NAMES) if (b[n]) q[n] = b[n].quaternion.clone();
   const foot = (s) => { const a = b[`${s}Foot`].getWorldPosition(new THREE.Vector3()); const t = b[`${s}ToeBase`].getWorldPosition(new THREE.Vector3()); return a.add(t).multiplyScalar(0.5); };
   const props = {};
-  for (const h of ['Right', 'Left']) props[h] = nana.model.props.view(h);
+  for (const h of ['Right', 'Left']) { const pr = nana.model.props; if (pr.view) props[h] = pr.view(h); else { const m = pr.mesh(h); props[h] = m && m.visible ? { name: pr.held[h], s: 1 } : null; } } // (older rigs: shown or not)
   return { q, feet: { Left: foot('Left'), Right: foot('Right') }, root: nana.position.clone(), heading: nana.heading, props, clip: nana.motion };
 }
 
 // run fn(t) each frame for secs (fn may start acts / walks); -> Promise of frames (the acts' steps are promises: they
 // go on between frames, as in the browser)
-const tick = () => new Promise((r) => setImmediate(r));
+const tick = () => new Promise((r) => (typeof setImmediate === 'function' ? setImmediate(r) : setTimeout(r, 0)));
 export async function record(nana, secs, fn = null, dt = 1 / FPS) {
   const frames = [];
   const n = Math.round(secs / dt);
@@ -94,7 +94,7 @@ export function jerk(frames, { from = 0, to = Infinity, bones = null } = {}) {
 }
 
 // the longest stretch (s) in which no joint turns faster than minDeg per second
-export function stillness(frames, { minDeg = 1.5 } = {}) {
+export function stillness(frames, { minDeg = 0.5 } = {}) {
   let run = 0; let best = 0;
   for (let i = 1; i < frames.length; i += 1) {
     const dt = frames[i].t - frames[i - 1].t;

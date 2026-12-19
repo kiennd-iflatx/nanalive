@@ -128,6 +128,10 @@ clip('sit_edge', 'ngồi mép, chân đung đưa', 'base', 2.4, cycle(2.4, [
 clip('stand_up_floor', 'đứng dậy từ ngồi bệt', 'base', 1.2, [[0, merge(FLOOR_LEGS, { Spine: [-4, 0, 0] })],
   [0.6, merge(KNEEL_LEGS, both({ LeftArm: [-30, 0, 10], LeftForeArm: [-20, 0, 0] }), { Spine: [30, 0, 0] })], [1.2, STAND]],
 { root: [[0, [0, FLOOR_Y, -0.1]], [0.6, [0, KNEEL_Y, -0.2]], [1.2, [0, 0, 0]]], then: 'hold', next: 'idle' });
+// stage-motion: down onto the floor from standing (the way back of stand_up_floor: a knee down, then the seat)
+clip('sit_floor_down', 'ngồi bệt xuống', 'base', 1.3, [[0, STAND],
+  [0.65, merge(KNEEL_LEGS, both({ LeftArm: [-30, 0, 10], LeftForeArm: [-20, 0, 0] }), { Spine: [28, 0, 0] })], [1.3, merge(FLOOR_LEGS, { Spine: [-4, 0, 0] })]],
+{ root: [[0, [0, 0, 0]], [0.65, [0, KNEEL_Y, -0.2]], [1.3, [0, FLOOR_Y, -0.1]]], then: 'hold' });
 clip('kneel', 'quỳ', 'base', 3, cycle(3, [merge(KNEEL_LEGS, REST_ARMS, { Spine: [4, 0, 0] }), merge(KNEEL_LEGS, REST_ARMS, { Spine: [6, 0, 0], Head: [4, 0, 0] })]), { loop: true, root: [[0, [0, KNEEL_Y, -0.4]]] });
 clip('squat', 'ngồi xổm', 'base', 3, cycle(3, [merge(SQUAT_LEGS, both({ LeftArm: [-30, 0, 8], LeftForeArm: [-30, 0, 0] }), { Spine: [22, 0, 0], Head: [-14, 0, 0] }),
   merge(SQUAT_LEGS, both({ LeftArm: [-32, 0, 8], LeftForeArm: [-34, 0, 0] }), { Spine: [24, 0, 0], Head: [-10, 0, 0] })]), { loop: true, root: [[0, [0, SQUAT_Y, -0.1]]] });

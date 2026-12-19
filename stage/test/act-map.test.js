@@ -46,7 +46,7 @@ test('each act ends in its motion, with its thing in hand', async () => {
     const n = createNana({ rand: () => 0.9 }); // 0.9: no random variant
     n.actor.act(name);
     const e = ACT_MAP[name];
-    await frames(n, 60);
+    await frames(n, 110); // (stage-motion: lying down goes by the floor first: down 1.3 s, then lie down 1.6 s)
     const c = CLIPS[e.clip];
     if (c.loop) assert.equal(n.motion, e.clip, `${name}`);
     else assert.ok([e.clip, 'idle'].includes(n.motion), `${name}: ${n.motion}`);

@@ -86,7 +86,7 @@ export class HandIK {
       const tipW = r.tip ? this.resolve(r.tip, new THREE.Vector3()) : null;
       const tipLocal = tipW ? handBone.worldToLocal(tipW) : r.tip && r.lastTip ? r.lastTip.clone() : GRIP.clone();
       if (tipW) r.lastTip = tipLocal.clone();
-      solve(bones[`${h}Arm`], bones[`${h}ForeArm`], handBone, T, r.w, h === 'Left' ? 1 : -1, tipLocal);
+      solve(bones[`${h}Arm`], bones[`${h}ForeArm`], handBone, T, r.w * r.w * (3 - 2 * r.w), h === 'Left' ? 1 : -1, tipLocal); // (eased in and out: stage-motion)
       const eff = handBone.localToWorld(tipLocal.clone());
       r.err = eff.distanceTo(T);
       if (!r.reached && r.w >= 1 && r.err < 0.03) { r.reached = true; r.resolve?.(true); r.resolve = null; }

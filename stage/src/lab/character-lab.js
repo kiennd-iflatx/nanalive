@@ -1,5 +1,6 @@
 // The character lab (NANA-V2-DEV §5): pick a motion, a face, a thing in hand, see the blend from one motion to another,
 // turn her round. ?sheet=turn|faces|clips|all draws a contact sheet instead (for the GPU screenshots, see the NOP);
+// ?strip=walk,sit,stand,pick: 8 frames a motion in a row (stage-motion);
 // &light=day|warm|golden|dawn|dusk|night (game/ambience.js LOOK, default day); when it is drawn the page sets document.title to "sheet ready" and window.__sheetReady = true.
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading (before any colour is made)
 import * as THREE from 'three';
@@ -10,20 +11,30 @@ import { CLIPS } from '../nana/clips.js';
 import { FACES } from '../nana/faces.js';
 import { PROPS } from '../nana/props.js';
 import { SHEETS, poseItem, sheetCamera, sheetSet } from './sheets.js';
+import { stripItems } from './strips.js';
 import { loadUAL } from '../nana/ual.js';
 import { liveRenderer, liveLights } from '../live-light.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
 
-if (q.get('sheet')) drawSheet(q.get('sheet'), q.get('look') || 'ranger', q.get('ual') !== '0');
+if (q.get('strip')) drawStrips(q.get('strip'), q.get('look') || 'ranger', q.get('ual') !== '0');
+else if (q.get('sheet')) drawSheet(q.get('sheet'), q.get('look') || 'ranger', q.get('ual') !== '0');
 else runLab();
 
+// stage-motion: ?strip=walk,sit,stand,pick: one row of 8 frames per motion (src/lab/strips.js), drawn as a sheet
+async function drawStrips(list, look, ual) {
+  if (ual) await loadUAL();
+  const items = [];
+  for (const name of list.split(',')) items.push(...await stripItems(createNana, name, { look }));
+  return drawSheet(null, look, false, { cols: 8, cell: Number(q.get('cell') || 200), items });
+}
+
 // ---------- contact sheet: one Nana per cell, drawn into its own part of the canvas
-async function drawSheet(kind, look, ual) {
+async function drawSheet(kind, look, ual, given = null) {
   if (ual) await loadUAL(); // as on the live: UAL where act-map prefers it (&ual=0: the hand-made only)
   document.body.classList.add('sheet');
-  const sheet = SHEETS[kind] || { cols: 4, cell: 360, items: kind.split(',').map((c) => ({ label: c, clip: c, camYaw: 30 })) };
+  const sheet = given || SHEETS[kind] || { cols: 4, cell: 360, items: kind.split(',').map((c) => ({ label: c, clip: c, camYaw: 30 })) };
   const cell = Number(q.get('cell') || sheet.cell || 300);
   const rows = Math.ceil(sheet.items.length / sheet.cols);
   const W = sheet.cols * cell;
@@ -48,7 +59,7 @@ async function drawSheet(kind, look, ual) {
     scene.add(L.hemi, L.sun, L.sun.target);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.22, color: 0x3a3020 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-    const nana = poseItem(createNana, it, { look });
+    const nana = it.nana || poseItem(createNana, it, { look });
     nana.object3d.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(nana.object3d);
     if (nana.sheetSet) scene.add(nana.sheetSet);

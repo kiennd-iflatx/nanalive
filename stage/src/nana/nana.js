@@ -101,6 +101,8 @@ export class Nana {
     this.blinkT = 0;
     this.lookTarget = null;
     this.look = { yaw: 0, pitch: 0 };
+    this.interests = null; // () => [{ x, y, z, kind }]: what she may glance at (the stage: the hens, the cat, the dog, the camera)
+    this.glance = null; this.glanceIn = 3 + rand() * 3; this.breathT = rand() * 4;
     this.walk = null;
     this.planner = null;  // (from, to) => [{x,z}…] (the stage sets it: paths round walls and furniture)
     this.atSpot = null;   // the spot she walked to and stands at (null while walking or after walking to a point)
@@ -370,6 +372,7 @@ export class Nana {
     this.stepWalk(dt);
     this.actor.update(dt);
     this.stepLook(dt);
+    this.stepBreath(dt);
     // a thing in hand changes: the old one goes into her hand, the new one comes out of it, and the hand dips toward
     // her side meanwhile (as if putting one away and taking the other)
     const ch = this.model.props.update(dt);
@@ -400,6 +403,43 @@ export class Nana {
     }
   }
 
+  // Glances (stage-motion: she is never stiff): every few seconds, a short look at something near (a hen, the cat,
+  // the dog; the camera now and then, rarely) or just round about; while she works, less often and less far. Not
+  // while she walks, sleeps, follows her hand or is told where to look.
+  stepGlance(dt, busy) {
+    const pose = this.motion || '';
+    const still = !this.walk && !busy && !/^(sleep|lie_down|sit_up_bed|sit_down|stand_up|sit_floor_down|stand_up_floor|turn)/.test(pose);
+    if (this.glance) { this.glance.left -= dt; if (this.glance.left <= 0 || !still) { this.glance = null; this.glanceIn = (this.isIdle() ? 3.5 : 8) + this.rand() * (this.isIdle() ? 4 : 8); } return; }
+    if (!still) return;
+    this.glanceIn -= dt;
+    if (this.glanceIn > 0) return;
+    const idle = this.isIdle();
+    this.glanceIn = (idle ? 3.5 : 8) + this.rand() * (idle ? 4 : 8);
+    this.object3d.updateMatrixWorld(true);
+    const me = this.position; const h = this.heading;
+    const around = (this.interests?.() || []).filter((p) => {
+      const d = Math.hypot(p.x - me.x, p.z - me.z); const a = Math.abs(wrap(Math.atan2(p.x - me.x, p.z - me.z) - h));
+      return d > 0.4 && d < (p.kind === 'camera' ? 8 : 7) && a < (p.kind === 'camera' ? 1.2 : 1.9);
+    });
+    const cam = around.find((p) => p.kind === 'camera');
+    const things = around.filter((p) => p.kind !== 'camera');
+    let at;
+    if (cam && this.rand() < 0.12) at = cam; // (the camera: rarely)
+    else if (things.length && this.rand() < 0.75) at = things[Math.floor(this.rand() * things.length) % things.length];
+    else { const a = h + (this.rand() - 0.5) * 1.4; at = { x: me.x + Math.sin(a) * 3, y: (me.y || 0) + 0.6 + this.rand() * 0.8, z: me.z + Math.cos(a) * 3 }; }
+    this.glance = { at: new THREE.Vector3(at.x, at.y ?? 0.3, at.z), left: (idle ? 1.4 : 0.9) + this.rand() * (idle ? 1.4 : 0.8), max: idle ? 0.9 : 0.5, kind: at.kind || 'about' };
+  }
+  isIdle() { return /^(ual_)?(idle|sit_chair|sit_floor|sit_edge|sit_rock|look_around|idle_look|idle_shift)/.test(this.motion || ''); }
+
+  // breathing: the chest rises and falls a little, always (slower and deeper asleep)
+  stepBreath(dt) {
+    const asleep = /^sleep/.test(this.motion || '');
+    const T = asleep ? 5.2 : 3.8; const A = asleep ? 1.8 : 1.1;
+    this.breathT = (this.breathT + dt / T) % 1;
+    const b = Math.sin(this.breathT * Math.PI * 2) * A * D2R;
+    this.anim.adds.breath = { Spine1: _qa.setFromEuler(_ea.set(-0.4 * b, 0, 0)).clone(), Spine2: _qb.setFromEuler(_eb.set(-b, 0, 0)).clone(), Neck: new THREE.Quaternion().setFromEuler(_ea.set(1.1 * b, 0, 0)) };
+  }
+
   // head and eyes toward a point: the neck takes 40 %, the head 60 %, within ±70° sideways and ±35° up / down
   stepLook(dt) {
     const want = { yaw: 0, pitch: 0 };
@@ -407,18 +447,22 @@ export class Nana {
     let look = this.lookTarget;
     let fromHand = false;
     if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) { look = this.ik.resolve(t, new THREE.Vector3()); fromHand = true; } }
+    this.stepGlance(dt, !!look);
+    let glancing = false;
+    if (!look && this.glance) { look = this.glance.at; glancing = true; }
     if (look) {
       const head = new THREE.Vector3();
       this.model.bones.Head.getWorldPosition(head);
       const local = this.object3d.worldToLocal(look.clone());
       const hl = this.object3d.worldToLocal(head.clone());
       const d = local.sub(hl);
-      const yawMax = fromHand ? 0.5 : 1.22; // (following the hand: a glance, not a turn away from the camera)
+      const yawMax = fromHand ? 0.5 : glancing ? this.glance.max : 1.22; // (following the hand: a glance, not a turn away from the camera)
       want.yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -yawMax, yawMax);
       // (following the hand: the head bows at most ~14°, the big head would hide the face; the eyes do the rest)
       want.pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, fromHand ? 0.25 : 0.6);
     }
-    const k = 1 - Math.exp(-dt * 6);
+    const k = 1 - Math.exp(-dt * (glancing || this.look.glanced ? 3.2 : 6)); // (a glance turns the head slower: calm)
+    this.look.glanced = glancing;
     this.look.yaw += (want.yaw - this.look.yaw) * k;
     this.look.pitch += (want.pitch - this.look.pitch) * k;
     const ex = this.anim.extra;
