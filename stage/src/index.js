@@ -58,7 +58,7 @@ export async function createStage(canvasOrRenderer = null, { home = null, timeOf
     renderer = new THREE.WebGLRenderer({ canvas: canvasOrRenderer, antialias: true });
     renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   }
-  if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; }
+  if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.ColorManagement.enabled ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; } // (the live's look turns colour management off: colours as written)
 
   const scene = new THREE.Scene();
   const hemi = new THREE.HemisphereLight(0xffffff, 0x7a6a50, 0.6);

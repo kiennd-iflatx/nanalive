@@ -33,7 +33,7 @@ const leg = (side, u, l = [0, 0, 0], f = [0, 0, 0]) => {
 const cycle = (dur, poses) => poses.map((p, i) => [(dur * i) / poses.length, p]).concat([[dur, poses[0]]]);
 
 // ---------- stances ----------
-const REST_ARMS = both({ LeftArm: [2, 0, 7], LeftForeArm: [-8, 0, 0] });
+const REST_ARMS = both({ LeftArm: [2, 0, 13], LeftForeArm: [-8, 0, 0] }); // arms a little out (~13°), as the turnaround
 const STAND = merge(REST_ARMS);
 const SIT_LEGS = merge(leg('L', [-88, 0, 4], [86, 0, 0], [2, 0, 0]), leg('R', [-88, 0, -4], [86, 0, 0], [2, 0, 0]));
 const SIT = merge(REST_ARMS, SIT_LEGS, { Spine: [4, 0, 0] });
@@ -55,10 +55,15 @@ const C = [];
 const clip = (name, vi, group, dur, keys, o = {}) => C.push({ name, vi, group, dur, keys, loop: !!o.loop, ...o });
 
 // --- base: standing, walking, turning (NANA-V2-DEV §2.3 "Nền")
-clip('idle', 'đứng thở', 'base', 3.2, cycle(3.2, [
+// standing straight: breathing (chest and head rise a little) and a slow, light shift of weight from foot to foot
+const shift = (k) => merge({ Hips: [0, 0, 2.5 * k], Spine: [0, 0, -2 * k], Head: [0, 0, -1 * k] },
+  leg('L', [0, 0, -2.5 * k], [k > 0 ? 0 : 4, 0, 0], [0, 0, 2.5 * k]), leg('R', [0, 0, -2.5 * k], [k < 0 ? 0 : 4, 0, 0], [0, 0, 2.5 * k]));
+clip('idle', 'đứng thở, đổi trọng tâm nhẹ', 'base', 6.4, cycle(6.4, [
   merge(STAND, { Spine: [1, 0, 0], Spine2: [-1, 0, 0] }),
-  merge(STAND, { Spine: [-1, 0, 0], Spine2: [2, 0, 0], Head: [-2, 0, 0] }, both({ LeftArm: [2, 0, 9] })),
-]), { loop: true, root: cycle(3.2, [[0, 0, 0], [0, 0.012, 0]]) });
+  merge(STAND, shift(1), { Spine2: [-2, 0, 0], Head: [-2, 0, 0] }, both({ LeftArm: [2, 0, 15] })),
+  merge(STAND, { Spine: [1, 0, 0], Spine2: [-1, 0, 0] }),
+  merge(STAND, shift(-1), { Spine2: [-2, 0, 0], Head: [-2, 0, 0] }, both({ LeftArm: [2, 0, 15] })),
+]), { loop: true, root: cycle(6.4, [[0, 0, 0], [0.03, 0.012, 0], [0, 0, 0], [-0.03, 0.012, 0]]) });
 clip('idle_look', 'đứng nhìn quanh', 'base', 6, [
   [0, merge(STAND)], [1.2, merge(STAND, { Head: [0, 32, 0], Neck: [0, 10, 0], Spine2: [0, 6, 0] })],
   [2.6, merge(STAND, { Head: [0, 30, 0], Neck: [0, 10, 0] })], [3.6, merge(STAND, { Head: [-6, -30, 0], Neck: [0, -10, 0], Spine2: [0, -6, 0] })],
@@ -115,11 +120,13 @@ clip('lie_down', 'nằm xuống', 'base', 1.6, [[0, merge(FLOOR_LEGS, { Spine: [
 // --- chores (§2.3 "Sinh hoạt" + NANA-SCRIPT §6.1)
 const lean = (d) => ({ Spine: [d * 0.5, 0, 0], Spine1: [d * 0.3, 0, 0], Spine2: [d * 0.2, 0, 0] });
 clip('stir', 'khuấy', 'chore', 1.2, cycle(1.2, [
-  merge(STAND, lean(12), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-58, 0, 22], [-4, 0, 0])),
-  merge(STAND, lean(12), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-66, 0, 30], [-6, 0, 0])),
-  merge(STAND, lean(12), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-58, 0, 38], [-4, 0, 0])),
-  merge(STAND, lean(12), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-50, 0, 30], [-2, 0, 0])),
-]), { loop: true, prop: { name: 'ladle' }, layerable: true });
+  merge(STAND, lean(5), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-58, 0, 22], [-4, 0, 0])),
+  merge(STAND, lean(5), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-66, 0, 30], [-6, 0, 0])),
+  merge(STAND, lean(5), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-58, 0, 38], [-4, 0, 0])),
+  merge(STAND, lean(5), arm('L', [-50, 0, -18], [-10, 0, 0]), arm('R', [-50, 0, 30], [-2, 0, 0])),
+]), { loop: true, prop: { name: 'ladle' }, layerable: true,
+  // with a pot on the stage (hooks 'pot', 'pot.handle'): the ladle's bowl goes round inside it, the left hand holds the pot
+  reach: [{ hand: 'Right', target: 'pot', tip: 'ladle.bowl', circle: [0.04, 1.2] }, { hand: 'Left', target: 'pot.handle' }] });
 clip('cook_toss', 'đảo chảo', 'chore', 0.9, cycle(0.9, [
   merge(STAND, lean(8), arm('R', [-40, 0, -6], [-50, 0, 0], [-10, 0, 0]), arm('L', [-14, 0, 6], [-50, 0, 0])),
   merge(STAND, lean(8), arm('R', [-52, 0, -6], [-70, 0, 0], [20, 0, 0]), arm('L', [-14, 0, 6], [-50, 0, 0])),
@@ -141,9 +148,12 @@ clip('wipe', 'lau bàn', 'chore', 1.4, cycle(1.4, [
   merge(STAND, lean(24), arm('R', [-50, -24, 12], [-20, 0, 0], [-20, 0, 0]), arm('L', [-10, 0, 10], [-30, 0, 0]), { Head: [16, -10, 0] }),
 ]), { loop: true, prop: { name: 'rag' } });
 clip('sweep', 'quét nhà', 'chore', 1.2, cycle(1.2, [
-  merge(STAND, lean(14), arm('R', [-24, 0, 10], [-30, 0, 0]), arm('L', [-34, 0, -30], [-50, 0, 0]), { Spine: [8, 18, 0], Head: [8, -10, 0] }),
-  merge(STAND, lean(14), arm('R', [-20, 0, -26], [-30, 0, 0]), arm('L', [-30, 0, -6], [-50, 0, 0]), { Spine: [8, -18, 0], Head: [8, 10, 0] }),
-]), { loop: true, prop: { name: 'broom' } });
+  merge(STAND, lean(6), arm('R', [-34, 0, 14], [-20, 0, 0]), arm('L', [-62, 0, -34], [-40, 0, 0]), { Spine: [4, 8, 0], Head: [-2, -6, 0] }),
+  merge(STAND, lean(6), arm('R', [-30, 0, -4], [-20, 0, 0]), arm('L', [-58, 0, -24], [-40, 0, 0]), { Spine: [4, -8, 0], Head: [-2, 6, 0] }),
+]), { loop: true, prop: { name: 'broom' },
+  // two hands, the broom close: the right low on the shaft, the left on top at her chest; the head sweeps back and
+  // forth on the floor by her right foot
+  reach: [{ hand: 'Right', target: { local: [-0.38, 0.02, 0.28] }, tip: 'broom.head', circle: [0.06, 1.2, 0.1] }, { hand: 'Left', target: 'broom.top' }] });
 clip('water', 'tưới cây', 'chore', 2.2, cycle(2.2, [
   merge(STAND, lean(8), arm('R', [-36, 0, -6], [-10, 0, 0], [-30, 0, 0]), arm('L', [-4, 0, 8], [-14, 0, 0]), { Head: [12, -6, 0] }),
   merge(STAND, lean(10), arm('R', [-40, 10, -6], [-10, 0, 0], [-40, 0, 0]), arm('L', [-4, 0, 8], [-14, 0, 0]), { Head: [14, -2, 0] }),
@@ -158,10 +168,10 @@ clip('plant', 'trồng cây', 'chore', 1.4, cycle(1.4, [
 ]), { loop: true, root: [[0, [0, KNEEL_Y, -0.4]]] });
 clip('pick_fruit', 'hái quả', 'chore', 2.2, [
   [0, merge(STAND, { Head: [-20, 0, 0] })],
-  [0.7, merge(STAND, arm('R', [-172, 0, -18], [0, 0, 0]), arm('L', [-20, 0, 8], [-60, 0, 0]), { Spine: [-6, 0, 0], Head: [-22, 0, 0] }, both({ LeftFoot: [30, 0, 0] }))],
+  [0.7, merge(STAND, arm('R', [-172, 0, -18], [0, 0, 0]), arm('L', [-20, 0, 8], [-60, 0, 0]), { Spine: [-2, 0, 0], Head: [-16, 0, 0] }, both({ LeftFoot: [16, 0, 0] }))],
   [1.2, merge(STAND, arm('R', [-160, 0, -16], [-10, 0, 0]), arm('L', [-20, 0, 8], [-60, 0, 0]), { Head: [-20, 0, 0] })],
   [1.7, merge(STAND, arm('R', [-40, 0, -6], [-90, 0, 0]), arm('L', [-26, 0, 8], [-70, 0, 0]), { Head: [14, 0, 0] })], [2.2, merge(STAND, { Head: [-20, 0, 0] })]],
-{ loop: true, root: [[0, [0, 0, 0]], [0.7, [0, 0.08, 0]], [1.2, [0, 0.03, 0]], [1.7, [0, 0, 0]]] });
+{ loop: true, root: [[0, [0, 0, 0]], [0.7, [0, 0.05, 0]], [1.2, [0, 0.02, 0]], [1.7, [0, 0, 0]]] });
 clip('pick_low', 'cúi nhặt đồ', 'chore', 2.0, [[0, STAND],
   [0.8, merge(leg('L', [-50, 0, 6], [70, 0, 0]), leg('R', [-50, 0, -6], [70, 0, 0]), { Spine: [46, 0, 0], Head: [-10, 0, 0] }, arm('R', [-40, 0, -4], [-6, 0, 0]), arm('L', [-20, 0, 10], [-20, 0, 0]))],
   [1.2, merge(leg('L', [-50, 0, 6], [70, 0, 0]), leg('R', [-50, 0, -6], [70, 0, 0]), { Spine: [42, 0, 0] }, arm('R', [-36, 0, -4], [-40, 0, 0]), arm('L', [-20, 0, 10], [-20, 0, 0]))],

@@ -8,6 +8,34 @@ Chạy (trong `stage/`): `npm install`, `npm test`, `npm run build`, `npm run de
 Đã làm theo 3 chỉnh trên PR #1 (comment 7871832899, 7871906714, 7871952788): mặc định `ranger`; kho UAL (CC0) nạp lên
 xương Nana và được ưu tiên khi có clip hợp; IK hai tay `nana.reach` + mục thử trong lab.
 
+## Vòng 2 (sửa theo ảnh GPU `docs/review/nana-character-r1/`, PR #1 comment 7872355742)
+1. **Tóc**: bỏ hai búi vuông xoay (nhìn như cánh); ranger có **hai búi tròn** (3 khối chồng chéo + đỉnh sáng) ở phía trên
+   hai bên đầu, trên tai, cạnh mũ; mái lởm chởm nâng lên cho thấy mắt + lông mày; tóc mai rủ hai bên mặt giữ nguyên.
+2. **Mũ lưỡi trai**: chóp + nút đỉnh + **lưỡi trước** (1.0 × 0.5, chúc xuống 7°), huy hiệu chân thú ở mặt trước chóp;
+   bỏ lưỡi rộng bằng cả đầu.
+3. **Thân**: rộng 0.96 → 1.06 và dày 0.56 → 0.74 (nhìn ngang); vai, cánh tay dời ra (xương tay x 0.64 → 0.70, chân
+   0.25 → 0.27); áo sơ mi **kem cộc tay** lộ giữa **gilê xanh mở** (2 vạt trước, 2 bên, lưng, nắp túi), **còi bạc** trên
+   dây xám, quần **short be** (màu riêng, không chung màu áo), tất kem, ủng nâu; **tay dang ~13°** khi đứng.
+4. **Mắt**: to hơn (0.30 × 0.40), viền nâu đậm, tròng nâu sáng ở nửa dưới, 2 đốm sáng, mi trên + đuôi mi; **lông mày
+   ở mọi mặt** (mặt nào chưa có thì thêm lông mày mềm).
+5. **Động tác**:
+   - `idle` tự soạn: đứng thẳng, thở, **chuyển trọng tâm nhẹ** trái/phải (hông lệch 2.5°, gối chân thả lỏng chùng 4°),
+     chu kỳ 6.4 s. **Bỏ UAL cho idle và ngồi ghế** (`ual_idle` là thế đứng chéo chân, xoay người; ngồi UAL trông như quỳ):
+     UAL chỉ còn cho đi / chạy; `ual_idle`, `ual_sit`… vẫn gọi được bằng tên.
+   - `sit_chair` tự soạn trên **ghế đẩu** (ảnh ghép + trang thử có ghế, mặt ghế 0.24 m).
+   - `pick_fruit`: thân bớt nghiêng (lưng -6° → -2°, đầu -22° → -16°, kiễng 30° → 16°).
+   - `stir`: có **bếp + nồi ngang ngực** (miệng nồi 0.67 m) trong ảnh ghép và trang thử; khi sân khấu có móc `pot`,
+     **IK đưa lòng muôi vào trong nồi, khuấy vòng 4 cm**, tay trái giữ quai nồi (`pot.handle`); thân bớt cúi.
+   - `sweep`: **hai tay cầm chổi**, chổi sát người: tay phải thấp trên cán, IK đưa đầu chổi quét tới lui trên sàn cạnh
+     chân phải, tay trái nắm đầu cán (`broom.top`) ở ngực; thân bớt vặn (18° → 8°), bớt cúi.
+   - IK mới: `reach(…, { tip: 'ladle.bowl' })` đưa **đầu đồ cầm** (không chỉ nắm tay) tới đích; `circle: [rx, chu kỳ, rz]`
+     (khuấy, quét); đích `{ local: [x, y, z] }` theo khung của Nana; động tác có thể tự khai `reach` (bật khi động tác
+     chạy, thả khi đổi; thiếu móc thì bỏ qua). Mặt phẳng gập khuỷu cố định (ra ngoài, xuống, ra sau) cho khỏi lật;
+     đầu nhìn theo tay tối đa cúi 14°, quay 29° (đầu to che mặt).
+6. **Trang ảnh ghép**: ánh sáng ấm (trời 0xfff3e2, nắng 0xffdcae thấp phía trước-trái), **bóng mềm** trên sàn (PCF soft,
+   bán kính 6), màu như live (tắt colour management, xuất linear, không tone mapping như `engine/look.js` của game);
+   `createStage` cũng xuất như vậy khi colour management tắt.
+
 ## Đã làm
 - **Khung xương** (`src/nana/rig.js`): 25 xương tên Mixamo (bỏ tiền tố `mixamorig`), có bảng tên VRM; tư thế nghỉ đứng
   tay buông, nhìn +z, trái nhân vật = +x; mỗi xương một hộp cứng (107 hộp, 1 vật liệu, màu theo đỉnh).
@@ -60,9 +88,9 @@ xương Nana và được ưu tiên khi có clip hợp; IK hai tay `nana.reach` 
   0.1–2×; đi quanh; đổi giờ. Kéo chuột để xoay.
 
 ## Động tác nào dùng UAL / tự soạn / IK
-- **UAL** (khi đã nạp, `LIBRARY_PREFER` trong `act-map.js`): đứng chờ `idle`→`ual_idle`, đi `walk` / `walk_slow`→`ual_walk`, chạy
-  `jog`→`ual_jog`, ngồi xuống / ngồi / đứng lên ghế → `ual_sit_enter` / `ual_sit` / `ual_sit_exit`; khi `talk(true)` đứng
-  hoặc ngồi yên → `ual_idle_talk` / `ual_sit_talk` (tay khua khi nói); múa: `ual_dance` là một biến thể của `life_dance`.
+- **UAL** (khi đã nạp, `LIBRARY_PREFER` trong `act-map.js`, vòng 2): đi `walk` / `walk_slow`→`ual_walk` (khi xin ≤ 0.56 m/s),
+  chạy `jog`→`ual_jog`; múa: `ual_dance` là một biến thể của `life_dance`; `talk(true)` khi đang ở `ual_idle` / `ual_sit`
+  → `ual_idle_talk` / `ual_sit_talk`. Đứng chờ và ngồi ghế dùng đồ tự soạn (vòng 2).
   Có sẵn để dùng tay: `ual_walk_formal`, `ual_crouch`, `ual_crouch_walk`, `ual_fix_kneel`, `ual_interact`, `ual_pickup`,
   `ual_push`, `ual_raise` (+`_hold`, `_end`).
 - **Tự soạn** (UAL bản miễn phí không có): mọi việc nhà (nấu, khuấy, thái, nhào, rửa, lau, quét, tưới, nhổ cỏ, trồng, hái,
@@ -70,9 +98,9 @@ xương Nana và được ưu tiên khi có clip hợp; IK hai tay `nana.reach` 
   lật trang, viết, may, đan, trà, câu cá), biểu cảm thân (vẫy, vỗ tay, cười, nghĩ, vươn vai, ngáp, nhìn quanh, khoe, múa,
   reo, dỗi, giật mình, che mặt, cúi chào, bóng bay, chỉ, ước, gật, lắc), nằm / ngủ / trở mình, quỳ, ngồi xổm, ngồi bệt,
   ngồi mép, đi chậm, đi mang đồ, chạy che đầu, quay người.
-- **IK** (gọi thêm khi cần chạm đúng đồ, chồng lên động tác trên): tay vào quai nồi / nắm cửa / gáy sách / vòi bình tưới,
-  tay trái lật trang sách tay phải đang cầm (`reach('Left', 'book.page')`). Động tác tự soạn chỉ giữ tư thế then chốt.
-  Chưa có act nào tự gọi IK (cần móc của nhà ở phần B); director/brain gọi `nana.reach` trực tiếp.
+- **IK**: `stir` (muôi vào nồi + tay trái giữ quai, khi có móc `pot`), `sweep` (đầu chổi trên sàn + tay trái đầu cán) tự
+  bật; còn lại gọi `nana.reach` khi cần: quai nồi / nắm cửa / góc sách (`reach('Left', 'book.corner')` khi tay phải cầm
+  sách) / vòi bình tưới. Phần B thêm móc của nhà (bếp, cửa, kệ) thì các act tự chạm đúng đồ.
 
 ## Thêm / đổi so với §4 (bên chủ cần biết)
 - Thêm: `nana.reach`, `stage.hooks` + `stage.addHook`, `nana.hooks`, `nana.useLibrary`, `createStage(…, { library })`,
@@ -98,7 +126,7 @@ Mọi ảnh ≤ 1600 px ngang (all: 8 × 196). Đặt cạnh `docs/pictures` (Ge
 kiểm tư thế): `node scripts/snap.js turn|faces|clips|ual|all [out.png] [--ual]`.
 
 ## Số đo
-- `npm test`: **36/36 xanh** (8 file): đủ tên động tác bắt buộc; mỗi clip đúng xương / thời gian / mặt / đồ; vòng lặp
+- `npm test`: **36/36 xanh** (8 file; vòng 2 chạy lại đủ): đủ tên động tác bắt buộc; mỗi clip đúng xương / thời gian / mặt / đồ; vòng lặp
   khép (lệch < 2° ở chỗ nối); ≥ 10 mặt; trộn không giật (< 20°/khung ở 30 fps; không trộn thì 40–130°); Promise của
   động tác 1 lần + về vòng lặp; lớp tay chỉ đổi xương trong mặt nạ (khác 0.00°); `walkTo` quay trước rồi đi, tới đúng
   < 7 cm, nhìn đúng hướng; né vật cản (cách tâm > 0.5 m); chớp ≥ 2 lần / 12 s; miệng đổi khung khi nói; đồ cầm; lookAt;
@@ -116,7 +144,10 @@ kiểm tư thế): `node scripts/snap.js turn|faces|clips|ual|all [out.png] [--u
   giơ cánh tay ~120° mới chạm mặt) nhưng có thể còn xuyên áo / lệch vài cm. Đệ tử chờ ảnh của phiên chính để sửa.
 - 84 động tác tự soạn là chuyển động khối, ít khung, dễ thấy "rô bốt" hơn mocap UAL; nên xem cạnh nhau trên GPU.
 - UAL trên Nana: tay chibi ngắn nên động tác UAL đưa tay lên mặt sẽ không chạm; mũ lưỡi trai che mặt khi UAL cúi sâu
-  (`ual_crouch`, `ual_fix_kneel`); `ual_sit` là ngồi trên ghế cao ~0.3 m: chưa có ghế (phần B) nên ảnh trông lơ lửng.
+  (`ual_crouch`, `ual_fix_kneel`). Vòng 2: chỉ còn dùng UAL cho đi / chạy.
+- Vòng 2 chưa xem GPU: búi tóc nhìn thẳng vẫn có thể giống vành mũ (búi nằm ngay cạnh chóp mũ); thân dày hơn nên vài
+  tư thế tay ôm trước ngực (vỗ tay, khoanh tay, ước) có thể xuyên vào gilê; quét nhà: tay trái đôi lúc thiếu 2–4 cm tới
+  đầu cán (tay chibi), đồ cầm biến mất ngay khi đổi động tác (chưa có động tác đặt xuống tự động).
 - Đi UAL chỉ 0.4 m/s trên chân Nana (tua tối đa 1.4× = 0.56 m/s): `walkTo` < 0.8 m/s dùng đi UAL, nhanh hơn 0.56 thì
   về `walk` tự soạn (0.8 m/s, tua tới 1.12). Brain xin 1 m/s sẽ thấy dáng đi tự soạn; phiên chính xem GPU rồi chốt tốc độ.
 - IK: tầm với ~0.37 m; ngoài tầm thì tay duỗi hết về phía đích (không cúi người, không bước tới). Chưa có IK chân.

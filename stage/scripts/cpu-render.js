@@ -38,10 +38,10 @@ export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
     const tri = (a, b, c) => {
       const ax = sx[a]; const ay = sy[a]; const bx = sx[b]; const by = sy[b]; const cx = sx[c]; const cy = sy[c];
       const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-      if (area >= 0) return; // back face (screen y down)
+      if (area >= 0 && !(m.material.side === THREE.DoubleSide)) return; // back face (screen y down)
       const minX = Math.max(rx, Math.floor(Math.min(ax, bx, cx))); const maxX = Math.min(rx + rw - 1, Math.ceil(Math.max(ax, bx, cx)));
       const minY = Math.max(ry, Math.floor(Math.min(ay, by, cy))); const maxY = Math.min(ry + rh - 1, Math.ceil(Math.max(ay, by, cy)));
-      const col = [C.getX(a), C.getY(a), C.getZ(a)].map((x) => Math.min(255, Math.round(255 * Math.pow(x * sh[a], 1 / 2.2))));
+      const col = (C ? [C.getX(a), C.getY(a), C.getZ(a)] : [m.material.color.r, m.material.color.g, m.material.color.b]).map((x) => Math.min(255, Math.round(255 * Math.pow(x * sh[a], 1 / 2.2))));
       for (let y = minY; y <= maxY; y += 1) {
         for (let x = minX; x <= maxX; x += 1) {
           const px = x + 0.5; const py = y + 0.5;

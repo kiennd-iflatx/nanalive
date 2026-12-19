@@ -13,7 +13,7 @@ const PALETTES = {
   farm: {
     skin: 0xf0c09a, skinShade: 0xdca783, cheek: 0xf09a8a, ear: 0xe9b38f,
     hair: 0x2fb5ad, hairDark: 0x1f8c86, hairLight: 0x5fd3c8, clip: 0xf27fa0,
-    shirt: 0xf1e2c2, shirtCuff: 0xd9c49c,
+    shirt: 0xf1e2c2, shirtCuff: 0xd9c49c, shorts: 0x5c9a46, shortsCuff: 0x3f7431, whistle: 0xcfd6dc, cord: 0x5f646b,
     cloth: 0x5c9a46, clothDark: 0x3f7431, clothLight: 0x7bb85d, button: 0xd9b25a, lace: 0x6b4426,
     belt: 0x6b4426, buckle: 0xd9b25a,
     sock: 0xf3e7cf, boot: 0x8a5a33, bootDark: 0x5e3b1f, bootLace: 0xd8c39a,
@@ -22,16 +22,16 @@ const PALETTES = {
   ranger: {
     skin: 0xe9b38a, skinShade: 0xd29d77, cheek: 0xe68c77, ear: 0xdca783,
     hair: 0x6e4124, hairDark: 0x543019, hairLight: 0x87522e, clip: 0x87522e,
-    shirt: 0xe8d5ae, shirtCuff: 0xcfb88c,
+    shirt: 0xf2e6c8, shirtCuff: 0xdccba5, shorts: 0xcdb387, shortsCuff: 0xb39a6e, whistle: 0xcfd6dc, cord: 0x5f646b,
     cloth: 0x558b3b, clothDark: 0x3d6b29, clothLight: 0x75a84e, button: 0x9ba3ab, lace: 0x4a321f,
     belt: 0x5c3d24, buckle: 0xb88956,
-    sock: 0xdfc9a6, boot: 0x7d4e2d, bootDark: 0x59361e, bootLace: 0xcfb88c,
+    sock: 0xf1e6cf, boot: 0x7d4e2d, bootDark: 0x59361e, bootLace: 0xcfb88c,
     hat: 0x558b3b, hatDark: 0x3d6b29, hatLight: 0x75a84e, ribbon: 0x3d6b29, badge: 0xeedbb2, badgeMark: 0x7a4b2a,
   },
 };
 // the face's own colours (both looks)
 const FACE_COLOURS = {
-  eye: 0x2b1810, eyeWhite: 0xffffff, eyeIris: 0x6b3a1e, brow: 0x3a2418, mouth: 0x4a2a1c, mouthIn: 0x9c2f44, tongue: 0xe8667a,
+  eye: 0x2b1810, eyeWhite: 0xffffff, eyeIris: 0x9a5a2e, brow: 0x3a2418, mouth: 0x4a2a1c, mouthIn: 0x9c2f44, tongue: 0xe8667a,
   heart: 0xe8587a, heartLight: 0xffb3c2, tear: 0x9fd2ee, blush: 0xf08080, zz: 0x6a7fb5, sparkle: 0xffe27a,
 };
 
@@ -48,19 +48,23 @@ function head(o) {
     [0.08, 0.24, 0.18, 'ear', 0.65, hy(0.6), 0.04], [0.08, 0.24, 0.18, 'ear', -0.65, hy(0.6), 0.04],
     // hair: the crown, a stepped fringe, locks along the face, the back, the sides, a few lighter strands
     [1.3, 0.14, 1.3, 'hair', 0, hy(1.27), 0],
-    [1.3, 0.28, 0.08, 'hair', 0, hy(1.08), 0.65], [0.26, 0.2, 0.08, 'hair', -0.5, hy(0.88), 0.65], [0.22, 0.12, 0.08, 'hair', -0.25, hy(0.92), 0.65],
-    [0.16, 0.24, 0.08, 'hair', -0.03, hy(0.86), 0.65], [0.22, 0.13, 0.08, 'hair', 0.2, hy(0.915), 0.65], [0.26, 0.2, 0.08, 'hair', 0.5, hy(0.88), 0.65],
+    [1.3, 0.24, 0.08, 'hair', 0, hy(1.14), 0.65], [0.26, 0.2, 0.08, 'hair', -0.5, hy(0.98), 0.65], [0.22, 0.12, 0.08, 'hair', -0.25, hy(1.02), 0.65],
+    [0.16, 0.2, 0.08, 'hair', -0.03, hy(0.98), 0.65], [0.22, 0.13, 0.08, 'hair', 0.2, hy(1.015), 0.65], [0.26, 0.2, 0.08, 'hair', 0.5, hy(0.98), 0.65],
     [0.1, 0.06, 0.085, 'hairLight', -0.25, hy(1.15), 0.655], [0.12, 0.06, 0.085, 'hairLight', 0.3, hy(1.12), 0.655],
     [0.14, 0.7, 0.24, 'hair', -0.66, hy(0.55), 0.52], [0.14, 0.7, 0.24, 'hair', 0.66, hy(0.55), 0.52],
     [0.1, 0.16, 0.2, 'hairDark', -0.66, hy(0.17), 0.54], [0.1, 0.16, 0.2, 'hairDark', 0.66, hy(0.17), 0.54],
     [1.3, 1.16, 0.18, 'hair', 0, hy(0.66), -0.67], [1.1, 0.2, 0.12, 'hairDark', 0, hy(0.08), -0.66],
     [0.07, 0.98, 1.06, 'hairDark', -0.64, hy(0.74), -0.06], [0.07, 0.98, 1.06, 'hairDark', 0.64, hy(0.74), -0.06],
     [0.06, 0.4, 0.5, 'hairLight', -0.675, hy(0.95), -0.2], [0.06, 0.4, 0.5, 'hairLight', 0.675, hy(0.95), -0.2],
-    // two square buns, turned a little, with a lighter top and a darker side
-    // (ranger: bigger buns, up at the cap's corners, as turnaround.png)
-    ...sides((s) => { const b = o.bun || { x: 0.8, y: 0.94, k: 1, rz: 0.22 }; return { pos: [b.x * s, hy(b.y), -0.06], rot: [0, 0, -b.rz * s], boxes: [
-      [0.42 * b.k, 0.42 * b.k, 0.42 * b.k, 'hair', 0, 0, 0], [0.28 * b.k, 0.28 * b.k, 0.28 * b.k, 'hairDark', 0.16 * s * b.k, 0, 0],
-      [0.26 * b.k, 0.1, 0.26 * b.k, 'hairLight', -0.02 * s, 0.23 * b.k, 0.02], [0.12, 0.3 * b.k, 0.44 * b.k, 'clip', -0.24 * s * b.k, -0.02, 0]] }; }),
+    // the buns: farm: two square buns, turned a little, with a pink clip; ranger: two round buns (stacked blocks) up on
+    // the sides of the head, above the ears, beside the cap (turnaround.png)
+    ...(o.bun === 'round'
+      ? sides((s) => ({ pos: [0.76 * s, hy(1.26), -0.08], boxes: [
+        [0.54, 0.42, 0.42, 'hair', 0, 0, 0], [0.42, 0.54, 0.42, 'hair', 0, 0, 0], [0.42, 0.42, 0.54, 'hair', 0, 0, 0],
+        [0.34, 0.08, 0.34, 'hairLight', 0, 0.25, 0], [0.1, 0.34, 0.34, 'hairDark', -0.26 * s, -0.02, 0]] }))
+      : sides((s) => ({ pos: [0.8 * s, hy(0.94), -0.06], rot: [0, 0, -0.22 * s], boxes: [
+        [0.42, 0.42, 0.42, 'hair', 0, 0, 0], [0.28, 0.28, 0.28, 'hairDark', 0.16 * s, 0, 0], [0.26, 0.1, 0.26, 'hairLight', -0.02 * s, 0.23, 0.02],
+        [0.12, 0.3, 0.44, 'clip', -0.24 * s, -0.02, 0]] }))),
   ];
   if (o.hat === 'straw') {
     boxes.push({ pos: [0, hy(1.3), 0.02], rot: [-0.06, 0, 0], boxes: [
@@ -73,8 +77,8 @@ function head(o) {
     ] });
   } else if (o.hat === 'cap') { // the game's ranger cap (nana.js hat), its frame at the head's top
     boxes.push({ pos: [0, hy(1.18), 0.02], boxes: [
-      [1.34, 0.38, 1.34, 'hat', 0, 0.19, 0], [1.02, 0.11, 1.02, 'hatLight', 0, 0.42, 0], [0.34, 0.07, 0.34, 'hatLight', 0, 0.5, 0],
-      [1.44, 0.09, 0.42, 'hat', 0, 0.04, 0.78], [1.46, 0.045, 0.06, 'hatDark', 0, 0.015, 0.99],
+      [1.34, 0.38, 1.34, 'hat', 0, 0.19, 0], [1.02, 0.11, 1.02, 'hatLight', 0, 0.42, 0], [0.16, 0.07, 0.16, 'hatDark', 0, 0.5, 0],
+      { pos: [0, 0.03, 0.67], rot: [0.12, 0, 0], boxes: [[1.0, 0.08, 0.5, 'hat', 0, 0, 0.25], [1.02, 0.04, 0.06, 'hatDark', 0, -0.02, 0.49]] }, // the visor, front only
       [0.46, 0.12, 0.07, 'hatDark', 0, 0.08, -0.69], [0.36, 0.34, 0.045, 'badge', 0, 0.21, 0.685],
       [0.15, 0.12, 0.055, 'badgeMark', 0, 0.16, 0.685], [0.055, 0.065, 0.055, 'badgeMark', -0.095, 0.255, 0.685],
       [0.055, 0.075, 0.055, 'badgeMark', 0, 0.275, 0.685], [0.055, 0.065, 0.055, 'badgeMark', 0.095, 0.255, 0.685],
@@ -103,24 +107,33 @@ function torso(o) {
     );
     lower.push([1.0, 0.26, 0.6, 'cloth', 0, 1.62, 0], [0.62, 0.16, 0.08, 'cloth', 0, 1.8, 0.3],
       ...sides((s) => [0.2, 0.16, 0.03, 'clothDark', 0.3 * s, 1.6, 0.31]), ...sides((s) => [0.2, 0.03, 0.035, 'clothLight', 0.3 * s, 1.68, 0.315]));
-  } else { // the ranger vest (nana.js body), cut at the bone line
-    upper.push([1.01, 0.42, 0.14, 'cloth', 0, 2.04, -0.24], ...sides((s) => [0.33, 0.42, 0.1, 'cloth', 0.33 * s, 2.04, 0.255]),
-      ...sides((s) => [0.045, 0.42, 0.11, 'clothDark', 0.17 * s, 2.04, 0.258]),
-      ...sides((s) => [0.045, 0.3, 0.045, 'lace', 0.13 * s, 2.06, 0.295]), [0.3, 0.045, 0.045, 'lace', 0, 1.92, 0.305],
-      [0.14, 0.17, 0.1, 'button', 0, 1.82, 0.35]);
-    lower.push([1.01, 0.4, 0.14, 'cloth', 0, 1.68, -0.24], ...sides((s) => [0.33, 0.4, 0.1, 'cloth', 0.33 * s, 1.68, 0.255]),
-      ...sides((s) => [0.22, 0.18, 0.05, 'clothDark', 0.34 * s, 1.62, 0.305]));
-    hips[0][3] = 'shirt';
+  } else {
+    // ranger (turnaround.png): a fuller body (wider, deeper), a cream short-sleeved shirt under an open green vest, a
+    // silver whistle on a cord, tan shorts. Cut at the bone line: chest (Spine2), belly (Spine1), hips.
+    upper.length = 0; lower.length = 0; hips.length = 0;
+    const W = 1.06; const D = 0.74;
+    upper.push([W, 0.44, D, 'shirt', 0, 2.04, 0], [0.5, 0.07, 0.12, 'shirtCuff', 0, 2.24, D / 2 - 0.02], // the collar
+      [W + 0.06, 0.44, 0.08, 'cloth', 0, 2.04, -D / 2 - 0.02], ...sides((s) => [0.08, 0.44, D + 0.04, 'cloth', (W / 2 + 0.02) * s, 2.04, 0]),
+      ...sides((s) => [0.36, 0.44, 0.08, 'cloth', 0.37 * s, 2.04, D / 2 + 0.02]), ...sides((s) => [0.04, 0.44, 0.09, 'clothDark', 0.2 * s, 2.04, D / 2 + 0.025]),
+      ...sides((s) => [0.14, 0.1, 0.03, 'clothDark', 0.38 * s, 2.12, D / 2 + 0.065]), // the chest pockets' flaps
+      ...sides((s) => [0.035, 0.34, 0.03, 'cord', 0.09 * s, 2.06, D / 2 + 0.01, [0, 0, -0.25 * s]]));
+    lower.push([W - 0.02, 0.4, D - 0.02, 'shirt', 0, 1.68, 0],
+      [W + 0.04, 0.4, 0.08, 'cloth', 0, 1.68, -D / 2 - 0.01], ...sides((s) => [0.08, 0.4, D + 0.02, 'cloth', (W / 2 + 0.01) * s, 1.68, 0]),
+      ...sides((s) => [0.36, 0.4, 0.08, 'cloth', 0.37 * s, 1.68, D / 2 + 0.01]), ...sides((s) => [0.04, 0.4, 0.09, 'clothDark', 0.2 * s, 1.68, D / 2 + 0.015]),
+      ...sides((s) => [0.22, 0.16, 0.03, 'clothDark', 0.37 * s, 1.62, D / 2 + 0.055]),
+      [0.13, 0.2, 0.09, 'whistle', 0, 1.88, D / 2 + 0.05], [0.07, 0.07, 0.1, 'cord', 0, 1.99, D / 2 + 0.04]); // the whistle
+    hips.push([W + 0.02, 0.2, D + 0.02, 'shorts', 0, 1.47, 0]);
   }
-  hips.push([1.02, 0.11, 0.62, 'belt', 0, 1.57, 0], [0.14, 0.13, 0.04, 'buckle', 0, 1.57, 0.31]);
+  if (o.outfit !== 'overalls') hips.push([1.1, 0.11, 0.78, 'belt', 0, 1.57, 0], [0.14, 0.13, 0.04, 'buckle', 0, 1.57, 0.4]);
+  else hips.push([1.02, 0.11, 0.62, 'belt', 0, 1.57, 0], [0.14, 0.13, 0.04, 'buckle', 0, 1.57, 0.31]);
   return { Hips: hips, Spine1: lower, Spine2: upper, Neck: [[0.44, 0.2, 0.44, 'skin', 0, 2.27, 0]] };
 }
 
-function arms() {
+function arms() { // short sleeves (the shirt), bare forearms
   const out = {};
   for (const s of [1, -1]) {
-    const x = 0.64 * s;
-    out[`${L(s)}Shoulder`] = [[0.3, 0.3, 0.5, 'shirt', 0.46 * s, 2.06, 0]];
+    const x = 0.7 * s;
+    out[`${L(s)}Shoulder`] = [[0.34, 0.3, 0.52, 'shirt', 0.5 * s, 2.06, 0]];
     out[`${L(s)}Arm`] = [
       [0.4, 0.28, 0.48, 'shirt', x, 2.0, 0], [0.42, 0.08, 0.5, 'shirtCuff', x, 1.84, 0],
       [0.32, 0.26, 0.32, 'skin', x, 1.72, 0],
@@ -134,12 +147,10 @@ function arms() {
 function legs(o) {
   const out = {};
   for (const s of [1, -1]) {
-    const x = 0.25 * s;
-    const pants = o.outfit === 'overalls' ? 'cloth' : 'shirt';
+    const x = 0.27 * s;
     out[`${L(s)}UpLeg`] = o.outfit === 'overalls'
       ? [[0.48, 0.46, 0.56, 'cloth', x, 1.2, 0], [0.5, 0.09, 0.58, 'clothDark', x, 0.96, 0], [0.36, 0.1, 0.36, 'skin', x, 0.88, 0]]
-      : [[0.46, 0.44, 0.54, 'shirt', x, 1.2, 0], [0.49, 0.09, 0.57, 'shirtCuff', x, 1.0, 0], [0.36, 0.14, 0.36, 'skin', x, 0.9, 0]];
-    void pants;
+      : [[0.52, 0.44, 0.66, 'shorts', x, 1.2, 0], [0.55, 0.09, 0.69, 'shortsCuff', x, 1.0, 0], [0.36, 0.14, 0.36, 'skin', x, 0.9, 0]];
     out[`${L(s)}Leg`] = [
       [0.36, 0.3, 0.36, 'skin', x, 0.7, 0], [0.4, 0.14, 0.4, 'sock', x, 0.52, 0],
       [0.43, 0.36, 0.44, 'boot', x, 0.27, 0], [0.45, 0.06, 0.46, 'bootDark', x, 0.46, 0], [0.2, 0.12, 0.03, 'bootLace', x, 0.33, 0.225],
@@ -151,7 +162,7 @@ function legs(o) {
 
 export const LOOKS = {
   farm: { palette: PALETTES.farm, hat: 'straw', outfit: 'overalls' },
-  ranger: { palette: PALETTES.ranger, hat: 'cap', outfit: 'vest', bun: { x: 0.86, y: 1.2, k: 1.22, rz: 0.12 } },
+  ranger: { palette: PALETTES.ranger, hat: 'cap', outfit: 'vest', bun: 'round' },
 };
 
 // -> { palette, parts: { boneName: boxes } , faceY0, faceZ }

@@ -119,6 +119,22 @@ export class Nana {
       this.model.props.hold(e !== undefined ? e : want[hand], hand);
     }
     if (!this.explicitFace && this.model.face.name !== this.faceNow()) this.model.face.set(this.faceNow());
+    this.syncReach(top?.clip);
+  }
+
+  // a motion's own touching (clip.reach: the key pose comes from the motion, the hand on the thing from the IK): set when
+  // the motion starts, let go when it ends; a hand the caller set with reach() is left alone. A target the stage does
+  // not have (no pot here) is skipped: the motion's own pose shows.
+  syncReach(clip) {
+    if (!this.ik || clip === this.reachClip) return;
+    this.reachClip = clip;
+    for (const h of ['Left', 'Right']) { const r = this.ik.hands[h]; if (r?.auto) this.ik.reach(h, null, { blend: 0.3 }); }
+    for (const r of [].concat(clip?.reach || [])) {
+      const h = r.hand || 'Right';
+      if (this.ik.hands[h] && !this.ik.hands[h].auto) continue;
+      if (!this.ik.resolve(r.target, new THREE.Vector3()) || (r.tip && !this.ik.resolve(r.tip, new THREE.Vector3()))) continue;
+      this.ik.reach(h, r.target, { blend: r.blend ?? 0.6, tip: r.tip, circle: r.circle, auto: true }).catch(() => {});
+    }
   }
 
   // ---------- walking ----------
@@ -232,15 +248,18 @@ export class Nana {
     const want = { yaw: 0, pitch: 0 };
     // reaching: the eyes go where the hand goes (unless told to look somewhere)
     let look = this.lookTarget;
-    if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) look = this.ik.resolve(t, new THREE.Vector3()); }
+    let fromHand = false;
+    if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) { look = this.ik.resolve(t, new THREE.Vector3()); fromHand = true; } }
     if (look) {
       const head = new THREE.Vector3();
       this.model.bones.Head.getWorldPosition(head);
       const local = this.object3d.worldToLocal(look.clone());
       const hl = this.object3d.worldToLocal(head.clone());
       const d = local.sub(hl);
-      want.yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -1.22, 1.22);
-      want.pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, 0.6);
+      const yawMax = fromHand ? 0.5 : 1.22; // (following the hand: a glance, not a turn away from the camera)
+      want.yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -yawMax, yawMax);
+      // (following the hand: the head bows at most ~14°, the big head would hide the face; the eyes do the rest)
+      want.pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, fromHand ? 0.25 : 0.6);
     }
     const k = 1 - Math.exp(-dt * 6);
     this.look.yaw += (want.yaw - this.look.yaw) * k;

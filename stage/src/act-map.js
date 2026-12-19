@@ -65,11 +65,12 @@ export const POSTURE_MAP = {
 // The UAL library (CC0 mocap, src/nana/ual.js) where it has a better clip: used when it is loaded and nana.useLibrary
 // is on (default). Everything else stays hand-made (UAL has no cooking, watering, reading, writing…).
 export const LIBRARY_PREFER = {
-  idle: 'ual_idle', walk: 'ual_walk', walk_slow: 'ual_walk', jog: 'ual_jog',
-  sit_down: 'ual_sit_enter', sit_chair: 'ual_sit', stand_up: 'ual_sit_exit',
+  walk: 'ual_walk', walk_slow: 'ual_walk', jog: 'ual_jog',
 };
+// (round 2: UAL's idle is a staggered, turned stance and its sitting reads as kneeling on Nana: the hand-made idle and
+// chair sit are used; ual_idle / ual_sit stay in the library to call by name)
 // when she talks: the same pose with talking hands (nana.talk)
-export const TALKING = { idle: 'ual_idle_talk', ual_idle: 'ual_idle_talk', sit_chair: 'ual_sit_talk', ual_sit: 'ual_sit_talk' };
+export const TALKING = { ual_idle: 'ual_idle_talk', ual_sit: 'ual_sit_talk' }; // only from UAL's own stance (see above)
 export const LIBRARY_NAMES = Object.values(UAL_PICK).map((v) => v.name);
 export const preferClip = (name, on = true) => (on && LIBRARY_PREFER[name] && CLIPS[LIBRARY_PREFER[name]] ? LIBRARY_PREFER[name] : name);
 

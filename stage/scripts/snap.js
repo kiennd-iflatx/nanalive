@@ -25,7 +25,7 @@ const img = makeImage(sheet.cols * cell, rows * cell);
 sheet.items.forEach((it, i) => {
   const nana = poseItem(createNana, it, { look, at });
   const cam = sheetCamera(it);
-  const scene = new THREE.Scene(); scene.add(nana.object3d);
+  const scene = new THREE.Scene(); scene.add(nana.object3d); if (nana.sheetSet) scene.add(nana.sheetSet);
   draw(img, scene, cam, [(i % sheet.cols) * cell, Math.floor(i / sheet.cols) * cell, cell, cell]);
 });
 writePng(out, img);

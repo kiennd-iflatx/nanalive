@@ -24,9 +24,9 @@ function tPoseRig() {
   const at = Object.fromEntries(BONES.map(([n, , p]) => [n, p.slice()]));
   for (const side of ['Left', 'Right']) {
     const s = side === 'Left' ? 1 : -1;
-    at[`${side}ForeArm`] = [s * (0.64 + 0.44), 2.12, 0];
-    at[`${side}Hand`] = [s * (0.64 + 0.82), 2.12, 0];
-    at[`${side}HandIndex1`] = [s * (0.64 + 0.98), 2.12, 0.04];
+    at[`${side}ForeArm`] = [s * (0.7 + 0.44), 2.12, 0];
+    at[`${side}Hand`] = [s * (0.7 + 0.82), 2.12, 0];
+    at[`${side}HandIndex1`] = [s * (0.7 + 0.98), 2.12, 0.04];
   }
   const bones = {};
   const root = new THREE.Group();
@@ -61,9 +61,9 @@ test('a T-pose rig: arms out at t=0 land out to Nana\'s sides, arms down at t=1 
   };
   const a = handAt(0);
   assert.ok(Math.abs(a.hand.y - 2.12 * SCALE) < 0.02, `T-pose: hand at shoulder height (${a.hand.y.toFixed(3)})`);
-  assert.ok(a.hand.x > (0.64 + 0.3) * SCALE, `T-pose: hand out to her left (${a.hand.x.toFixed(3)})`);
+  assert.ok(a.hand.x > (0.7 + 0.3) * SCALE, `T-pose: hand out to her left (${a.hand.x.toFixed(3)})`);
   const b = handAt(1);
-  assert.ok(b.hand.clone().sub(b.hips).distanceTo(new THREE.Vector3(0.64, 1.3 - 1.42, 0).multiplyScalar(SCALE)) < 0.02, `arm down: hand at rest (${b.hand.toArray().map((v) => v.toFixed(3))})`);
+  assert.ok(b.hand.clone().sub(b.hips).distanceTo(new THREE.Vector3(0.7, 1.3 - 1.42, 0).multiplyScalar(SCALE)) < 0.02, `arm down: hand at rest (${b.hand.toArray().map((v) => v.toFixed(3))})`);
   // the source hips moved 2 of its units = 1 drawing unit -> 1·SCALE metres for Nana
   assert.ok(Math.abs(b.hips.z - a.hips.z - SCALE) < 0.01, `hips travel ${(b.hips.z - a.hips.z).toFixed(3)} m`);
 });

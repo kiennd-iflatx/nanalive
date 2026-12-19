@@ -8,8 +8,11 @@ import { createNana } from '../nana/nana.js';
 import { CLIPS } from '../nana/clips.js';
 import { FACES } from '../nana/faces.js';
 import { PROPS } from '../nana/props.js';
-import { SHEETS, poseItem, sheetCamera } from './sheets.js';
+import { SHEETS, poseItem, sheetCamera, sheetSet } from './sheets.js';
 import { loadUAL } from '../nana/ual.js';
+
+// the live's look (app/game-copy/.../engine/look.js): colours as written, linear output, no tone mapping
+THREE.ColorManagement.enabled = false;
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view');
@@ -30,7 +33,10 @@ async function drawSheet(kind, look, ual) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setScissorTest(true);
   renderer.setClearColor(0xece6da);
   const labels = document.createElement('div');
@@ -40,10 +46,20 @@ async function drawSheet(kind, look, ual) {
     const x = (i % sheet.cols) * cell;
     const yTop = Math.floor(i / sheet.cols) * (cell + 20);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a60, 1.1));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.6); sun.position.set(3, 6, 5); scene.add(sun);
+    // warm light and soft shadows, as on the live: a warm sky light, a low warm sun from the front-left, a shadow on
+    // the floor (the floor itself stays the sheet's colour)
+    scene.add(new THREE.HemisphereLight(0xfff3e2, 0xe2d6c2, 0.72));
+    const sun = new THREE.DirectionalLight(0xffdcae, 0.85);
+    sun.position.set(2.2, 4, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
+    Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 12 });
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+    scene.add(sun, sun.target);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.28, color: 0x6b4a2a }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
     const nana = poseItem(createNana, it, { look });
+    nana.object3d.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(nana.object3d);
+    if (nana.sheetSet) scene.add(nana.sheetSet);
     const cam = sheetCamera(it, 1);
     renderer.setViewport(x, H - yTop - cell - 20, cell, cell + 20);
     renderer.setScissor(x, H - yTop - cell - 20, cell, cell + 20);
@@ -84,14 +100,17 @@ async function runLab() {
 
   // IK: a few things to reach for in front of her (a pot on a stool, a door handle, a shelf), plus the hooks of what
   // she holds (book.page, watering_can.spout…)
+  // a stove with a pot at chest height (hooks pot, pot.handle) in front of her, a stool behind her, a door on her
+  // left (door.handle), a shelf point: so stir, sit and reach show with the things they touch
+  const stove = sheetSet('stove'); stove.group.position.set(0, 0, 0.05); stage.scene.add(stove.group);
+  const stool = sheetSet('stool'); stage.scene.add(stool.group);
+  for (const [k, v] of Object.entries(stove.hooks)) stage.addHook(k, v);
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
-  const stool = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), mat(0x8a5a33)); stool.position.set(0.05, 0.2, 0.42); stage.scene.add(stool);
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.12, 12), mat(0x555a60)); pot.position.set(0.05, 0.46, 0.42); stage.scene.add(pot);
-  const potHandle = new THREE.Object3D(); potHandle.position.set(-0.13, 0.04, 0); pot.add(potHandle);
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 0.06), mat(0xa8743e)); door.position.set(0.75, 1.0, 0.1); door.rotation.y = -Math.PI / 2; stage.scene.add(door);
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat(0xd9b25a)); knob.position.set(-0.3, -0.35, 0.05); door.add(knob);
   const shelf = new THREE.Object3D(); shelf.position.set(-0.1, 0.95, 0.25); stage.scene.add(shelf);
-  stage.addHook('pot.handle', potHandle); stage.addHook('door.handle', knob); stage.addHook('shelf', shelf);
+  stage.addHook('door.handle', knob); stage.addHook('shelf', shelf);
+  $('sets').onchange = () => { stove.group.visible = $('sets').checked; stool.group.visible = $('sets').checked; };
   const fillIk = () => {
     const held = Object.values(nana.model.props.held).filter(Boolean);
     const propHooks = held.flatMap((p) => Object.keys(PROPS[p].hooks || {}).map((h) => `${p}.${h}`));

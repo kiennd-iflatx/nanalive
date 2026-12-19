@@ -41,16 +41,16 @@ test('UAL clips on her skeleton: feet stay above the ground, loops close', () =>
   }
 });
 
-test('with the library: idle, walking, sitting and talking use it; acts still land', async () => {
+test('with the library: walking uses it, idle and sitting stay hand-made (round 2), talking only from UAL\'s stance; acts still land', async () => {
   const n = createNana({ rand: () => 0.9 });
-  n.play('idle', { fade: 0 }); assert.equal(n.motion, 'ual_idle');
+  n.play('idle', { fade: 0 }); assert.equal(n.motion, 'idle');
   n.walkTo({ x: 0, z: 2 }, { speed: 0.5 }); await frames(n, 3); assert.equal(n.walk.clip, 'ual_walk');
   const m = createNana({ rand: () => 0.9 }); m.walkTo({ x: 0, z: 2 }, { speed: 1.0 }); assert.equal(m.walk.clip, 'walk', 'too fast for the UAL walk: the hand-made one');
-  await frames(n, 300); assert.equal(n.motion, 'ual_idle');
-  n.talk(true); await frames(n, 2); assert.equal(n.motion, 'ual_idle_talk');
+  await frames(n, 300); assert.equal(n.motion, 'idle');
+  n.play('ual_idle', { fade: 0 }); n.talk(true); await frames(n, 2); assert.equal(n.motion, 'ual_idle_talk');
   n.talk(false); await frames(n, 2); assert.equal(n.motion, 'ual_idle');
   n.actor.act('life_read'); await frames(n, 90); assert.equal(n.motion, 'sit_read');
   n.actor.act('home_water'); await frames(n, 90); assert.equal(n.motion, 'water');
   for (const name of Object.keys(ACT_MAP)) { n.actor.act(name); await frames(n, 75); assert.ok(CLIPS[n.motion], `${name}: ${n.motion}`); }
-  n.useLibrary = false; n.play('idle'); await frames(n, 2); assert.equal(n.motion, 'idle');
+  n.useLibrary = false; n.walkTo({ x: 1, z: 1 }, { speed: 0.5 }); assert.equal(n.walk.clip, 'walk_slow');
 });
