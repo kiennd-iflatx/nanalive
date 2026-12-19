@@ -1,0 +1,17 @@
+// The stage's pages: the character lab now (part A); home-lab.html joins with part B.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  root: here,
+  base: './',
+  resolve: { dedupe: ['three'] },
+  server: { host: '127.0.0.1', port: 5201, strictPort: true },
+  build: {
+    outDir: 'dist', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1500, // (three itself is ~600 kB)
+    rollupOptions: { input: { 'character-lab': path.join(here, 'character-lab.html') } },
+  },
+});

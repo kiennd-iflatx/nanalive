@@ -1,0 +1,192 @@
+// The brain's act names -> Nana's motions (NANA-V2-DEV §2, the brief's "bảng nối tên").
+// Source of the names: app/game-copy/shared/game-data/resident.json (resident.acts, resident.postures) and the acts the
+// brain's scene planner writes (brain/src/scene/planner.js: 'fishing' with hold 'rod').
+//
+// Each entry:
+//   clip      the body motion (clips.js); a loop runs until the next act, a one-shot plays and returns to the last loop
+//   start     optional one-shot first (sit_down -> sit_chair, lie_down -> sleep, fish_cast -> fish)
+//   prop      what is in her hand (props.js); omitted = the clip's own thing (the clip names it), null = empty hands
+//   hand      'Right' (default) or 'Left'
+//   layer     a hand motion over the body (masked clip), e.g. hold_front
+//   face      expression for this act (faces.js); omitted = the clip's own face, then the mood's
+//   alt       other clips that fit the same act (the actor picks one at random, so a repeat does not look the same)
+//   sprinkle  small one-shot hand motions now and then while the act runs: { clips, everySec: [min, max] }
+//
+// Every clip named here exists (test/act-map.test.js checks it). The brain keeps its act names; only this file changes
+// when a motion gets better.
+import { CLIPS } from './nana/clips.js';
+import { FACES } from './nana/faces.js';
+import { PROPS } from './nana/props.js';
+import { UAL_PICK } from './nana/ual.js';
+
+export const ACT_MAP = {
+  // --- home_* (things around the cottage)
+  home_look: { clip: 'look_around', alt: ['idle_look', 'idle_shift'] },
+  home_water: { clip: 'water', prop: 'watering_can' },
+  home_stretch: { clip: 'stretch', alt: ['yawn'] },
+  home_tea: { clip: 'sit_tea', start: 'sit_down', prop: 'teacup', sprinkle: { clips: ['nod'], everySec: [8, 16] } },
+  home_sleep: { clip: 'sleep', start: 'lie_down', alt: ['sleep_side'], sprinkle: { clips: ['sleep_turn'], everySec: [25, 45], body: true } },
+  home_pick: { clip: 'pick_fruit', alt: ['pick_low'] },
+  home_stir: { clip: 'stir', prop: 'ladle', sprinkle: { clips: ['sniff'], everySec: [10, 20], body: true } },
+  home_crank: { clip: 'well_crank' },
+  home_ring: { clip: 'ring_bell' },
+
+  // --- life_* (the brain's small life moments)
+  life_wave: { clip: 'wave' },
+  life_yawn: { clip: 'yawn' },
+  life_cheer: { clip: 'cheer' },
+  life_clap: { clip: 'clap' },
+  life_read: { clip: 'sit_read', start: 'sit_down', prop: 'book', sprinkle: { clips: ['turn_page'], everySec: [6, 12] } },
+  life_sweep: { clip: 'sweep', prop: 'broom' },
+  life_sit_porch: { clip: 'sit_edge', start: 'sit_down', alt: ['sit_rock'], sprinkle: { clips: ['nod'], everySec: [10, 20] } },
+  life_dance: { clip: 'dance', alt: ['dance_2', 'dance_spin', 'ual_dance'] },
+  life_cook: { clip: 'cook_toss', prop: 'pan', alt: ['chop', 'stir'], sprinkle: { clips: ['nod'], everySec: [8, 16] } },
+  life_write: { clip: 'sit_write', start: 'sit_down', prop: 'diary_pen', face: 'focus' },
+  life_hug_pet: { clip: 'hug_pet', face: 'love' },
+  life_feed_hens: { clip: 'feed_hens', prop: 'feed_scoop' },
+  life_water: { clip: 'water', prop: 'watering_can' },
+  life_stir: { clip: 'stir', prop: 'ladle' },
+  life_balloon: { clip: 'balloon' },
+  life_sulk: { clip: 'sulk' },
+  life_shock: { clip: 'shock' },
+  life_cover_face: { clip: 'cover_face' },
+
+  // --- the planner's scene acts
+  fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+};
+
+// resident.postures: the brain's "how she rests" names
+export const POSTURE_MAP = {
+  sit_chair: { clip: 'sit_chair', start: 'sit_down' },
+  sleep: { clip: 'sleep', start: 'lie_down' },
+  dance: { clip: 'dance', alt: ['dance_2', 'ual_dance'] },
+};
+
+// The UAL library (CC0 mocap, src/nana/ual.js) where it has a better clip: used when it is loaded and nana.useLibrary
+// is on (default). Everything else stays hand-made (UAL has no cooking, watering, reading, writing…).
+export const LIBRARY_PREFER = {
+  walk: 'ual_walk', walk_slow: 'ual_walk', jog: 'ual_jog',
+};
+// (round 2: UAL's idle is a staggered, turned stance and its sitting reads as kneeling on Nana: the hand-made idle and
+// chair sit are used; ual_idle / ual_sit stay in the library to call by name)
+// when she talks: the same pose with talking hands (nana.talk)
+export const TALKING = { ual_idle: 'ual_idle_talk', ual_sit: 'ual_sit_talk' }; // only from UAL's own stance (see above)
+export const LIBRARY_NAMES = Object.values(UAL_PICK).map((v) => v.name);
+export const preferClip = (name, on = true) => (on && LIBRARY_PREFER[name] && CLIPS[LIBRARY_PREFER[name]] ? LIBRARY_PREFER[name] : name);
+
+// resident.moods -> a face when the act names none (calm = the clip's own)
+export const MOOD_FACE = { calm: null, happy: 'smile', emotional: 'love' };
+
+// Chat reactions while the hands are busy (NANA-SCRIPT §6.1 #2): a head layer, the hands keep working.
+export const REACTIONS = { yes: 'nod', no: 'shake_head', wave: 'wave', point: 'point' };
+
+// The brain's hold names (scene/vocab.js) -> props.js
+export const HOLD_MAP = { rod: 'rod', cup: 'teacup', book: 'book', basket: 'basket', lantern: 'lantern', bucket: 'bucket', broom: 'broom', ladle: 'ladle' };
+
+// what pose a clip leaves her in (so an act knows to get up / sit down first)
+const ROOT_Y = (name) => { const r = CLIPS[name]?.root; return Array.isArray(r) && r.length && Array.isArray(r.at(-1)[1]) ? r.at(-1)[1][1] : 0; };
+export function pose(name) {
+  if (!name || !CLIPS[name]) return 'stand';
+  if (/^sleep|^lie_down$/.test(name)) return 'lie';
+  if (name === 'sit_floor' || name === 'sit_up_bed') return 'floor';
+  if (name === 'stand_up' || name === 'stand_up_floor' || name === 'ual_sit_exit') return 'stand';
+  if (/^sit_|^fish|^sew$|^knit$|^ual_sit/.test(name)) return 'sit';
+  return ROOT_Y(name) <= -0.4 ? 'low' : 'stand';
+}
+
+const REST_LOOP = { stand: 'idle', low: 'idle', sit: 'sit_chair', floor: 'sit_floor', lie: 'sleep' };
+
+export const ACT_NAMES = Object.keys(ACT_MAP);
+export const POSTURE_NAMES = Object.keys(POSTURE_MAP);
+
+// an act / posture / plain clip name -> its entry (or null)
+export function actEntry(name) {
+  if (ACT_MAP[name]) return ACT_MAP[name];
+  if (POSTURE_MAP[name]) return POSTURE_MAP[name];
+  if (CLIPS[name]) return { clip: name };
+  return null;
+}
+
+// Every name the entries use, for the tests
+export function actRefs(entry) {
+  const clips = [entry.clip, entry.start, entry.layer, ...(entry.alt || []), ...(entry.sprinkle?.clips || [])].filter(Boolean);
+  return { clips, prop: entry.prop, face: entry.face };
+}
+export function checkMap() {
+  const bad = [];
+  for (const [name, e] of [...Object.entries(ACT_MAP), ...Object.entries(POSTURE_MAP)]) {
+    const r = actRefs(e);
+    for (const c of r.clips) if (!CLIPS[c] && !LIBRARY_NAMES.includes(c)) bad.push(`${name}: no clip ${c}`);
+    if (r.prop != null && !PROPS[r.prop]) bad.push(`${name}: no prop ${r.prop}`);
+    if (r.face != null && !FACES[r.face]) bad.push(`${name}: no face ${r.face}`);
+  }
+  for (const [k, v] of Object.entries(HOLD_MAP)) if (!PROPS[v]) bad.push(`hold ${k}: no prop ${v}`);
+  for (const [k, v] of Object.entries(REACTIONS)) if (!CLIPS[v]) bad.push(`reaction ${k}: no clip ${v}`);
+  for (const [k, v] of [...Object.entries(LIBRARY_PREFER), ...Object.entries(TALKING)]) { if (!CLIPS[k] && !LIBRARY_NAMES.includes(k)) bad.push(`prefer ${k}`); if (!LIBRARY_NAMES.includes(v)) bad.push(`prefer ${k}: ${v} not in the library`); }
+  return bad;
+}
+
+// The actor: plays brain acts on a Nana (nana.actor). nana.update(dt) calls actor.update(dt).
+//   actor.act(name, { mood, hold, variant })  -> Promise (one-shot: when it ends; loop: when the next act replaces it)
+//   actor.react('yes' | 'no' | 'wave' | 'point')  a small head / arm motion over what she is doing
+//   actor.current   the act now running
+export function createActor(nana, { rand = Math.random } = {}) {
+  let run = null; // { name, entry, clip, nextSprinkle }
+  const pick = (list) => list[Math.floor(rand() * list.length) % list.length];
+  const between = ([a, b]) => a + rand() * (b - a);
+
+  const actor = {
+    get current() { return run?.name || null; },
+
+    act(name, { mood = 'calm', hold, variant = true } = {}) {
+      const entry = actEntry(name);
+      if (!entry) return Promise.reject(new Error(`no act "${name}"`));
+      const alts = (entry.alt || []).filter((c) => CLIPS[c]);
+      const lib = nana.useLibrary !== false;
+      const clip = preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);
+      // thing in hand: the brain's hold first, then the entry's, then the clip's own
+      const prop = hold !== undefined ? (hold == null ? null : HOLD_MAP[hold] || hold) : entry.prop;
+      nana.hold(prop === undefined ? undefined : prop, entry.hand || 'Right');
+      if (prop === undefined) nana.explicitProps[entry.hand || 'Right'] = undefined;
+      nana.face(entry.face || MOOD_FACE[mood] || null);
+      nana.layer(entry.layer || null);
+      run = { name, entry, clip, nextSprinkle: entry.sprinkle ? between(entry.sprinkle.everySec) : Infinity };
+      const now = nana.motion;
+      if (now === clip) return Promise.resolve(true);
+      const target = CLIPS[clip];
+      // sitting and the act is a standing hand motion (a wave): only the arms move, she stays seated
+      if (pose(now) === 'sit' && pose(clip) === 'stand' && target.layerable) return nana.layer(clip, { once: true });
+      // a one-shot act (wave, cheer…) comes back to rest in its own pose, not to an older act's loop
+      if (!target.loop) nana.anim.lastLoop = preferClip(REST_LOOP[pose(clip)], lib);
+      // the way into the act's pose: get up first, lie down first, sit down first (not again if already there)
+      const steps = [];
+      if (pose(now) === 'lie' && pose(clip) !== 'lie') steps.push('sit_up_bed', ...(pose(clip) === 'floor' ? [] : ['stand_up_floor']));
+      else if (pose(now) === 'floor' && pose(clip) !== 'floor' && pose(clip) !== 'lie') steps.push('stand_up_floor');
+      else if (pose(now) === 'sit' && pose(clip) !== 'sit') steps.push('stand_up');
+      if (entry.start && pose(now) !== pose(clip)) steps.push(entry.start);
+      let p = Promise.resolve();
+      for (const st of steps.map((x) => preferClip(x, lib)).filter((x) => CLIPS[x])) p = p.then(() => (run?.clip === clip ? nana.play(st, { fade: 0.3 }) : undefined));
+      return p.then(() => (run?.clip === clip ? nana.play(clip, { fade: steps.length ? 0.3 : 0.4 }) : false));
+    },
+
+    react(kind) {
+      const c = REACTIONS[kind] || (CLIPS[kind] ? kind : null);
+      if (!c) return Promise.resolve(false);
+      return CLIPS[c].mask ? nana.layer(c, { once: true }) : nana.play(c);
+    },
+
+    update(dt) {
+      if (!run || !run.entry.sprinkle) return;
+      if (nana.walk) return;
+      run.nextSprinkle -= dt;
+      if (run.nextSprinkle > 0) return;
+      const sp = run.entry.sprinkle;
+      run.nextSprinkle = between(sp.everySec);
+      if (nana.motion !== run.clip) return; // still sitting down / not there yet
+      const c = pick(sp.clips);
+      if (CLIPS[c].mask) nana.layer(c, { once: true });
+      else if (sp.body) nana.play(c); // a one-shot body motion, back to the loop after (then: 'back')
+    },
+  };
+  return actor;
+}
