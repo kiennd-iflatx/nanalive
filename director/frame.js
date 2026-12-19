@@ -86,10 +86,58 @@ export function aimAt(pos, focus, sx, sy, fov, aspect = 16 / 9) {
   return add(pos, g, dist);
 }
 
-/** The subject's focus point for a shot (her eyes for a close-up, her hips for a wide, her hands a step ahead for an insert). */
+/**
+ * The subject's focus point for a shot (her eyes for a close-up, her hips for a wide, her hands a step ahead for an insert).
+ * With her measured box (`subj.box`: the app's world box of her meshes) the height is a share of the box: right seated or lying.
+ */
 export function focusOf(spec, subj) {
-  const H = subj.height || PERSON_H, f = forwardOf(subj.heading || 0), ahead = spec.ahead || 0;
+  const f = forwardOf(subj.heading || 0), ahead = spec.ahead || 0, b = subj.box;
+  if (b) return { x: (b.min.x + b.max.x) / 2 + f.x * ahead, y: b.min.y + spec.focusH * (b.max.y - b.min.y), z: (b.min.z + b.max.z) / 2 + f.z * ahead };
+  const H = subj.height || PERSON_H;
   return { x: subj.x + f.x * ahead, y: subj.y + spec.focusH * H, z: subj.z + f.z * ahead };
+}
+
+/** Her points to frame: the corners of her measured box, else a column from her feet to the top of her head. */
+export function bodyPoints(subj) {
+  const b = subj.box;
+  if (b) { const out = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) out.push({ x, y, z }); return out; }
+  const H = subj.height || PERSON_H;
+  return [{ x: subj.x, y: subj.y, z: subj.z }, { x: subj.x, y: subj.y + H, z: subj.z }];
+}
+/** Her size to frame a shot by (m): her height standing or seated, most of her length lying. */
+export function extentOf(subj) {
+  const b = subj.box;
+  if (!b) return subj.height || PERSON_H;
+  return Math.max(b.max.y - b.min.y, 0.7 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z));
+}
+/**
+ * How much of the picture she fills (0 … 1): her on-screen extent, clipped to the frame, over the frame's height (her
+ * length counts when she lies across the picture). 0 when no part of her is in the frame.
+ */
+export function shareOf(pose, subj, aspect = 16 / 9) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of bodyPoints(subj)) {
+    const s = project(pose, p, aspect);
+    if (s.behind) continue;
+    x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y);
+  }
+  const cx = Math.min(1, x1) - Math.max(-1, x0), cy = Math.min(1, y1) - Math.max(-1, y0);
+  if (!(cx > 0) || !(cy > 0)) return 0;
+  return Math.min(1, Math.max(cy, cx * aspect) / 2);
+}
+/** Her hands (the app's world points of her two hands), else one point a step ahead of her at hand height. */
+export function handsOf(subj, ahead = 0.3) {
+  if (subj.hands && subj.hands.length) return subj.hands;
+  const f = forwardOf(subj.heading || 0), H = subj.height || PERSON_H;
+  return [{ x: subj.x + f.x * ahead, y: subj.y + 0.42 * H, z: subj.z + f.z * ahead }];
+}
+/** Does her own head (a ball: the app's `subj.head` { x, y, z, r }) stand between the lens and point p? */
+export function headHides(pos, p, head) {
+  if (!head) return false;
+  const d = sub(p, pos), l2 = dot(d, d) || 1e-9, t = Math.max(0, Math.min(1, dot(sub(head, pos), d) / l2));
+  if (t >= 0.97) return false;
+  const c = add(pos, d, t);
+  return Math.hypot(c.x - head.x, c.y - head.y, c.z - head.z) < (head.r || 0.35) * 0.85;
 }
 
 /**
@@ -145,10 +193,11 @@ export function otsPose(spec, near, far, side, line, o = {}) {
  * cylinders) block too, but those in `skipIds` (her, the shoulder of an over-the-shoulder).
  */
 export function blockedShare(pos, subj, blocked, people = [], skipIds = []) {
-  const H = subj.height || PERSON_H, d = azOf(subj, pos), px = Math.cos(d), pz = -Math.sin(d); // sideways to the view
+  const b = subj.box, c = b ? { x: (b.min.x + b.max.x) / 2, y: b.min.y, z: (b.min.z + b.max.z) / 2 } : subj;
+  const H = b ? b.max.y - b.min.y : subj.height || PERSON_H, d = azOf(c, pos), px = Math.cos(d), pz = -Math.sin(d); // sideways to the view
   let n = 0, hit = 0;
   for (const [up, w] of [[0.5, 1], [0.8, 2]]) for (const side of [-0.2, 0, 0.2]) {
-    const p = { x: subj.x + px * side, y: subj.y + up * H, z: subj.z + pz * side };
+    const p = { x: c.x + px * side, y: c.y + up * H, z: c.z + pz * side };
     n += w;
     if ((blocked && blocked(pos, p)) || peopleBlock(pos, p, people, skipIds)) hit += w;
   }

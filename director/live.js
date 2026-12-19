@@ -72,7 +72,8 @@ export function readGameState({ me = app.player, world = getWorld(), clock = nul
 /**
  * Start the director. `o`: seed, engine, world (default: the game's), read() → state (default readGameState),
  * stage (the element the curtain covers), hook (false: no frame hook, the caller calls step(dt) itself — the lab's
- * fast-forward), wire (false: leave window.__live alone), onCut(entry, out).
+ * fast-forward), wire (false: leave window.__live alone), onCut(entry, out), dissolve(sec) (called on a dissolving cut
+ * before the camera moves: the page keeps the old picture and fades it out).
  * @returns {{ director, step(dt), hint, event, stop() }}
  */
 export function startDirector(o = {}) {
@@ -98,6 +99,8 @@ export function startDirector(o = {}) {
     if (!curtain) curtain = makeCurtain(o.stage || engine.renderer.domElement.parentElement);
     d.setAspect(engine.camera.aspect || 16 / 9);
     const out = d.tick(st, dt);
+    // a dissolve: the page keeps the old shot's picture (the camera still on it) and fades it out over the new one
+    if (out.cut && out.entry && out.entry.dissolve && o.dissolve && release) { try { o.dissolve(out.entry.dissolve); } catch (e) { console.warn('[director] dissolve:', e.message); } }
     if (out.pose) applyPose(engine, out.pose);
     curtain.set(out.curtain);
     if (out.entry && o.onCut) o.onCut(out.entry, out);

@@ -101,18 +101,21 @@ export const deg = d => d * DEG;
  * The video stream's style (owner, PLAN-NANA-LIVE-V2 "Thiết kế máy quay"): a slow, patient film camera. One camera script
  * per kind of job (./scripts.js: opening → wide → medium → hands insert …), cuts on the music's bars, the hands and the
  * work seen during hand work, never her back while she works in place, no head close-ups, no over-the-shoulders.
- * Holds: EST 15–25 s, WIDE 25–60, MED 20–40 (her upper body whole, 3/4 front), INSERT 8–15 (hands and work, from the side, above).
+ * Holds: EST 12–20 s, WIDE 25–50, MED 20–40 (her head and upper body, 3/4 front), INSERT 8–15 (her hands and the work, front side, a little above). Sizes by her share of the picture (minShare); indoors the camera stands in the room or over its sunk near walls.
  * The camera page passes it on ?stream=1 (live.js startDirector({ style: STREAM_STYLE })); labs and tests keep the full grammar.
  */
 export const STREAM_STYLE = Object.freeze({
   scripts: true,
   shots: Object.freeze({
     ...SHOTS,
-    EST: Object.freeze({ ...SHOTS.EST, yaw: [40, 70, 95], hold: [15, 25] }),
-    WIDE: Object.freeze({ ...SHOTS.WIDE, yaw: [30, 60, 90], hold: [25, 60] }),
-    MED: Object.freeze({ ...SHOTS.MED, dist: 2.6, focusH: 0.6, pitch: 8, hold: [20, 40] }),
-    // (her head is big: from above it hides her hands, so the insert looks from the front side, a little above the hands)
-    INSERT: Object.freeze({ ...SHOTS.INSERT, dist: 0.95, pitch: 26, yaw: [35, 55, 75], fov: 30, hold: [8, 15] }),
+    // `fill`: her size over the picture's height (the camera's distance comes from it: right standing, seated or lying)
+    EST: Object.freeze({ ...SHOTS.EST, yaw: [40, 70, 95], hold: [12, 20], fill: 0.16 }),
+    WIDE: Object.freeze({ ...SHOTS.WIDE, yaw: [30, 60, 90], hold: [25, 50], fill: 0.42 }),
+    // her head and upper body, 3/4 front, her hands at the bottom of the picture (Nana's big head: waist up is most of her)
+    MED: Object.freeze({ ...SHOTS.MED, focusH: 0.7, third: [0.3, 0.05], pitch: 8, yaw: [25, 45, 65], hold: [20, 40], fill: 1.35 }),
+    // her hands and the work: `frame` metres of picture height round them, the work `work` m ahead of her hands; from the
+    // front side, a little above (from above her big head hides her hands)
+    INSERT: Object.freeze({ ...SHOTS.INSERT, pitch: 28, yaw: [35, 55, 75, 90], fov: 32, hold: [8, 15], frame: 0.95, work: 0.22 }),
     FOLLOW: Object.freeze({ ...SHOTS.FOLLOW, hold: [6, 30] }),
   }),
   idioms: Object.freeze({
@@ -131,5 +134,14 @@ export const STREAM_STYLE = Object.freeze({
     robustSteps: [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]], // a candidate must still see her a step away …
     robustMax: 0.4,   // … (hidden share at most this)
     liftDeg: 14,      // each side also tried this much higher (over fences and bushes)
+    minShare: { EST: 0.08, WIDE: 0.25, MED: 0.45 }, // her height (or length, lying) over the picture's: never less (INSERT: her hands and the work in frame)
+    indoorFov: { EST: 50, WIDE: 50, MED: 42, INSERT: 38 }, // the cabin: wider lenses, the camera in the room or over its sunk near walls
+    indoorYaw: { EST: [0, 30, 60, 90, 110], WIDE: [0, 25, 50, 75, 100], MED: [0, 20, 40, 60, 80], INSERT: [25, 45, 65, 85] },
+    gridSettle: 3.5,  // indoors the sight test counts once the near walls have sunk and the grid was folded again
+    handsOutSec: 1.5, // an insert that lost her hands this long: a cut
+    estEvery: 240,    // an establishing shot in a job's cycle at most this often …
+    estAfterOpen: 60, // … and one that opens a job / place / time of day not within this of the last one
+    dissolve: 1.5,    // a calm change (to or from the establishing shot) dissolves this long, starting on the bar
+    phaseDissolve: 2, // a new time of day: a dissolve to the establishing shot
   }),
 });
