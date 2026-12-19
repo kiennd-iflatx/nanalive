@@ -160,15 +160,19 @@ export const STREAM_STYLE_V2 = Object.freeze({
     ...STREAM_STYLE.shots,
     // picture from her knees to over her hat: her head, her body, her hands and what they hold (her head is half of her)
     MED: Object.freeze({ ...STREAM_STYLE.shots.MED, focusH: 0.56, third: [0.3, 0], fill: 1.0, push: 0.03, yaw: [20, 35, 50] }),
+    WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
+    FOLLOW: Object.freeze({ ...STREAM_STYLE.shots.FOLLOW, yaw: [125, 110] }),
     // her hands and the work from the side and a little above, her face out of the picture (her chin at most): her big
     // head over her hands hides them from the front-above of the old insert
     // (0.8 m of picture round her hands: a pick, a reach, a scatter keeps both in it)
-    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90] }),
-    WIDE: Object.freeze({ ...STREAM_STYLE.shots.WIDE, fill: 0.4 }),
+    // (held 10–18 s: the morning yard test's inserts cut at their 8 s floor pulled the average shot under 15 s)
+    INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90], hold: [10, 18] }),
   }),
   // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
   // (and from high up, the establishing shot: it sees her walk over the home's things)
-  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 1 } }),
+  // (a walk: the steady wide shot with lead room, it holds on when she stops; the follow (a short shot, cut when she
+  // stops) rarely, three-quarter behind at most)
+  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0.3 } }),
   rules: Object.freeze({
     ...STREAM_STYLE.rules,
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },
@@ -201,6 +205,13 @@ export const STREAM_STYLE_V2 = Object.freeze({
     orbitSpeed: 20,     // she turns away during a medium / wide shot: the camera walks round her at most this many °/s …
     orbitAcc: 20,       // … eased (°/s gained or lost a second) …
     orbitAt: { MED: [65, 40], WIDE: [80, 45] }, // … starting when it sees her from further round than the first (°), to the second off her face
-    orbitBackSec: 9,    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
+    orbitBackSec: 9,
+    orbitLift: 0.6,     // … a blocked way tried up to this much higher (eased), and the other way round
+    behindHeadM: 1.2,   // never the lens within this of her head's surface …
+    behindHeadDeg: 110, // … more than this round from her face (the back of her big head: the live sheet 05:06)
+    walkBackSec: 4,     // she walks away from the lens longer than this: a cut (a walk away is fine for a moment) …
+    walkBackDeg: 135,   // … the lens more than this behind her way
+    medHideK: 1.3,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
+    medLowDeg: 9,       // … and each side also tried this much lower    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),
 });

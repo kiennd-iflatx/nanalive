@@ -131,6 +131,7 @@ function turnRun(type, o = {}) {
   const h0 = -Math.PI / 2, x = o.x == null ? 6 : o.x, z = o.z == null ? 6 : o.z; // (an open lawn away from the post and the wall)
   let n = nanaAt(x, z, h0, { act: 'home_water' });
   d.tick(state(n), 1 / 30); d.force(type); d.tick(state(n), 1 / 30);
+  if (o.onStart) o.onStart(); // (a thing put in the way once the shot stands)
   const dt = 1 / 30, rows = [];
   let prevAz = null, maxRate = 0, cuts = [];
   for (let i = 0; i < 30 * 14; i += 1) {
@@ -142,7 +143,7 @@ function turnRun(type, o = {}) {
     const az = azOf(n, out.pose.pos);
     if (prevAz != null) maxRate = Math.max(maxRate, angleDeg(az, prevAz) / dt);
     prevAz = az;
-    rows.push({ t, off: angleDeg(az, facingAz(h)), type: out.shot.type });
+    rows.push({ t, off: angleDeg(az, facingAz(h)), type: out.shot.type, p: { ...out.pose.pos } });
   }
   return { cuts, maxRate, rows, stats: d.stats() };
 }
@@ -172,4 +173,63 @@ test('the way round her is blocked (a wall at her side): the camera stops and th
   assert.ok(r.cuts.length === 0 || r.cuts[0] === 'back' || r.cuts[0] === 'hidden' || r.cuts[0] === 'covered', `cut ${r.cuts}`);
   const backLong = r.rows.filter((q) => q.off > 120).length / 30;
   assert.ok(backLong <= 6.5, `her back ${backLong.toFixed(1)} s (first ${firstBack}, cut ${cutAt})`);
+});
+
+/** The heading whose facing azimuth is A (facingAz(headingTo(A)) = A). */
+const headingTo = (A) => Math.atan2(-Math.cos(A), Math.sin(A));
+// the live sheet 05:06: a close shot from right behind her head (she turned and stepped back to the lens)
+function behindRun(rules = {}) {
+  const d = createDirector({ seed: 5, sight, ...STREAM_STYLE_V2, rules: { ...STREAM_STYLE_V2.rules, ...rules } });
+  let n = nanaAt(6, 6, 0, { act: 'home_water' });
+  d.tick(state(n), 1 / 30); d.force('MED'); let out = d.tick(state(n), 1 / 30);
+  for (let i = 0; i < 30 * 12; i += 1) out = d.tick(state(n), 1 / 30); // (past the min hold)
+  // she steps back to the lens and stands with her back to it, her head 0.7 m from the lens
+  const P = out.pose.pos, a = azOf(n, P), hx = P.x - Math.sin(a) * 1.07, hz = P.z - Math.cos(a) * 1.07;
+  const away = headingTo(a + Math.PI); // (her facing away from the lens)
+  n = nanaAt(hx, hz, away, { act: 'home_water' });
+  assert.ok(angleDeg(azOf(n, P), facingAz(away)) > 150, 'set-up: her back to the lens');
+  const cuts = []; let bad = 0;
+  for (let i = 0; i < 30 * 6; i += 1) {
+    out = d.tick(state(n), 1 / 30);
+    if (out.cut) cuts.push({ t: i / 30, why: out.entry.reason });
+    const p = out.pose.pos, hd = Math.hypot(p.x - n.head.x, p.y - n.head.y, p.z - n.head.z) - n.head.r;
+    if (hd < 1.2 && angleDeg(azOf(n, p), facingAz(n.heading)) > 110) bad += 1 / 30;
+  }
+  return { cuts, bad };
+}
+test('the lens close behind her head: a cut at once, and the next shot is not behind her head', () => {
+  const r = behindRun();
+  assert.ok(r.cuts.length && r.cuts[0].t <= 1.1, `cuts ${JSON.stringify(r.cuts)}`);
+  assert.ok(r.bad <= 1.2, `behind her head ${r.bad.toFixed(1)} s`);
+  const off = behindRun({ behindHeadM: 0, medSideDeg: 180, backDeg: 180, orbitSpeed: 0 });
+  assert.ok(off.bad > 3, `rule off: behind her head ${off.bad.toFixed(1)} s (${JSON.stringify(off.cuts)})`);
+});
+test('she walks away from the lens: cut within walkBackSec + a beat', () => {
+  const d = createDirector({ seed: 2, sight, ...STREAM_STYLE_V2 });
+  let n = nanaAt(6, 6, 0);
+  d.tick(state(n), 1 / 30); d.force('WIDE'); let out = d.tick(state(n), 1 / 30);
+  const P = out.pose.pos, a = azOf(n, P), h = headingTo(a + Math.PI); // walking straight away from the lens
+  const fx = Math.cos(h), fz = -Math.sin(h); let t0 = null;
+  for (let i = 0; i < 30 * 9; i += 1) {
+    const k = i / 30 * 0.9;
+    n = nanaAt(6 + fx * k, 6 + fz * k, h, { moving: true, path: [{ x: 6 + fx * 20, z: 6 + fz * 20 }] });
+    out = d.tick(state(n), 1 / 30);
+    if (out.cut && t0 == null) t0 = i / 30;
+  }
+  assert.ok(t0 != null && t0 <= STREAM_STYLE_V2.rules.walkBackSec + 1.5, `cut at ${t0}`);
+});
+test('the way round her blocked on the near side: the camera goes round it (nearer, farther or a little higher), no cut', () => {
+  // a tall slab (0.7 m, 4 m tall) where the camera was half way round on the same turn without it (put in once the shot stands)
+  const W = [];
+  const s2 = (from, to) => { const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z, len = Math.hypot(dx, dy, dz); for (let t = 0.35; t < len - 0.2; t += 0.05) { const k = t / len, x = to.x + dx * k, y = to.y + dy * k, z = to.z + dz * k; if (W.some(([x1, z1, x2, z2, hh]) => x >= x1 && x <= x2 && z >= z1 && z <= z2 && y >= 0 && y <= hh)) return true; } return false; };
+  s2.near = (p, r) => W.some(([x1, z1, x2, z2, hh]) => Math.hypot(Math.max(x1 - p.x, 0, p.x - x2), Math.max(-p.y, 0, p.y - hh), Math.max(z1 - p.z, 0, p.z - z2)) < r);
+  const azq = (q) => Math.atan2(q.p.x - 6, q.p.z - 6);
+  const open = turnRun('MED', { seed: 1, sight: s2 });
+  const a0 = azq(open.rows[0]), a1 = azq(open.rows[open.rows.length - 1]), mid = open.rows.find((q) => angleDeg(azq(q), a0) >= angleDeg(a1, a0) / 2);
+  const r = turnRun('MED', { seed: 1, sight: s2, onStart: () => W.push([mid.p.x - 0.35, mid.p.z - 0.35, mid.p.x + 0.35, mid.p.z + 0.35, 4]) });
+  assert.ok(Math.hypot(r.rows[0].p.x - open.rows[0].p.x, r.rows[0].p.z - open.rows[0].p.z) < 0.05, 'set-up: the same first shot');
+  assert.deepEqual(r.cuts, [], `cuts ${r.cuts} (stops ${r.stats.orbitStops})`);
+  const end = r.rows[r.rows.length - 1];
+  assert.ok(end.off <= 55, `ends ${end.off.toFixed(0)}° off her face`);
+  assert.ok(r.rows.every((q) => !W.some(([x1, z1, x2, z2]) => q.p.x > x1 - 0.1 && q.p.x < x2 + 0.1 && q.p.z > z1 - 0.1 && q.p.z < z2 + 0.1)), 'the lens through the slab');
 });

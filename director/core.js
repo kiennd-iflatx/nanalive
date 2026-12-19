@@ -90,11 +90,11 @@ export function createDirector(o = {}) {
     return { x: m.x + f.x * ahead, y: m.y - 0.06, z: m.z + f.z * ahead };
   }
   /** A medium shot shows her hands (the work), not only her big head: both hands within the picture. */
-  function medSees(pose, subj) {
+  function medSees(pose, subj, k = R.headHideK) {
     if (!subj.hands || !subj.hands.length) return true;
     for (const h of subj.hands) { const s = project(pose, h, aspect); if (s.behind || Math.abs(s.x) > 0.95 || s.y < -0.95 || s.y > 0.95) return false; }
     // (and one hand at least not behind her own big head: a picture of her hat over her lap is her face only)
-    if (R.headHideK && subj.head && subj.hands.every(h => headHides(pose.pos, h, subj.head, R.headHideK))) return false;
+    if (k && subj.head && subj.hands.every(h => headHides(pose.pos, h, subj.head, k))) return false;
     return true;
   }
   /** Points along her walk (from where she is, along her path's corners), one a metre, up to `ahead` metres. */
@@ -108,6 +108,17 @@ export function createDirector(o = {}) {
       if (left <= 0) break;
     }
     return out;
+  }
+  /**
+   * The lens close behind her head (within behindHeadM of its surface, more than behindHeadDeg round from her face and from
+   * her walk): a picture of the back of her big head, never a shot (a pick refuses it, a shot that comes to it is cut at once).
+   */
+  function behindHead(p, subj) {
+    const h = subj.head;
+    if (!R.behindHeadM || !h) return false;
+    if (Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z) - (h.r || 0.35) > R.behindHeadM) return false;
+    const az = azOf(subj, p), lim = R.behindHeadDeg || 110;
+    return angleDeg(az, facingAz(subj.heading || 0)) > lim && (subj.walkHeading == null || angleDeg(az, facingAz(subj.walkHeading)) > lim);
   }
   /** Metres from p to her measured box (0 inside it). */
   function boxDist(p, subj) {
@@ -261,9 +272,10 @@ export function createDirector(o = {}) {
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
         if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work)) return no('hands not seen');
-        if (type === 'MED' && R.medHands && !medSees(pose, subj)) return no('face only');
+        if (type === 'MED' && R.medHands && !medSees(pose, subj, R.medHideK || R.headHideK)) return no('face only');
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
+        if (behindHead(pose.pos, subj)) return no('behind her head'); // (the live sheet: a close shot from right behind her head)
         if (R.groundClear != null && typeof st.groundAt === 'function' && pose.pos.y < st.groundAt(pose.pos.x, pose.pos.z) + R.groundClear) return no('under the ground');
         if ((type === 'MED' || type === 'CLOSE') && R.faceCone && subj.head && !n.moving) {
           // her face in the picture (not cut by the frame), and seen from in front of it: bent over her work her face looks
@@ -357,6 +369,8 @@ export function createDirector(o = {}) {
         tryPose(poseFor(spec, subj, fa + deg(y), { ...base, ...o2 }), subjId, o2.work ? { work: o2.work } : {});
         // the stream outdoors: the same side from higher up, looking down over a fence or a bush
         if (SCRIPT && !inside && R.liftDeg && type !== 'INSERT') tryPose(poseFor({ ...spec, pitch: spec.pitch + R.liftDeg }, subj, fa + deg(y), { ...base, ...o2 }), subjId, { lift: true });
+        // the stream: a medium shot also from lower (under her hat's brim: her hands over her work in the picture)
+        if (SCRIPT && type === 'MED' && R.medLowDeg) tryPose(poseFor({ ...spec, pitch: spec.pitch - R.medLowDeg }, subj, fa + deg(y), { ...base, ...o2 }), subjId, { lift: true });
       }
     }
     out.sort((a, b) => b.score - a.score);
@@ -420,7 +434,7 @@ export function createDirector(o = {}) {
     const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax), share: r2(mon.shareMin), cover: r2(mon.coverMax), ...(was.type === 'INSERT' && mon.handsN ? { hands: r2(mon.handsOk / mon.handsN) } : {}), ...(was.type === 'MED' && mon.medN ? { medHands: r2(mon.medOk / mon.medN) } : {}), ...(was.spotCam ? { spotCam: true } : {}), ...(was.orbit && was.orbit.deg ? { orbit: Math.round(was.orbit.deg) } : {}), ...(mon.massMax ? { mass: r2(mon.massMax) } : {}) } : {};
     let bar = null;
     if (SCRIPT && clock) { bar = clock.onBar ? (clock.real ? 'y' : 'v') : 'n'; if (clock.onBar) stats.onBar++; else stats.offBar++; }
-    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0; mon.massMax = 0;
+    mon.backT = 0; mon.walkBackT = 0; mon.backMax = 0; mon.hidMax = 0; mon.shareMin = 1; mon.handsN = 0; mon.handsOk = 0; mon.coverMax = 0; mon.medN = 0; mon.medOk = 0; mon.massMax = 0;
     if (c.type === 'EST') lastEstT = T;
     const scr = SCRIPT ? (SCR[jobKind()] || SCR.idle) : null;
     // the script: hand work holds in the lower part of the range; every hold ends a bar before its max (the cut waits for a bar)
@@ -507,6 +521,26 @@ export function createDirector(o = {}) {
   }
   /** The camera may still walk round her (a medium / wide shot, she stands, its way not found blocked): her back waits. */
   const orbitCan = n => !!R.orbitSpeed && !!cur && cur.subject === 'nana' && (cur.type === 'MED' || cur.type === 'WIDE') && !n.moving && !n.lying && !(cur.orbit && cur.orbit.stuck);
+  /** The camera turned round her centre c by `a` (radians), `dy` higher, `k` times as far (on the ground), aimed as the shot aims. */
+  function orbitPose(n, c, a, dy = 0, k = 1) {
+    const spec = cur.spec || S[cur.type], P0 = rotY(cur.pose.pos, c, a), P = { x: c.x + (P0.x - c.x) * k, y: P0.y + dy, z: c.z + (P0.z - c.z) * k }, f = focusOf(spec, n);
+    return { pos: P, target: aimAt(P, f, cur.pose0.sx || 0, cur.pose0.sy || 0, cur.pose.fov, aspect), fov: cur.pose.fov, focus: f };
+  }
+  // the ways round tried when the plain one is blocked: a little higher (over a bed, a fence, a crate), a little nearer
+  // her or farther (inside or outside a post), both
+  const ORBIT_WAYS = [[0, 1], [0.3, 1], [0.6, 1], [0, 0.78], [0, 1.25], [0.3, 0.78], [0.3, 1.25]];
+  /** A clear way round her to her three-quarter front (from where the camera is now): { lift, rad } (m over now, × as far) or null. */
+  function orbitWay(st, n, c, o, goal, dir) {
+    const off = wrap(azOf(c, cur.pose.pos) - o.face), rem = dir * goal * Math.PI / 180 - off;
+    const steps = Math.max(2, Math.min(6, Math.ceil(Math.abs(rem) / (12 * Math.PI / 180))));
+    for (const [lift, rad] of ORBIT_WAYS) {
+      if (lift > (R.orbitLift || 0.6) + 1e-6) continue;
+      let ok = true;
+      for (let i = 1; i <= steps && ok; i++) { const k = Math.min(1, 2 * i / steps); ok = orbitOK(orbitPose(n, c, rem * i / steps, lift * k, 1 + (rad - 1) * k), n, st); }
+      if (ok) return { lift, rad };
+    }
+    return null;
+  }
   function orbit(st, dt) {
     if (!R.orbitSpeed || !cur || cur.subject !== 'nana' || (cur.type !== 'MED' && cur.type !== 'WIDE') || trans || !(dt > 0)) return;
     const n = st.nana, o = cur.orbit || (cur.orbit = { on: false, v: 0, deg: 0, stuck: false, checkAt: 0, face: null });
@@ -519,10 +553,17 @@ export function createDirector(o = {}) {
     const camAz = azOf(c, cur.pose.pos), off = wrap(camAz - o.face), offD = Math.abs(off) / (Math.PI / 180);
     const [start, goal] = (R.orbitAt && R.orbitAt[cur.type]) || [60, 35];
     // (once her turn has settled: the smoothed facing near her own; the way round chosen then, the shorter one, and kept)
-    if (!o.on && offD > start && T - cur.at > 0.5 && o.rate < 25) { o.on = true; o.dir = Math.sign(off) || 1; o.stuck = false; o.checkAt = 0; stats.orbits++; }
+    if (!o.on && offD > start && T - cur.at > 0.5 && o.rate < 25 && T >= (o.retryAt || 0)) {
+      // the way round chosen by a clear way: the near side first, else the far side (round through her front), each also
+      // a little higher (over a bed, a fence, a crate); none clear: stuck as before (her back cut)
+      const dir = Math.sign(off) || 1, way = orbitWay(st, n, c, o, goal, dir);
+      if (way) { o.on = true; o.dir = dir; o.lift = 0; o.liftWant = way.lift; o.rad = 1; o.radWant = way.rad; o.stuck = false; o.checkAt = T + 0.25; stats.orbits++; }
+      else { o.retryAt = T + 1; o.stuck = true; stats.orbitStops++; return; }
+    }
     if (!o.on) return;
     // where to: her three-quarter front on the side the camera is on
-    const want = wrap(o.face + o.dir * goal * Math.PI / 180), rem = wrap(want - camAz);
+    // (unwrapped: the way round through her front, also to the far side)
+    const rem = o.dir * goal * Math.PI / 180 - off;
     const remD = rem / (Math.PI / 180);
     if (Math.abs(remD) < 2 && Math.abs(o.v) < 2) { o.on = false; o.v = 0; return; }
     // eased: the speed follows the way left (a slow start, a soft landing), at most orbitSpeed, changed at most orbitAcc a second
@@ -535,9 +576,28 @@ export function createDirector(o = {}) {
     if (T >= o.checkAt) {
       o.checkAt = T + 0.25;
       const look = Math.sign(o.v || remD) * Math.min(Math.abs(remD), R.orbitLook || 12) * Math.PI / 180;
-      const spec = cur.spec || S[cur.type], P = rotY(cur.pose.pos, c, look), f = focusOf(spec, n);
-      const test = { pos: P, target: aimAt(P, f, cur.pose0.sx || 0, cur.pose0.sy || 0, cur.pose.fov, aspect), fov: cur.pose.fov, focus: f };
-      if (!orbitOK(test, n, st)) { o.stuck = true; o.v = 0; o.checkAt = T + 1; stats.orbitStops++; return; }
+      if (!orbitOK(orbitPose(n, c, look, o.liftWant - o.lift, o.radWant / o.rad), n, st)) {
+        // blocked ahead: another way round (higher, nearer, farther) from here, else stuck (tried again a moment later)
+        const way = orbitWay(st, n, c, o, goal, o.dir);
+        if (way && o.lift + way.lift <= (R.orbitLift || 0.6) + 1e-6 && o.rad * way.rad >= 0.7 && o.rad * way.rad <= 1.4) { o.liftWant = o.lift + way.lift; o.radWant = o.rad * way.rad; }
+        else { o.stuck = true; o.v = 0; o.checkAt = T + 1; stats.orbitStops++; return; }
+      }
+    }
+    // the way's radius eased (at most 0.3 m/s on the ground)
+    if (Math.abs(o.radWant - o.rad) > 1e-4) {
+      const R0 = Math.hypot(cur.pose.pos.x - c.x, cur.pose.pos.z - c.z) || 1, base = R0 / o.rad;
+      const dr = Math.max(-0.3 * dt, Math.min(0.3 * dt, base * (o.radWant - o.rad))), k = (R0 + dr) / R0;
+      o.rad = (R0 + dr) / base;
+      const sc = (P) => ({ x: c.x + (P.x - c.x) * k, y: P.y, z: c.z + (P.z - c.z) * k });
+      cur.pose.pos = sc(cur.pose.pos); if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: sc(cur.pose0.pos) };
+      if (o.liftWant === o.lift) { const f = focusOf(cur.spec || S[cur.type], n); cur.pose.target = aimAt(cur.pose.pos, f, cur.pose0.sx || 0, cur.pose0.sy || 0, cur.pose.fov, aspect); cur.aimNow = null; }
+    }
+    // the small height change eased (at most 0.25 m/s)
+    if (o.liftWant !== o.lift) {
+      const dy = Math.max(-0.25 * dt, Math.min(0.25 * dt, o.liftWant - o.lift));
+      o.lift += dy; cur.pose.pos = { ...cur.pose.pos, y: cur.pose.pos.y + dy };
+      if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: { ...cur.pose0.pos, y: cur.pose0.pos.y + dy } };
+      const f = focusOf(cur.spec || S[cur.type], n); cur.pose.target = aimAt(cur.pose.pos, f, cur.pose0.sx || 0, cur.pose0.sy || 0, cur.pose.fov, aspect); cur.aimNow = null;
     }
     cur.pose.pos = rotY(cur.pose.pos, c, step);
     if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: rotY(cur.pose0.pos, c, step) };
@@ -746,6 +806,11 @@ export function createDirector(o = {}) {
       mon.backT = back && !n.moving && !n.lying && n.act ? mon.backT + dt : 0; // (any work in place, not only hand work)
       mon.backMax = Math.max(mon.backMax, mon.backT);
     }
+    // she walks away from the lens (the camera more than walkBackDeg behind her way), any shot
+    if (cur && R.walkBackSec) {
+      const wb = n.moving && angleDeg(azOf(n, cur.pose.pos), facingAz(n.walkHeading != null ? n.walkHeading : n.heading || 0)) > (R.walkBackDeg || 135);
+      mon.walkBackT = wb ? (mon.walkBackT || 0) + dt : 0;
+    }
   }
   /** A fade waits for its middle to fall on a bar (a place or a new day that would wait too long goes at once). */
   function fadeOnBar(w) {
@@ -764,7 +829,10 @@ export function createDirector(o = {}) {
       stats.insert.n++; mon.handsN++; if (ok) { stats.insert.ok++; mon.handsOk++; }
       cur.handsOut = ok ? 0 : cur.handsOut + dt; // (her hands left the picture: a cut, as an empty frame)
     }
-    if (cur.type === 'MED' && subj.hands && subj.hands.length) { const ok = medSees(cur.pose, subj); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; } }
+    if (cur.type === 'MED' && subj.hands && subj.hands.length) {
+      const ok = medSees(cur.pose, subj); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; }
+      cur.handsOut = ok || !R.medHands ? 0 : cur.handsOut + dt; // (her hat over her hands: her face only, a cut as an insert's lost hands)
+    }
     // the picture covered near the lens (a post the pan swung onto): measured twice a second
     if (R.coverMax != null && T >= cur.coverAt) {
       cur.coverAt = T + 0.5;
@@ -822,13 +890,20 @@ export function createDirector(o = {}) {
       const coming = n.moving && Array.isArray(n.path) && P.y < n.y + (n.height || 1.5) + 0.3 && pathPoints(n, R.walkInM, 0.25).some(q => Math.hypot(q.x - P.x, q.z - P.z) < room);
       if ((at || coming) && T - lastCutT >= 1 && !(due && due.reason === 'walk-in')) due = { reason: 'walk-in', hard: true, now: true, want: 'WIDE' };
     }
+    // the lens close behind her head (she turned or walked past it): a cut at once; she walks away from the lens longer
+    // than walkBackSec: a cut on the next beat (a walk away is fine for a moment)
+    if (cur.subject === 'nana' && T - lastCutT >= 1) {
+      const bh = behindHead(cur.pose.pos, n);
+      if (bh && !(due && due.now)) due = { reason: 'behind-head', hard: true, now: true, want: 'WIDE' };
+      if (R.walkBackSec && mon.walkBackT >= R.walkBackSec && !(due && due.hard)) due = { reason: 'walk-away', hard: true, want: 'WIDE' };
+    }
     const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.handsOut >= (R.handsOutSec || 1.5) ? 'hands-out' : cur.hiddenT >= R.hiddenSec ? 'hidden' : (cur.coverHeavy || 0) >= 0.5 ? 'hidden:cover' : (cur.coverT || 0) >= (R.coverSec || 1) || (cur.massT || 0) >= 2 * (R.coverSec || 1) ? 'covered' : mon.backT >= (orbitCan(n) ? (R.orbitBackSec || 6) : (R.backSec || 1)) ? 'back' : null;
     // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
     // (a hidden or empty picture: she moves round among things; the wide shot of her (lifted over them) holds best)
     // (a hidden or empty picture overrides a hard cut that waits for its bar: never a hidden shot over ~2 s)
     // (her back waiting for its bar while the camera walks round her again: no cut)
     if (due && due.reason === 'back' && !hard && orbitCan(n)) due = null;
-    if (hard && !(due && due.now) && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? 'MED' : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
+    if (hard && !(due && due.now) && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? (cur.type === 'MED' ? (!n.moving && HAND_ACTS.includes(n.act) ? 'INSERT' : 'WIDE') : 'MED') : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
@@ -845,7 +920,7 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered|walk-in)/.test(due.reason)))) return;
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered|walk-in|behind-head|walk-away)/.test(due.reason)))) return;
     if (T - lastCutT < (due.now ? 1 : due.hard ? 2 : R.minGap)) return;
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
