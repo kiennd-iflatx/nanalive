@@ -26,8 +26,7 @@ Ban đêm (23–5 h) và khi vượt ngân sách: code chọn, không gọi AI.
   chọn, 0,0062 USD/lần đáp → **≈ 0,84 USD/ngày** (mục tiêu ≤ 2).
 - Lệnh tới thân ≈ 450/giờ, câu nói ≈ 27/giờ (gồm đáp chat), thẻ activity ≈ 95/giờ.
 
-## Test (nguyên văn)
-`# tests 46` / `# pass 46` / `# fail 0`
+**Test (nguyên văn):** `# tests 46` / `# pass 46` / `# fail 0`
 
 ## Cần thêm động tác (cây đang dùng act gần nhất)
 ngồi viết / ngồi đọc / ngồi uống trà (act khi đang ngồi làm Nana đứng dậy), trở mình khi ngủ, mở/gấp sổ, lật trang,
