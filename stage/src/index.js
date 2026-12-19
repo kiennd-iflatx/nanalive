@@ -232,7 +232,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     for (const l of built.lights) {
       const auto = l.state && states[l.state] === 'auto'; // (the bed lamp: with the lamps until she switches it)
       const on = auto ? k > 0 : l.state ? !!states[l.state] : l.kind === 'fire' ? true : k > 0;
-      l.light.intensity = on ? l.power * (l.state && !auto || l.kind === 'fire' ? Math.max(0.4, k) : k) : 0;
+      l.light.intensity = on ? l.power * (l.state && !auto ? 1 : l.kind === 'fire' ? Math.max(0.4, k) : k) : 0; // (polish-1: a lamp she switched on herself shines fully, the house's lamps on or off)
     }
     built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
   }

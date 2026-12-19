@@ -3,7 +3,7 @@
 // each waiting for the game's `done` (and an act also for its seconds, so the pace is right even if `done` comes
 // early). A goto that fails picks the nearest other spot. Long acts are cut in chunks the game accepts (≤ actSecMax).
 // The layer above may insert beats after the current one, replace the rest, or ask to stop at the next boundary.
-import { SCENE_MOODS } from './vocab.js';
+import { SCENE_MOODS, actLabel } from './vocab.js';
 
 export class Runner {
   // io: { heavy(op, fields) -> cmd id | null, light(cmd), log(s) }; hooks: { onBeat(beat, i, plan), onEnd(plan, result) }
@@ -103,7 +103,7 @@ export class Runner {
     const s = [];
     const light = [];
     if (beat.face) light.push({ op: 'face', name: beat.face, sec: Math.min(60, Math.max(4, beat.sec || 6)) });
-    const text = beat.activity || this.plan.title;
+    const text = beat.activity || (beat.act && actLabel(beat.act)) || this.plan.title; // (polish-1: a beat with no card of its own says what she does)
     const cam = beat.cam || null;
     const key = `${text}|${cam}`;
     if (key !== this.lastActivity) {
