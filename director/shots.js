@@ -108,10 +108,11 @@ export const STREAM_STYLE = Object.freeze({
   scripts: true,
   shots: Object.freeze({
     ...SHOTS,
-    EST: Object.freeze({ ...SHOTS.EST, hold: [15, 25] }),
-    WIDE: Object.freeze({ ...SHOTS.WIDE, yaw: [30, 60, 100], hold: [25, 60] }),
+    EST: Object.freeze({ ...SHOTS.EST, yaw: [40, 70, 95], hold: [15, 25] }),
+    WIDE: Object.freeze({ ...SHOTS.WIDE, yaw: [30, 60, 90], hold: [25, 60] }),
     MED: Object.freeze({ ...SHOTS.MED, dist: 2.6, focusH: 0.6, pitch: 8, hold: [20, 40] }),
-    INSERT: Object.freeze({ ...SHOTS.INSERT, dist: 1.1, yaw: [50, 75, 100], fov: 26, hold: [8, 15] }),
+    // (her head is big: from above it hides her hands, so the insert looks from the front side, a little above the hands)
+    INSERT: Object.freeze({ ...SHOTS.INSERT, dist: 0.95, pitch: 26, yaw: [35, 55, 75], fov: 30, hold: [8, 15] }),
     FOLLOW: Object.freeze({ ...SHOTS.FOLLOW, hold: [6, 30] }),
   }),
   idioms: Object.freeze({
@@ -123,7 +124,7 @@ export const STREAM_STYLE = Object.freeze({
   rules: Object.freeze({
     hiddenSec: 0.5,   // hidden this long: a hard cut (on the next beat) — never an occluded shot over ~2 s
     lookStep: 0.25,   // the hidden test this often
-    backSec: 1,       // her back to the lens this long during hand work: a hard cut
+    backSec: 0.5,     // her back to the lens this long during hand work: a cut on the next bar (≤ 0.5 + one bar < 5 s)
     backDeg: 120,
     hardBarWait: 1.5, // a hard cut waits for the bar if it comes within this, else the next beat
     barBeats: 4,      // 4/4

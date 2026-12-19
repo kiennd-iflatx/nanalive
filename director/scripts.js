@@ -29,19 +29,21 @@ export const JOBS = Object.freeze({
   // at these spots a kind read from an act stays (reading / writing at the tea table is not tea)
   keep: { teaNorth: ['read', 'write', 'tea'], teaSouth: ['read', 'write', 'tea'], stove: ['cook', 'tea'], wellFront: ['water'], porch: ['porch', 'sweep', 'tea'] },
   // a new kind must hold this long before it opens a new job (a sip of tea in the middle of reading is no new job)
-  settleSec: 12,
+  settleSec: 20,
+  // acts that belong to many jobs (a sip, a pour, a stir, a pick): they name a job only when none is read yet
+  minor: ['home_tea', 'home_water', 'home_stir', 'home_pick'],
 });
 
 const HANDS = (ahead, focusH, pitch) => ({ ahead, focusH, pitch });
 /** One camera script per kind of job. */
 export const SCRIPTS = Object.freeze({
-  cook: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.5, 0.45, 50), holdK: 0.35 },
-  tea: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.4, 0.45, 45), holdK: 0.35 },
-  water: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.6, 0.28, 40), holdK: 0.35 },
-  hens: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.6, 0.3, 40), holdK: 0.35 },
-  read: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.3, 0.45, 55), holdK: 0.35 },
-  write: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.35, 0.45, 55), holdK: 0.35 },
-  sweep: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.7, 0.18, 35), holdK: 0.35 },
+  cook: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.45, 0.42, 26), holdK: 0.35 },
+  tea: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.4, 0.42, 26), holdK: 0.35 },
+  water: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.55, 0.3, 28), holdK: 0.35 },
+  hens: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.55, 0.3, 28), holdK: 0.35 },
+  read: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.3, 0.42, 28), holdK: 0.35 },
+  write: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.35, 0.42, 30), holdK: 0.35 },
+  sweep: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.6, 0.22, 26), holdK: 0.35 },
   porch: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
   sleep: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
   idle: { hands: false, open: 'WIDE', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
@@ -50,7 +52,7 @@ export const SCRIPTS = Object.freeze({
 /** The kind of job of `nana` ({ act }) at `spot`, given the kind read before (`prev`). */
 export function kindOf(act, spot, prev = null) {
   const byAct = act && JOBS.act[act];
-  if (byAct) return byAct;
+  if (byAct && !(prev && JOBS.minor.includes(act))) return byAct;
   if (spot && JOBS.keep[spot] && prev && JOBS.keep[spot].includes(prev)) return prev;
   if (spot && JOBS.spot[spot]) return JOBS.spot[spot];
   return prev;

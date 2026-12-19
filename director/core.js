@@ -518,7 +518,8 @@ export function createDirector(o = {}) {
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
     const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
-    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl };
+    // (her back and a new place wait for the bar: one bar is under 5 s; a hidden or empty picture takes the next beat)
+    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || (!!pl && clock.secsToBar <= 2.5) };
     if (!due) {
       if (events.length) {
         const ev = events.shift();
@@ -534,9 +535,9 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame)/.test(due.reason)))) return;
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back)/.test(due.reason)))) return;
     if (T - lastCutT < (due.hard ? 2 : R.minGap)) return;
-    const go = due.hard ? (clock.bar || (clock.beat && clock.secsToBar > (R.hardBarWait || 1.5))) : clock.bar;
+    const go = due.hard && !due.barOnly ? (clock.bar || (clock.beat && clock.secsToBar > (R.hardBarWait || 1.5))) : clock.bar;
     if (!go) return;
     if (due.job) cycleIdx = 0;
     let c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);
