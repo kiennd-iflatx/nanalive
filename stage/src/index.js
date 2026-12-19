@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import HOME from '../data/home.json' with { type: 'json' };
 import { createNana } from './nana/nana.js';
 import { loadUAL } from './nana/ual.js';
-import { lookAt as liveLookAt, liveRenderer, SUN_DIR } from './live-light.js';
+import { stageLookAt as liveLookAt, nightness, liveRenderer, SUN_DIR } from './live-light.js';
 import { buildHome } from './home/build.js';
 import { createNav } from './home/nav.js';
 import { cutaway } from './home/cutaway.js';
@@ -57,7 +57,35 @@ export function resolveSpots(data, built, nav) {
     spots[name] = { name, ...s, y: +y.toFixed(3) };
   }
   for (const [alias, to] of Object.entries(data.aliases || {})) if (!spots[alias] && spots[to]) spots[alias] = spots[to];
-  if (built) for (const s of new Set(Object.values(spots))) s.cams = spotCams(s, { house: data.house, blocked: (x, z) => nav.blocked(x, z), given: data.cams?.[s.name] || [] });
+  // a camera may hover over the pond (stage-fix1: the jetty and the bridge get a view from the front, over the water)
+  const ponds = built ? Object.values(built.items).filter((it) => it.kind === 'pond') : [];
+  const open = (x, z) => ponds.some((it) => {
+    const c = Math.cos(it.rot || 0); const s = Math.sin(it.rot || 0); const dx = x - it.at[0]; const dz = z - it.at[1];
+    return Math.abs(dx * c - dz * s) <= (it.w ?? 5) / 2 - 0.2 && Math.abs(dx * s + dz * c) <= (it.dd ?? 3.4) / 2 - 0.2;
+  });
+  // nothing solid between a camera point and her face or hands (a cupboard over the basin, the shelf in front of the
+  // window): a ray through the home's things; the walls and the roof do not count (cutaway.js takes them away), glass
+  // neither; for her hands, the spot's own thing does not count (the board she cuts on, the pot)
+  // (through a window the wall stays, with its frame and shutters: then the walls count too)
+  let solids = null; let withWalls = null;
+  const mine = new Map(); // item id -> its meshes
+  const seenFor = (s) => (C, T, what = 'face') => {
+    if (!built) return true;
+    if (!solids) {
+      solids = []; withWalls = []; built.root.updateMatrixWorld(true);
+      built.root.traverseVisible((o) => {
+        if (!o.isMesh || o.material?.transparent || /^(roof|chimney|porch-roof)/.test(o.name)) return;
+        withWalls.push(o); if (!/^wall:/.test(o.name)) solids.push(o);
+      });
+    }
+    const own = what === 'hands' && s.item && built.items[s.item]?.group; // (her face: nothing at all in the way)
+    if (own && !mine.has(s.item)) { const set = new Set(); own.traverse((o) => set.add(o)); mine.set(s.item, set); }
+    const skip = own ? mine.get(s.item) : null;
+    const from = new THREE.Vector3(...C); const to = new THREE.Vector3(...T); const d = from.distanceTo(to);
+    const ray = new THREE.Raycaster(from, to.clone().sub(from).normalize(), 0.05, Math.max(0.06, d - 0.4));
+    return !ray.intersectObjects(what === 'window' ? withWalls : solids, false).some((h) => !skip || !skip.has(h.object));
+  };
+  if (built) for (const s of new Set(Object.values(spots))) s.cams = spotCams(s, { house: data.house, blocked: (x, z) => nav.blocked(x, z), open, seen: seenFor(s), given: data.cams?.[s.name] || [] });
   return spots;
 }
 
@@ -84,6 +112,12 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(hemi, sun, sun.target);
+  // stage-fix1: a soft fill on her at night (from the camera's side, a little up and to one side), so she always reads
+  // on the stream however dark the yard; none by day, weaker indoors where the lamps are on
+  const fill = new THREE.PointLight(0xdde6ff, 0, 3.6, 1.4);
+  fill.name = 'nana-fill';
+  scene.add(fill);
+  const FILL = { out: 1.0, in: 0.45 };
 
   const full = !!(home && home.house);
   const built = full ? buildHome(home) : null;
@@ -184,6 +218,19 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       l.light.intensity = on ? l.power * (l.state || l.kind === 'fire' ? Math.max(0.4, k) : k) : 0;
     }
     built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
+  }
+  // the night fill: toward the last camera (else in front of her), 1.1 m out, 25° to one side, at the height of her face
+  const _fd = new THREE.Vector3();
+  function placeFill() {
+    const k = nightness(hour);
+    if (k <= 0) { fill.intensity = 0; return; }
+    const p = nana.position;
+    if (camAt) _fd.set(camAt.x - p.x, 0, camAt.z - p.z); else _fd.set(Math.sin(nana.heading), 0, Math.cos(nana.heading));
+    if (_fd.lengthSq() < 1e-6) _fd.set(0, 0, 1);
+    _fd.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, 0.44);
+    fill.position.set(p.x + _fd.x * 1.1, p.y + 1.35, p.z + _fd.z * 1.1);
+    const indoor = built && home.house && p.x > home.house.x0 && p.x < home.house.x1 && p.z > home.house.z0 && p.z < home.house.z1;
+    fill.intensity = k * (indoor ? FILL.in : FILL.out);
   }
   function setState(name, value) {
     if (!(name in states) && !built?.parts[name]) throw new Error(`setState: no state "${name}"`);
@@ -287,6 +334,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         const want = at && Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.2 ? at.y : built.heightAt(nana.position.x, nana.position.z);
         nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 8));
       }
+      placeFill();
       // her acts the yard answers by itself
       const act = nana.actor.current;
       if (act !== lastAct) {

@@ -15,6 +15,26 @@ export const LOOK = {
 export const DAY_KEYS = [[0, 'night'], [4.5, 'night'], [6, 'dawn'], [8, 'day'], [15, 'warm'], [17.5, 'golden'], [19, 'dusk'], [20.5, 'night'], [24, 'night']];
 export const SUN_DIR = new THREE.Vector3(28, 30, 12).normalize();
 
+// stage-fix1: the stage's own night (the game's LOOK above stays word for word): the yard at night was too dark on the
+// stream to see her. The night look is lifted toward a pale blue moonlight by how deep in the night the hour is.
+export const STAGE_NIGHT = { sun: 0xb8cbf4, sunI: 0.44, hemiSky: 0x8c9ed6, hemiGround: 0x4a5674, hemiI: 0.52 };
+// 0 by day .. 1 at night (from dusk at 19 to full night at 20.5; back to day from 4.5 to 6)
+export function nightness(h) {
+  h = ((h % 24) + 24) % 24;
+  if (h >= 20.5 || h < 4.5) return 1;
+  if (h >= 19) return (h - 19) / 1.5;
+  if (h < 6) return 1 - (h - 4.5) / 1.5;
+  return 0;
+}
+// the look of the hour (lookAt) with the stage's night lift
+export function stageLookAt(hours) {
+  const d = lookAt(hours); const k = nightness(hours);
+  if (k <= 0) return d;
+  for (const key of ['sun', 'hemiSky', 'hemiGround']) d[key].lerp(new THREE.Color(STAGE_NIGHT[key]), k);
+  d.sunI += (STAGE_NIGHT.sunI - d.sunI) * k; d.hemiI += (STAGE_NIGHT.hemiI - d.hemiI) * k;
+  return d;
+}
+
 export function lookAt(hours) {
   const h = ((hours % 24) + 24) % 24;
   let i = 0;

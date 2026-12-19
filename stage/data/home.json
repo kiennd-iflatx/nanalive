@@ -1191,9 +1191,9 @@
    "item": "tree_3"
   },
   "coop": {
-   "x": 9.6,
-   "z": 7.6,
-   "facing": 1.5708,
+   "x": 9.4,
+   "z": 7.0,
+   "facing": 3.1416,
    "item": "coop"
   },
   "coopGate": {
