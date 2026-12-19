@@ -34,6 +34,7 @@
  *   - every choice among options uses the seeded generator: the same seed and the same input give the same film.
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
+import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
 import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
@@ -65,6 +66,10 @@ export function sceneOf(st, guest, focus) {
 /** @param {{ seed?: number, sight?: Function|null, aspect?: number, shots?: object, rules?: object }} [o] */
 export function createDirector(o = {}) {
   const S = o.shots || SHOTS, R = { ...RULES, ...(o.rules || {}) }, I = o.idioms || IDIOMS;
+  // the stream's camera scripts (./scripts.js): one script per kind of job, cuts on the music's bars (st.beat)
+  const SCRIPT = !!o.scripts, SCR = SCRIPT && typeof o.scripts === 'object' ? o.scripts : SCRIPTS;
+  let kind = null, kindCand = null, jobOpen = false, cycleIdx = 0, due = null, beatPrev = null, clock = null;
+  const mon = { backT: 0, backMax: 0, hidMax: 0 };
   let rnd = seeded(o.seed == null ? 1 : o.seed);
   let sight = o.sight || null, aspect = o.aspect || 16 / 9;
   let T = 0, mood = 'calm', focus = null, locked = false, forced = null;
@@ -77,8 +82,9 @@ export function createDirector(o = {}) {
   const autoGuest = o.autoGuest !== false;
   let api = null;
   const hist = [], log = [];
-  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [] };
+  const stats = { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0 };
 
+  const jobKind = () => kind;
   const people = st => st.people || [];
   const personById = (st, id) => (id === 'nana' ? st.nana : people(st).find(p => p.id === id) || null);
   const nanaAsPerson = st => ({ ...st.nana, id: 'nana' });
@@ -104,7 +110,7 @@ export function createDirector(o = {}) {
 
   /** Candidate poses of shot `type` (best first), or []. */
   function candidates(type, st, sc, opt = {}) {
-    const spec = S[type], n = st.nana, out = [];
+    const spec = opt.spec || S[type], n = st.nana, out = [];
     if (!spec) return out;
     const inside = !!st.indoor;
     const base = { aspect, floor: R.camFloor, pitchMin: inside ? (R.indoorPitch[type] != null ? R.indoorPitch[type] : R.indoorPitch.other) : undefined };
@@ -135,10 +141,18 @@ export function createDirector(o = {}) {
       // hidden? (indoors the near walls are sunk and the roof is off: nothing of the house stands between)
       const blocked = blockedShare(pose.pos, subj, inside ? null : sight, people(st).concat(subjId === 'nana' ? [] : [nanaAsPerson(st)]), [subjId, ...(extra.skip || [])]);
       if (blocked > (spec.size >= 2 ? R.blockMaxNear : R.blockMax)) return no(`hidden ${Math.round(blocked * 100)}%`);
+      // the stream: a view that a step of hers would hide is refused (she sweeps, scatters grain, turns round in the coop)
+      let fragile = 0;
+      if (SCRIPT && !inside && sight) {
+        for (const [dx, dz] of R.robustSteps || []) fragile = Math.max(fragile, blockedShare(pose.pos, { ...subj, x: subj.x + dx, z: subj.z + dz }, sight, [], [subjId]));
+        if (fragile > (R.robustMax == null ? 0.4 : R.robustMax)) return no(`fragile ${Math.round(fragile * 100)}%`);
+      }
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
       const fg = extra.ots ? 0 : foreground(pose, sight, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
-      out.push({ type, pose, subject: subjId, onto: extra.onto || null, side: extra.side || 0, score: (turn >= R.angleMin ? 1 : 0) - blocked * 3 - fg * 2.5 + rnd() * 0.6 });
+      // an insert: the hands and the work themselves in sight (not only her body)
+      if (type === 'INSERT' && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');
+      out.push({ type, spec, pose, subject: subjId, onto: extra.onto || null, side: extra.side || 0, score: (turn >= R.angleMin ? 1 : 0) - blocked * 3 - fg * 2.5 - fragile * 2 - (extra.lift ? 0.3 : 0) + rnd() * 0.6 });
     };
     if (type === 'OTS') {
       if (!g) return out;
@@ -164,7 +178,11 @@ export function createDirector(o = {}) {
       const subj = personById(st, subjId) || n;
       const fa = facingAz(subj.heading || 0);
       const yaws = spec.yaw.flatMap(y => (rnd() < 0.5 ? [y, -y] : [-y, y]));
-      for (const y of yaws) tryPose(poseFor(spec, subj, fa + deg(y), base), subjId);
+      for (const y of yaws) {
+        tryPose(poseFor(spec, subj, fa + deg(y), base), subjId);
+        // the stream outdoors: the same side from higher up, looking down over a fence or a bush
+        if (SCRIPT && !inside && R.liftDeg && type !== 'INSERT') tryPose(poseFor({ ...spec, pitch: spec.pitch + R.liftDeg }, subj, fa + deg(y), base), subjId, { lift: true });
+      }
     }
     out.sort((a, b) => b.score - a.score);
     return out;
@@ -205,7 +223,7 @@ export function createDirector(o = {}) {
 
   /** Put the camera on `c` now (a straight cut), with its hold. */
   function place(c, st, reason, kind = 'cut', extra = {}) {
-    const spec = S[c.type], M = MOODS[mood] || MOODS.calm;
+    const spec = c.spec || S[c.type], M = MOODS[mood] || MOODS.calm;
     if (prefer && c.type === prefer) prefer = null;
     const subj = personById(st, c.subject) || st.nana;
     const short = !!extra.short;
@@ -223,25 +241,36 @@ export function createDirector(o = {}) {
     if ((st.nana.talking || (guest && guest.talking)) && reason !== 'start' && reason !== 'force') stats.cutsTalking++;
     stats.cuts++;
     stats.byType[c.type] = (stats.byType[c.type] || 0) + 1;
+    // the script's log: the shot that ends (how long it held, its range, its longest back / hidden stretch), the bar
+    const ended = was ? { held: r2(T - was.at), range: [was.holdMin, was.holdMax], back: r2(mon.backMax), hid: r2(mon.hidMax) } : {};
+    let bar = null;
+    if (SCRIPT && clock) { bar = clock.onBar ? (clock.real ? 'y' : 'v') : 'n'; if (clock.onBar) stats.onBar++; else stats.offBar++; }
+    mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
+    const scr = SCRIPT ? (SCR[jobKind()] || SCR.idle) : null;
+    // the script: hand work holds in the lower part of the range; every hold ends a bar before its max (the cut waits for a bar)
+    const target = SCRIPT
+      ? Math.max(mn, Math.min(mx - (clock ? clock.barSec : 4) - 0.5, mn + rnd() * (mx - mn) * (scr.holdK == null ? 1 : scr.holdK)))
+      : short ? mn + rnd() * (mx - mn) : Math.min(mx, (mn + rnd() * (mx - mn)) * M.hold);
     cur = {
-      type: c.type, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null,
-      holdMin: mn, holdMax: mx, holdTarget: short ? mn + rnd() * (mx - mn) : Math.min(mx, (mn + rnd() * (mx - mn)) * M.hold),
+      type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null,
+      holdMin: mn, holdMax: mx, holdTarget: target,
       pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov }, pose0: c.pose,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, lookAt: T + 0.5,
     };
     if (cur.holdTarget < mn) cur.holdTarget = mn;
-    lastCutT = T; noAngleLogged = false;
+    lastCutT = T; noAngleLogged = false; due = null;
     hist.push(c.type); if (hist.length > 6) hist.shift();
     if (guest && !line && c.type !== 'OTS') { const s = lineSide(st.nana, guest, c.pose.pos); if (Math.abs(s) >= R.lineMinM) line = { id: guest.id, side: Math.sign(s) }; }
     if (guest && !line && c.type === 'OTS' && c.side) line = { id: guest.id, side: c.side };
     points = [];
-    return entry({ from: was ? was.type : null, to: c.type, subject: c.subject, reason, transition: kind, turn, side: line ? line.side : 0, ...(extra.log || {}) });
+    return entry({ from: was ? was.type : null, to: c.type, subject: c.subject, reason, transition: kind, turn, side: line ? line.side : 0,
+      ...(SCRIPT ? { bar, act: st.nana.act || null, job: jobKind(), moving: !!st.nana.moving, ...ended } : {}), ...(extra.log || {}) });
   }
 
   /** Keep the current shot's camera moving as its shot moves (pan, push, track). */
   function move(st, dt) {
     if (!cur) return;
-    const spec = S[cur.type], subj = personById(st, cur.subject) || st.nana;
+    const spec = cur.spec || S[cur.type], subj = personById(st, cur.subject) || st.nana;
     if (cur.type === 'EST' && st.indoor) return; // the dollhouse frame stays on the room
     const held = T - cur.at;
     if (spec.move === 'pan') {
@@ -269,6 +298,7 @@ export function createDirector(o = {}) {
   function tick(st, dt = 0) {
     T += Math.max(0, dt);
     const n = st.nana;
+    if (SCRIPT) readScript(st, dt);
     const g = findGuest(st);
     const guestChanged = (g ? g.id : null) !== (guest ? guest.id : null);
     guest = g;
@@ -330,10 +360,14 @@ export function createDirector(o = {}) {
     }
     const gapOK = T - lastCutT >= R.minGap;
     const quiet = !talking && T - speechAt >= R.speechGuard;
-    if (wantTrans && gapOK && !talking) {
+    if (wantTrans && gapOK && !talking && !(SCRIPT && !fadeOnBar(wantTrans))) {
       const M = MOODS[mood] || MOODS.calm;
       if (wantTrans.kind === 'black') { const b = R.black; trans = { ...wantTrans, t0: T, mid: b.out + b.hold / 2, end: b.out + b.hold + b.in, outEnd: b.out, inStart: b.out + b.hold }; stats.blacks++; }
-      else { const dur = Math.max(R.fade[0], Math.min(R.fade[1], M.fade)); trans = { ...wantTrans, t0: T, mid: dur / 2, end: dur, outEnd: dur / 2, inStart: dur / 2 }; stats.fades++; }
+      else {
+        let dur = Math.max(R.fade[0], Math.min(R.fade[1], M.fade));
+        if (SCRIPT && clock.secsToBar <= dur / 2 + 0.05) dur = Math.max(1, 2 * clock.secsToBar); // the darkest point (the cut) on the bar
+        trans = { ...wantTrans, t0: T, mid: dur / 2, end: dur, outEnd: dur / 2, inStart: dur / 2 }; stats.fades++;
+      }
       wantTrans = null; events = []; points = [];
       move(st, dt);
       return output(null, false);
@@ -352,19 +386,27 @@ export function createDirector(o = {}) {
     const held = T - cur.at;
     // the subject out of the frame: a cut point (after a second of empty frame)
     const subj = personById(st, cur.subject) || n;
-    const scr = project(cur.pose, focusOf(S[cur.type], subj), aspect);
+    const scr = project(cur.pose, focusOf(cur.spec || S[cur.type], subj), aspect);
     if (scr.behind || Math.abs(scr.x) > 1.05 || Math.abs(scr.y) > 1.05) cur.exitT += dt; else cur.exitT = 0;
     if (cur.exitT >= R.exitSec && !points.some(p => p.exit)) point('exit-frame', T, { exit: true, strong: true });
     // something came between the lens and her (she walked behind the cabin, a guest stepped in): like an empty frame
     if (T >= cur.lookAt) {
-      cur.lookAt = T + 0.5;
+      const look = R.lookStep || 0.5;
+      cur.lookAt = T + look;
       const hid = blockedShare(cur.pose.pos, subj, st.indoor ? null : sight, people(st).concat(cur.subject === 'nana' ? [] : [nanaAsPerson(st)]), [cur.subject, cur.type === 'OTS' ? (cur.subject === 'nana' ? (guest && guest.id) : 'nana') : '']);
-      cur.hiddenT = hid > R.hiddenShare ? cur.hiddenT + 0.5 : 0;
+      cur.hiddenT = hid > R.hiddenShare ? cur.hiddenT + look : 0;
+      mon.hidMax = Math.max(mon.hidMax, cur.hiddenT);
       if (cur.hiddenT >= R.hiddenSec && !points.some(p => p.exit)) point('hidden', T, { exit: true, strong: true });
     }
     points = points.filter(p => p.keep || T - p.at <= R.pointLife || p.at > T);
     const ready = points.find(p => p.at <= T) || null;
 
+    if (SCRIPT) {
+      scriptCut(st, sc, n, held, ready, quiet);
+      if (pendingRow) { row = pendingRow; cutNow = !!pendingCut; pendingRow = null; pendingCut = false; }
+      move(st, dt);
+      return output(row, cutNow);
+    }
     if (!locked && quiet && gapOK && T >= retryAt) {
       // 1. the short shot an event put in ends: back to the shot it left, from another angle
       if (cur.short && held >= cur.holdTarget) {
@@ -403,6 +445,104 @@ export function createDirector(o = {}) {
     }
     move(st, dt);
     return output(row, cutNow);
+  }
+
+  /* ── the stream's camera scripts ── */
+  let pendingRow = null, pendingCut = false;
+  /** The music clock (st.beat = { pos: beats since the track began, bpm, playing }; none: a virtual 60 BPM clock), her job, the measures. */
+  function readScript(st, dt) {
+    const b = st.beat && st.beat.playing && st.beat.bpm > 0 ? st.beat : null;
+    const pos = b ? b.pos : T, bpm = b ? b.bpm : 60, beats = R.barBeats || 4;
+    const prev = beatPrev;
+    beatPrev = pos;
+    const wrapBack = prev != null && pos < prev - 0.5; // the track looped or changed: a new first bar
+    const frac = ((pos % beats) + beats) % beats;
+    clock = {
+      real: !!b, bpm, barSec: beats * 60 / bpm, secsToBar: (beats - frac) * 60 / bpm,
+      bar: prev != null && (wrapBack || Math.floor(pos / beats) !== Math.floor(prev / beats)),
+      beat: prev != null && (wrapBack || Math.floor(pos) !== Math.floor(prev)),
+      onBar: frac <= 0.25 || beats - frac <= 0.05,
+    };
+    const n = st.nana;
+    if (!n.moving) { // (walking past spots is no job)
+      const k = kindOf(n.act, st.spot, kindCand ? kindCand.kind : kind);
+      if (kind == null) kind = k;
+      else if (k && k !== kind) {
+        if (!kindCand || kindCand.kind !== k) kindCand = { kind: k, since: T };
+        else if (T - kindCand.since >= (JOBS.settleSec || 12)) { kind = k; kindCand = null; jobOpen = true; }
+      } else kindCand = null;
+    }
+    // her back to the lens during hand work (the camera more than backDeg round from her facing)
+    if (cur && cur.type !== 'FOLLOW') {
+      const back = angleDeg(azOf(n, cur.pose.pos), facingAz(n.heading || 0)) > (R.backDeg || 120);
+      mon.backT = back && !n.moving && HAND_ACTS.includes(n.act) ? mon.backT + dt : 0;
+      mon.backMax = Math.max(mon.backMax, mon.backT);
+    }
+  }
+  /** A fade waits for its middle to fall on a bar (a place or a new day that would wait too long goes at once). */
+  function fadeOnBar(w) {
+    if (w.kind === 'black') return true;
+    if (/^place:/.test(w.reason) && clock.secsToBar > (R.hardBarWait || 1.5)) return true;
+    return clock.secsToBar <= Math.max(R.fade[0], Math.min(R.fade[1], (MOODS[mood] || MOODS.calm).fade)) / 2 + 0.05;
+  }
+  /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
+  function scriptPick(st, sc, want) {
+    if (sc === 'walk' || sc === 'talk') return (want && choose(st, sc, want)) || choose(st, sc);
+    const scr = SCR[kind] || SCR.idle, order = [];
+    if (want) order.push([want, -1]);
+    if (prefer && T - preferAt < 90) { // the brain's beat hint, mapped to the script's shots (hand work: never two shots without the hands)
+      const p = prefer === 'CLOSE' ? (scr.hands ? 'INSERT' : 'MED') : prefer === 'OTS' ? 'MED' : prefer === 'FOLLOW' ? null : prefer;
+      if (p && !(scr.hands && p !== 'INSERT' && cur && cur.type !== 'INSERT')) order.push([p, -1]);
+    }
+    scr.cycle.forEach((_, i) => { const j = (cycleIdx + i) % scr.cycle.length; order.push([scr.cycle[j], j]); });
+    order.push(['WIDE', -1], ['EST', -1], ['MED', -1]);
+    const tried = new Set();
+    for (const [type, j] of order) {
+      if (tried.has(type)) continue;
+      tried.add(type);
+      if (!S[type] || (cur && type === cur.type)) continue;
+      if (cur && Math.abs(S[type].size - S[cur.type].size) > R.maxStep) continue;
+      if (st.indoor && type === 'FOLLOW') continue;
+      const spec = type === 'INSERT' && scr.insert ? { ...S.INSERT, ...scr.insert } : S[type];
+      const c = candidates(type, st, sc, { spec });
+      if (!c.length) continue;
+      if (j >= 0) cycleIdx = j + 1;
+      if (prefer && type === prefer) prefer = null;
+      return c[0];
+    }
+    return null;
+  }
+  /** The script's cut: decide (a hard reason, an event, a new job, the hold), then cut on the next bar (a hard one on the next beat). */
+  function scriptCut(st, sc, n, held, ready, quiet) {
+    if (locked || T < retryAt) return;
+    // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
+    const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
+    const hard = pl ? pl.reason : cur.exitT >= R.exitSec ? 'exit-frame' : cur.hiddenT >= R.hiddenSec ? 'hidden' : mon.backT >= (R.backSec || 1) ? 'back' : null;
+    if (hard && !(due && due.hard)) due = { reason: hard, hard: true, open: !!pl };
+    if (!due) {
+      if (events.length) {
+        const ev = events.shift();
+        if (!(cur.type === 'MED' && ev.kind === 'chat')) { due = { reason: `event:${ev.kind}`, hard: true, want: n.moving ? 'WIDE' : 'MED' }; stats.events++; lastEventCutT = T; lastEventPri = ev.priority; }
+      } else if (jobOpen && held >= cur.holdMin) { due = { reason: `job:${kind}`, want: (SCR[kind] || SCR.idle).open, job: true }; }
+      else {
+        const fits = (I[sc][cur.type] || 0) > 0;
+        const need = ready && (ready.strong || !fits) ? cur.holdMin : !fits ? cur.holdMin : cur.holdTarget;
+        if (held >= need) due = { reason: ready && held >= need && (ready.strong || !fits) ? ready.reason : !fits ? `no-fit:${sc}` : 'hold' };
+        else if (held >= cur.holdMax - clock.barSec - 0.2) due = { reason: 'hold-max' };
+      }
+    }
+    // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
+    if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
+    // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
+    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame)/.test(due.reason)))) return;
+    if (T - lastCutT < (due.hard ? 2 : R.minGap)) return;
+    const go = due.hard ? (clock.bar || (clock.beat && clock.secsToBar > (R.hardBarWait || 1.5))) : clock.bar;
+    if (!go) return;
+    if (due.job) cycleIdx = 0;
+    const c = due.open ? openingShot(st, sc) : scriptPick(st, sc, due.want);
+    const was = due;
+    if (c) { pendingRow = place(c, st, was.reason); pendingCut = true; if (was.job) jobOpen = false; due = null; }
+    else { retryAt = T + R.retry; if (!noAngleLogged) pendingRow = entry({ from: cur.type, to: cur.type, reason: `hold: no clean angle (${due.reason})`, transition: 'none' }); noAngleLogged = true; due = due.hard ? null : due; }
   }
 
   /** The short shot of an event: the guest who arrives (a single of them), or her face reading a chat line (her hands if busy). */
@@ -464,6 +604,7 @@ export function createDirector(o = {}) {
     lock(on) { locked = !!on; },
     setSight(fn) { sight = fn || null; },
     setAspect(a) { if (a > 0) aspect = a; },
+    get job() { return kind; },
     get current() { return cur ? { type: cur.type, subject: cur.subject, short: cur.short, at: cur.at, holdMin: cur.holdMin, holdTarget: cur.holdTarget, holdMax: cur.holdMax } : null; },
     get mood() { return mood; },
     get time() { return T; },
@@ -472,14 +613,16 @@ export function createDirector(o = {}) {
       const L = stats.lengths;
       return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
-        asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T) };
+        asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
+        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind } : {}) };
     },
     /** Start again (a new seed: the same input gives the same film again). */
     reset(seed = o.seed == null ? 1 : o.seed) {
       rnd = seeded(seed); T = 0; cur = null; lastCutT = -Infinity; lastEventCutT = -Infinity; lastEventPri = 0; retryAt = 0;
       prev = null; guest = null; line = null; lastTransEnd = -Infinity; noAngleLogged = false; lastSpeaker = null; speechAt = -Infinity; points = []; events = []; wantTrans = null; trans = null; forced = null;
       hist.length = 0; log.length = 0;
-      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [] });
+      Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0 });
+      kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();
     },
   };

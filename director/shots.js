@@ -98,21 +98,37 @@ export const RULES = Object.freeze({
 export const deg = d => d * DEG;
 
 /**
- * The video stream's plain style (owner 19-12: "like an ordinary cozy clip"): wide and medium shots held long, a medium
- * that shows her upper body whole (she is big-headed), no head close-ups, inserts or over-the-shoulders.
+ * The video stream's style (owner, PLAN-NANA-LIVE-V2 "Thiết kế máy quay"): a slow, patient film camera. One camera script
+ * per kind of job (./scripts.js: opening → wide → medium → hands insert …), cuts on the music's bars, the hands and the
+ * work seen during hand work, never her back while she works in place, no head close-ups, no over-the-shoulders.
+ * Holds: EST 15–25 s, WIDE 25–60, MED 20–40 (her upper body whole, 3/4 front), INSERT 8–15 (hands and work, from the side, above).
  * The camera page passes it on ?stream=1 (live.js startDirector({ style: STREAM_STYLE })); labs and tests keep the full grammar.
  */
 export const STREAM_STYLE = Object.freeze({
+  scripts: true,
   shots: Object.freeze({
     ...SHOTS,
-    EST: Object.freeze({ ...SHOTS.EST, hold: [10, 16] }),
-    WIDE: Object.freeze({ ...SHOTS.WIDE, hold: [25, 45] }),
-    MED: Object.freeze({ ...SHOTS.MED, dist: 2.6, focusH: 0.6, pitch: 8, hold: [20, 35] }),
+    EST: Object.freeze({ ...SHOTS.EST, hold: [15, 25] }),
+    WIDE: Object.freeze({ ...SHOTS.WIDE, yaw: [30, 60, 100], hold: [25, 60] }),
+    MED: Object.freeze({ ...SHOTS.MED, dist: 2.6, focusH: 0.6, pitch: 8, hold: [20, 40] }),
+    INSERT: Object.freeze({ ...SHOTS.INSERT, dist: 1.1, yaw: [50, 75, 100], fov: 26, hold: [8, 15] }),
+    FOLLOW: Object.freeze({ ...SHOTS.FOLLOW, hold: [6, 30] }),
   }),
   idioms: Object.freeze({
-    idle: { EST: 0.3, WIDE: 3, MED: 2, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0 },
-    task: { EST: 0.2, WIDE: 2.5, MED: 3, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0 },
+    idle: { EST: 0.3, WIDE: 3, MED: 2, CLOSE: 0, INSERT: 1, OTS: 0, FOLLOW: 0 },
+    task: { EST: 0.2, WIDE: 2.5, MED: 3, CLOSE: 0, INSERT: 3, OTS: 0, FOLLOW: 0 },
     walk: { EST: 0.3, WIDE: 2, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 2.5 },
     talk: { EST: 0, WIDE: 1.5, MED: 3, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0 },
+  }),
+  rules: Object.freeze({
+    hiddenSec: 0.5,   // hidden this long: a hard cut (on the next beat) — never an occluded shot over ~2 s
+    lookStep: 0.25,   // the hidden test this often
+    backSec: 1,       // her back to the lens this long during hand work: a hard cut
+    backDeg: 120,
+    hardBarWait: 1.5, // a hard cut waits for the bar if it comes within this, else the next beat
+    barBeats: 4,      // 4/4
+    robustSteps: [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]], // a candidate must still see her a step away …
+    robustMax: 0.4,   // … (hidden share at most this)
+    liftDeg: 14,      // each side also tried this much higher (over fences and bushes)
   }),
 });
