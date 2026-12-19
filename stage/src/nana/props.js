@@ -65,6 +65,14 @@ export const PROPS = {
   snowball: { rot: FRONT, at: [0, -0.3, 0.3], boxes: [[0.72, 0.66, 0.72, 'snow', 0.4, -0.12, 0.26], [0.6, 0.74, 0.6, 'snow', 0.4, -0.12, 0.26], [0.76, 0.1, 0.62, 'snowShade', 0.4, -0.44, 0.26]] },
   // a honey pot with a lip, tipped by the hand's turn (pour_honey); the honey shows at its mouth
   honey_pot: { hooks: { lip: [0.18, 0.12, 0.24] }, rot: FRONT, at: [0, -0.22, 0.1], boxes: [[0.32, 0.34, 0.32, 'honeyDark', 0, -0.06, 0.22], [0.26, 0.04, 0.26, 'honey', 0, 0.12, 0.22], [0.1, 0.06, 0.12, 'honeyDark', 0.18, 0.1, 0.22], [0.06, 0.04, 0.08, 'honey', 0.2, 0.13, 0.22]] },
+  // acts-kitchen
+  veg: { rot: FRONT, at: [0, -0.24, 0.12], boxes: [[0.16, 0.12, 0.2, 'yellow', 0, 0.02, 0.1], [0.12, 0.1, 0.1, 'cream', 0.02, 0.03, 0.2]] },
+  plate: { rot: FRONT, at: [0, -0.24, 0.14], boxes: [[0.6, 0.05, 0.6, 'white', 0, 0, 0.26], [0.42, 0.02, 0.42, 'cream', 0, 0.03, 0.26], [0.62, 0.03, 0.06, 'blue', 0, 0.025, -0.02]] },
+  tray: { rot: FRONT, at: [0, -0.24, 0.2], boxes: [[0.9, 0.04, 0.5, 'wood', 0.32, 0, 0.24], [0.9, 0.08, 0.04, 'woodDark', 0.32, 0.03, 0.0], [0.9, 0.08, 0.04, 'woodDark', 0.32, 0.03, 0.48],
+    [0.18, 0.12, 0.18, 'white', 0.12, 0.08, 0.24], [0.14, 0.04, 0.14, 'yellow', 0.12, 0.13, 0.24], [0.18, 0.12, 0.18, 'white', 0.5, 0.08, 0.24], [0.14, 0.04, 0.14, 'green', 0.5, 0.13, 0.24]] },
+  dipper: { rot: FRONT, at: GRIP, boxes: [[0.05, 0.05, 0.5, 'woodDark', 0, 0, 0.22], [0.26, 0.14, 0.26, 'wood', 0, -0.02, 0.56], [0.2, 0.03, 0.2, 'tin', 0, 0.04, 0.56]] },
+  small_broom: { rot: DOWN, at: GRIP, boxes: [[0.05, 0.5, 0.05, 'wood', 0, -0.1, 0], [0.3, 0.1, 0.1, 'strawDark', 0, -0.38, 0], [0.34, 0.24, 0.08, 'straw', 0, -0.52, 0]] },
+  firewood: { rot: FRONT, at: GRIP, boxes: [[0.12, 0.12, 0.6, 'woodDark', 0, 0, 0.24], [0.1, 0.1, 0.02, 'wood', 0, 0, 0.55], [0.04, 0.04, 0.12, 'woodDark', 0.06, 0.05, 0.2, [0, 0.6, 0]]] },
 };
 
 // The game's prop names (the brain's vocab, scene/vocab.js) and the brief's list -> ours.

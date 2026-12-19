@@ -1,5 +1,5 @@
 // The contact sheets of NANA-V2-DEV §5 (each ≤ 1600 px wide) (Nana in 8 directions, 10+ faces, 12 motions), shared by the character lab
-// (GPU: character-lab.html?sheet=turn|faces|clips|clips2|all) and the CPU sketch (scripts/snap.js).
+// (GPU: character-lab.html?sheet=turn|faces|clips|clips2|clips3|all) and the CPU sketch (scripts/snap.js).
 import * as THREE from 'three';
 import { CLIP_NAMES, CLIPS } from '../nana/clips.js';
 import { FACES } from '../nana/faces.js';
@@ -21,6 +21,13 @@ export const SHEETS = {
     ['roll_snow', 0.1, null, 'lăn cầu tuyết'], ['roll_snow', 0.55, null, 'lăn cầu tuyết: đẩy tới'], ['pour_honey', 0.45, null, 'rót mật ong'], ['knead_dough', 0.05, null, 'nhào bột: đẩy'],
     ['knead_dough', 0.55, null, 'nhào bột: gấp'], ['reap', 0.05, null, 'gặt: nắm lúa'], ['reap', 0.4, null, 'gặt: đưa liềm'], ['bundle_wheat', 0.3, null, 'bó lúa'],
   ].map(([clip, t, set, label]) => ({ label, clip, t, ...(set ? { set } : {}), camYaw: 35 })) },
+  // acts-kitchen: the kitchen and the chores (16 cells; the stove set where she works at it)
+  clips3: { cols: 4, cell: 360, items: [
+    ['chop_board', 0.3, null, 'thái rau', 'veg'], ['peel', 0.3, null, 'gọt vỏ', 'veg'], ['rinse', 0.3, null, 'vo gạo, rửa rau'], ['wash_dishes', 0.3, null, 'rửa bát'],
+    ['stack_bowl', 0.6, null, 'úp bát'], ['season_taste', 0.65, null, 'nếm (thìa lên miệng)'], ['serve', 0.6, 'stove', 'múc ra bát', 'bowl'], ['carry_tray', 0.3, null, 'bê khay'],
+    ['wipe', 0.3, null, 'lau bàn'], ['water_dipper', 0.75, null, 'tưới bằng gáo', 'bucket'], ['sweep_small', 0.3, null, 'quét nhà (chổi nhỏ)'], ['fold', 0.3, null, 'gấp quần áo'],
+    ['hang_laundry', 0.72, null, 'phơi đồ (với lên dây)'], ['stoke_fire', 0.45, null, 'nhóm bếp (cho củi)'], ['blow_fire', 0.4, null, 'thổi lửa'], ['season_taste', 0.1, null, 'nêm (rắc gia vị)'],
+  ].map(([clip, t, set, label, left]) => ({ label, clip, t, ...(set ? { set } : {}), ...(left ? { left } : {}), camYaw: 35 })) },
   ual: { cols: 5, cell: 300, items: Object.values(UAL_PICK).map((v) => ({ label: v.name, clip: v.name, t: 0.3, camYaw: 30 })) },
   all: { cols: 8, cell: 196, items: CLIP_NAMES.map((clip) => ({ label: clip, clip, t: 0.45, camYaw: 30 })) },
 };
@@ -54,6 +61,7 @@ export function poseItem(createNana, it, { look = 'ranger', at = NaN } = {}) {
   if (it.set) { const st = sheetSet(it.set); nana.sheetSet = st.group; Object.assign(nana.hooks, st.hooks); }
   if (it.face) nana.face(it.face);
   if (it.prop) nana.hold(it.prop);
+  if (it.left) nana.hold(it.left, 'Left'); // (two-handed: a thing in the left hand too)
   const clip = preferClip(it.clip || 'idle'); // (the UAL version where it is loaded and preferred, as on the live)
   nana.play(clip, { fade: 0 });
   const t = (Number.isFinite(at) ? at : (it.t ?? 0.45)) * CLIPS[clip].dur;

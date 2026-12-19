@@ -158,7 +158,7 @@ function rocker() {
 function teaTable() { return { size: [0.6, 0.5], boxes: [B(0.6, 0.04, 0.5, 'wood', 0, 0.36), ...legs4(0.56, 0.46, 0.34), B(0.18, 0.14, 0.18, 'redDark', 0.1, 0.45), B(0.1, 0.08, 0.1, 'white', -0.12, 0.42, 0.05)], hooks: { cup: [-0.12, 0.44, 0.05] } }; }
 function lantern({ y = 2.0 } = {}) {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.3, 0.02, 'ironDark', 0, y + 0.3), B(0.18, 0.04, 0.18, 'ironDark', 0, y + 0.14), B(0.14, 0.2, 0.14, 'glow', 0, y), B(0.18, 0.04, 0.18, 'ironDark', 0, y - 0.12)],
-    lights: [{ at: [0, y, 0.05], colour: 'glow', power: 0.8, range: 4.5, kind: 'lantern' }] };
+    lights: [{ at: [0, y, 0.05], colour: 'glow', power: 1.2, range: 6.5, kind: 'lantern' }] }; // (stage-fix1: 0.8 / 4.5 was too dim on the stream)
 }
 function bench() { return { size: [1.2, 0.4], sit: [0, 0.26, 0], boxes: [B(1.2, 0.06, 0.38, 'plank', 0, 0.26), B(0.06, 0.23, 0.32, 'woodDark', -0.5, 0.115), B(0.06, 0.23, 0.32, 'woodDark', 0.5, 0.115)] }; }
 
@@ -194,18 +194,20 @@ function coop() { // a little hen house on legs with a ramp; nest box on its sid
     // eggs in the nest box: 0..4 (setState('eggs', n))
     parts: { eggs: [0, 1, 2, 3, 4].map((n) => [[-0.12, 0.08], [0.1, 0.1], [-0.05, -0.08], [0.14, -0.06]].slice(0, n).map(([x, z]) => B(0.09, 0.11, 0.09, 'egg', -1.2 + x, 1.13, 0.2 + z))) } };
 }
+// stage-fix1: a light, low fence (the live's cameras were in a forest of posts and boards round her): a post every
+// ~1.6 m, 0.5 m high, one rail; the gate leaf swung right back against the fence, out of the way
 function pen({ w = 5, dd = 4.4, gate = 0 } = {}) { // a low fence round the hens' yard, a gate in its front side
   const posts = []; const rails = [];
   const side = (x0, z0, x1, z1, gap) => {
-    const len = Math.hypot(x1 - x0, z1 - z0); const n = Math.max(2, Math.round(len / 0.8));
-    for (let i = 0; i <= n; i += 1) { const t = i / n; const x = x0 + (x1 - x0) * t; const z = z0 + (z1 - z0) * t; if (gap && Math.abs(x - gap[0]) < gap[1] / 2 && Math.abs(z - gap[2]) < 0.05) continue; posts.push(B(0.08, 0.7, 0.08, 'woodLight', x, 0.35, z)); }
+    const len = Math.hypot(x1 - x0, z1 - z0); const n = Math.max(1, Math.round(len / 1.6));
+    for (let i = 0; i <= n; i += 1) { const t = i / n; const x = x0 + (x1 - x0) * t; const z = z0 + (z1 - z0) * t; if (gap && Math.abs(x - gap[0]) < gap[1] / 2 && Math.abs(z - gap[2]) < 0.05) continue; posts.push(B(0.07, 0.5, 0.07, 'woodLight', x, 0.25, z)); }
     const ang = Math.atan2(z1 - z0, x1 - x0);
-    rails.push(B(len, 0.06, 0.04, 'woodLight', (x0 + x1) / 2, 0.55, (z0 + z1) / 2, [0, -ang, 0]), B(len, 0.06, 0.04, 'woodLight', (x0 + x1) / 2, 0.25, (z0 + z1) / 2, [0, -ang, 0]));
+    rails.push(B(len, 0.05, 0.04, 'woodLight', (x0 + x1) / 2, 0.4, (z0 + z1) / 2, [0, -ang, 0]));
   };
   const X = w / 2; const Z = dd / 2;
   side(-X, -Z, X, -Z); side(-X, -Z, -X, Z); side(X, -Z, X, Z);
   side(-X, Z, gate - 0.6, Z); side(gate + 0.6, Z, X, Z);
-  return { size: [w, dd], fence: { x0: -X, z0: -Z, x1: X, z1: Z, gate: [gate, Z, 1.2] }, boxes: [...posts, ...rails, B(1.2, 0.9, 0.06, 'woodDark', gate - 0.3, 0.45, Z, [0, -0.5, 0])] };
+  return { size: [w, dd], fence: { x0: -X, z0: -Z, x1: X, z1: Z, gate: [gate, Z, 1.2] }, boxes: [...posts, ...rails, B(1.1, 0.45, 0.04, 'woodLight', gate - 0.6 - 0.55, 0.28, Z + 0.06)] };
 }
 function feedBin() { return { size: [0.6, 0.5], boxes: [B(0.6, 0.5, 0.5, 'wood', 0, 0.25), B(0.64, 0.06, 0.54, 'woodDark', 0, 0.53), B(0.4, 0.04, 0.3, 'straw', 0, 0.57)], hooks: { scoop: [0, 0.56, 0.1] } }; }
 function laundryPost() { return { size: [0.15, 0.15], boxes: [B(0.12, 1.5, 0.12, 'woodDark', 0, 0.75), B(0.5, 0.08, 0.08, 'woodDark', 0, 1.45)] }; }
@@ -323,7 +325,7 @@ function telescope() { return { size: [0.5, 0.5], boxes: [B(0.04, 0.7, 0.04, 'wo
   B(0.12, 0.12, 0.7, 'copper', 0, 1.95, 0, [-0.6, 0, 0]), B(0.14, 0.14, 0.06, 'ironDark', 0, 2.15, -0.3, [-0.6, 0, 0])], hooks: { eye: [0, 1.75, 0.3] } }; }
 function mailbox() { return { size: [0.3, 0.3], boxes: [B(0.08, 1.0, 0.08, 'woodDark', 0, 0.5), B(0.3, 0.26, 0.44, 'mail', 0, 1.1), B(0.04, 0.18, 0.04, 'red', 0.17, 1.2, 0.1)], hooks: { lid: [0, 1.1, 0.24] } }; }
 function lampPost() { return { size: [0.25, 0.25], boxes: [B(0.12, 2.4, 0.12, 'ironDark', 0, 1.2), B(0.3, 0.06, 0.3, 'ironDark', 0, 2.42), B(0.22, 0.3, 0.22, 'glow', 0, 2.6), B(0.3, 0.06, 0.3, 'ironDark', 0, 2.78)],
-  lights: [{ at: [0, 2.6, 0], colour: 'glow', power: 1.1, range: 7, kind: 'lantern' }] }; }
+  lights: [{ at: [0, 2.6, 0], colour: 'glow', power: 1.6, range: 10, kind: 'lantern' }] }; } // (stage-fix1: was 1.1 / 7)
 function gate() { return { size: [0.01, 0.01], walk: true, boxes: [B(0.14, 1.3, 0.14, 'woodDark', -0.9, 0.65), B(0.14, 1.3, 0.14, 'woodDark', 0.9, 0.65), B(1.6, 0.12, 0.08, 'wood', 0, 1.35), G([-0.8, 0, 0], [B(0.75, 0.08, 0.04, 'woodLight', 0.37, 0.8), B(0.75, 0.08, 0.04, 'woodLight', 0.37, 0.4), B(0.08, 0.8, 0.04, 'woodLight', 0.7, 0.6)], [0, 1.2, 0])] }; }
 function fenceLoop({ x0, z0, x1, z1, gates = [] }) { // the property's low fence (a rectangle), with gate gaps
   const boxes = [];
