@@ -1,0 +1,76 @@
+// A small software renderer (no GPU, no browser): draws the meshes of a scene into an RGB buffer with a z-buffer and
+// simple light, and writes a PNG. For checking poses, faces and things in hand from node (scripts/snap.js, the tests);
+// the real pictures come from the character lab on the GPU.
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import * as THREE from 'three';
+
+export function makeImage(w, h, bg = [236, 232, 222]) {
+  const px = new Uint8Array(w * h * 3);
+  for (let i = 0; i < w * h; i += 1) px.set(bg, i * 3);
+  return { w, h, px, z: new Float32Array(w * h).fill(Infinity) };
+}
+
+// Draws `root` (an Object3D) seen by `camera` (a PerspectiveCamera) into the image's rectangle [x0, y0, w, h].
+export function draw(img, root, camera, rect = [0, 0, img.w, img.h]) {
+  const [rx, ry, rw, rh] = rect;
+  root.updateMatrixWorld(true);
+  camera.aspect = rw / rh;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const light = new THREE.Vector3(-0.5, 0.8, 0.6).normalize();
+  const fill = new THREE.Vector3(0.6, 0.3, -0.4).normalize();
+  const v = new THREE.Vector3(); const n = new THREE.Vector3(); const N = new THREE.Matrix3();
+  root.traverse((m) => {
+    if (!m.isMesh || !visibleChain(m)) return;
+    const g = m.geometry;
+    const P = g.attributes.position; const C = g.attributes.color; const NO = g.attributes.normal;
+    const I = g.index ? g.index.array : null;
+    N.getNormalMatrix(m.matrixWorld);
+    const sx = []; const sy = []; const sz = []; const sh = [];
+    for (let i = 0; i < P.count; i += 1) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).applyMatrix4(vp);
+      sx.push(rx + (v.x * 0.5 + 0.5) * rw); sy.push(ry + (-v.y * 0.5 + 0.5) * rh); sz.push(v.z);
+      n.fromBufferAttribute(NO, i).applyMatrix3(N).normalize();
+      sh.push(0.42 + 0.62 * Math.max(0, n.dot(light)) + 0.16 * Math.max(0, n.dot(fill)));
+    }
+    const tri = (a, b, c) => {
+      const ax = sx[a]; const ay = sy[a]; const bx = sx[b]; const by = sy[b]; const cx = sx[c]; const cy = sy[c];
+      const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      if (area >= 0) return; // back face (screen y down)
+      const minX = Math.max(rx, Math.floor(Math.min(ax, bx, cx))); const maxX = Math.min(rx + rw - 1, Math.ceil(Math.max(ax, bx, cx)));
+      const minY = Math.max(ry, Math.floor(Math.min(ay, by, cy))); const maxY = Math.min(ry + rh - 1, Math.ceil(Math.max(ay, by, cy)));
+      const col = [C.getX(a), C.getY(a), C.getZ(a)].map((x) => Math.min(255, Math.round(255 * Math.pow(x * sh[a], 1 / 2.2))));
+      for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+          const px = x + 0.5; const py = y + 0.5;
+          const w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
+          const w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+          const w2 = 1 - w0 - w1;
+          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          const z = w0 * sz[a] + w1 * sz[b] + w2 * sz[c];
+          const k = y * img.w + x;
+          if (z >= img.z[k]) continue;
+          img.z[k] = z;
+          img.px.set(col, k * 3);
+        }
+      }
+    };
+    if (I) for (let i = 0; i < I.length; i += 3) tri(I[i], I[i + 1], I[i + 2]);
+    else for (let i = 0; i < P.count; i += 3) tri(i, i + 1, i + 2);
+  });
+}
+
+const visibleChain = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+
+const CRC = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc32 = (buf) => { let c = -1; for (const b of buf) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]); };
+
+export function writePng(file, img) {
+  const raw = Buffer.alloc((img.w * 3 + 1) * img.h);
+  for (let y = 0; y < img.h; y += 1) { raw[y * (img.w * 3 + 1)] = 0; Buffer.from(img.px.buffer, y * img.w * 3, img.w * 3).copy(raw, y * (img.w * 3 + 1) + 1); }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(img.w, 0); ihdr.writeUInt32BE(img.h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nana: character lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #e9e4da; font: 13px/1.35 system-ui, sans-serif; color: #2b2b38; overflow: hidden; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #panel { position: fixed; top: 10px; left: 10px; width: 270px; max-height: calc(100% - 20px); overflow: auto; background: rgba(255, 255, 255, .9);
+      border-radius: 10px; padding: 10px 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); }
+    #panel h1 { font-size: 15px; margin: 0 0 6px; }
+    #panel label { display: block; margin: 7px 0 2px; font-weight: 600; }
+    #panel select, #panel input[type=range] { width: 100%; }
+    #panel .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    #panel button { padding: 4px 8px; border-radius: 6px; border: 1px solid #b9b2a4; background: #f6f3ec; cursor: pointer; }
+    #info { margin-top: 8px; color: #55505a; font-size: 12px; white-space: pre-line; }
+    body.sheet #panel { display: none; }
+    body.sheet { overflow: auto; }
+    body.sheet #view { position: static; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="panel">
+    <h1>Nana: character lab</h1>
+    <label>Động tác (A)</label><select id="clipA"></select>
+    <label>Chuyển sang (B)</label><select id="clipB"></select>
+    <div class="row"><button id="playA">Chạy A</button><button id="ab">A rồi B</button><span>trộn</span>
+      <input id="fade" type="number" min="0" max="2" step="0.05" value="0.4" style="width:52px" /><span>s</span></div>
+    <label>Act của brain</label><select id="act"></select>
+    <div class="row"><button id="playAct">Chạy act</button><button id="nod">Gật</button><button id="shake">Lắc</button></div>
+    <label>Biểu cảm</label><select id="face"></select>
+    <label>Đồ cầm (tay phải)</label><select id="prop"></select>
+    <label>Lớp tay</label><select id="layer"></select>
+    <label>Với tay (IK)</label>
+    <div class="row"><select id="ikHand" style="width:70px"><option value="Right">phải</option><option value="Left">trái</option></select>
+      <select id="ikTarget" style="flex:1"></select></div>
+    <div class="row"><button id="ikGo">Với tới</button><button id="ikOff">Thả</button><span id="ikErr"></span></div>
+    <label>Ngoại hình</label><select id="look"><option value="ranger">ranger (mặc định, như turnaround.png)</option><option value="farm">farm (tóc teal, nón rơm)</option></select>
+    <div class="row"><label style="margin:0"><input id="hat" type="checkbox" checked /> nón</label>
+      <label style="margin:0"><input id="spin" type="checkbox" /> xoay 360°</label>
+      <label style="margin:0"><input id="talk" type="checkbox" /> nói</label>
+      <label style="margin:0"><input id="look2" type="checkbox" /> nhìn máy</label>
+      <label style="margin:0"><input id="lib" type="checkbox" checked /> dùng UAL</label></div>
+    <label>Tốc độ <span id="speedV">1.0</span>×</label><input id="speed" type="range" min="0.1" max="2" step="0.05" value="1" />
+    <div class="row"><button id="walk">Đi quanh</button><button id="time">Đổi giờ</button></div>
+    <div id="info"></div>
+  </div>
+  <script type="module" src="./src/lab/character-lab.js"></script>
+</body>
+</html>

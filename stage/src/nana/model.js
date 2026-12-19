@@ -1,0 +1,178 @@
+// Builds Nana from data: the skeleton (rig.js), one merged mesh of boxes glued to each bone (look.js), the faces on the
+// head (faces.js), the things in her hands (props.js). Lit (MeshStandardMaterial, vertex colours): the live page
+// renders on a strong GPU, so shadows, soft light and post-processing are welcome.
+import * as THREE from 'three';
+import { buildSkeleton, restWorld, SCALE } from './rig.js';
+import { lookData } from './look.js';
+import { FACES, BLINK_EYES, TALK } from './faces.js';
+import { PROPS, PROP_COLOURS } from './props.js';
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3(1, 1, 1);
+const _c = new THREE.Color();
+
+// the six sides of a box: normal, u, v (u × v = normal)
+const SIDES = [
+  [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
+  [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+  [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+];
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+// Boxes -> one geometry with vertex colours. offset: subtracted from every box's position (the bone's rest point, in
+// drawing units); the result is scaled to metres. colours: palette key -> hex.
+export function bake(list, colours, offset = [0, 0, 0], scale = SCALE) {
+  const pos = []; const nor = []; const col = []; const idx = [];
+  const N = new THREE.Matrix3();
+  const v = new THREE.Vector3();
+  const walk = (entries, M) => {
+    for (const e of entries) {
+      if (!Array.isArray(e)) {
+        _q.setFromEuler(_e.set(...(e.rot || [0, 0, 0])));
+        walk(e.boxes, M.clone().multiply(new THREE.Matrix4().compose(_p.set(...e.pos), _q, _s)));
+        continue;
+      }
+      const [w, h, d, key, x, y, z, rot] = e;
+      const hex = colours[key];
+      if (hex == null) throw new Error(`no colour "${key}"`);
+      _c.setHex(hex);
+      _q.setFromEuler(_e.set(...(rot || [0, 0, 0])));
+      const B = M.clone().multiply(_m.compose(_p.set(x, y, z), _q, _s));
+      N.getNormalMatrix(B);
+      const half = [w / 2, h / 2, d / 2];
+      for (const [n, u, vv] of SIDES) {
+        const base = pos.length / 3;
+        for (const [a, b] of CORNERS) {
+          v.set(n[0] * half[0] + (u[0] * a + vv[0] * b) * half[0], n[1] * half[1] + (u[1] * a + vv[1] * b) * half[1], n[2] * half[2] + (u[2] * a + vv[2] * b) * half[2]);
+          v.applyMatrix4(B);
+          pos.push((v.x - offset[0]) * scale, (v.y - offset[1]) * scale, (v.z - offset[2]) * scale);
+          v.set(...n).applyMatrix3(N).normalize();
+          nor.push(v.x, v.y, v.z);
+          col.push(_c.r, _c.g, _c.b);
+        }
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+    }
+  };
+  walk(list, new THREE.Matrix4());
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+
+export const countBoxes = (list) => list.reduce((n, e) => n + (Array.isArray(e) ? 1 : countBoxes(e.boxes)), 0);
+
+// -> { group, bones, rest, skeleton, parts: { bone: Mesh }, face: FaceRig, props: PropRig, material, look }
+export function buildModel({ look = 'ranger', hat = true, material = null } = {}) {
+  const sk = buildSkeleton();
+  const group = new THREE.Group();
+  group.name = 'nana';
+  group.add(sk.root);
+  const data = lookData(look, { hat });
+  const mat = material || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  const parts = {};
+  let boxes = 0;
+  for (const [bone, list] of Object.entries(data.parts)) {
+    const mesh = new THREE.Mesh(bake(list, data.palette, restWorld(bone)), mat);
+    mesh.name = `nana:${bone}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    sk.bones[bone].add(mesh);
+    parts[bone] = mesh;
+    boxes += countBoxes(list);
+  }
+  const face = new FaceRig(sk.bones.Head, data, mat);
+  const props = new PropRig(sk.bones, mat);
+  return { group, ...sk, parts, face, props, material: mat, look: data.name, boxes };
+}
+
+// The faces: one mesh per piece set (eyes / mouth / extras of each mood, the blink, the talk frames), made when first
+// shown; one mood shows at a time, the blink swaps the eyes, talking swaps the mouth.
+export class FaceRig {
+  constructor(headBone, data, mat) {
+    this.head = headBone;
+    this.colours = data.palette;
+    this.mat = mat;
+    this.offset = [0, restWorld('Head')[1] - data.face.y0, 0]; // face y is from the head's bottom
+    this.root = new THREE.Group();
+    this.root.name = 'nana:face';
+    headBone.add(this.root);
+    this.cache = new Map();
+    this.name = null;
+    this.blinking = false;
+    this.talkFrame = -1;
+    this.set('neutral');
+  }
+
+  mesh(key, list) {
+    if (!this.cache.has(key)) {
+      const m = new THREE.Mesh(bake(list, this.colours, this.offset), this.mat);
+      m.name = `nana:face:${key}`;
+      m.visible = false;
+      this.root.add(m);
+      this.cache.set(key, m);
+    }
+    return this.cache.get(key);
+  }
+
+  set(name) {
+    const f = FACES[name] || FACES.neutral;
+    this.name = FACES[name] ? name : 'neutral';
+    this.face = f;
+    this.refresh();
+  }
+
+  refresh() {
+    for (const m of this.cache.values()) m.visible = false;
+    const f = this.face;
+    const eyes = this.blinking && f.blink ? this.mesh('blink', BLINK_EYES) : this.mesh(`${this.name}:eyes`, f.eyes);
+    const mouth = this.talkFrame >= 0 ? this.mesh(`talk${this.talkFrame}`, TALK[this.talkFrame]) : this.mesh(`${this.name}:mouth`, f.mouth);
+    eyes.visible = true;
+    mouth.visible = true;
+    if (f.extra.length) this.mesh(`${this.name}:extra`, f.extra).visible = true;
+  }
+
+  // what shows now (the tests read it)
+  visible() { return [...this.cache.entries()].filter(([, m]) => m.visible).map(([k]) => k); }
+}
+
+// Things in her hands: one mesh per thing, glued to a hand bone, made when first held.
+export class PropRig {
+  constructor(bones, mat) {
+    this.bones = bones;
+    this.mat = mat;
+    this.cache = new Map();
+    this.held = { Right: null, Left: null };
+  }
+
+  hold(name, hand = 'Right') {
+    const cur = this.held[hand];
+    if (cur === name) return;
+    if (cur) this.cache.get(`${cur}:${hand}`).visible = false;
+    this.held[hand] = name || null;
+    if (!name) return;
+    const def = PROPS[name];
+    if (!def) { this.held[hand] = null; return; }
+    const key = `${name}:${hand}`;
+    if (!this.cache.has(key)) {
+      const m = new THREE.Mesh(bake(def.boxes, PROP_COLOURS), this.mat);
+      m.name = `nana:prop:${name}`;
+      m.castShadow = true;
+      m.position.set(def.at[0] * SCALE, def.at[1] * SCALE, def.at[2] * SCALE);
+      m.rotation.set(...def.rot);
+      this.bones[`${hand}Hand`].add(m);
+      this.cache.set(key, m);
+    }
+    this.cache.get(key).visible = true;
+  }
+
+  // the mesh of what a hand holds (or null)
+  mesh(hand) { const n = this.held[hand]; return n ? this.cache.get(`${n}:${hand}`) : null; }
+}
