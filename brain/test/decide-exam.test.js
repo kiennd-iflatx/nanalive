@@ -57,13 +57,13 @@ const ok = (t, name, r, { reflex = true, still = true } = {}) => {
   if (reflex) assert.ok(r.reflex != null && r.reflex <= 2, `${name}: reflex ≤ 2 s (${r.reflex})`);
   if (still) assert.ok(r.still <= 15.5, `${name}: still ${r.still} s`);
 };
-async function line(sim, who, text, secs = 40) { const t0 = sim.now(); sim.chat(who, text); await sim.advance(secs * 1000); return { t0, r: look(sim, t0) }; }
+async function line(sim, who, text, secs = 40) { const t0 = sim.now(); const spot0 = sim.spot; sim.chat(who, text); await sim.advance(secs * 1000); return { t0, r: { ...look(sim, t0), spot0 } }; } // (spot0: where she stood when the line came: a step to a place she is already at sends no goto)
 
 // ---------------------------------------------------------------------------------------------------------------
 test('1-7 odd asks the code had no skill for: can -> done with real skills; cannot -> said in her role and something close instead', async (t) => {
   const cases = [
     ['ôm gà đi', (r, D) => D.last?.plan.can && r.gotos.includes('coop') && r.acts.includes('life_hug_pet'), 'ra chuồng ôm gà'],
-    ['đi bơi đi', (r, D) => D.last?.plan.can === false && r.says.some((x) => /bơi|ao/.test(x)) && r.gotos.includes('pond'), 'không bơi, ra bờ ao'],
+    ['đi bơi đi', (r, D) => D.last?.plan.can === false && r.says.some((x) => /bơi|ao/.test(x)) && (r.gotos.includes('pond') || r.spot0 === 'pond'), 'không bơi, ra bờ ao'],
     ['leo cây đi', (r, D) => D.last?.plan.can === false && r.says.some((x) => /cây/i.test(x)), 'không leo, ngắm cây'],
     ['hái hoa tặng mình đi', (r) => r.acts.includes('home_pick') && r.acts.includes('sticker_loving'), 'hái hoa giơ lên'],
     ['vẽ cho mình con mèo đi', (r) => r.acts.includes('life_write') && r.gotos.includes('desk'), 'vẽ ở bàn'],

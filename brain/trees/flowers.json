@@ -1,0 +1,404 @@
+{
+  "version": "1.0.0",
+  "name": "flowers",
+  "desc": "(lively-1) Hương vị ngày \"garden-day\": chăm hoa, bó hoa cắm bàn.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "34",
+    "name": "Sequence",
+    "desc": "flowers",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "33",
+        "name": "Sequence",
+        "desc": "Chăm hoa, bó một bó hoa",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Sequence",
+            "desc": "mở",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "1",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Chăm hoa, bó một bó hoa",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "2",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "bright"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "3",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "flowers.open",
+                  "chance": 0.7
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Sequence",
+                "desc": "Lấy kéo và bình tưới",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "4",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "shed"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "5",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Lấy kéo và bình tưới",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "6",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_pick",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "26",
+            "name": "Loop",
+            "desc": "vòng lặp",
+            "args": {
+              "minMin": 2,
+              "maxMin": 3.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "25",
+                "name": "Sequence",
+                "desc": "vòng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "16",
+                    "name": "Shuffle",
+                    "desc": "nhịp A",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "12",
+                        "name": "Sequence",
+                        "desc": "Tỉa cành hoa hướng dương",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "9",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "sunflowers"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "10",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Tỉa cành hoa hướng dương",
+                              "cam": "INSERT",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "11",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_reap",
+                              "sec": 8,
+                              "secMax": 10
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "15",
+                        "name": "Sequence",
+                        "desc": "Tưới gốc hoa",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "13",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Tưới gốc hoa",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "14",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "home_water",
+                              "sec": 8,
+                              "secMax": 10
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "24",
+                    "name": "Shuffle",
+                    "desc": "nhịp B",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "20",
+                        "name": "Sequence",
+                        "desc": "Bó một bó hoa",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "17",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Bó một bó hoa",
+                              "cam": "CLOSE",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "18",
+                            "name": "Face",
+                            "desc": "",
+                            "args": {
+                              "name": "happy",
+                              "sec": 7
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "19",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_bundle_wheat",
+                              "sec": 7,
+                              "secMax": 9
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "23",
+                        "name": "Sequence",
+                        "desc": "Ngửi hoa",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "21",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Ngửi hoa",
+                              "cam": "CLOSE",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "22",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "home_look",
+                              "sec": 4,
+                              "secMax": 5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "32",
+            "name": "Sequence",
+            "desc": "kết",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "30",
+                "name": "Sequence",
+                "desc": "Cắm hoa vào lọ trên bàn",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "27",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "diningTable"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "28",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cắm hoa vào lọ trên bàn",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "29",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_pick",
+                      "sec": 6,
+                      "secMax": 8
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "31",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "flowers.open",
+                  "chance": 0.4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

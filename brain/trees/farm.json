@@ -1,0 +1,3750 @@
+{
+  "version": "1.0.0",
+  "name": "farm",
+  "desc": "(lively-1) Chăm từng bé thú mỗi ngày: bò, cừu, heo, vịt, thỏ, capybara, cún, mèo (biến thể = con vật). Gà ở hens. Cho ăn: FeedReact (khoảng 1/4 lần các bé chen nhau / đớp).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "320",
+    "name": "Sequence",
+    "desc": "farm",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "319",
+        "name": "Selector",
+        "desc": "biến thể",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "37",
+            "name": "Sequence",
+            "desc": "cow",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "9",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "1",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "cow"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "2",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Vắt sữa cô bò",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "3",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "4",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.cow",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "8",
+                    "name": "Sequence",
+                    "desc": "Lấy xô và ghế đẩu",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "5",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "shed"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "6",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Lấy xô và ghế đẩu",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "7",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_carry_tray",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "27",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "26",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "17",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "13",
+                            "name": "Sequence",
+                            "desc": "Vắt sữa bò",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "10",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "meadow"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "11",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vắt sữa bò",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "12",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_milk_cow",
+                                  "sec": 12,
+                                  "secMax": 15,
+                                  "busy": true
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "16",
+                            "name": "Sequence",
+                            "desc": "Vắt tiếp, sữa đầy dần",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "14",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vắt tiếp, sữa đầy dần",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "15",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_milk_cow",
+                                  "sec": 10,
+                                  "secMax": 13,
+                                  "busy": true
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "25",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "21",
+                            "name": "Sequence",
+                            "desc": "Vuốt cổ cô bò",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "18",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vuốt cổ cô bò",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "19",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "love",
+                                  "sec": 6
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "20",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "24",
+                            "name": "Sequence",
+                            "desc": "Ôm bó cỏ khô cho bò",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "22",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Ôm bó cỏ khô cho bò",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "23",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_bundle_wheat",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "36",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "30",
+                    "name": "Sequence",
+                    "desc": "Xách xô sữa về bếp",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "28",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Xách xô sữa về bếp",
+                          "cam": "FOLLOW",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "29",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_carry_tray",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "34",
+                    "name": "Sequence",
+                    "desc": "Rót sữa sang bình",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "31",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "counter"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "32",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Rót sữa sang bình",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "33",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_pour_honey",
+                          "sec": 6,
+                          "secMax": 8
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "35",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.cow",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "72",
+            "name": "Sequence",
+            "desc": "sheep",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "46",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "38",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "sheep"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "39",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cho cừu ăn",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "40",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "41",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.sheep",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "45",
+                    "name": "Sequence",
+                    "desc": "Ôm bó cỏ khô",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "42",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "shed"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "43",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ôm bó cỏ khô",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "44",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_bundle_wheat",
+                          "sec": 5,
+                          "secMax": 6
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "65",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "64",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "56",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "51",
+                            "name": "Sequence",
+                            "desc": "Chìa cỏ tận miệng cừu",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "47",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "orchard"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "48",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Chìa cỏ tận miệng cừu",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "49",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_sheep",
+                                  "sec": 10,
+                                  "secMax": 12
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "50",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "sheep",
+                                  "p": 0.25
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "55",
+                            "name": "Sequence",
+                            "desc": "Vuốt lông cừu",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "52",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vuốt lông cừu",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "53",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "love",
+                                  "sec": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "54",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pat_sheep",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "63",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "59",
+                            "name": "Sequence",
+                            "desc": "Gỡ cỏ khô trên lông cừu",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "57",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Gỡ cỏ khô trên lông cừu",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "58",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pat_sheep",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "62",
+                            "name": "Sequence",
+                            "desc": "Vỗ tay gọi cừu lại",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "60",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vỗ tay gọi cừu lại",
+                                  "cam": "WIDE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "61",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_clap",
+                                  "sec": 4,
+                                  "secMax": 5
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "71",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "69",
+                    "name": "Sequence",
+                    "desc": "Phủi tay, về hiên",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "66",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "steps"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "67",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Phủi tay, về hiên",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "68",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_stretch",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "70",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.sheep",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "107",
+            "name": "Sequence",
+            "desc": "pigs",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "81",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "73",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "pigs"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "74",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cho heo ăn",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "75",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "76",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.pigs",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "80",
+                    "name": "Sequence",
+                    "desc": "Xách xô rau củ",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "77",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "compost"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "78",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Xách xô rau củ",
+                          "cam": "FOLLOW",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "79",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_carry_tray",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "100",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "99",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "91",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "86",
+                            "name": "Sequence",
+                            "desc": "Đổ rau củ vào máng",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "82",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "pigPen"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "83",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Đổ rau củ vào máng",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "84",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pour_honey",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "85",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "pig",
+                                  "p": 0.3
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "90",
+                            "name": "Sequence",
+                            "desc": "Gãi lưng chú heo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "87",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Gãi lưng chú heo",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "88",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "happy",
+                                  "sec": 6
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "89",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "98",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "94",
+                            "name": "Sequence",
+                            "desc": "Thay nước máng",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "92",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Thay nước máng",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "93",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_water_dipper",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "97",
+                            "name": "Sequence",
+                            "desc": "Cào rơm mới vào chuồng",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "95",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Cào rơm mới vào chuồng",
+                                  "cam": "WIDE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "96",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_sweep",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "106",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "104",
+                    "name": "Sequence",
+                    "desc": "Rửa tay bên giếng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "101",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "well"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "102",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Rửa tay bên giếng",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "103",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_crank",
+                          "sec": 5,
+                          "secMax": 6
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "105",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.pigs",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "140",
+            "name": "Sequence",
+            "desc": "ducks",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "116",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "108",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "ducks"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "109",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cho vịt ăn bên ao",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "110",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "111",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.ducks",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "115",
+                    "name": "Sequence",
+                    "desc": "Vốc một nắm thóc",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "112",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "coopGate"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "113",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Vốc một nắm thóc",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "114",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "134",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "133",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "125",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "121",
+                            "name": "Sequence",
+                            "desc": "Rắc thóc xuống ao",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "117",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "pond"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "118",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Rắc thóc xuống ao",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "119",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_hens",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "120",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "duck",
+                                  "p": 0.3
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "124",
+                            "name": "Sequence",
+                            "desc": "Vỗ tay gọi vịt",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "122",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vỗ tay gọi vịt",
+                                  "cam": "WIDE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "123",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_clap",
+                                  "sec": 4,
+                                  "secMax": 5
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "132",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "128",
+                            "name": "Sequence",
+                            "desc": "Múc nước thay chậu cho vịt",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "126",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Múc nước thay chậu cho vịt",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "127",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_water_dipper",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "131",
+                            "name": "Sequence",
+                            "desc": "Ngồi bờ ao xem vịt bơi",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "129",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Ngồi bờ ao xem vịt bơi",
+                                  "cam": "EST",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "130",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "home_look",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "139",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "137",
+                    "name": "Sequence",
+                    "desc": "Vẫy tay chào bầy vịt",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "135",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Vẫy tay chào bầy vịt",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "136",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_wave",
+                          "sec": 3,
+                          "secMax": 4
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "138",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.ducks",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "174",
+            "name": "Sequence",
+            "desc": "rabbits",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "149",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "141",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "rabbits"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "142",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cho thỏ ăn rau",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "143",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "144",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.rabbits",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "148",
+                    "name": "Sequence",
+                    "desc": "Hái mấy lá cải",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "145",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "bedCabbage"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "146",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Hái mấy lá cải",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "147",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 5,
+                          "secMax": 6
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "168",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "167",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "159",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "154",
+                            "name": "Sequence",
+                            "desc": "Rải lá cải cho thỏ",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "150",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "hutch"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "151",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Rải lá cải cho thỏ",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "152",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_hens",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "153",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "rabbit",
+                                  "p": 0.25
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "158",
+                            "name": "Sequence",
+                            "desc": "Ôm thỏ vuốt lông",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "155",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Ôm thỏ vuốt lông",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "156",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "love",
+                                  "sec": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "157",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "166",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "162",
+                            "name": "Sequence",
+                            "desc": "Thay rơm trong chuồng",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "160",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Thay rơm trong chuồng",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "161",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_sweep_in",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "165",
+                            "name": "Sequence",
+                            "desc": "Lau máng nước",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "163",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Lau máng nước",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "164",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_wipe",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "173",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "171",
+                    "name": "Sequence",
+                    "desc": "Đóng cửa chuồng thỏ",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "169",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Đóng cửa chuồng thỏ",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "170",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_crank",
+                          "sec": 3,
+                          "secMax": 4
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "172",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.rabbits",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "208",
+            "name": "Sequence",
+            "desc": "capy",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "183",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "175",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "capy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "176",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Tắm cho capybara",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "177",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "178",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.capy",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "182",
+                    "name": "Sequence",
+                    "desc": "Xách xô nước",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "179",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "well"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "180",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Xách xô nước",
+                          "cam": "FOLLOW",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "181",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_carry_tray",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "202",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "201",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "192",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "187",
+                            "name": "Sequence",
+                            "desc": "Múc nước dội capybara",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "184",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "hutch"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "185",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Múc nước dội capybara",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "186",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_water_dipper",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "191",
+                            "name": "Sequence",
+                            "desc": "Gãi cằm capybara",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "188",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Gãi cằm capybara",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "189",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "happy",
+                                  "sec": 7
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "190",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "200",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "196",
+                            "name": "Sequence",
+                            "desc": "Bóc cam chia cho capybara",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "193",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Bóc cam chia cho capybara",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "194",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_peel",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "195",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "capybara",
+                                  "p": 0.25
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "199",
+                            "name": "Sequence",
+                            "desc": "Vươn vai thư giãn cùng capybara",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "197",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Vươn vai thư giãn cùng capybara",
+                                  "cam": "WIDE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "198",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "home_stretch",
+                                  "sec": 5,
+                                  "secMax": 6
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "207",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "205",
+                    "name": "Sequence",
+                    "desc": "Lau khô tay",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "203",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Lau khô tay",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "204",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_wipe",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "206",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.capy",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "245",
+            "name": "Sequence",
+            "desc": "dog",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "217",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "209",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "dog"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "210",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Chơi với cún",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "211",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "212",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.dog",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "216",
+                    "name": "Sequence",
+                    "desc": "Gọi cún lại",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "213",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "porch"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "214",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Gọi cún lại",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "215",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_wave",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "239",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "238",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "230",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "221",
+                            "name": "Sequence",
+                            "desc": "Xoa đầu cún",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "218",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Xoa đầu cún",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "219",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "love",
+                                  "sec": 7
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "220",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "225",
+                            "name": "Sequence",
+                            "desc": "Đổ hạt vào bát cún",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "222",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Đổ hạt vào bát cún",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "223",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pour_honey",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "224",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "dog",
+                                  "p": 0.25
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "229",
+                            "name": "Sequence",
+                            "desc": "Nhặt que dưới sân",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "226",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "steps"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "227",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Nhặt que dưới sân",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "228",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "home_pick",
+                                  "sec": 3,
+                                  "secMax": 4
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "237",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "233",
+                            "name": "Sequence",
+                            "desc": "Ném que, cún chạy theo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "231",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Ném que, cún chạy theo",
+                                  "cam": "WIDE",
+                                  "mood": "happy"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "232",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_cheer",
+                                  "sec": 5,
+                                  "secMax": 6
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "236",
+                            "name": "Sequence",
+                            "desc": "Chải lông cho cún",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "234",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Chải lông cho cún",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "235",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "244",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "242",
+                    "name": "Sequence",
+                    "desc": "Ngồi bậc thềm cạnh cún",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "240",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngồi bậc thềm cạnh cún",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "241",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_sit_porch",
+                          "sec": 6,
+                          "secMax": 8
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "243",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.dog",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "278",
+            "name": "Sequence",
+            "desc": "cat",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "254",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "246",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "cat"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "247",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Chơi với mèo",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "248",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "249",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.cat",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "253",
+                    "name": "Sequence",
+                    "desc": "Bế mèo lên",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "250",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "rocker"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "251",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Bế mèo lên",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "252",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_hug_pet",
+                          "sec": 5,
+                          "secMax": 6
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "272",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 2,
+                  "maxMin": 3.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "271",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "262",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "257",
+                            "name": "Sequence",
+                            "desc": "Ngồi ghế bập bênh vuốt mèo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "255",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Ngồi ghế bập bênh vuốt mèo",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "256",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_rock_chair",
+                                  "sec": 10,
+                                  "secMax": 13
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "261",
+                            "name": "Sequence",
+                            "desc": "Đùa sợi len cho mèo vờn",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "258",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Đùa sợi len cho mèo vờn",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "259",
+                                "name": "Face",
+                                "desc": "",
+                                "args": {
+                                  "name": "happy",
+                                  "sec": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "260",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_knit",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "270",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "266",
+                            "name": "Sequence",
+                            "desc": "Rót sữa cho mèo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "263",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Rót sữa cho mèo",
+                                  "cam": "INSERT",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "264",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pour_honey",
+                                  "sec": 6,
+                                  "secMax": 8
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "265",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "cat",
+                                  "p": 0.25
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "269",
+                            "name": "Sequence",
+                            "desc": "Gãi tai cho mèo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "267",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Gãi tai cho mèo",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "268",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_hug_pet",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "277",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "275",
+                    "name": "Sequence",
+                    "desc": "Đặt mèo xuống ghế",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "273",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Đặt mèo xuống ghế",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "274",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_stretch",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "276",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.cat",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "318",
+            "name": "Sequence",
+            "desc": "treats",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "287",
+                "name": "Sequence",
+                "desc": "mở",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "279",
+                    "name": "Variant",
+                    "desc": "",
+                    "args": {
+                      "is": "treats"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "280",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Đi phát quà cho các bé",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "281",
+                    "name": "Music",
+                    "desc": "",
+                    "args": {
+                      "mood": "bright"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "282",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.treats",
+                      "chance": 0.7
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "286",
+                    "name": "Sequence",
+                    "desc": "Xách giỏ quà vặt",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "283",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "counter"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "284",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Xách giỏ quà vặt",
+                          "cam": "FOLLOW",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "285",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_carry_tray",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "311",
+                "name": "Loop",
+                "desc": "vòng lặp",
+                "args": {
+                  "minMin": 3,
+                  "maxMin": 4.5
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "310",
+                    "name": "Sequence",
+                    "desc": "vòng",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "298",
+                        "name": "Shuffle",
+                        "desc": "nhịp A",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "292",
+                            "name": "Sequence",
+                            "desc": "Rải cà rốt thái cho thỏ",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "288",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "hutch"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "289",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Rải cà rốt thái cho thỏ",
+                                  "cam": "CLOSE",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "290",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_hens",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "291",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "rabbit",
+                                  "p": 0.4
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "297",
+                            "name": "Sequence",
+                            "desc": "Chìa táo cho cừu",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "293",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "orchard"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "294",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Chìa táo cho cừu",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "295",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_sheep",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "296",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "sheep",
+                                  "p": 0.4
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "309",
+                        "name": "Shuffle",
+                        "desc": "nhịp B",
+                        "args": {
+                          "wrap": true
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "303",
+                            "name": "Sequence",
+                            "desc": "Đổ bí ngô vào máng heo",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "299",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "pigPen"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "300",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Đổ bí ngô vào máng heo",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "301",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_pour_honey",
+                                  "sec": 7,
+                                  "secMax": 9
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "302",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "pig",
+                                  "p": 0.4
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "id": "308",
+                            "name": "Sequence",
+                            "desc": "Rắc bánh vụn cho vịt",
+                            "args": {},
+                            "input": [],
+                            "output": [],
+                            "children": [
+                              {
+                                "id": "304",
+                                "name": "Goto",
+                                "desc": "",
+                                "args": {
+                                  "spot": "pond"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "305",
+                                "name": "Activity",
+                                "desc": "",
+                                "args": {
+                                  "text": "Rắc bánh vụn cho vịt",
+                                  "cam": "MED",
+                                  "mood": "calm"
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "306",
+                                "name": "Act",
+                                "desc": "",
+                                "args": {
+                                  "name": "life_feed_hens",
+                                  "sec": 8,
+                                  "secMax": 10
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              },
+                              {
+                                "id": "307",
+                                "name": "FeedReact",
+                                "desc": "",
+                                "args": {
+                                  "animal": "duck",
+                                  "p": 0.4
+                                },
+                                "input": [],
+                                "output": [],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "317",
+                "name": "Sequence",
+                "desc": "kết",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "315",
+                    "name": "Sequence",
+                    "desc": "Phủi giỏ, vỗ tay",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "312",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "steps"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "313",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Phủi giỏ, vỗ tay",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "314",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_clap",
+                          "sec": 4,
+                          "secMax": 5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "316",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "farm.treats",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

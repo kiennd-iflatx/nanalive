@@ -474,7 +474,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Ngẩng lên nghĩ, nhìn xa",
+                          "text": "Ngẩng lên ngáp một cái",
                           "cam": "OTS",
                           "mood": "calm"
                         },
@@ -487,7 +487,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_yawn",
                           "sec": 6,
                           "secMax": 7.5
                         },
@@ -846,7 +846,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_fold",
                   "sec": 5,
                   "secMax": 6.5
                 },

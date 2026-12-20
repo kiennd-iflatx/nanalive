@@ -1285,6 +1285,29 @@
     ]
   },
   {
+    "name": "FeedReact",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Sau khi cho ăn: khoảng 1/4 lần (p) gửi gợi ý cho trang: các bé chen nhau (jostle) hoặc một bé nhảy đớp (snap). animal = hen duck pig rabbit sheep cow capybara dog cat.",
+    "args": [
+      {
+        "name": "animal",
+        "type": "string",
+        "desc": "con vật"
+      },
+      {
+        "name": "p",
+        "type": "float?",
+        "desc": "xác suất, mặc định 0.25"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
     "name": "Goto",
     "type": "Action",
     "group": [

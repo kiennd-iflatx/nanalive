@@ -268,7 +268,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_hum",
                           "sec": 4
                         },
                         "input": [],
@@ -411,7 +411,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_cover_face",
                           "sec": 3
                         },
                         "input": [],
@@ -577,7 +577,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_bundle_wheat",
                   "sec": 6,
                   "secMax": 7.5
                 },
@@ -613,7 +613,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "home_stretch",
                   "sec": 6,
                   "secMax": 7.5
                 },

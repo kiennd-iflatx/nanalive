@@ -81,6 +81,7 @@ export const BT_DEFAULTS = {
   wakeOnChat: true,
   wakeOnChatSec: 25,
   loopScale: 1,              // a job's loop length x this (config: 2 on the 24-hour live day)
+  nightLoopScale: 1.6,       // (lively-1) and x this from 1:00 to 5:30 (the slow small hours: fewer jobs, so each comes back less)
   answerMaxSecQuiet: 8,      // (D) a quiet room: the reply model's words may take this long before a canned line
   // (A) the conversation thread the reply model sees: this viewer's lines and her answers to them, the room's last lines;
   // the guard is on characters (spam): each line clipped, repeats collapsed "(x5)", the whole block capped, oldest dropped
@@ -238,6 +239,20 @@ export class BtLayer {
   // (interaction-first) the clock hours of about one real minute here: how late an anchor may cut in
   lateH(min = 1) { return hoursOfRealMin(min, this.hour()); }
   realClock() { return getClockMode() === 'real'; }
+
+  // (lively-1) the minutes of rain of this live day, for a job's maxRainShare (rainwatch ≤ 25 % of the rain time)
+  trackRain(now) {
+    const r = this.rainStats || (this.rainStats = { day: this.gameDay, ms: 0, at: now });
+    if (r.day !== this.gameDay) { r.day = this.gameDay; r.ms = 0; }
+    if (this.raining()) r.ms += Math.max(0, Math.min(60e3, now - r.at));
+    r.at = now;
+  }
+  /** real ms of job `id` this live day (the running one included) */
+  msToday(id, now) {
+    let ms = this.history.rows.filter((r) => r.gameDay === this.gameDay && r.id === id).reduce((n, r) => n + (r.end - r.at), 0);
+    if (this.job?.id === id) ms += now - this.job.startedAt;
+    return ms;
+  }
 
   // A new game day starts when the hour passes 5.5 (dawn).
   trackDay() {
@@ -979,6 +994,7 @@ export class BtLayer {
 
   step(now) {
     this.trackDay();
+    this.trackRain(now);
     this.trans.pump(now);
     this.flushSay(now);
     this.flushGreets(now);
@@ -1142,14 +1158,19 @@ export class BtLayer {
     const fits = [
       (j) => inHours(hour, j.hours) && realMinUntil(hour, endOf(j)) >= (j.minMin || 2),
       (j) => inHours(hour, j.hours),
+      (j) => inHours(hour, j.hours), // (lively-1) the gaps at two thirds before they give way
       (j) => inHours(hour, j.hours),
     ];
     for (const [pass, fit] of fits.entries()) {
-      const loose = pass === 2; // (interaction-first: nothing else fits: perDay / gapMin give way before the fallback)
+      const loose = pass === 3; // (interaction-first: nothing else fits: perDay / gapMin give way before the fallback)
+      const gapK = pass === 2 ? 0.66 : 1;
       const out = [];
       for (const j of this.jobs) {
         if (j.fallback || j.anchor || j.urgent || j.live) continue; // anchors come only by anchorDue, urgent jobs by their moment, live jobs by src/bt/live/
         if (j.holiday && !this.live.holidayOn(j.holiday)) continue; // a holiday's job only while it is on
+        if (j.flavour && !this.live.flavourIs(j.flavour)) continue; // (lively-1) a day flavour's own job only on that day
+        if (j.windOnly && !this.windy()) continue;
+        if (j.fogOnly && !this.foggy()) continue;
         if (j.tree === lastTree) continue;              // no job twice in a row
         if (!fit(j)) continue;
         if (j.rainOnly && !rain) continue;
@@ -1159,14 +1180,20 @@ export class BtLayer {
         if (j.noRain && rain) continue;
         if (j.needsThings && !liveThings(this).some((t) => t.acts.length)) continue; // (brain-decide: the home's things)
         if (storm && j.outdoor) continue;
+        // (lively-1) a job that may take only a share of the rain time today (rainwatch: 25 %; the first watch at once)
+        if (j.maxRainShare != null && this.msToday(j.id, now) > j.maxRainShare * Math.max(this.rainStats?.ms || 0, 30 * 60e3)) continue;
         if (j.after && !this.doneToday(j.after)) continue;
         if (j.oncePerDay && this.doneToday(j.id)) continue;
         // (interaction-first) a job that may come back: at most perDay a live day, gapMin real minutes apart
-        if (!loose && j.perDay != null && today.filter((r) => r.id === j.id && r.result !== 'failed').length >= j.perDay) continue;
-        if (!loose && j.gapMin != null && this.history.rows.some((r) => r.id === j.id && now - r.end < j.gapMin * 60e3)) continue;
+        if ((!loose || j.perDay <= 4) && j.perDay != null && today.filter((r) => r.id === j.id && r.result !== 'failed').length >= j.perDay) continue; // (lively-1: a small perDay holds even in the loose pass)
+        if (!loose && j.gapMin != null && !(this.preferTea && j.tree === 'tea') && this.history.rows.some((r) => r.id === j.id && now - r.end < gapK * j.gapMin * 60e3)) continue; // (the calming tea after a crisis: no gap)
         if (j.tree === 'music' && now - this.lastMusicJobAt < this.S.musicJobGapMin * 60e3) continue;
         let s = j.w * this.seasonWeight(j.tree);
-        if (rain && j.outdoor) s *= 0.25;
+        if (rain && j.outdoor && !j.rainGear) s *= 0.25;
+        s *= this.live.flavourWeight(j) * this.live.weatherWeight(j, { sunny, rain, snow, fog: this.foggy(), wind: this.windy() });
+        // (lively-1) nothing else fits (the loose pass): the job done longest ago first, so a gap is broken the least
+        let stale = 1;
+        if (loose && j.gapMin != null) { const last = this.history.rows.filter((r) => r.id === j.id).at(-1); if (last) stale = Math.max(0.05, Math.min(1, (now - last.end) / (j.gapMin * 60e3))); s *= stale; }
         if (sunny && /^(laundry|water)$/.test(j.tree)) s *= 1.3;
         if (this.windy() && j.tree === 'sweep') s *= 1.5;
         if (this.foggy() && j.tree === 'walk') s *= 1.3;
@@ -1180,9 +1207,14 @@ export class BtLayer {
         if (recent.some((r) => r.tree === j.tree)) s *= 0.5;
         s *= Math.min(1, realMinUntil(hour, endOf(j)) / (j.minMin || 2)); // little time left: the short jobs first
         const c = this.cand(j, s * (0.85 + this.rand() * 0.3), now);
+        if (loose) c.stale = stale;
         if (c.project) c.score *= 4;                     // §4: a project step beats a plain job of the same kind
         out.push(c);
       }
+      // (lively-1) the loose pass: only the jobs done longest ago (half their gap or more), so neither the code nor the model
+      // takes one she has just done; none that old: the three stalest
+      this.lastPass = pass;
+      if (loose && out.length) { const old = out.filter((c) => c.stale >= 0.5); const keep = old.length ? old : [...out].sort((a, b) => b.stale - a.stale).slice(0, 3); return keep.sort((a, b) => b.score - a.score); }
       if (out.length) return out.sort((a, b) => b.score - a.score);
     }
     const f = this.jobs.find((x) => x.fallback && x.tree !== lastTree) || this.jobs.find((x) => x.fallback); // (never a job out of its hours)
@@ -1291,7 +1323,8 @@ export class BtLayer {
   // By code: one of the best three, by weight (some variety without the model).
   codeDecision(top, ending) {
     const best = top.slice(0, 3);
-    const c = best[weightedIndex(best.map((x) => x.score), this.rand)] || top[0];
+    const tea = this.preferTea ? top.find((x) => x.tree === 'tea') : null; // (the calming tea after a crisis: always, not by chance)
+    const c = tea || best[weightedIndex(best.map((x) => x.score), this.rand)] || top[0];
     const entry = this.jobs.find((j) => j.id === c.id);
     const src = entry?.urgent ? 'urgent' : c.score >= 99 ? 'anchor' : 'code';
     return { entry, topic: c.topic, title: null, open: null, close: null, why: src, source: src, ending, fallback: !!c.fallback, project: c.project || null };
@@ -1309,7 +1342,7 @@ export class BtLayer {
     const e = d.entry;
     if (d.close) this.say(d.close, { en: d.closeEn || null });
     const title = d.title || (d.topic && e.titleWithTopic ? fillLine(e.titleWithTopic, { topic: d.topic }) : e.title);
-    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, titleEn: (d.title && d.titleEn) || null, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
+    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, titleEn: (d.title && d.titleEn) || null, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: !!e.rainGear, rainGear: !!e.rainGear, loopX: e.loopX || 1 };
     if (e.urgent) { job.rainHandled = true; if (this.urgent === e.id) this.urgent = null; } // it is the answer to the rain
     if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
     job.inst = this.instance(e.tree, { job });
