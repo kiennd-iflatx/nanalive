@@ -49,7 +49,7 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
   const set = (name, key, build) => { if (last[name] === key) return; last[name] = key; rows[name].textContent = ''; build(rows[name]); };
   row('clock'); row('clockEn', { fontSize: '80%', fontWeight: '700', opacity: '0.82', paddingLeft: 'calc(var(--u) * 0.2)' }); row('doing', { color: '#6b3a17' }); row('music', { color: '#7a5636', fontWeight: '700' });
   const hint = div(doc, 'ui-info-hint', { ...CARD, position: 'absolute', left: '1.2%', bottom: '2.2%', zIndex: '5', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.8)', fontSize: 'calc(var(--u) * 0.95)', background: 'rgba(255,248,231,.88)', transition: 'opacity .6s ease' }, root);
-  const hintT = tx(T.hint); setPair(hint, `💬 ${hintT.vi}`, `💬 ${hintT.en}`, { enSize: '85%' });
+  const hintT = tx(T.hint); setPair(hint, hintT.vi, `💬 ${hintT.en}`, { enSize: '85%' });
   const text = (t) => { const s = doc.createElement('span'); s.textContent = t; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; return s; };
   return {
     el, hint,
