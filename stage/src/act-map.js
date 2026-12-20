@@ -106,6 +106,8 @@ export const ACT_MAP = {
 // (brain-decide §3) stickers: sticker_<kind> shows a little bubble over her head (nana.sticker); her act goes on (no
 // motion of its own: the clip is only the act map's rule that every entry names one)
 for (const k of STICKER_KINDS) ACT_MAP[`sticker_${k}`] = { clip: 'idle', sticker: k };
+// the game's own feelings (game/feelings.js; the live page shows them with the game's feel()): sticker_laugh, sticker_smug …
+for (const k of ['happy', 'laugh', 'startled', 'scared', 'cross', 'sad', 'cry', 'worried', 'puzzled', 'sleepy', 'hungry', 'loving', 'smug', 'sheepish', 'suspicious', 'breathless', 'mischievous', 'holdbreath']) ACT_MAP[`sticker_${k}`] = { clip: 'idle', sticker: k };
 
 // resident.postures: the brain's "how she rests" names
 export const POSTURE_MAP = {

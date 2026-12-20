@@ -494,7 +494,7 @@ export function updateAmbience(dt, inGame, me = null, live = false) {
   if (!engine) return;
   const now = worldNow();
   const tod = timeOfDay(now);
-  const w = weatherAt(now);
+  const w = globalThis.__nanaWx || weatherAt(now); // (nana-live: a test switch fixes the weather)
   const wind = windAt(now);
 
   // Changes: tell listeners (notifications, sound) once per change
@@ -512,7 +512,7 @@ export function updateAmbience(dt, inGame, me = null, live = false) {
   // The plain menu keeps its fixed look: the game (and the menu's live scene) follow the clock
   const onClock = inGame || live, held = heldT();
   lightingAt(held != null ? held : onClock ? tod.t : MENU_T, light);
-  const wi = onClock && held == null ? w.intensity : 0;
+  const wi = onClock && (held == null || globalThis.__nanaWx) ? w.intensity : 0;
   if (wi > 0) {
     light.sky.lerp(w.kind === 'snow' ? SNOW_SKY : RAIN_SKY, 0.55 * wi);
     light.sunI *= 1 - (w.kind === 'snow' ? 0.3 : 0.5) * wi;
@@ -548,7 +548,7 @@ export function updateAmbience(dt, inGame, me = null, live = false) {
     onClock ? Math.min(1, Math.max(0, light.night - 0.25) / 0.6) : 0, me);
 
   // Weather particles: build when a shower starts, drop when it ends or quality changes
-  const want = onClock && held == null && w.kind !== 'clear' ? w.kind : null;
+  const want = onClock && (held == null || globalThis.__nanaWx) && w.kind !== 'clear' ? w.kind : null;
   // the pool is what a zoomed-in box can hold: boxRatio screens' worth (updatePrecip lights only what one screen needs)
   const sc = skyCfg(w.kind), count = Math.round((sc.screen[Settings.get('quality')] || sc.screen.medium) * sc.boxRatio);
   if (precip && (precip.kind !== want || precip.count !== count)) disposePrecip();
@@ -560,9 +560,9 @@ export function updateAmbience(dt, inGame, me = null, live = false) {
 
   // Fireflies by night, leaves in the wind, storm clouds + lightning (sky-life.js)
   const flash = updateSky(Math.min(dt, 0.05), scene, engine, target, {
-    glow: onClock && held == null ? Math.min(1, Math.max(0, (light.night - 0.45) / 0.3)) : 0,
+    glow: onClock && (held == null || globalThis.__nanaWx) ? Math.min(1, Math.max(0, (light.night - 0.45) / 0.3)) : 0,
     rain: w.kind === 'clear' ? 0 : wi * (w.kind === 'rain' ? 1 : 0.5),
-    wind: onClock && held == null ? wind : 0,
+    wind: onClock && (held == null || globalThis.__nanaWx) ? wind : 0,
     storm: wi > 0 && w.storm ? wi : 0,
     night: light.night, quality: Settings.get('quality'), reduce: !!Settings.get('reduceMotion'),
   });

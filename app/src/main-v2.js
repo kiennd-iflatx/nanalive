@@ -26,7 +26,13 @@ import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
-import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
+import { hourOfDayT } from '../../director/film/index.js'; // (no film look: the game has none)
+import { Sound } from '../game-copy/client/src/audio/sound.js'; // the game's own sound: ambience by hour and weather, animals
+import { feel } from '../game-copy/client/src/ui/feeling-bubbles.js'; // the game's stickers over a head
+import { app as gameApp } from '../game-copy/client/src/game/player.js';
+import { fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
+import { Ambience } from '../game-copy/client/src/game/ambience.js';
+import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
@@ -47,6 +53,9 @@ const weatherNow = () => {
   const now = worldNow(), w = weatherAt(now);
   return { kind: w.kind, intensity: w.intensity || 0, wind: windAt(now) || 0 };
 };
+
+// a test hour or weather: the game's ambience (sky-life: rain, snow, leaves, clouds, fireflies) reads this instead of its clock
+if (FIX_WEATHER || FIX_HOUR != null) globalThis.__nanaWx = { kind: FIX_WEATHER || 'clear', intensity: FIX_WEATHER && FIX_WEATHER !== 'clear' ? 0.8 : 0, storm: false };
 
 /* ── The stage: renderer, the home and Nana, the camera the director moves ── */
 const stageEl = document.getElementById('stage');
@@ -118,6 +127,10 @@ if (STREAM) {
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch (e) { console.warn('[nana] silent tone:', e.message); }
 }
+// the place's sound is the game's (audio/sound.js: rain, wind, crickets, birds by the hour and weather; its calls for the
+// animals); sound-v2.js keeps only what the game lacks (the stove, the knife, the broom, the water, her steps, her hum)
+Sound.hushZone(true); // (the game's own tune off: the music is the brain's)
+if (typeof window !== 'undefined') window.dispatchEvent(new Event('pointerdown')); // (the game's sound unlocks on a gesture; the stream has none)
 const sound = startSound({ stage, camera, beat: () => beatNow() }); // the place's own sound under the music (app-sound, WebAudio; ?sound=0: none; her hum on the music's beat)
 const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: audio.currentTime * music.bpm / 60, bpm: music.bpm, playing: true } : null);
 
@@ -126,6 +139,32 @@ let link = null, ctl = null;
 const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind };
 const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys });
 body.spawn();
+
+/* ── Her stickers and the animals' reactions: the game's (ui/feeling-bubbles.js, game/feelings.js, game/feed-react.js) ── */
+const gameNana = gameApp.player; // {g: her object3d} (zoo-world.js); the game's Nana sticker sheet is her 'look.character'
+gameNana.look = { character: 'nana' }; gameNana.tagTop = 1.5;
+const DRAWN_TO_FEELING = { heart: 'loving', cake: 'hungry', question: 'puzzled', idea: 'happy', sleep: 'sleepy', music: 'happy', smile: 'laugh', star: 'smug', flower: 'loving', tear: 'sad', gift: 'happy', sun: 'happy', rain: 'sad', snow: 'happy' };
+stage.nana.sticker = (kind, sec = 2.2) => feel(gameNana, DRAWN_TO_FEELING[kind] || kind, Math.round(sec * 1000));
+const animalAgent = (a) => (a._agent ||= { g: a.object3d, s: 1 });
+function animalReact(list, feeling, call, color) {
+  list.forEach((a, i) => {
+    if (!a || a.object3d.visible === false) return;
+    setTimeout(() => {
+      const p = a.object3d.position;
+      feel(animalAgent(a), feeling, 1600); fxSparks(p.x, p.y + 0.5, p.z, { count: 8, color, speed: 2.4, up: 2 }); fxRing(p.x, p.z, { color: 0x7ed957, from: 0.3, to: 1.4, dur: 0.5 });
+      if (i === 0) Sound.animal(call);
+    }, 250 + i * 220);
+  });
+}
+let reactAct = '';
+function reactTick() {
+  const act = body.shown.act || '';
+  if (act === reactAct) return; reactAct = act;
+  const zoo = stage.animals; if (!zoo) return;
+  const near = (list, r) => list.filter((a) => a && Math.hypot(a.object3d.position.x - stage.nana.position.x, a.object3d.position.z - stage.nana.position.z) < r);
+  if (act === 'life_feed_hens') setTimeout(() => animalReact(near(zoo.hens, 6).slice(0, 3), 'happy', 'chicken', 0xffd23f), 1200);
+  else if (act === 'life_hug_pet') setTimeout(() => animalReact(near([zoo.cat, zoo.dog], 4).slice(0, 1), 'loving', 'cat', 0xff8fb0), 1500);
+}
 const limiter = makeLimiter();
 const seen = { activity: '' };
 function onCmd(raw) {
@@ -182,7 +221,7 @@ function dissolve(sec) {
 }
 const hooks = [], cutlog = [];
 let spot = null, spotAt = 0;
-const film = createFilmLook(engine, { stream: STREAM, onFrame: (fn) => { hooks.push(fn); return () => hooks.splice(hooks.indexOf(fn), 1); } });
+const film = { setShot() {}, setHour() {}, off: true }; // (the game has no film look: its own colours and light)
 const clockNow = () => { const now = worldNow(); return { day: Math.floor((now - DAY_OFFSET_MS) / DAY_MS), phase: phaseNow() }; };
 const readNow = () => {
   if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
@@ -253,6 +292,8 @@ function frame(now) {
   zw.update(dt, now);
   ctl.step(dt);
   sound?.update(dt);
+  Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: Ambience.wind, covered: false });
+  reactTick();
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
@@ -336,3 +377,4 @@ window.__nana = {
 window.__nana.world = world;
 window.__nana.board = board;
 window.__nana.sound = sound;
+window.__nana.feel = (name, ms) => feel(gameNana, name, ms);

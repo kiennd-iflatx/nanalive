@@ -516,6 +516,9 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
 export const soundWanted = (search) => new URLSearchParams(search || '').get('sound') !== '0';
 
 /** The page's glue: an AudioContext of its own (started at once on the stream, else at the first touch). */
+/** What the game's sound already does (ambience by hour and weather, the animals): off here. */
+const GAME_HAS_BEDS = ['wind', 'hush', 'insects', 'rainLeaves', 'rainRoof'];
+const GAME_HAS_EVENTS = new Set(['bird', 'coo', 'frog', 'drop', 'cluck', 'tuk', 'meow']);
 export function startSound({ stage, camera, beat = null, search = (typeof location !== 'undefined' ? location.search : '') } = {}) {
   if (!soundWanted(search) || typeof AudioContext === 'undefined') return null;
   const ctx = new AudioContext({ latencyHint: 'playback' });
@@ -526,6 +529,15 @@ export function startSound({ stage, camera, beat = null, search = (typeof locati
   const AHEAD = 0.03;
   return {
     ctx, planner, voices,
-    update(dt) { if (ctx.state !== 'running') return; try { voices.apply(planner.step(sense(stage, camera, { beat: beat?.() }), ctx.currentTime + AHEAD, dt), ctx.currentTime + AHEAD); } catch (e) { console.warn('[sound]', e.message); } },
+    update(dt) {
+      if (ctx.state !== 'running') return;
+      try {
+        const plan = planner.step(sense(stage, camera, { beat: beat?.() }), ctx.currentTime + AHEAD, dt);
+        // the game's own sound (audio/sound.js) has the place's ambience and the animals: only what it lacks stays here
+        for (const k of GAME_HAS_BEDS) delete plan.beds[k];
+        plan.events = plan.events.filter((e) => !GAME_HAS_EVENTS.has(e.kind));
+        voices.apply(plan, ctx.currentTime + AHEAD);
+      } catch (e) { console.warn('[sound]', e.message); }
+    },
   };
 }

@@ -128,7 +128,7 @@ function windowSeat() { // a cushioned bench under the big front window (she sit
   return { size: [1.5, 0.5], sit: [0, 0.3, 0.02], boxes: [B(1.5, 0.28, 0.5, 'wood'), B(1.44, 0.08, 0.44, 'fabricRed', 0, 0.32), B(0.3, 0.24, 0.12, 'fabricCream', -0.5, 0.45, -0.16, [0.2, 0, 0]),
     B(0.3, 0.24, 0.12, 'yarnYellow', 0.5, 0.45, -0.16, [0.2, 0, 0])] };
 }
-function pottedPlant() { return { size: [0.36, 0.36], boxes: [B(0.3, 0.28, 0.3, 'brick', 0, 0.14), B(0.34, 0.04, 0.34, 'roofDark', 0, 0.29), B(0.36, 0.3, 0.36, 'leaf', 0, 0.48), B(0.24, 0.22, 0.24, 'leafLight', 0.06, 0.64, 0.02), B(0.2, 0.2, 0.2, 'leafDark', -0.08, 0.6, -0.06)] }; }
+function pottedPlant() { return { size: [0.36, 0.36], boxes: [B(0.3, 0.28, 0.3, 'brick', 0, 0.14), B(0.34, 0.04, 0.34, 'roofDark', 0, 0.29), B(0.36, 0.3, 0.36, 'leaf', 0, 0.48), B(0.24, 0.22, 0.24, 'leafLight', 0.05, 0.64, 0.02), B(0.2, 0.2, 0.2, 'leafDark', -0.07, 0.6, -0.06)] }; }
 function desk() { // under the back window, her chair on the room side: she looks out of the window (the camera outside sees her face)
   return { size: [1.2, 0.6], boxes: [B(1.2, 0.05, 0.6, 'wood', 0, 0.45), B(0.05, 0.43, 0.56, 'woodDark', -0.57, 0.215), B(0.4, 0.43, 0.56, 'woodDark', 0.4, 0.215),
     B(0.3, 0.02, 0.22, 'paper', -0.1, 0.485), B(0.2, 0.04, 0.28, 'blue', -0.35, 0.49, -0.1), B(0.04, 0.1, 0.04, 'ink', 0.12, 0.52, -0.12)],
