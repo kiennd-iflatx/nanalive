@@ -73,7 +73,10 @@ export class Act extends Node {
       const name = lay.fill(this.args.name, tree.owner);
       // (polish-1) a second work act under the same card: the card says what she does now (its own short line)
       if (!st) { if (lay.cardUsed && actLabel(name)) lay.activity(actLabel(name), null, lay.cardMood || null); lay.cardUsed = true; }
-      const id = lay.heavy('act', { name, sec });
+      // (owner 20/12 "nhảy ra ngồi lại xích đu") beat: what she does IN the seat when the same seat act comes again (the page keeps
+      // her seated and plays it: sky / point / wave / nod / lean), so a short-beat tree never re-mounts the swing
+      const beat = this.args.beat ? String(this.args.beat) : null;
+      const id = lay.heavy('act', { name, sec, ...(beat ? { beat } : {}) });
       if (!id) return R;
       st = { id, gen: lay.bodyGen, sec, sentAt: now, until: now + sec * 1000 };
       lay.curAct = { busy: !!this.args.busy, until: st.until, name }; // hands busy (pouring, a knife, a pot): a chat waits for the end of the beat
@@ -86,7 +89,7 @@ export class Act extends Node {
   }
 
   static get descriptor() {
-    return def('Act', 'Action', 'Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại. busy: tay bận, không bị chen ngang giữa nhịp.', { args: [arg('name', 'string', 'home_* / life_* / sit_chair / sleep / dance'), arg('sec', 'float', 'giây'), arg('secMax', 'float?', 'giây tối đa'), arg('face', 'string?', 'mặt kèm theo'), arg('busy', 'bool?', 'tay bận (rót, dao, nồi): lời nhờ chờ hết nhịp này')], status: ['success', 'running'] });
+    return def('Act', 'Action', 'Động tác name trong sec giây (ngẫu nhiên tới secMax). Ban ngày ≤ 15 s, ngủ ≤ 60 s. name có thể là {act} (từ lời nhờ). Bị lệnh khác chen: làm lại phần còn lại. busy: tay bận, không bị chen ngang giữa nhịp.', { args: [arg('name', 'string', 'home_* / life_* / sit_chair / sleep / dance'), arg('sec', 'float', 'giây'), arg('secMax', 'float?', 'giây tối đa'), arg('face', 'string?', 'mặt kèm theo'), arg('busy', 'bool?', 'tay bận (rót, dao, nồi): lời nhờ chờ hết nhịp này'), arg('beat', 'string?', 'ngồi yên trên ghế/xích đu (cùng act lặp lại): sky (ngước nhìn trời) / point (chỉ tay) / wave (vẫy) / nod / lean (ngả lưng)')], status: ['success', 'running'] });
   }
 }
 

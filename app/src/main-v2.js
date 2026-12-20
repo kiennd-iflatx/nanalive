@@ -387,6 +387,8 @@ function onCmd(raw) {
       if (raw.reply === true) { const r = replyLines(raw, sub, en); subtitle(r.text, true, '', true); } else subtitle(sub, true, en);
       return body.run('say', a, done);
     }
+    // (an act's in-seat beat, body-v2.js BEATS: only a known word passes)
+    case 'act': return body.run('act', typeof raw.beat === 'string' && /^(sky|wave|lean|point|nod)$/.test(raw.beat) ? { ...a, beat: raw.beat } : a, done);
     default: return body.run(raw.op, a, done);
   }
 }

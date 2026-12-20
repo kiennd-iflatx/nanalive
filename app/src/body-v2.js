@@ -55,6 +55,12 @@ const RIDE_FWD = 0.05;
 /** The dog ride and the squabble (owner 20/12), seconds and metres. minRunSec/maxRunSec: the run on its back (the owner: 30-60 s a
  *  ride; an act asks for its seconds, the same act again rides on); flopSec: flat on its belly from the flop until it gets up
  *  (~20 s); flopRideSec: she stays on while it goes down; sideM: where she stands beside it; brawlSec: the dust cloud. */
+/** (owner 20/12 "ngồi xích đu được vài giây lại nhảy ra ngồi lại") the same seat act again while she sits on that seat (the swing,
+ *  the seesaw, a horse, the rocking chair, the window seat…): she stays on, never a new mount; an in-seat beat instead (BEATS).
+ *  keepMs: on a toy, her act's time over, she stays on that long for the brain's next beat (its next act comes a step later). */
+export const SEAT = { keepMs: 4000, skyMs: 5000, waveMs: 2300, pointMs: 2100, leanMs: 4500, lean: -0.14 };
+/** The in-seat beats, in turn (a tree may name one: act {beat}); on a toy the hands hold on (a wave / a point lets one go, then back). */
+export const BEATS = { ride: ['sky', 'wave', 'lean', 'point', 'nod'], seat: ['sky', 'nod', 'wave', 'point'] };
 export const DOG = { mountSec: 0.9, minRunSec: 12, maxRunSec: 60, slowSec: 1.0, flopRideSec: 1.1, flopSec: 20, sideM: 0.75, brawlSec: [3.5, 5], chaseSec: 2.5, stareSec: 2.5, fightStandM: 2.4, fightNearM: 7, fightWaitM: 4.5, graceMs: 1500, hipY: 0.55, hipX: 0.22 }; // (graceMs: the brain's next ride act comes as the last one ends)
 export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null, warn = (m) => console.warn(m) }) {
   const R = () => data;
@@ -72,6 +78,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     loopOn: true, lastCmdAt: 0, walk: null, hold: null, step: null, micro: null, microGap: 0, loopAt: 0, lastMicro: null,
     faceUntil: 0, nextState: 0, ride: null, animal: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
     snaps: 0, guardAt: 0, lastAct: null, walkHits: 0, walkGuardAt: 0, dog: null, fights: 0,
+    mounts: 0, stays: 0, beat: null, beatN: 0,
   };
   const pos = () => nana.position;
   const show = (act, posture) => { S.shown = { act: act || null, posture: posture || null }; };
@@ -239,7 +246,8 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     const p = pos(); let best = 0; let bd = Infinity;
     for (let i = 0; i < toys.count(kind); i += 1) { const t = toys.seat(kind, i); const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < bd) { bd = d; best = i; } }
     nana.hipShift.set(0, 0, 0);
-    S.ride = { kind, i: best, t0: now(), from: { x: p.x, y: p.y, z: p.z, h: nana.heading }, spot: ACT_SPOT[name] || S.asked, gripped: false };
+    S.ride = { kind, i: best, t0: now(), from: { x: p.x, y: p.y, z: p.z, h: nana.heading }, spot: ACT_SPOT[name] || S.asked, gripped: false, keep: 0 };
+    S.mounts += 1;
     toys.ride(kind, best, true);
     S.side = null;
   }
@@ -255,7 +263,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     if (P) {
       const dh = Math.atan2(Math.sin(P.heading - r.from.h), Math.cos(P.heading - r.from.h));
       nana.position.set(r.from.x + (P.x - r.from.x) * k, r.from.y + (P.y - r.from.y) * k, r.from.z + (P.z - r.from.z) * k);
-      nana.heading = r.from.h + dh * k; tilt(P.pitch * k, P.roll * k);
+      nana.heading = r.from.h + dh * k; tilt(P.pitch * k + leanNow(), P.roll * k);
       if (u >= 1 && !r.gripped && toys.grips) { r.gripped = true; for (const g of toys.grips(r.kind, r.i)) nana.reach?.(g.hand, g.at, { blend: 0.45 })?.catch?.(() => {}); }
       return;
     }
@@ -270,6 +278,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   function dismount(standUp) {
     const r = S.ride; if (!r) return;
     if (r.kind === 'dog') return dogBreak();
+    endBeat();
     S.ride = null; toys.ride(r.kind, r.i, false);
     tilt(0, 0);
     if (r.gripped) for (const h of ['Left', 'Right']) nana.reach?.(h, null, { blend: 0.3 });
@@ -450,9 +459,68 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     });
     return { ok: true };
   }
-  function act(name, sec) {
+  /* ── (owner 20/12, live: "ngồi xích đu, được vài giây nó lại như loop lại thao tác leo lên xích đu… giống bay ra rồi ngồi lại")
+   * the root: every act ran runAct -> dismount (she was put back standing at the swing's spot) -> startRide (an 800 ms glide up
+   * onto the seat), and her act's time over the tick took her off (stand_up) before the brain's next beat came. Now: the same
+   * seat act while she sits on that seat = she stays on (the hold goes on, the ride's keep covers the gap) and an in-seat beat
+   * plays (BEATS: look up at the sky, wave, lean back, point at the stars, nod); another seat or a standing act: off once. ── */
+  function sameSeat(name) {
+    if (S.walk || nana.walk || S.dog) return false;
+    const e = actEntry(name); if (!e || e.dog) return false;
+    if (e.ride) return !!(S.ride && S.ride.kind === e.ride && toys && toys.has(e.ride));
+    if (S.ride) return false;
+    // (a seat act with a thing in hand or its own small motions — tea, a book, the rod, knitting — goes on as it did: the actor
+    // already keeps her seated (same clip: nothing replayed); the beats are for the plain seats: rocking chair, window seat, a chair)
+    if (e.prop || e.sprinkle) return false;
+    const k = kindOf(name); if (k !== 'sit' && k !== 'floor') return false;
+    const m = nana.motion || '';
+    if (S.lastAct !== name || SEAT_MOVES.test(m) || pose(m) !== k) return false;
+    const at = ACT_SPOT[name];
+    return at ? nana.atSpot === at && !S.side : !!seatHere(false);
+  }
+  function stayOn(name, sec, beat) {
+    S.step = null; S.micro = null; S.stays += 1; S.lastAct = name;
+    const isPosture = R().postures.includes(name);
+    S.hold = { until: now() + sec * 1000, act: isPosture ? null : name, posture: isPosture ? name : null }; show(S.hold.act, S.hold.posture);
+    if (S.ride) S.ride.keep = 0;
+    seatBeat(beat);
+    return { ok: true };
+  }
+  /** One in-seat beat (the tree's, else the next in turn; never the same twice running). */
+  function seatBeat(want) {
+    const list = S.ride ? BEATS.ride : BEATS.seat;
+    let b = list.includes(want) ? want : null;
+    if (!b) { b = list[S.beatN % list.length]; if (b === S.beat?.name) b = list[(S.beatN + 1) % list.length]; }
+    S.beatN += 1;
+    endBeat();
+    const t = now(); const h = nana.heading; const p = pos();
+    const B = { name: b, t0: t, until: t, regrip: null };
+    const release = (hand) => { if (S.ride?.gripped && nana.reach) { nana.reach(hand, null, { blend: 0.25 }); B.regrip = hand; } };
+    if (b === 'sky') { // up at the stars, a little ahead of her
+      nana.lookFor?.({ x: p.x + Math.sin(h) * 4, y: (p.y || 0) + 7, z: p.z + Math.cos(h) * 4 }, SEAT.skyMs / 1000);
+      nana.face?.('happy'); B.until = t + SEAT.skyMs;
+    } else if (b === 'wave' || b === 'point') { // one hand off the rope / the bar, the arm only (the body keeps the seat), then back
+      release('Right'); nana.layer?.(b, { once: true })?.catch?.(() => {});
+      B.until = t + (b === 'wave' ? SEAT.waveMs : SEAT.pointMs);
+    } else if (b === 'lean') { B.until = t + SEAT.leanMs; if (!S.ride) nana.layer?.('nod', { once: true })?.catch?.(() => {}); }
+    else { nana.layer?.('nod', { once: true })?.catch?.(() => {}); B.until = t + 1000; }
+    S.beat = B;
+  }
+  function endBeat() {
+    const B = S.beat; if (!B) return; S.beat = null;
+    const r = S.ride;
+    if (B.regrip && r && r.gripped && toys?.grips) { const g = toys.grips(r.kind, r.i).find((x) => x.hand === B.regrip); if (g) nana.reach?.(g.hand, g.at, { blend: 0.4 })?.catch?.(() => {}); }
+  }
+  /** The lean back of a 'lean' beat on a toy now (rad, eased in and out). */
+  function leanNow() {
+    const B = S.beat; if (!B || B.name !== 'lean' || !S.ride) return 0;
+    const u = Math.min(1, Math.max(0, (now() - B.t0) / (B.until - B.t0 || 1)));
+    return SEAT.lean * Math.sin(Math.PI * u);
+  }
+  function act(name, sec, beat) {
     if (actEntry(name)?.react || actEntry(name)?.sticker) { play(name); return { ok: true }; } // (a nod / a sticker over what she does: her act goes on)
     akimbo(false);
+    if (sameSeat(name)) return stayOn(name, sec, beat);
     if (actEntry(name)?.dog) return dogAct(name, sec);
     if (S.dog && S.dog.phase === 'approach') { S.dog = null; const z = Z(); if (z) { z.dogRide.off(); z.dog.hold = false; z.dog.wait = 0; } }
     letGoAnimal();
@@ -470,7 +538,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const k0 = () => pose(nana.motion || 'idle');
   function runAct(name, sec) {
     const k = kindOf(name); S.lastAct = name;
-    endWalk(false, 'replaced'); dismount(false);
+    endWalk(false, 'replaced'); dismount(false); endBeat();
     S.step = null; S.micro = null;
     const isPosture = R().postures.includes(name);
     const hold = () => { S.hold = { until: now() + sec * 1000, act: isPosture ? null : name, posture: isPosture ? name : null }; show(S.hold.act, S.hold.posture); };
@@ -551,7 +619,9 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
 
   function tick() {
     const t = now();
-    if (S.ride) { if (!S.hold && !S.walk) dismount(true); else followRide(); }
+    // (her act's time over on a toy: she stays on SEAT.keepMs for the brain's next beat, then off)
+    if (S.ride) { if (!S.hold && !S.walk && !(S.ride.keep && t < S.ride.keep)) dismount(true); else followRide(); }
+    if (S.beat && t >= S.beat.until) endBeat();
     // (scolding the dog / waving at the squabble) she keeps facing them (the actor's way up from the ride turns her)
     if (S.hold && !S.walk && !nana.walk && (S.hold.act === 'life_scold_dog' || S.hold.act === 'life_stop_fight') && Z()) {
       const f = Z().fight; const q = S.hold.act === 'life_stop_fight' && f ? f : dogPos(); const want = faceTo(q);
@@ -561,7 +631,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     if (S.faceUntil && t >= S.faceUntil) { S.faceUntil = 0; nana.face(null); }
     if (S.talkUntil && t >= S.talkUntil) { S.talkUntil = 0; nana.talk(false); }
     if (S.walk) { if (t >= S.walk.until) endWalk(false, 'timeout'); }
-    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; letGoAnimal(); akimbo(false); S.microGap = 0; micro(t); } }
+    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; if (S.ride && S.ride.kind !== 'dog') S.ride.keep = t + SEAT.keepMs; letGoAnimal(); akimbo(false); S.microGap = 0; micro(t); } }
     else if (S.loopOn && t - S.lastCmdAt > R().idleSec * 1000) { if (S.micro) { S.micro = null; show(null, null); } idle(t); }
     else if (S.loopOn) micro(t);
     else { S.micro = null; show(null, null); }
@@ -607,7 +677,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     switch (op) {
       case 'body': S.loopOn = !!args.on; return done(true);
       case 'say': { const r = say(args.text); return done(r.ok, r.why); }
-      case 'act': { const r = act(args.name, args.sec); return done(r.ok, r.why); }
+      case 'act': { const r = act(args.name, args.sec, args.beat); return done(r.ok, r.why); }
       case 'face': { const r = face(args.name, args.sec); return done(r.ok, r.why); }
       case 'goto': letGoAnimal(); return goto(args.spot, done);
       default: return done(false, 'unknown op');

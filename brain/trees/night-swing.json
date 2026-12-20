@@ -124,7 +124,8 @@
                     "args": {
                       "name": "life_swing",
                       "sec": 12,
-                      "secMax": 15
+                      "secMax": 15,
+                      "beat": "sky"
                     },
                     "input": [],
                     "output": [],
@@ -172,7 +173,8 @@
                     "args": {
                       "name": "life_swing",
                       "sec": 10,
-                      "secMax": 12
+                      "secMax": 12,
+                      "beat": "point"
                     },
                     "input": [],
                     "output": [],
@@ -208,7 +210,8 @@
                     "args": {
                       "name": "life_swing",
                       "sec": 10,
-                      "secMax": 12
+                      "secMax": 12,
+                      "beat": "nod"
                     },
                     "input": [],
                     "output": [],
@@ -256,7 +259,8 @@
                     "args": {
                       "name": "life_swing",
                       "sec": 12,
-                      "secMax": 14
+                      "secMax": 14,
+                      "beat": "lean"
                     },
                     "input": [],
                     "output": [],

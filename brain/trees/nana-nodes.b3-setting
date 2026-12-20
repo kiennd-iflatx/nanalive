@@ -1077,6 +1077,11 @@
         "name": "busy",
         "type": "bool?",
         "desc": "tay bận (rót, dao, nồi): lời nhờ chờ hết nhịp này"
+      },
+      {
+        "name": "beat",
+        "type": "string?",
+        "desc": "ngồi yên trên ghế/xích đu (cùng act lặp lại): sky (ngước nhìn trời) / point (chỉ tay) / wave (vẫy) / nod / lean (ngả lưng)"
       }
     ],
     "status": [

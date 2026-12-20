@@ -154,7 +154,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
   const c = { t: 'cmd', id, op };
   switch (op) {
     case 'say': c.text = String(fields.text); if (fields.reply) { c.reply = true; if (fields.lang) c.lang = String(fields.lang).slice(0, 8); } else if (fields.en) c.en = String(fields.en).slice(0, 300); if (fields.subLang) { c.subLang = String(fields.subLang).slice(0, 8); if (fields.sub) c.sub = String(fields.sub).slice(0, 400); } break;
-    case 'act': c.name = String(fields.name); c.sec = fields.sec; break;
+    case 'act': c.name = String(fields.name); c.sec = fields.sec; if (fields.beat) c.beat = String(fields.beat).slice(0, 16); break;
     case 'goto': c.spot = String(fields.spot); break;
     case 'face': c.name = String(fields.name); if (fields.sec != null) c.sec = fields.sec; break;
     case 'activity': c.text = String(fields.text); if (fields.job) c.job = String(fields.job).slice(0, 80); if (fields.jobEn) c.jobEn = String(fields.jobEn).slice(0, 100); if (fields.cam) c.cam = String(fields.cam); if (fields.mood) c.mood = String(fields.mood); break;
