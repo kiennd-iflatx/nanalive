@@ -90,12 +90,12 @@ export function toonMaterial() {
 
 // -> { group, bones, rest, skeleton, parts: { bone: Mesh }, face: FaceRig, props: PropRig, material, look }
 const INFLATE = 0.00005 / SCALE; // (0.05 mm a box)
-export function buildModel({ look = 'ranger', hat = true, material = null } = {}) {
+export function buildModel({ look = 'ranger', hat = true, material = null, data: given = null } = {}) {
   const sk = buildSkeleton();
   const group = new THREE.Group();
   group.name = 'nana';
   group.add(sk.root);
-  const data = lookData(look, { hat });
+  const data = given || lookData(look, { hat }); // (given: a visitor's own look, visitor-look.js)
   const mat = material || toonMaterial();
   const parts = {};
   let boxes = 0;
