@@ -207,13 +207,29 @@ const petShow = createPetShow({ stage, scene: engine.scene, Sound, cut: (q, pri 
   ctl.event({ kind: 'world', priority: pri, point: at, frame: { key: 'petFight', at, look: at, pts: [{ x: q.x - 0.8, y: 0.2, z: q.z - 0.8 }, { x: q.x + 0.8, y: 1.4, z: q.z + 0.8 }], dist: [3.2, 4.8], heights: [1.0, 1.8], fov: 46, free: true, hold: [8, 10] } });
 } });
 let reactAct = '';
+let scoldBeat = false;
 function reactTick() {
   const act = body.shown.act || '';
+  // (follow-up 20/12: the scolding's beat at the act's start framed the dog still running, her half turned away) the beat once
+  // she is off the dog, facing it, hands on her hips: the lens on her front three-quarter (sideMax), her face and the flat dog
+  if (scoldBeat && act === 'life_scold_dog' && !stage.nana.riding && body.state.akimbo && stage.animals && ctl) {
+    scoldBeat = false;
+    const d = stage.animals.dog.object3d.position; const n = stage.nana.position; const hd = stage.nana.heading;
+    const at = { x: n.x * 0.6 + d.x * 0.4, y: 0.75, z: n.z * 0.6 + d.z * 0.4 };
+    const dh = stage.animals.dog.object3d.rotation.y; const fx = Math.sin(dh) * 0.55, fz = Math.cos(dh) * 0.55; // (the flat dog's nose and tail)
+    const pts = [{ x: d.x + fx, y: 0.15, z: d.z + fz }, { x: d.x - fx, y: 0.15, z: d.z - fz }, { x: n.x, y: 1.55, z: n.z }, { x: n.x, y: 0.75, z: n.z }];
+    // (three-quarter: 25-75° off her face, the side the dog's line leaves open; never straight over the dog at her)
+    const side = hd + (((d.x - n.x) * Math.cos(hd) - (d.z - n.z) * Math.sin(hd)) > 0 ? -0.87 : 0.87);
+    ctl.hint({ cam: 'MED' });
+    ctl.event({ kind: 'world', priority: 3, now: true, point: at, frame: { key: 'dogScold', at, look: at, pts, dist: [2.6, 3.4], heights: [1.15, 1.45], fov: 40, free: false, side, sideK: 60, sideMax: 25, hold: [8, 10] } });
+  }
   if (act === reactAct) return; reactAct = act;
+  if (act !== 'life_scold_dog') scoldBeat = false;
   const zoo = stage.animals; if (!zoo) return;
   const near = (list, r) => list.filter((a) => a && Math.hypot(a.object3d.position.x - stage.nana.position.x, a.object3d.position.z - stage.nana.position.z) < r);
   if (act === 'life_feed_hens') setTimeout(() => animalReact(near(zoo.hens, 6).slice(0, 3), 'happy', 'chicken', 0xffd23f), 1200);
-  else if ((act === 'life_ride_dog' || act === 'life_scold_dog') && ctl) { // (owner 20/12, live check) the ride: side / three-quarter at the dog's height + 1 m, 3-5 m off;
+  else if (act === 'life_scold_dog') scoldBeat = true;
+  else if (act === 'life_ride_dog' && ctl) { // (owner 20/12, live check) the ride: side / three-quarter at the dog's height + 1 m, 3-5 m off;
     // the scolding: her face and the flat dog in one picture
     const d = zoo.dog.object3d.position; const n = stage.nana.position; const ride = act === 'life_ride_dog';
     const at = ride ? { x: d.x, y: 0.9, z: d.z } : { x: (d.x + n.x) / 2, y: 0.6, z: (d.z + n.z) / 2 };

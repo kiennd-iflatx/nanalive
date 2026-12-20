@@ -242,6 +242,8 @@ export function createDirector(o = {}) {
       if (cv > 0.12) { no('cover'); continue; }
       let sc = -Math.abs(d - (fr.best || (d0 + d1) / 2)) * 0.2 - cv * 4 - fg * 2 + rnd() * 0.3;
       if (fr.side != null) sc -= angleDeg(a, fr.side) / (fr.sideK || 90);
+      // (sideMax: only within that many degrees of fr.side: her face in the scolding, never her back)
+      if (fr.side != null && fr.sideMax != null && angleDeg(a, fr.side) > fr.sideMax) { no('side'); continue; }
       const nq = project(pose, nf, aspect);
       if (!nq.behind && Math.abs(nq.x) < 0.9 && Math.abs(nq.y) < 0.9 && !(sight && sight(pos, nf))) sc += 0.5;
       out.push({ pose, score: sc });
@@ -1414,7 +1416,7 @@ export function createDirector(o = {}) {
     if (!due) {
       if (events.length) {
         const ev = events.shift();
-        if (ev.kind === 'world' && ev.frame) { due = { reason: 'event:world', barOnly: true, hard: true, frame: ev.frame, include: ev.point || null, want: 'EST' }; stats.events++; lastEventCutT = T; lastEventPri = ev.priority; }
+        if (ev.kind === 'world' && ev.frame) { due = { reason: 'event:world', barOnly: true, hard: true, frame: ev.frame, include: ev.point || null, want: 'EST', ...(ev.now ? { now: true } : {}) }; stats.events++; lastEventCutT = T; lastEventPri = ev.priority; }
         else if (ev.kind === 'world' && ev.point) { due = { reason: 'event:world', barOnly: true, hard: true, want: 'EST', include: ev.point }; stats.events++; lastEventCutT = T; lastEventPri = ev.priority; }
         else if (!(cur.type === 'MED' && ev.kind === 'chat')) { due = { reason: `event:${ev.kind}`, hard: true, barOnly: true, want: n.moving ? 'WIDE' : 'MED' }; stats.events++; lastEventCutT = T; lastEventPri = ev.priority; }
       } else if (phaseDue && held >= Math.min(cur.holdMin, 8)) { due = { reason: phaseDue, want: 'EST', dissolve: R.phaseDissolve || 2 }; phaseDue = null; }
@@ -1435,7 +1437,7 @@ export function createDirector(o = {}) {
     // she leaves (a walk starts) while the shot is one that cannot follow (her hands, her upper body): cut on the next bar
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
-    if (!due || (!quiet && !(due.hard && /^(hidden|exit-frame|back|hands-out|covered|walk-in|behind-head|walk-away)/.test(due.reason)))) return;
+    if (!due || (!quiet && !(due.hard && (due.now || /^(hidden|exit-frame|back|hands-out|covered|walk-in|behind-head|walk-away)/.test(due.reason))))) return;
     if (T - lastCutT < (due.now ? 1 : due.hard ? 2 : R.minGap)) return;
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
@@ -1518,7 +1520,7 @@ export function createDirector(o = {}) {
         if (pri > events[0].priority) events[0] = { ...events[0], kind: e.kind || 'chat', priority: pri, focus: e.focus || null };
         return false;
       }
-      events.push({ kind: e.kind || 'chat', priority: pri, ...(e.early ? { early: true } : {}), focus: e.focus == null ? null : String(e.focus), at: T, ...(e.point ? { point: { x: +e.point.x || 0, y: +e.point.y || 0, z: +e.point.z || 0 } } : {}), ...(e.frame && e.frame.at ? { frame: e.frame } : {}) });
+      events.push({ kind: e.kind || 'chat', priority: pri, ...(e.early ? { early: true } : {}), ...(e.now ? { now: true } : {}), focus: e.focus == null ? null : String(e.focus), at: T, ...(e.point ? { point: { x: +e.point.x || 0, y: +e.point.y || 0, z: +e.point.z || 0 } } : {}), ...(e.frame && e.frame.at ? { frame: e.frame } : {}) });
       return true;
     },
     /** Why shot `type` has no clean angle in `state` now (the lab): the refusals of each candidate. */
