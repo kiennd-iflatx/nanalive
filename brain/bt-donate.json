@@ -1,0 +1,418 @@
+{
+ "_doc": "(donate, owner-approved 20/12) A donation makes Nana perform. Code: src/bt/live/donate.js (+ protocol.js: the donate event; the fx, dance, wear, pet_slap ops; server.js: POST /donate on the test page). rates = how many VND one unit of a currency is worth (the owner edits it); every amount is turned into VND for the tiers, the records and the cap; she says it back in the donor's own currency. minVnd = below it: a thank-you line only (tier tiny), maxVnd = an amount above it is counted as maxVnd. tiers = from (VND) -> the show: small (thanks by name, a wave, hearts, the name in tonight's diary), medium (+ a 10-15 s dance, a full-body cut, confetti), large (the donor chooses by tags in the message: #hat / #scarf / #outfit <item>, #dance [name], #cook <dish>; none: Nana picks), huge (outfit change, a dance with the dog and the cat, fireworks, the Top fan record). gagChance = the 'forgot to thank' gag (busy 3 s, the cat and the dog slap her, she jumps, thanks double with an extra dance), never for the gagNever tiers. mergeSec = small ones within this many seconds become one thank-you line (mergeMax names); chatFirstMaxSec = a show waits for her answers to the chat at most this long. dances = the page's dance ids (the page fills the clips), words = how a donor names one in #dance <name> (plain, no accents). hats / scarves = what #hat / #scarf / #outfit understand (plain words -> the wear op's values). lines: {vi, en}, {who} {amount} {names} {dance} {dish} {item}; en = the big line on the stream, the small line is the donor's language.",
+ "rates": {
+  "VND": 1,
+  "USD": 25000,
+  "EUR": 27000,
+  "GBP": 32000,
+  "JPY": 165,
+  "KRW": 18,
+  "CNY": 3500,
+  "TWD": 780,
+  "THB": 700,
+  "SGD": 19000,
+  "AUD": 16500,
+  "CAD": 18000,
+  "PHP": 430,
+  "IDR": 1.6
+ },
+ "symbols": {
+  "USD": "$",
+  "EUR": "€",
+  "GBP": "£",
+  "JPY": "¥",
+  "KRW": "₩"
+ },
+ "minVnd": 10000,
+ "maxVnd": 50000000,
+ "tiers": [
+  {
+   "id": "small",
+   "from": 10000
+  },
+  {
+   "id": "medium",
+   "from": 50000
+  },
+  {
+   "id": "large",
+   "from": 200000
+  },
+  {
+   "id": "huge",
+   "from": 500000
+  }
+ ],
+ "gagChance": 0.125,
+ "gagNever": [
+  "huge",
+  "tiny"
+ ],
+ "mergeSec": 6,
+ "mergeMax": 5,
+ "chatFirstMaxSec": 20,
+ "danceSec": [
+  10,
+  15
+ ],
+ "dances": [
+  {
+   "id": "happy",
+   "words": [
+    "vui",
+    "happy",
+    "cute"
+   ]
+  },
+  {
+   "id": "robot",
+   "words": [
+    "robot",
+    "may"
+   ]
+  },
+  {
+   "id": "twirl",
+   "words": [
+    "xoay",
+    "twirl",
+    "spin",
+    "quay"
+   ]
+  },
+  {
+   "id": "hop",
+   "words": [
+    "nhay",
+    "hop",
+    "bunny",
+    "tho"
+   ]
+  },
+  {
+   "id": "wave",
+   "words": [
+    "song",
+    "wave",
+    "tay"
+   ]
+  },
+  {
+   "id": "party",
+   "words": [
+    "party",
+    "tiec"
+   ],
+   "withPets": true
+  }
+ ],
+ "hats": {
+  "straw": [
+   "rom",
+   "straw"
+  ],
+  "wool": [
+   "len",
+   "wool",
+   "beanie"
+  ],
+  "holiday": [
+   "noel",
+   "santa",
+   "holiday",
+   "le"
+  ],
+  "none": [
+   "khong",
+   "none",
+   "no"
+  ]
+ },
+ "scarves": {
+  "red": [
+   "do",
+   "red"
+  ],
+  "yellow": [
+   "vang",
+   "yellow"
+  ],
+  "blue": [
+   "xanh duong",
+   "xanh",
+   "blue"
+  ],
+  "green": [
+   "xanh la",
+   "green"
+  ],
+  "white": [
+   "trang",
+   "white"
+  ],
+  "pink": [
+   "hong",
+   "pink"
+  ],
+  "brown": [
+   "nau",
+   "brown"
+  ]
+ },
+ "itemNames": {
+  "straw": {
+   "vi": "mũ rơm",
+   "en": "the straw hat"
+  },
+  "wool": {
+   "vi": "mũ len",
+   "en": "the wool hat"
+  },
+  "holiday": {
+   "vi": "mũ Noel đỏ",
+   "en": "the red holiday hat"
+  },
+  "none": {
+   "vi": "không đội mũ",
+   "en": "no hat"
+  },
+  "red": {
+   "vi": "khăn đỏ",
+   "en": "the red scarf"
+  },
+  "yellow": {
+   "vi": "khăn vàng",
+   "en": "the yellow scarf"
+  },
+  "blue": {
+   "vi": "khăn xanh dương",
+   "en": "the blue scarf"
+  },
+  "green": {
+   "vi": "khăn xanh lá",
+   "en": "the green scarf"
+  },
+  "white": {
+   "vi": "khăn trắng",
+   "en": "the white scarf"
+  },
+  "pink": {
+   "vi": "khăn hồng",
+   "en": "the pink scarf"
+  },
+  "brown": {
+   "vi": "khăn nâu",
+   "en": "the brown scarf"
+  }
+ },
+ "danceNames": {
+  "happy": {
+   "vi": "vui vẻ",
+   "en": "happy"
+  },
+  "robot": {
+   "vi": "robot",
+   "en": "robot"
+  },
+  "twirl": {
+   "vi": "xoay vòng",
+   "en": "twirl"
+  },
+  "hop": {
+   "vi": "nhảy thỏ",
+   "en": "bunny hop"
+  },
+  "wave": {
+   "vi": "sóng tay",
+   "en": "arm wave"
+  },
+  "party": {
+   "vi": "quẩy cả nhà",
+   "en": "family party"
+  }
+ },
+ "lines": {
+  "tiny": [
+   {
+    "vi": "Cảm ơn {who} nha, thương ghê~",
+    "en": "Thank you {who}, that's so sweet~"
+   },
+   {
+    "vi": "Ui {who}, Nana cảm ơn nè!",
+    "en": "Aww {who}, thank you!"
+   },
+   {
+    "vi": "{who} dễ thương quá, cảm ơn nha.",
+    "en": "{who}, you're too kind, thank you."
+   }
+  ],
+  "small": [
+   {
+    "vi": "Cảm ơn {who} {amount} nha, thương ghê luôn!",
+    "en": "Thank you {who} for {amount}, love you!"
+   },
+   {
+    "vi": "U là trời, {who} ủng hộ {amount} nè! Cảm ơn nhiều!",
+    "en": "Oh my, {who} sent {amount}! Thank you so much!"
+   },
+   {
+    "vi": "Nana nhận được {amount} của {who} rồi, cảm ơn nha~",
+    "en": "Got your {amount}, {who}, thank you~"
+   },
+   {
+    "vi": "{who} ơi, {amount} đó hả? Thương xỉu up xỉu down!",
+    "en": "{who}, {amount}? I'm melting, thank you!"
+   }
+  ],
+  "merge": [
+   {
+    "vi": "Cảm ơn {names} nha, cả nhà dễ thương ghê!",
+    "en": "Thank you {names}, you're all so sweet!"
+   },
+   {
+    "vi": "Ối dồi ôi, {names} cùng ủng hộ Nana luôn! Cảm ơn nhiều!",
+    "en": "Whoa, {names} all sent gifts! Thank you so much!"
+   },
+   {
+    "vi": "Nana cảm ơn {names} nè, thương cả nhà!",
+    "en": "Thank you {names}, love you all!"
+   }
+  ],
+  "medium": [
+   {
+    "vi": "{who} ủng hộ {amount}! Đỉnh nóc kịch trần, Nana nhảy tặng nè!",
+    "en": "{who} sent {amount}! That's peak, here's a dance for you!"
+   },
+   {
+    "vi": "U là trời {amount} luôn! Cảm ơn {who}, nhảy một bài nha!",
+    "en": "{amount}, no cap! Thank you {who}, dance time!"
+   },
+   {
+    "vi": "Cảm ơn {who} {amount} nha! Nana múa liền cho coi!",
+    "en": "Thank you {who} for {amount}! Watch this dance!"
+   }
+  ],
+  "large": [
+   {
+    "vi": "{who} ơi, {amount} luôn hả! Cảm ơn nhiều, {who} chọn gì Nana làm nấy!",
+    "en": "{who}, {amount}?! Thank you, whatever you pick, I'll do it!"
+   },
+   {
+    "vi": "Ối dồi ôi {amount}! Cảm ơn {who}, chiều {who} liền nè!",
+    "en": "Whoa, {amount}! Thank you {who}, coming right up!"
+   },
+   {
+    "vi": "Cảm ơn {who} {amount} nha! Main character energy luôn!",
+    "en": "Thank you {who} for {amount}! Main character energy!"
+   }
+  ],
+  "huge": [
+   {
+    "vi": "Ét o ét! {who} ủng hộ {amount}! Nana mở hội liền!",
+    "en": "SOS! {who} sent {amount}! Party time!"
+   },
+   {
+    "vi": "Xỉu up xỉu down luôn! {amount} của {who}! Cả nhà quẩy thôi!",
+    "en": "I'm fainting! {amount} from {who}! Everyone, let's party!"
+   },
+   {
+    "vi": "{who} ơi {amount} đó! Cún với mèo, ra nhảy với Nana!",
+    "en": "{who}, {amount}! Puppy, kitty, come dance with me!"
+   }
+  ],
+  "topFan": [
+   {
+    "vi": "{who} là fan cứng số một của Nana rồi đó!",
+    "en": "{who} is now my number one fan!"
+   },
+   {
+    "vi": "Bảng kỷ lục có tên mới: fan cứng nhất là {who}!",
+    "en": "New name on the record board: top fan {who}!"
+   }
+  ],
+  "outfit": [
+   {
+    "vi": "{who} chọn {item}, Nana thay liền nè!",
+    "en": "{who} picked {item}, changing right now!"
+   },
+   {
+    "vi": "Okela, {item} theo ý {who} nha!",
+    "en": "Okay, {item} for {who}!"
+   }
+  ],
+  "dance": [
+   {
+    "vi": "{who} chọn điệu {dance}, nhạc lên!",
+    "en": "{who} picked the {dance} dance, music!"
+   },
+   {
+    "vi": "Điệu {dance} cho {who} nè!",
+    "en": "A {dance} dance for {who}!"
+   }
+  ],
+  "cook": [
+   {
+    "vi": "{who} muốn ăn {dish}? Lát Nana nấu liền nha!",
+    "en": "{who} wants {dish}? I'll cook it next!"
+   },
+   {
+    "vi": "Okela, món {dish} cho {who}, nấu ngay đây!",
+    "en": "Okay, {dish} for {who}, cooking it next!"
+   }
+  ],
+  "pick": [
+   {
+    "vi": "{who} không chọn, vậy Nana tự chọn nha!",
+    "en": "No pick from {who}, so I'll choose!"
+   },
+   {
+    "vi": "Để Nana chọn giùm {who} nè!",
+    "en": "Let me choose for you, {who}!"
+   }
+  ],
+  "gagBusy": [
+   {
+    "vi": "Hmm hmm, việc này còn dở…",
+    "en": "Hmm hmm, almost done here…"
+   },
+   {
+    "vi": "Để Nana làm nốt cái này đã…",
+    "en": "Let me just finish this…"
+   }
+  ],
+  "gagOuch": [
+   {
+    "vi": "Á! Đau mà! Xin lỗi xin lỗi, cảm ơn {who} nhiều nha!!",
+    "en": "Ouch! Sorry sorry, thank you {who}!!"
+   },
+   {
+    "vi": "Ui da! Tụi bây! Rồi rồi, cảm ơn {who} gấp đôi luôn!!",
+    "en": "Ow! You two! Okay okay, double thanks to {who}!!"
+   },
+   {
+    "vi": "Á á, mèo với cún tát Nana! Cảm ơn {who} nha, Nana quên mất!!",
+    "en": "Ah! The cat and the dog slapped me! Thank you {who}, I forgot!!"
+   }
+  ],
+  "gagMore": [
+   {
+    "vi": "Nhảy thêm một bài chuộc lỗi nè!",
+    "en": "An extra dance to say sorry!"
+   },
+   {
+    "vi": "Bù cho {who} một điệu nữa!",
+    "en": "One more dance to make it up to you, {who}!"
+   }
+  ],
+  "asleep": [
+   {
+    "vi": "(thì thầm) Cảm ơn {who} nha… sáng mai Nana cảm ơn đàng hoàng… zzz",
+    "en": "(whisper) Thank you {who}… a proper thank-you in the morning… zzz"
+   },
+   {
+    "vi": "(thì thầm) {who} tốt bụng ghê… zzz",
+    "en": "(whisper) {who}, so kind… zzz"
+   }
+  ]
+ }
+}

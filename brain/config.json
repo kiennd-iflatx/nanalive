@@ -238,6 +238,7 @@
     "sleepy"
   ],
   "spots": ["workbench", "sewing"],
+  "donate": { "_doc": "(donate) fakeInput: the owner's test page (:7790) has a fake donate box (POST /donate, src dev, no money); set false when real platforms are joined", "fakeInput": true },
   "safety": {
     "crisisWords": [
       "tự tử",

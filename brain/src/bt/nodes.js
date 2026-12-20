@@ -142,6 +142,12 @@ export class FeedReact extends Node {
   static get descriptor() { return def('FeedReact', 'Action', 'Sau khi cho ăn: khoảng 1/4 lần (p) gửi gợi ý cho trang: các bé chen nhau (jostle) hoặc một bé nhảy đớp (snap). animal = hen duck pig rabbit sheep cow capybara dog cat.', { args: [arg('animal', 'string', 'con vật'), arg('p', 'float?', 'xác suất, mặc định 0.25')], status: ['success'] }); }
 }
 
+// (donate) a step of a donation's show (live/donate.js): her words, a page op (fx / dance / wear / pet_slap), a dish to cook
+export class DonateStep extends Node {
+  onTick(tree) { const lay = L(tree); return lay.live?.donate ? lay.live.donate.runStep(tree.owner, num(this.args.i, 0)) : S; }
+  static get descriptor() { return def('DonateStep', 'Action', 'Một bước của màn cảm ơn donate (live/donate.js): câu nói, lệnh cho trang (fx, dance, wear, pet_slap), món nấu tiếp. Chỉ trong cây donate do code dựng.', { args: [arg('i', 'int', 'số thứ tự bước')], status: ['success', 'running'] }); }
+}
+
 // ---------- decision nodes: the only places the model is called ----------
 
 export class AskAI extends Node {
@@ -309,7 +315,7 @@ export class PickThing extends Node {
   static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, FeedReact, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, FeedReact, DonateStep, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

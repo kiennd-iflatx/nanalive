@@ -377,7 +377,7 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null, subLang = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
@@ -390,7 +390,7 @@ export class BtLayer {
     else {
       if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
       // (owner 20/12) the second small line: the language the audience chats in (a rolling tally); the main line is English
-      const sl = this.audience.current(this.now());
+      const sl = subLang || this.audience.current(this.now()); // (donate: the donor's own language for the small line)
       if (sl !== 'en' && this.cfg.i18n?.enabled !== false) { const sub = subText || inLang(text, sl) || this.trans.get(text, sl); line.subLang = sl; if (sub) line.sub = clip(sub, this.cfg.limits.sayMaxChars * 2); }
     }
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
@@ -953,6 +953,7 @@ export class BtLayer {
       return;
     }
     if (ev.kind === 'donate') { // (brain-decide §4: prepared; YouTube is not joined yet)
+      if (this.live.on('donate')) { this.live.donate.onDonate(ev, now); return; } // (donate: the show by its tier, no model call)
       const who = ev.from || 'bạn';
       this.live.noteJournal({ kind: 'donate' });
       this.b.memory.seePerson(who, now);

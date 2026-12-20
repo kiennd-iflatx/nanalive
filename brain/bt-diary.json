@@ -209,6 +209,30 @@
         "vi": "Ngày hôm nay nhẹ nhàng như tách trà ấm.",
         "en": "Today was gentle, like a warm cup of tea."
       }
+    ],
+    "donors": [
+      {
+        "vi": "Cảm ơn {names} đã ủng hộ Nana hôm nay, thương ghê.",
+        "en": "Thank you {names} for your gifts today, so sweet."
+      },
+      {
+        "vi": "Hôm nay {names} tặng quà cho Nana, Nana nhớ hoài luôn.",
+        "en": "Today {names} sent me gifts. I'll remember it forever."
+      },
+      {
+        "vi": "Nhờ {names} ủng hộ mà Nana được nhảy cả buổi, vui ghê.",
+        "en": "Thanks to {names}, I danced all day. So fun."
+      }
+    ],
+    "donorsMany": [
+      {
+        "vi": "Cảm ơn {names} và nhiều bạn nữa đã ủng hộ Nana hôm nay.",
+        "en": "Thank you {names} and many more for your gifts today."
+      },
+      {
+        "vi": "Hôm nay {names} và cả nhà tặng quà cho Nana, thương ghê.",
+        "en": "Today {names} and so many others sent gifts. So sweet."
+      }
     ]
   },
   "chatters": [

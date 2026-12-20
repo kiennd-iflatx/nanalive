@@ -16,7 +16,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -34,7 +34,14 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // season, a holiday, a job in the rain with the raincoat, a viewers' vote) and again on hello. feed_react {animal, kind}: a
 // hint for the page, about 1 feed in 4: the fed animals jostle (push each other to the food) or snap (one leaps and
 // snaps the food from the air; app/game-copy feed-react.js); animal = hen | duck | pig | rabbit | sheep | cow | capybara | dog | cat.
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react'];
+// (donate, docs/DONATE-NOP.md) fx {kind, sec}: a page effect over the picture (FX_KINDS); dance {id, sec, with?}: a dance of the
+// page's own list (bt-donate.json dances: the page fills in the real clips; with = ['dog', 'cat'] dance along), she holds no other
+// body command for sec; pet_slap {target: 'nana', by: ['cat', 'dog']}: the cat and the dog run to her and slap her (the "forgot
+// to thank" gag, Cà khịa style).
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap'];
+export const FX_KINDS = ['hearts', 'confetti', 'sparkles', 'fireworks'];
+export const PETS = ['cat', 'dog'];
+export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube'];
 export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday'];
 export const WEAR_COLOURS = ['red', 'yellow', 'blue', 'green', 'white', 'pink', 'brown'];
 export const WEAR_COATS = ['none', 'raincoat'];
@@ -110,8 +117,10 @@ export function parseTabMessage(raw) {
   if (kind === 'weather') {
     return { ok: true, msg: { t: 'event', kind, from: str(m.from, 30), to: str(m.to, 30) } };
   }
-  if (kind === 'donate') {
-    return { ok: true, msg: { t: 'event', kind, from: str(m.from, 40) || 'ai đó', amount: str(m.amount, 20), text: str(m.text, 140) } };
+  if (kind === 'donate') { // (donate) amount: a number (or a string such as "20.000đ", read by live/donate.js); currency: 3 letters
+    const amount = num(m.amount) ?? str(m.amount, 20);
+    const currency = typeof m.currency === 'string' && /^[A-Za-z]{3}$/.test(m.currency.trim()) ? m.currency.trim().toUpperCase() : null;
+    return { ok: true, msg: { t: 'event', kind, from: str(m.from, 40) || 'ai đó', amount, currency, text: str(m.text, 140), src: DONATE_SRC.includes(m.src) ? m.src : 'dev', lang: str(m.lang, 8) } };
   }
   // khia
   if (!['targeted', 'start', 'won', 'lost'].includes(m.what)) return { ok: false, why: 'bad khia what' };
@@ -165,6 +174,12 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       c.animal = FEED_ANIMALS.includes(fields.animal) ? fields.animal : 'hen';
       c.kind = FEED_KINDS.includes(fields.kind) ? fields.kind : 'jostle';
       break;
+    case 'fx': c.kind = FX_KINDS.includes(fields.kind) ? fields.kind : 'hearts'; c.sec = Math.max(1, Math.min(10, num(fields.sec) ?? 3)); break;
+    case 'dance':
+      c.id = String(fields.id || 'happy').replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'happy'; c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
+      if (Array.isArray(fields.with)) { const w = fields.with.filter((x) => PETS.includes(x)); if (w.length) c.with = w; }
+      break;
+    case 'pet_slap': c.target = 'nana'; c.by = (Array.isArray(fields.by) ? fields.by : PETS).filter((x) => PETS.includes(x)); if (!c.by.length) c.by = [...PETS]; break;
     case 'names':
       c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));
       break;

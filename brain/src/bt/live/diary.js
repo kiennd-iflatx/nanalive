@@ -38,6 +38,7 @@ export class Diary {
     const t = this.day();
     if (e.kind === 'poll_end' && e.winner) t.polls.push({ winner: String(e.winner).slice(0, 40), who: (Array.isArray(e.who) ? e.who : []).slice(0, 12) });
     if (e.kind === 'story' && e.fun && e.id) t.stories.push(String(e.id));
+    if (e.kind === 'donate' && e.who) { t.donors ||= []; if (!t.donors.includes(e.who)) t.donors.push(String(e.who).slice(0, 24)); if (t.donors.length > 20) t.donors = t.donors.slice(-20); } // (donate: tonight's diary thanks them by name)
     if (t.polls.length > 6) t.polls = t.polls.slice(-6);
   }
 
@@ -119,7 +120,8 @@ export class Diary {
     const chatters = Object.entries(liveSeen).filter(([, at]) => at >= t.startAt).sort((a, b) => a[1] - b[1]).map(([n]) => this.cleanName(n)).filter(Boolean);
     const weather = ['snow', 'rain', 'clear', 'other'].find((k) => t.weathers.includes(k)) || null;
     const record = this.live.records?.cite(t.startAt) || null;
-    return { weather, polls: t.polls, requests, jobs, story, chatters, record };
+    const donors = (t.donors || []).map((n) => this.cleanName(n)).filter(Boolean);
+    return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors };
   }
 
   /** tonight's lines: [{vi, en}], minLines..maxLines, at most maxNames viewer names */
@@ -130,6 +132,12 @@ export class Diary {
     const take = (names, n) => { const out = []; for (const x of names) { if (out.length >= n || named.length >= capN) break; if (!named.includes(x)) { named.push(x); out.push(x); } else if (!out.includes(x)) out.push(x); } return out; };
     const line = (kind, list, v, vEn = v) => { const tpl = this.pick(kind, list); if (!tpl) return null; const vi = fill(tpl.vi, v); const enL = fill(tpl.en, vEn); return this.L.b.safety.sayIsSafe(vi) ? { vi: cap(vi), en: cap(enL), kind } : null; };
     const facts = [];
+    // (donate) the donors first: they are thanked by name (the names count toward maxNames)
+    if (F.donors.length && D.facts.donors) {
+      const who = take(F.donors, capN);
+      const more = F.donors.length > who.length;
+      if (who.length) facts.push(line(more ? 'donorsMany' : 'donors', more ? D.facts.donorsMany : D.facts.donors, { names: more ? who.join(', ') : joinVi(who) }, { names: more ? who.join(', ') : joinEn(who) }));
+    }
     const poll = F.polls.find((p) => p.winner);
     if (poll) {
       const winnerEn = toEn(poll.winner);

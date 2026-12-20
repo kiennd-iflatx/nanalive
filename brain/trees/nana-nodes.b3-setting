@@ -1244,6 +1244,25 @@
     ]
   },
   {
+    "name": "DonateStep",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Một bước của màn cảm ơn donate (live/donate.js): câu nói, lệnh cho trang (fx, dance, wear, pet_slap), món nấu tiếp. Chỉ trong cây donate do code dựng.",
+    "args": [
+      {
+        "name": "i",
+        "type": "int",
+        "desc": "số thứ tự bước"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
     "name": "EndJob",
     "type": "Action",
     "group": [

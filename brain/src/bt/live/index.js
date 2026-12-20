@@ -20,8 +20,9 @@ import { Records } from './records.js';
 import { Flavours } from './flavour.js';
 import { Outfit } from './outfit.js';
 import { Prompts } from './prompts.js';
+import { Donations } from './donate.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true }; // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json' }; // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|wake-night|bedtime|sleep|diary)$/; // (diary: the story waits for the diary's last line)
@@ -47,6 +48,7 @@ export class Live {
     this.flavours = new Flavours(this); // (lively-1) the day's flavour + the weather's weights
     this.outfit = new Outfit(this);     // (lively-1) wear {hat, scarf, coat}
     this.prompts = new Prompts(this);   // (lively-1) a light question to a quiet room
+    this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
   }
 
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
@@ -143,5 +145,6 @@ export class Live {
     if (this.on('flavours')) this.flavours.step(now);
     if (this.on('outfit')) this.outfit.step(now);
     if (this.on('prompts')) this.prompts.step(now);
+    if (this.on('donate')) this.donate.step(now);
   }
 }
