@@ -35,6 +35,10 @@ const brain = new Brain({ cfg, mind: mind || new MockMind(cfg), log });
 const { YouTubeChat } = await import('./youtube-chat.js');
 brain.youtube = new YouTubeChat({ cfg, brain, key: process.env.YT_API_KEY, log });
 brain.youtube.start();
+// (twitch-chat) the Twitch chat, read only, anonymous (no secret): off unless config twitch.enabled and twitch.channel
+const { TwitchChat } = await import('./twitch-chat.js');
+brain.twitch = new TwitchChat({ cfg, brain, log });
+brain.twitch.start();
 let srv;
 try {
   srv = await startServer({ cfg, brain, log });
@@ -44,6 +48,6 @@ try {
 }
 log(`Nana brain: game ${process.env.NANA_GAME_URL || cfg.game.url}/resident  music: http://${cfg.host}:${srv.port}/music/  mind: ${brain.mind.kind}${brain.mind.kind === 'claude' ? ` (${cfg.models.reply})` : ''}`);
 
-const stop = async () => { log('stopping'); await brain.youtube?.stop(); brain.memory.save(); await srv.close(); process.exit(0); };
+const stop = async () => { log('stopping'); await brain.youtube?.stop(); await brain.twitch?.stop(); brain.memory.save(); await srv.close(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
