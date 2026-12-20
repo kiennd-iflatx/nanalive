@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkPlan, planTree, skillList, MOMENTS, STICKERS } from './skills.js';
 import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
+import { liveThings } from './things.js';
 import { normalize, clip, dayStamp } from '../util.js';
 
 export const DIRECT_DEFAULTS = {
@@ -161,7 +162,7 @@ export class Director {
     const tpl = this.matchLearned(text);
     const useTpl = tpl && this.canChange(now);
     if (!useTpl && (!this.available(now) || !this.canChange(now))) return false;
-    this.reflex(now, { sticker: 'question' });
+    this.reflex(now, { sticker: 'puzzled' });
     if (useTpl) {
       const r = checkPlan(tpl.plan, { layer: this.L, who, allowJob: false });
       if (r.ok) { this.stats.learnedUsed += 1; tpl.uses = (tpl.uses || 0) + 1; this.b.memory.save(); this.run(r.plan, { who, source: 'learned', learned: tpl.type }); return true; }
@@ -172,9 +173,28 @@ export class Director {
     return true;
   }
 
+  // ---------- a viewer's "đi xích đu đi" (the home's things, things.js) ----------
+  /** the thing is there: the code's own plan (no model): a line, to it, its act, a sticker. Not there: the model says
+   *  so knowing the home's things (no made-up swing); no model: the code's line. -> false: the old way */
+  onThing(rec, info, now) {
+    const L = this.L; const who = rec.ev.from;
+    if (!this.canChange(now)) return false;
+    const t = liveThings(L).find((x) => info.kinds.some((k) => String(x.kind).toLowerCase().replace(/[^a-z0-9]/g, '') === k) && x.acts.length);
+    this.reflex(now, { sticker: t ? 'happy' : 'puzzled' });
+    if (t) {
+      const line = L.pickLine('thing.go', { vars: { who, thing: t.name }, kind: 'reply' });
+      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.acts[0], sec: 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false });
+      if (r.ok) { this.run(r.plan, { who, source: 'code', trigger: 'thing' }); return true; }
+    }
+    const none = () => L.say(L.pickLine('thing.none', { vars: { who, thing: info.name }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
+    if (this.available(now)) { this.ask('ask', { who, text: rec.ev.text, thingMissing: info.name }, (plan) => this.run(plan, { who, source: 'ai', trigger: 'ask' }), none, { allowJob: false }); return true; }
+    none();
+    return true;
+  }
+
   // ---------- events: rain / snow starting, a visitor, a donation ----------
   onEvent(kind, extra, fallback, now = this.now()) {
-    const sticker = kind === 'rain' ? 'rain' : kind === 'snow' ? 'snow' : kind === 'donate' ? 'gift' : 'smile';
+    const sticker = kind === 'rain' ? 'startled' : kind === 'donate' ? 'loving' : 'happy';
     if (kind === 'donate') this.reflex(now, { face: 'love', sticker });
     if (!this.available(now) || !this.canChange(now) || this.L.asleep()) return false;
     if (kind !== 'donate') this.sticker(sticker, now);

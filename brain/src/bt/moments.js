@@ -10,11 +10,11 @@ import { normalize, dayStamp } from '../util.js';
 const SELF = /(?<!\p{L})(tui|tôi|mình|em|tớ|tao|mik|mk|me|my)(?!\p{L})/u;
 const OTHER = /(?<!\p{L})(mẹ|ba|bố|anh|chị|em gái|em trai|bạn|vợ|chồng|con|ông|bà|cô|chú|dì|cậu)\s+(tui|tôi|mình|em|tớ|tao)(?!\p{L})/u;
 export const MOMENT_KINDS = {
-  birthday: { re: /(sinh nhật|sinh nhat|(?<!\p{L})sn(?!\p{L})|birthday|bday)/iu, moment: 'cake', sticker: 'cake', face: 'happy', remember: (d) => `sinh nhật ${d}` },
-  exam: { re: /(thi đỗ|thi đậu|đậu rồi|đỗ rồi|đậu đại học|đỗ đại học|trúng tuyển|được học bổng|thi được \d|điểm cao|passed( the)? exam|got (an )?a\b)/iu, moment: 'clap', sticker: 'star', face: 'happy', remember: (d) => `thi đỗ ${d}` },
-  sad: { re: /(buồn quá|buồn ghê|buồn lắm|chán đời|mệt mỏi quá|thi trượt|thi rớt|bị rớt|chia tay|mất việc|bị đuổi việc|ốm rồi|bị ốm|nhớ nhà|cô đơn quá|khóc|sad today|i'?m sad)/iu, moment: 'tea', sticker: 'heart', face: 'sad', remember: (d) => `${d} có chuyện buồn` },
-  thanks: { re: /(cảm ơn nana nhiều|cảm ơn nana rất nhiều|thương nana nhất|nana là nhất|yêu nana nhiều|cảm ơn vì đã ở đây|nhờ nana mà|thank you so much)/iu, moment: 'thanks', sticker: 'heart', face: 'love', remember: null },
-  donate: { re: null, moment: 'thanks', sticker: 'gift', face: 'love', remember: null },
+  birthday: { re: /(sinh nhật|sinh nhat|(?<!\p{L})sn(?!\p{L})|birthday|bday)/iu, moment: 'cake', sticker: 'laugh', face: 'happy', remember: (d) => `sinh nhật ${d}` },
+  exam: { re: /(thi đỗ|thi đậu|đậu rồi|đỗ rồi|đậu đại học|đỗ đại học|trúng tuyển|được học bổng|thi được \d|điểm cao|passed( the)? exam|got (an )?a\b)/iu, moment: 'clap', sticker: 'laugh', face: 'happy', remember: (d) => `thi đỗ ${d}` },
+  sad: { re: /(buồn quá|buồn ghê|buồn lắm|chán đời|mệt mỏi quá|thi trượt|thi rớt|bị rớt|chia tay|mất việc|bị đuổi việc|ốm rồi|bị ốm|nhớ nhà|cô đơn quá|khóc|sad today|i'?m sad)/iu, moment: 'tea', sticker: 'loving', face: 'sad', remember: (d) => `${d} có chuyện buồn` },
+  thanks: { re: /(cảm ơn nana nhiều|cảm ơn nana rất nhiều|thương nana nhất|nana là nhất|yêu nana nhiều|cảm ơn vì đã ở đây|nhờ nana mà|thank you so much)/iu, moment: 'thanks', sticker: 'loving', face: 'love', remember: null },
+  donate: { re: null, moment: 'thanks', sticker: 'loving', face: 'love', remember: null },
 };
 export const FOLLOW_DAYS = 7;
 

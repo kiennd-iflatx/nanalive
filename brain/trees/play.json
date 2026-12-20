@@ -1,0 +1,395 @@
+{
+  "version": "1.0.0",
+  "name": "play",
+  "desc": "(brain-decide) Ra sân chơi với đồ trong nhà: xích đu, vòng ngựa, bập bênh, ghế bập bênh, kính thiên văn, nhà cây… (state.things; đồ lâu chưa chơi trước). Không có đồ: đi dạo một vòng sân.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "33",
+    "name": "Sequence",
+    "desc": "play",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "5",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ra sân chơi một chút",
+              "cam": "WIDE",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "play.open",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_cheer",
+              "sec": 3,
+              "secMax": 4,
+              "face": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "28",
+        "name": "Loop",
+        "desc": "",
+        "args": {
+          "minMin": 2,
+          "maxMin": 3.5
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "27",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "16",
+                "name": "Selector",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "11",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "6",
+                        "name": "PickThing",
+                        "desc": "",
+                        "args": {
+                          "use": "acts"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "7",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "{thingSpot}"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "8",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "{thingTitle}",
+                          "cam": "MED",
+                          "mood": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "9",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "{thingAct}",
+                          "sec": 10,
+                          "secMax": 13
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "10",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "play.mid",
+                          "chance": 0.3
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "15",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "12",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Đi dạo một vòng sân",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "13",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "porch"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "14",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "26",
+                "name": "Weighted",
+                "desc": "một cử động nhỏ giữa hai đồ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "19",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "17",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Cười khúc khích",
+                          "cam": "CLOSE",
+                          "mood": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "18",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_clap",
+                          "sec": 3,
+                          "secMax": 4,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "22",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "20",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Hít một hơi gió",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "21",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_stretch",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "25",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "23",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngó quanh sân",
+                          "cam": "OTS",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "24",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 5,
+                          "secMax": 7
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "32",
+        "name": "Sequence",
+        "desc": "đóng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "29",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Phủi áo, về nhà",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "30",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_stretch",
+              "sec": 4,
+              "secMax": 5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "31",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "play.close",
+              "chance": 0.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

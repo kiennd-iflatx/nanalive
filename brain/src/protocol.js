@@ -23,7 +23,9 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // changes (bt/world.js), for the page (app v2) to show.
 // board {show, genre, title, forName?, materials:[{name, qty?}], steps:[{text}], current, done} | {show:false}
 // (interact, docs/CRAFT-DEV.md): the recipe / project card at the left edge of the video (app/src/board-v2.js).
-// sticker {kind} (brain-decide): a little bubble over her head (bt.stickerVia 'op'; by default it goes as the overlay act sticker_<kind>)
+// sticker {kind} (brain-decide): the game's feeling bubble over her head, 1.5–3 s; kind = a game feeling name
+// (laugh mischievous startled scared holdbreath smug happy sad cross sleepy hungry loving; worried puzzled cry sheepish
+// suspicious breathless: the game's shared faces)
 export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker'];
 export const BOARD_GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
 const MAX_TEXT = 500;
@@ -57,7 +59,7 @@ export function parseTabMessage(raw) {
       spots = {};
       for (const [k, v] of Object.entries(m.spots).slice(0, 200)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = [v[0], v[1]];
       if (!Object.keys(spots).length) spots = null;
-      else if (Array.isArray(m.things)) things = m.things.slice(0, 80).filter((t) => t && typeof t === 'object').map((t) => ({ id: str(String(t.id ?? ''), 40), kind: str(t.kind, 40), spot: str(t.spot, 40) })).filter((t) => t.kind && spots[t.spot]);
+      else if (Array.isArray(m.things)) things = m.things.slice(0, 80).filter((t) => t && typeof t === 'object').map((t) => ({ id: str(String(t.id ?? ''), 40), kind: str(t.kind, 40), spot: str(t.spot, 40), ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 6) } : {}) })).filter((t) => t.kind && spots[t.spot]);
     }
     return {
       ok: true,
@@ -67,7 +69,8 @@ export function parseTabMessage(raw) {
         weather: str(m.weather, 30), hour: num(m.hour), night: !!m.night, people,
         season: str(m.season, 20), // §2.4 (optional): spring | summer | autumn | winter (or xuân / hạ / thu / đông)
         khia: m.khia && typeof m.khia === 'object' ? { in: !!m.khia.in, side: str(m.khia.side, 20) } : null,
-        // (brain-decide §6) the page's own map on the first state of a connection: {name: [x, z]} and the yard things
+        // (brain-decide §6) the page's own map on the first state of a connection: {name: [x, z]} and the home's things
+        // [{id, kind, spot, acts}] (docs/HOME-THINGS.md)
         ...(spots ? { spots, things } : {}),
       },
     };
@@ -121,7 +124,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.project) c.project = { id: String(fields.project.id), day: fields.project.day, step: String(fields.project.step) };
       if (fields.state) c.state = { ...fields.state };
       break;
-    case 'sticker': c.kind = String(fields.kind || '').slice(0, 20); break;
+    case 'sticker': c.kind = String(fields.kind || '').replace(/[^a-z]/g, '').slice(0, 20); break;
     case 'board':
       c.show = !!fields.show;
       if (c.show) {

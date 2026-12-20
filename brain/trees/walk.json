@@ -1066,6 +1066,74 @@
                     ]
                   }
                 ]
+              },
+              {
+                "id": "104",
+                "name": "AlwaysSuccess",
+                "desc": "đồ trong nhà để ngắm (state.things không có act): ghé ngắm",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "103",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "99",
+                        "name": "PickThing",
+                        "desc": "",
+                        "args": {
+                          "use": "look"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "100",
+                        "name": "Goto",
+                        "desc": "",
+                        "args": {
+                          "spot": "{thingSpot}"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "101",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "{thingTitle}",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "102",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 7,
+                          "secMax": 9
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

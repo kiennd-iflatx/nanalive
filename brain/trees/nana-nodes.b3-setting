@@ -1278,7 +1278,7 @@
     "group": [
       "Nana"
     ],
-    "desc": "Đi tới chỗ (spot). Đã ở đó: xong ngay. Chỗ hỏng: thử chỗ gần nhất (2 lần) rồi đứng tại chỗ. Bị lệnh khác chen: đi lại.",
+    "desc": "Đi tới chỗ (spot; {thingSpot}: chỗ của đồ PickThing vừa chọn). Đã ở đó: xong ngay. Chỗ hỏng: thử chỗ gần nhất (2 lần) rồi đứng tại chỗ. Bị lệnh khác chen: đi lại.",
     "args": [
       {
         "name": "spot",
@@ -1481,6 +1481,35 @@
     ]
   },
   {
+    "name": "PickThing",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.",
+    "args": [
+      {
+        "name": "kinds",
+        "type": "string?",
+        "desc": "loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ"
+      },
+      {
+        "name": "act",
+        "type": "string?",
+        "desc": "chỉ đồ có act này"
+      },
+      {
+        "name": "near",
+        "type": "bool?",
+        "desc": "chỉ đồ ngay chỗ cô đang đứng"
+      }
+    ],
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
     "name": "ProjectDay",
     "type": "Condition",
     "group": [
@@ -1642,7 +1671,7 @@
     "group": [
       "Nana"
     ],
-    "desc": "Bong bóng nhỏ trên đầu Nana 1,5–3 s (heart cake question idea sleep music smile star flower tear gift sun rain snow). Thân cũ bỏ qua.",
+    "desc": "Bong bóng cảm xúc của game trên đầu Nana 1,5–3 s (happy loving laugh puzzled sleepy hungry startled smug mischievous sad cross …). Thân cũ bỏ qua.",
     "args": [
       {
         "name": "kind",

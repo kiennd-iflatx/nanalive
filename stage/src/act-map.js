@@ -19,7 +19,6 @@ import { FACES } from './nana/faces.js';
 import { PROPS } from './nana/props.js';
 import { UAL_PICK } from './nana/ual.js';
 import { bedHere, intoBed, outOfBed } from './nana/bed.js';
-import { STICKER_KINDS } from './nana/stickers.js';
 
 export const ACT_MAP = {
   // --- home_* (things around the cottage)
@@ -92,10 +91,6 @@ export const ACT_MAP = {
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
-
-// (brain-decide §3) stickers: sticker_<kind> shows a little bubble over her head (nana.sticker); her act goes on (no
-// motion of its own: the clip is only the act map's rule that every entry names one)
-for (const k of STICKER_KINDS) ACT_MAP[`sticker_${k}`] = { clip: 'idle', sticker: k };
 
 // resident.postures: the brain's "how she rests" names
 export const POSTURE_MAP = {
@@ -196,8 +191,6 @@ export function createActor(nana, { rand = Math.random } = {}) {
     act(name, { mood = 'calm', hold, variant = true } = {}) {
       const entry = actEntry(name);
       if (!entry) return Promise.reject(new Error(`no act "${name}"`));
-      // (brain-decide) a sticker over her head: her act goes on
-      if (entry.sticker) { nana.sticker?.(entry.sticker); return Promise.resolve(true); }
       // a reaction act (home_nod): over what she is doing, her act goes on (brain-requests2)
       if (entry.react) {
         if (entry.look === 'camera') { const cam = (nana.interests?.() || []).find((p) => p.kind === 'camera'); if (cam && nana.lookFor) nana.lookFor(cam, 1.6); }
