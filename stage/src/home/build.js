@@ -10,11 +10,40 @@ const box = (w, h, d, c, x, y, z, rot) => (rot ? [w, h, d, c, x, y, z, rot] : [w
 // ---------- the house ----------
 // A wall: a run along x (front/back) or z (left/right) with openings; -> boxes in the wall's own frame (u along it,
 // y up, v across: + = outside) plus the openings for cutaway's window test.
+// map-zoo (owner 20/12: the house must match the Zoo yard): the walls are built as the Zoo game's cabin is
+// (game-copy homestead/cabin.js): a dark core, rows of planks of their own length and tone outside (a stone row at the
+// foot) and lighter planks inside, a dark gap between them; never flush with the core or a frame (no flicker)
+const ZOO = { wood: [0xb7803f, 0xa87038, 0xc28a4a, 0x9e6a36], plankIn: [0xe6b774, 0xdcad6a, 0xedc182, 0xd5a564], stone: [0xa39d90, 0x948e82, 0xb0aa9c, 0x8a857a], core: 0x5b3a21 };
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+/** A tone of a list, a little varied (paint.js vary): every plank its own. */
+export function zooTone(list, k = 0.05) {
+  const c = list[Math.floor(rnd() * list.length)]; const f = 1 + (rnd() * 2 - 1) * k;
+  const ch = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
+}
+const ROW = 0.3;
 function wallBoxes(len, H, T, openings, colours) {
   const out = [];
   const ops = [...openings].sort((a, b) => a.at - b.at);
   let u = -len / 2;
-  const piece = (u0, u1, y0, y1) => { if (u1 - u0 > 0.01 && y1 - y0 > 0.01) out.push(box(u1 - u0, y1 - y0, T, colours.wall, (u0 + u1) / 2, (y0 + y1) / 2, 0)); };
+  const piece = (u0, u1, y0, y1) => {
+    if (!(u1 - u0 > 0.01 && y1 - y0 > 0.01)) return;
+    out.push(box(u1 - u0, y1 - y0 - 0.008, T - 0.04, ZOO.core, (u0 + u1) / 2, (y0 + y1) / 2, 0)); // (4 mm short of a sill or a lintel: never flush with it)
+    for (let r = Math.floor(y0 / ROW + 1e-6); r * ROW < y1 - 0.02; r += 1) {
+      const a = Math.max(y0, r * ROW); const b = Math.min(y1, (r + 1) * ROW);
+      if (b - a < 0.05) continue;
+      for (const side of [1, -1]) {
+        let x = u0;
+        while (x < u1 - 0.02) {
+          let w = Math.min(u1 - x, 1.0 + rnd() * 1.5); if (u1 - (x + w) < 0.35) w = u1 - x;
+          const tone = side > 0 ? zooTone(r === 0 ? ZOO.stone : ZOO.wood, r === 0 ? 0.07 : 0.05) : zooTone(ZOO.plankIn, 0.045);
+          out.push(box(w - 0.03, b - a - 0.025, 0.05, tone, x + w / 2, (a + b) / 2, side * (T / 2 - 0.013)));
+          x += w;
+        }
+      }
+    }
+  };
   for (const o of ops) {
     const a = o.at - o.w / 2; const b = o.at + o.w / 2;
     piece(u, a, 0, H);
@@ -57,7 +86,7 @@ function houseParts(h) {
       const n = 8;
       for (let i = 0; i < n; i += 1) {
         const y0 = H + ((h.ridge - H) * i) / n; const y1 = H + ((h.ridge - H) * (i + 1)) / n;
-        boxes.push(box(w.len * (1 - (i + 0.5) / n), y1 - y0, T, 'wall', 0, (y0 + y1) / 2, 0));
+        boxes.push(box(w.len * (1 - (i + 0.5) / n), y1 - y0, T, zooTone(ZOO.wood, 0.05), 0, (y0 + y1) / 2, 0));
       }
     }
     out[name] = { ...w, boxes, openings: open(name).map((o) => ({ ...o })), glass: ops.filter((o) => !o.door).map((o) => box(o.w - 0.08, o.h - 0.06, 0.02, 'glass', o.at, (o.sill ?? 0) + o.h / 2, 0)) };
@@ -96,7 +125,9 @@ export function buildHome(data, { material = null } = {}) {
   const mat = material || toonMaterial();
   const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, emissive: 0x000000 });
   const root = new THREE.Group(); root.name = 'home';
-  const mesh = (boxes, name, m = mat) => { const g = bake(boxes, HOME_COLOURS, [0, 0, 0], 1); const ms = new THREE.Mesh(g, m); ms.name = name; ms.castShadow = true; ms.receiveShadow = true; return ms; };
+  // (map-zoo: every block its own tone, a little off its colour, as the Zoo game's blocks are; the glass and lights keep theirs)
+  const jit = (list) => list.map((e) => (Array.isArray(e) ? (typeof e[3] === 'string' && !/^(glass|glow|white|ink)$/.test(e[3]) && HOME_COLOURS[e[3]] != null ? [e[0], e[1], e[2], zooTone([HOME_COLOURS[e[3]]], 0.04), ...e.slice(4)] : e) : { ...e, boxes: jit(e.boxes) }));
+  const mesh = (boxes, name, m = mat) => { const g = bake(m === mat && data.zooLook ? jit(boxes) : boxes, HOME_COLOURS, [0, 0, 0], 1); const ms = new THREE.Mesh(g, m); ms.name = name; ms.castShadow = true; ms.receiveShadow = true; return ms; };
   const h = data.house;
   const hp = houseParts(h);
   const walls = [];

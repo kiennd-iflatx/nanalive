@@ -14,7 +14,7 @@ file mới `app/src/board-v2.js`, **4 dòng** trong `app/src/main-v2.js`. Không
 | Món lạ "bánh chuối" | câu hứa ngay ≤ 5 s ("Bin ơi, bánh chuối thì Nana chưa rành, để Nana tìm hiểu nha."); khi rảnh (≥ 90 s không chat, tay rảnh, không ngủ) tra **1 lần** (mind thử), lưu `knowledge/recipes/banh-chuoi.json`, báo đúng tên cả hai người hỏi ("Bin với Mây ơi, Nana tìm hiểu bánh chuối rồi nè: …") + bảng; lần sau "công thức bánh chuối" → trả lời từ sổ, **0 lần gọi AI**, 0 USD |
 | Ảnh CPU bảng công thức | `docs/review/interact/board-start.png`, `board-mid.png`, `board-done.png` (khung 1920×1080 đúng chỗ thật, có hộp phụ đề) + `board-looks.png` (4 kiểu recipe / garden / blueprint / pattern) |
 | Trang :7790 hiện lời Nana | `GET /feed?after=n`, trang hỏi mỗi 800 ms; câu người xem + câu Nana (tên "Nana", nền hồng), cả câu Nana tự nói; test HTTP thật (`test/feed.test.js`) |
-| Test | `npm run brain:test` **102/102** (90 cũ + 12 mới); `cd app && npm test` **33/33** (29 + 4 mới); `npm run build` OK; stage 121/121, director 33/33 (không đổi) |
+| Test | `npm run brain:test` **102/102** (90 cũ + 12 mới); `cd app && npm test` **36/36** (sau khi gộp `dev` e96b85f map-zoo; 4 test bảng mới); `npm run build` OK; stage 121/121, director 33/33 (không đổi) |
 | bt-sim 24 h | khoảng trống lúc thức max **15,0 s**; lặp câu trong 2 h: **0**; USD **0,08/ngày**; seed 3, 11, đông+tuyết: cùng kết quả (15,0 s, 0 lặp, 0,08 USD) |
 
 Bảng 46 dòng (`test/requests-table.js`): vẫn 46/46 ở cả 3 trạng thái + lúc ngủ, **siết hạn**: lời ≤ 5 s (trước 6 s, chat vu vơ
@@ -80,9 +80,12 @@ trước 25 s và không kiểm), chào ≤ 6 s (trước 35 s).
 
 ```
 npm run brain:test                      # 102 test
-cd app && npm test && npm run build     # 33 test
+cd app && npm test && npm run build     # 36 test
 node brain/scripts/bt-sim.js 24         # 24 h: awake gap, lặp câu, USD
 cd app && node scripts/board-pics.mjs ../docs/review/interact   # cần: apt install wkhtmltopdf
 ```
 Trên máy thật: mở http://192.168.1.191:7790, gõ "Ghi công thức đi" khi Nana nấu canh bí; gõ "cách làm bánh chuối", để yên
 ~2 phút (cần key thật để tra); thử trên điện thoại (Safari / Chrome) xem có hình và nút "Bấm để xem".
+
+Ghi chú gộp: nhánh đã gộp `origin/dev` (e96b85f map-zoo) — đụng `app/src/main-v2.js` chỗ tạo camera/engine; giữ bản
+`dev` nguyên vẹn, chỉ thêm dòng `createBoardV2`. Sau gộp: brain 102, app 36, stage 121, director 33 đều xanh, build OK.

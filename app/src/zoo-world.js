@@ -1,0 +1,145 @@
+/**
+ * The merged world for the v2 page (owner 20/12: "Bản ở sở thú hình ảnh ánh sáng ở mức cao nó đẹp. Sao ko lấy dùng"):
+ * drawn by the Zoo game's own engine at its high setting, exactly as the v1 page (./main.js) and the game draw it (the
+ * game's renderer, look, kit materials, sun, sky, shadows, haze, lamps' night pools, fireflies, weather), with the Zoo
+ * private home yard (./zoo-yard.js) and, in place of the cabin, the new house of ../../stage with the new Nana and her
+ * animals (stage-life's behaviours in the game's animal models). The stage's own lights and flat snow plane are not used.
+ *
+ *   const zw = await createZooWorld(stageEl, { hour: () => h, fixedHour, fixedWeather })
+ *   zw.engine (the game's), zw.stage (the stage: spots, nav, nana, states), zw.world (the game's World), zw.update(dt, now)
+ */
+import '../game-copy/client/src/engine/look.js'; // three draws as r128 did: before anything makes a colour
+import '../game-copy/client/src/styles/tokens.css';
+import * as THREE from 'three';
+import { registerPack, setLang } from '../game-copy/client/src/i18n.js';
+import { createEngine, createGameEngine } from '../game-copy/client/src/engine/engine.js';
+import { gpuWanted, pageGpuFacts } from '../game-copy/client/src/engine/renderer-choice.js';
+import { kit, B } from '../game-copy/client/src/engine/kit.js';
+import { Registry } from '../game-copy/client/src/engine/registry.js';
+import { setEngine, setWorld } from '../game-copy/client/src/game/state.js';
+import { World, setPersonAI } from '../game-copy/client/src/game/world.js';
+import { PersonAI } from '../game-copy/client/src/game/ai.js';
+import '../game-copy/client/src/game/content.js';
+import '../game-copy/client/src/game/species.js';
+import '../game-copy/client/src/game/species-voxel.js';
+import '../game-copy/client/src/game/species-extra.js';
+import '../game-copy/client/src/game/life-acts.js';
+import { updateAmbience, holdLook } from '../game-copy/client/src/game/ambience.js';
+import { runFrameHooks } from '../game-copy/client/src/game/frame-hooks.js';
+import { updateFx } from '../game-copy/client/src/game/fx.js';
+import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/paint.js';
+import { app } from '../game-copy/client/src/game/player.js';
+import { createStage } from '../../stage/src/index.js';
+import { dayTOfHour } from '../../director/film/index.js';
+import { buildZooYard } from './zoo-yard.js';
+import { zooHome, YARD, yardSolids, yardHeight } from './zoo-layout.js';
+import { createZooSnow } from './zoo-snow.js';
+
+const viPacks = import.meta.glob('../game-copy/shared/i18n/vi/*.json', { eager: true, import: 'default' });
+registerPack('vi', Object.fromEntries(Object.entries(viPacks).map(([f, v]) => [f.split('/').pop().replace(/\.json$/, ''), v])));
+setLang('vi');
+setPersonAI(PersonAI);
+
+/** The stage's cat, dog and hens in the game's models (species.js cat, dog, chicken); stage-life moves them. */
+function gameLooks(zoo) {
+  const links = [];
+  const ID = { hen: 'chicken', cat: 'cat', dog: 'dog' };
+  const box = new THREE.Box3();
+  for (const a of zoo.list) {
+    const def = Registry.animals.get(ID[a.kind]);
+    if (!def) continue;
+    box.setFromObject(a.rig); const want = Math.max(0.2, box.max.y - box.min.y);
+    a.rig.traverse((o) => { if (o.isMesh) o.visible = false; });
+    const m = def.model(1);
+    box.setFromObject(m.g); const has = Math.max(0.2, box.max.y - box.min.y);
+    const k = Math.min(1.4, Math.max(0.6, (want / has) * (a.kind === 'hen' ? 1.1 : 1.15)));
+    const turn = new THREE.Group(); turn.rotation.y = -Math.PI / 2; turn.scale.setScalar(k); turn.add(m.g); // (the game's animals face +x; the stage's +z)
+    m.g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    a.rig.add(turn);
+    links.push({ a, m, head0: m.head ? m.head.rotation.z : 0, t: Math.random() * 6 });
+  }
+  return (dt) => {
+    for (const L of links) {
+      const { a, m } = L; L.t += dt;
+      if (m.head && a.head) { m.head.rotation.z = L.head0 - a.head.rotation.x; m.head.rotation.y = a.head.rotation.y; }
+      if (m.legs && a.legs) m.legs.forEach((leg, i) => { const s = a.legs[i % a.legs.length]; if (s && leg) leg.rotation.z = -s.rotation.x; });
+      if (m.wings && a.kind === 'hen') { const f = a.walking || a.state === 'run' ? Math.sin(L.t * 14) * 0.12 : 0; for (const w of [].concat(m.wings)) if (w && w.rotation) w.rotation.x = f; }
+    }
+  };
+}
+
+export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWeather = null, superSample = 1 } = {}) {
+  // the stream draws at twice its pixels and the browser scales it down (owner: "không sắc nét"): the game's high setting
+  // allows a pixel ratio of 2 (settings.js), a desktop screen has 1; on the streaming machine its GPU has room for it
+  if (superSample > 1 && (window.devicePixelRatio || 1) < superSample) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => superSample });
+  const engine = gpuWanted(pageGpuFacts()).want ? await createGameEngine(stageEl) : createEngine(stageEl);
+  if (!engine) throw new Error('WebGL không chạy được');
+  setEngine(engine);
+  const world = new World('nana-live');
+  kit.setRoot(world.staticRoot);
+  { // the land round the yard (the slab stands on it), in the yard's grass tones (as ./main.js)
+    const r = rng(11);
+    for (let x = -90; x <= 90; x += 10) for (let z = -80; z <= 90; z += 10) B(10.02, 0.3, 10.02, vary(pick(PAL.grass, r), r, 0.03), x, -0.32 - YARD.data.slab.height, z);
+  }
+  world.finalize();
+  world.mount(engine.scene);
+  setWorld(world);
+  app.screen = 'game';
+  const yard = buildZooYard(world);
+
+  // the new house, Nana and her animals: the stage's scene in the game's (its own sun and sky light out: the game's light)
+  const stage = await createStage(null, { home: zooHome(), timeOfDay: hour() });
+  const sscene = stage.scene;
+  for (const o of [...sscene.children]) if (o.isHemisphereLight || o.isDirectionalLight || (o.isObject3D && o.type === 'Object3D' && !o.children.length && !o.name)) sscene.remove(o);
+  // the weather's flat ground planes (wet, snowed: 140 m squares) give way to the yard's own snow (./zoo-snow.js)
+  sscene.traverse((o) => { if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width >= 100) o.layers.set(31); });
+  engine.scene.add(sscene);
+  // the porch lanterns light down onto the porch, not up onto the roof's front (a point light has no shadow: at night the
+  // roof glowed orange over the porch): a wide cone downward, the same colour, power and reach
+  for (const l of stage.home.lights) {
+    const o = l.light; if (!o || !o.isPointLight || !/porchLantern/.test(o.parent?.name || '')) continue;
+    const sp = new THREE.SpotLight(o.color, o.intensity, o.distance, 1.2, 0.6, o.decay);
+    sp.position.copy(o.position); sp.target.position.copy(o.position).add(new THREE.Vector3(0, -2, 0.6));
+    o.parent.add(sp, sp.target); o.parent.remove(o); l.light = sp;
+  }
+  app.player = { g: stage.nana.object3d, name: 'Nana', id: 'nana' };
+  const animalsLook = stage.animals ? gameLooks(stage.animals) : () => {};
+  const snow = createZooSnow({ scene: engine.scene, solids: yardSolids(), data: YARD.data, toStage: YARD.toStage, footprint: YARD.footprint, heightAt: yardHeight() });
+
+  // the stage's states the Zoo yard shows: the washing on the Zoo line, the eggs in the Zoo coop's nest
+  const show = (part, on) => { const o = yard.parts && yard.parts[part]; if (o) o.visible = !!on; };
+  const setState0 = stage.setState.bind(stage);
+  stage.setState = (name, value) => { setState0(name, value); if (name === 'laundry') show('laundry_cloths', Number(value) > 0); if (name === 'eggs') show('eggs', Number(value) > 0); };
+  show('laundry_cloths', 0); show('eggs', 0);
+
+  // the weather's falling rain and snow: the game's own on its clock; the stage's only for a fixed test hour or weather
+  const stageFall = sscene.getObjectByName('weather');
+  const held = fixedHour != null || fixedWeather != null;
+  if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /rain|snow|flake|drop|streak/i.test(c.name)) c.visible = held;
+  let release = null;
+  const hold = (h) => { if (fixedHour == null) return; if (release) release(); release = holdLook('nana-test', dayTOfHour(h)); };
+  hold(fixedHour);
+
+  // the game's frame (./main.js): its light of the hour, night pools, fireflies, weather; then the walls the camera cuts
+  const me = { g: stage.nana.object3d };
+  const render0 = engine.render;
+  engine.render = () => {
+    const t = engine.controls.target;
+    engine.followSun(t.x, t.z);
+    stage.render(engine.camera); // (the stage draws nothing itself: no renderer; it cuts the walls and roofs before the lens)
+    render0();
+  };
+  let lantern = null;
+  function update(dt, now) {
+    updateAmbience(dt, true, me, true);
+    // (the game's lantern over the player: 3 m over Nana it lit the house's roof and walls orange at night; the stage
+    // has its own soft fill on her)
+    if (!lantern) lantern = engine.scene.children.find((o) => o.isPointLight && o.distance === 8 && o.color.getHex() === 0xffd9a0) || null;
+    if (lantern) lantern.intensity = 0;
+    runFrameHooks(now);
+    updateFx(dt);
+    animalsLook(dt);
+    snow.update(stage.weather.cover);
+  }
+  return { engine, world, stage, yard, snow, update };
+}
