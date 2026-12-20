@@ -154,7 +154,7 @@ const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: 
 /* ── Body + the brain's link ── */
 let link = null, ctl = null;
 const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind, ground: () => { const w = stage.weather || {}; return { cover: w.cover || 0, wet: w.wet || 0 }; } };
-const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys });
+const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys, animals: zw.yardLife });
 body.spawn();
 
 /* ── Her stickers and the animals' reactions: the game's (ui/feeling-bubbles.js, game/feelings.js, game/feed-react.js) ── */
@@ -232,11 +232,32 @@ function petSay(raw, done) {
 }
 /* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
 let studying = false;
-const liveUi = mountLiveUi({ root: stageEl, scene: engine.scene, icon: pixelIcon, query: Q, onStudy: (on) => { studying = on; if (ctl) ctl.hint({ mood: on ? 'study' : 'calm' }); } });
-// the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list)
-for (const so of (liveUi.decor && liveUi.decor.solids) || []) {
-  if (stage.nav) stage.nav.setObstacle(so.id, true);
-  if (zw.yard && zw.yard.animalObst) zw.yard.animalObst.push({ x: so.x, z: so.z, r: so.r });
+// the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list): on with
+// the decor, off again when the holiday is over (ui-live.js checks the date every minute while the page runs)
+function holidaySolids(on, solids) {
+  for (const so of solids || []) {
+    if (stage.nav) stage.nav.setObstacle(so.id, on);
+    const list = zw.yard && zw.yard.animalObst; if (!list) continue;
+    const i = list.findIndex((o) => o.holiday === so.id);
+    if (on && i < 0) list.push({ x: so.x, z: so.z, r: so.r, holiday: so.id });
+    if (!on && i >= 0) list.splice(i, 1);
+  }
+}
+const liveUi = mountLiveUi({ root: stageEl, scene: engine.scene, icon: pixelIcon, query: Q, onDecor: holidaySolids, onStudy: (on) => { studying = on; if (ctl) ctl.hint({ mood: on ? 'study' : 'calm' }); } });
+/* The left column stacks (owner 20/12: the info strip covered the board's top and title): the board starts 12 px under the strip's
+ * measured bottom (re-measured as the strip grows, a two-line job name) and shrinks to fit above the chat hint; never under it. */
+let stackAt = 0;
+function stackLeft() {
+  const b = board.el, info = liveUi.info && liveUi.info.el;
+  if (!b || !info) return;
+  const R = stageEl.getBoundingClientRect(); if (!R.height) return;
+  const top = Math.round(info.getBoundingClientRect().bottom - R.top + 12);
+  const hint = liveUi.info.hint ? liveUi.info.hint.getBoundingClientRect().top - R.top - 12 : R.height * 0.9;
+  if (b.style.top !== `${top}px`) b.style.top = `${top}px`;
+  b.style.maxHeight = 'none'; b.style.transformOrigin = 'top left';
+  const h = b.scrollHeight, room = hint - top, k = h > room && room > 0 ? Math.max(0.45, room / h) : 1;
+  const tf = k < 0.999 ? `scale(${k.toFixed(3)})` : '';
+  if (b.style.transform !== tf) b.style.transform = tf;
 }
 let uiAnimals = null;
 const lampDark = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
@@ -245,6 +266,7 @@ const tagBlocked = (p, cam) => { const d = p.clone().sub(cam.position), len = d.
 function uiTick(dt, now) {
   const cur = ctl.director.current, h = hourNow();
   uiAnimals ||= animalIds({ stageAnimals: stage.animals, yardList: zw.yard.animals });
+  if (now - stackAt > 250) { stackAt = now; stackLeft(); }
   liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.job ? seen.jobEn : '', music: music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
 }
@@ -466,7 +488,7 @@ function camq() {
 }
 
 window.__nana = {
-  ready: true, v: 2, engine, body, stage, nana: stage.nana, film,
+  ready: true, v: 2, engine, body, stage, nana: stage.nana, film, toys: zw.yard.toys, yardLife: zw.yardLife,
   get director() { return ctl; },
   cutlog, beat: () => beatNow(), shape: () => readNow().nana, read: readNow, dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),

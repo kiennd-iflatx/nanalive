@@ -59,7 +59,7 @@ class Planter {
 
 // what her arms do with a thing while she walks: both hands level (a tray, a plate…), both at her front (a basket,
 // a sheaf…), one hand down at her side and the other out (a bucket); null: the walk's own swing
-const CARRY = { tray: 'carry_front', plate: 'carry_front', bowl: 'hold_front', basket: 'hold_front', sheaf: 'hold_front', firewood: 'hold_front', honey_pot: 'hold_front', cloth: 'hold_front', snowball: 'hold_front', bucket: 'low' };
+const CARRY = { rod: 'carry_rod', tray: 'carry_front', plate: 'carry_front', bowl: 'hold_front', basket: 'hold_front', sheaf: 'hold_front', firewood: 'hold_front', honey_pot: 'hold_front', cloth: 'hold_front', snowball: 'hold_front', bucket: 'low' };
 function carryLayer(held) {
   for (const hand of ['Right', 'Left']) { const c = CARRY[held[hand]]; if (c === 'low') return hand === 'Left' ? 'carry_bucket_left' : 'carry_bucket'; if (c) return c; }
   return null;

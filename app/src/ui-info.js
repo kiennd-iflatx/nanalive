@@ -20,6 +20,13 @@ const pad = (n) => String(n).padStart(2, '0');
 /** The hour (0..24 fractional) as "HH:MM". */
 export const clockText = (h) => { const m = Math.floor((((Number(h) || 0) % 24) + 24) % 24 * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 
+/** A text cut to at most n characters at a word's end (never mid-word: owner 20/12 "Tending the beds: weeding, picking off bu…"). */
+export function clipWords(t, n) {
+  const s = String(t ?? '').replace(/\s+/g, ' ').trim();
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n - 1); const at = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf(','), cut.lastIndexOf(':'));
+  return `${(at > n * 0.5 ? cut.slice(0, at) : cut).replace(/[\s,:;·-]+$/, '')}…`;
+}
 /** The lines and icon keys of the strip, from plain data (pure). */
 export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', night = false, doing = '', doingEn = '', music = '' } = {}) {
   const wKey = weather === 'rain' ? 'rain' : weather === 'snow' ? 'snow' : night ? 'star' : 'sun';
@@ -27,7 +34,7 @@ export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', nigh
     time: clockText(hour), phase: T.phase[phase] ? tx(T.phase[phase]).vi : '', phaseIcon: PHASE_ICON[phase] || 'sun',
     weather: tx(T.weather[weather] || T.weather.clear).vi, weatherIcon: wKey,
     phaseEn: PHASE_EN[phase] || '', weatherEn: WEATHER_EN[weather] || WEATHER_EN.clear,
-    doing: clip(doing, 48), doingEn: clip(doingEn, 64), music: clip(music, 44),
+    doing: clipWords(doing, 48), doingEn: clipWords(doingEn, 84), music: clip(music, 44), // (the job lines wrap to two lines in the strip)
   };
 }
 
@@ -58,9 +65,11 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
       rows.doing.style.display = L.doing ? 'flex' : 'none';
       set('doing', `${L.doing}|${L.doingEn}`, (r) => { // (i18n) the job title in plain words, the English one smaller under it
         if (!L.doing) return;
-        r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0';
-        r.append(text(`🌿 ${L.doingEn || L.doing}`)); // (English big when the brain sent it, else today's: the Vietnamese title)
-        if (L.doingEn && L.doingEn !== L.doing) { const e = text(L.doing); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; e.style.maxWidth = '100%'; r.append(e); }
+        r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0'; r.style.whiteSpace = 'normal';
+        // (a long job title wraps onto a second line at a word, never cut mid-word; two lines at most)
+        const wrap = (sp) => { Object.assign(sp.style, { whiteSpace: 'normal', overflowWrap: 'normal', wordBreak: 'normal', textOverflow: 'clip', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2', lineHeight: '1.2', maxWidth: '100%' }); return sp; };
+        r.append(wrap(text(`🌿 ${L.doingEn || L.doing}`))); // (English big when the brain sent it, else today's: the Vietnamese title)
+        if (L.doingEn && L.doingEn !== L.doing) { const e = wrap(text(L.doing)); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; r.append(e); }
       });
       rows.music.style.display = L.music ? 'flex' : 'none';
       set('music', L.music, (r) => { if (L.music) { const i = ico('music'); if (i) r.append(i); r.append(text(L.music)); } });

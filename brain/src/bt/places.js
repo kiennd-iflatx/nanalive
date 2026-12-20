@@ -49,8 +49,8 @@ export const PLACES = {
   // ---- the animals' places (docs/HOME-THINGS.md: the game's own animals, they sleep by night as in the Zoo)
   hutch: { what: 'chuồng thỏ ở phía đông nam, hai con thỏ và hai con capybara hiền ở cạnh', mood: 'chill', hours: [7, 19], best: [7, 10], outdoor: true, why: 'thỏ thức ban ngày; tối chúng ngủ, đừng đánh thức' },
   pigpen: { what: 'chuồng heo có máng ăn, hai con heo', mood: 'watch', hours: [7, 19], best: [7, 9.5], outdoor: true, why: 'heo ăn sáng, tối chúng ngủ' },
-  cowfield: { what: 'đồng cỏ phía tây có một con bò đốm gặm cỏ', mood: 'watch', hours: [7, 19], best: [7, 10], outdoor: true, why: 'bò gặm cỏ ban ngày, tối nằm ngủ' },
-  sheepfold: { what: 'vườn táo phía tây bắc: hai con cừu, ba con gà và hai con thỏ nhỏ', mood: 'watch', hours: [7, 19], best: [16, 19], outdoor: true, why: 'chiều mát ra thăm; tối chúng ngủ' },
+  cowfield: { what: 'đồng cỏ phía tây có một con bò đốm gặm cỏ: vắt sữa bò', mood: 'watch', hours: [7, 19], best: [7, 10], outdoor: true, why: 'bò gặm cỏ ban ngày, tối nằm ngủ' },
+  sheepfold: { what: 'vườn táo phía tây bắc: hai con cừu (cho ăn cỏ khô, vuốt lông), ba con gà và hai con thỏ nhỏ', mood: 'watch', hours: [7, 19], best: [16, 19], outdoor: true, why: 'chiều mát ra thăm; tối chúng ngủ' },
 };
 // the kinds that the same place goes by on the page (things.js THING_INFO kinds)
 const SAME = { rockingchair: 'rocker', windowbench: 'windowseat', window: 'windowseat', merrygoround: 'carousel', stove: 'cookstove', sink: 'basin', diningtable: 'table', henhouse: 'coop', hive: 'beehive', laundryline: 'laundry', lamppost: 'lamp', plankbridge: 'bridge', flowerbed: 'sunflowers', rockchair: 'rocker' };
@@ -59,13 +59,12 @@ export const placeInfo = (kind) => PLACES[SAME[key(kind)] || key(kind)] || null;
 
 /** The animals of the home (the game's own: homestead.json animals, in their pens; hens of the coop are the stage's, in
  *  the game's look). where: the spot she goes to; acts: what she REALLY can do there (the body plays these: life_feed_hens,
- *  life_hug_pet, home_pick, home_look); watch: only looks (the game has milk_cow at the meadow, the live has no milk state:
- *  so it is a look, never said as "milked"). sleeps: the hours they sleep (the game's sleepChance: from about 20:30 to 5:30). */
+ *  life_hug_pet, home_pick, home_look, life_milk_cow, life_feed_sheep, life_pat_sheep); watch: only looks. sleeps: the hours they sleep (the game's sleepChance: from about 20:30 to 5:30). */
 export const ANIMALS = {
   hen: { name: 'gà', n: 8, where: 'coop', also: ['orchard'], doing: 'mổ thóc, bới đất, ấp ổ', acts: ['life_feed_hens', 'life_hug_pet'], eats: 'thóc sáng sớm', produce: 'trứng ở ổ coopNest (việc nhặt trứng chiều 14-18)', sleeps: [20.5, 5.5] },
   rabbit: { name: 'thỏ', n: 5, where: 'hutch', also: ['coop', 'orchard'], doing: 'nhảy, gặm cỏ', acts: ['life_hug_pet', 'home_pick'], eats: 'cỏ, rau', sleeps: [20.5, 5.5] },
-  sheep: { name: 'cừu', n: 2, where: 'orchard', doing: 'gặm cỏ, đi lang thang dưới vườn táo', acts: ['home_look'], watch: true, sleeps: [20.5, 5.5] },
-  cow: { name: 'bò', n: 1, where: 'meadow', doing: 'gặm cỏ', acts: ['home_look'], watch: true, produce: 'sữa (game có việc vắt sữa ở đồng cỏ, bản live chưa có: chỉ ngắm)', sleeps: [20.5, 5.5] },
+  sheep: { name: 'cừu', n: 2, where: 'orchard', doing: 'gặm cỏ, đi lang thang dưới vườn táo', acts: ['life_feed_sheep', 'life_pat_sheep', 'home_look'], eats: 'nắm cỏ khô Nana chìa tận miệng', sleeps: [20.5, 5.5] },
+  cow: { name: 'bò', n: 1, where: 'meadow', doing: 'gặm cỏ', acts: ['life_milk_cow', 'home_look'], produce: 'sữa (Nana ngồi xổm bên hông bò vắt sữa vào xô, ở đồng cỏ)', sleeps: [20.5, 5.5] },
   pig: { name: 'heo', n: 2, where: 'pigPen', doing: 'ủi đất, ăn ở máng', acts: ['life_hug_pet', 'home_look'], eats: 'rau củ ở máng', sleeps: [20.5, 5.5] },
   duck: { name: 'vịt', n: 2, where: 'pond', doing: 'bơi trên ao', acts: ['life_feed_hens', 'home_look'], eats: 'ném hạt xuống ao', sleeps: [20.5, 5.5] },
   capybara: { name: 'capybara', n: 2, where: 'hutch', doing: 'nằm thư giãn, đi chậm', acts: ['home_look'], watch: true, sleeps: [20.5, 5.5] },

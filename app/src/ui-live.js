@@ -17,27 +17,57 @@ import { createInfoStrip } from './ui-info.js';
 import { createStudyPanel, STUDY_OPS } from './ui-study.js';
 import { createPollPanel, POLL_OPS } from './ui-poll.js';
 import { createNameTags, NAME_OPS } from './ui-names.js';
-import { createHolidayDecor } from './holiday-decor.js';
+import { createHolidayDecor, activeHoliday } from './holiday-decor.js';
 
-export function mountLiveUi({ root, scene = null, icon = () => null, query = new URLSearchParams(), onStudy = () => {}, log = (m) => console.info(`[ui] ${m}`) } = {}) {
+export function mountLiveUi({ root, scene = null, icon = () => null, query = new URLSearchParams(), onStudy = () => {}, onDecor = () => {}, date = () => new Date(), log = (m) => console.info(`[ui] ${m}`) } = {}) {
   const on = (n) => flagOn(query, n);
   const info = on('info') ? createInfoStrip({ root, icon }) : null;
   const study = on('study') ? createStudyPanel({ root }) : null;
   const poll = on('poll') ? createPollPanel({ root }) : null;
   const names = on('names') ? createNameTags({ root }) : null;
-  let decor = null;
-  try { if (scene) decor = createHolidayDecor({ scene, flag: query.get('decor') }); } catch (e) { log(`decor: ${e.message}`); }
+  // the holiday decor follows the real date while the page runs (a stream page lives for days: the tree went on standing,
+  // and in Nana's way, after Christmas until a reload): checked once a minute; what comes and goes is told to onDecor(on,
+  // solids) so the page turns the tree's obstacle on and off with it
+  let decor = null; let decorAt = 0;
+  const decorFlag = query.get('decor');
+  function dropDecor() {
+    if (!decor) return;
+    const old = decor; decor = null;
+    old.group.parent?.remove(old.group);
+    old.group.traverse((o) => { o.geometry?.dispose?.(); if (o.material && !Array.isArray(o.material)) o.material.dispose?.(); });
+    try { onDecor(false, old.solids || []); } catch (e) { log(`decor off: ${e.message}`); }
+    log(`decor ${old.id} off`);
+  }
+  function checkDecor(now = date()) {
+    if (!scene) return;
+    const want = activeHoliday(undefined, now, decorFlag);
+    if ((want && want.id) === (decor && decor.id)) return;
+    dropDecor();
+    try { decor = createHolidayDecor({ scene, date: now, flag: decorFlag }); } catch (e) { log(`decor: ${e.message}`); decor = null; }
+    if (decor) { try { onDecor(true, decor.solids || []); } catch (e) { log(`decor on: ${e.message}`); } log(`decor ${decor.id} on`); }
+  }
+  checkDecor();
   const table = { study, poll, names };
   const ops = [...STUDY_OPS, ...POLL_OPS, ...NAME_OPS].filter((op) => table[op]);
   // study and poll share the top-right corner: the poll goes under the study card while that shows
+  // (owner 20/12: panels of one column never overlap) the poll 12 px under the study card while that shows; whatever would run off
+  // the frame's bottom shrinks (from its top right corner) to fit
+  function fit(el, top) {
+    const H = root && root.getBoundingClientRect ? root.getBoundingClientRect().height : 0; if (!H || !el) return;
+    el.style.transformOrigin = 'top right';
+    const room = H * 0.95 - top, h = el.offsetHeight, k = h > room && room > 0 ? Math.max(0.45, room / h) : 1;
+    el.style.transform = k < 0.999 ? `scale(${k.toFixed(3)})` : '';
+  }
   function stackPanels() {
-    if (!study || !poll) return;
-    const under = study.active && study.el.offsetHeight > 0;
-    poll.el.style.top = under ? `${study.el.offsetTop + study.el.offsetHeight + Math.round(study.el.offsetHeight * 0.1)}px` : '1.8%';
+    if (!poll) return;
+    const under = study && study.active && study.el.offsetHeight > 0;
+    const top = under ? study.el.offsetTop + study.el.offsetHeight + 12 : null;
+    poll.el.style.top = top != null ? `${top}px` : '1.8%';
+    if (poll.el.style.opacity !== '0') fit(poll.el, top != null ? top : poll.el.offsetTop);
   }
   let lastInfo = 0, lastPanels = 0, studyOn = false;
   return {
-    ops, info, study, poll, names, decor,
+    ops, info, study, poll, names, get decor() { return decor; }, checkDecor,
     /** A command of the brain: done(ok, why) once. */
     run(raw, done) {
       const panel = table[raw.op];
@@ -54,6 +84,7 @@ export function mountLiveUi({ root, scene = null, icon = () => null, query = new
       if (info && now - lastInfo > 1000) { lastInfo = now; info.update(c); }
       if (now - lastPanels > 250) { lastPanels = now; if (study) study.tick(); if (poll) poll.tick(); stackPanels(); }
       if (names) names.tick({ animals: c.animals, camera: c.camera, wide: c.wide, blocked: c.blocked });
+      if (now - decorAt > 60000) { decorAt = now; checkDecor(); }
       if (decor) decor.tick(c.dt || 0, c.t || 0, c.night01 || 0);
     },
   };

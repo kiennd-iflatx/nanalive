@@ -62,8 +62,11 @@ export class Knowledge {
       summary: clip(entry.summary || '', 240),
       ingredients: (entry.ingredients || []).filter((x) => typeof x === 'string').slice(0, 12).map((x) => clip(x, 60)),
       steps: (entry.steps || []).filter((s) => s && typeof s.text === 'string').slice(0, 8).map((s) => ({
-        text: clip(s.text, 100), wait: !!s.wait, min: Number.isFinite(s.min) ? Math.max(0, Math.min(240, s.min)) : null,
+        text: clip(s.text, 100), ...(typeof s.en === 'string' && s.en.trim() ? { en: clip(s.en, 120) } : {}), wait: !!s.wait, min: Number.isFinite(s.min) ? Math.max(0, Math.min(240, s.min)) : null,
       })),
+      // (i18n: the board's English) kept when the research brought them: titleEn, ingredientsEn (one per ingredient, same order), steps[].en
+      ...(typeof entry.titleEn === 'string' && entry.titleEn.trim() ? { titleEn: clip(entry.titleEn, 80) } : {}),
+      ...(Array.isArray(entry.ingredientsEn) && entry.ingredientsEn.length === (entry.ingredients || []).length ? { ingredientsEn: entry.ingredientsEn.slice(0, 12).map((x) => clip(String(x ?? ''), 60)) } : {}),
       sources: (entry.sources || []).filter((x) => typeof x === 'string').slice(0, 3).map((x) => clip(x, 200)),
       savedAt: new Date(now).toISOString(),
     };

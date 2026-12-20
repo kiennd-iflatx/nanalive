@@ -45,8 +45,8 @@ export const THING_INFO = [
   { kinds: ['shed'], name: 'nhà kho', words: /nhà kho/u, acts: [], title: 'Ghé nhà kho' },
   { kinds: ['sunflowers', 'flowerbed'], name: 'luống hoa', words: /hướng dương|luống hoa/u, acts: [], title: 'Ngắm luống hoa' },
   { kinds: ['pigpen'], name: 'chuồng heo', words: /chuồng heo|con heo|gãi heo/u, acts: [], title: 'Ghé chuồng heo gãi lưng heo' },
-  { kinds: ['cowfield'], name: 'đồng cỏ có bò', words: /con bò|đồng cỏ|vắt sữa/u, acts: [], title: 'Ra đồng cỏ ngắm bò gặm cỏ' },
-  { kinds: ['sheepfold'], name: 'vườn táo có cừu', words: /con cừu|vườn táo/u, acts: [], title: 'Ra vườn táo ngắm cừu' },
+  { kinds: ['cowfield'], name: 'đồng cỏ có bò', words: /con bò|đồng cỏ|vắt sữa/u, acts: [], title: 'Ra đồng cỏ ngắm bò gặm cỏ', actTitles: { life_milk_cow: 'Vắt sữa bò' } },
+  { kinds: ['sheepfold'], name: 'vườn táo có cừu', words: /con cừu|vườn táo|cho cừu/u, acts: [], title: 'Ra vườn táo ngắm cừu', actTitles: { life_feed_sheep: 'Cho cừu ăn cỏ khô', life_pat_sheep: 'Vuốt lông cừu' } },
   { kinds: ['pond'], name: 'ao', words: /bờ ao/u, acts: [], title: 'Ra bờ ao ngắm cá' },
 ];
 const BY_KIND = new Map(THING_INFO.flatMap((t) => t.kinds.map((k) => [k, t])));
@@ -56,7 +56,8 @@ export const thingInfo = (kind) => BY_KIND.get(key(kind)) || null;
 /** the acts that need their thing (she cannot swing with no swing) */
 export const THING_ACTS = new Set(['life_swing', 'life_carousel', 'life_seesaw', 'life_rock_chair', 'sit_window', 'life_telescope', 'life_treehouse']);
 // a visit by the way (the walk): kitchen and field work there stays with its own job, she only looks
-const VISIT_LOOK = /cook|stir|stoke|blow_fire|chop|peel|serve|taste|rinse|wash_dishes|water_dipper|reap|bundle|feed_hens|pour_honey|hang_laundry|knead|sleep/;
+const VISIT_LOOK = /cook|stir|stoke|blow_fire|chop|peel|serve|taste|rinse|wash_dishes|water_dipper|reap|bundle|feed_hens|pour_honey|hang_laundry|knead|sleep|milk_cow|feed_sheep|pat_sheep/;
+const ANIMAL_WORK = /^life_(milk_cow|feed_sheep|pat_sheep)$/;
 
 /** The page's things, each with the acts she can do there (the page's own list, only her real acts) and a card. A
  *  thing with no act of hers: look at it there. */
@@ -109,9 +110,14 @@ export function pickThing(layer, { kinds = '', act = null, near = false, use = '
   used.set(t.id, L.now());
   const spot = L.spotOf(t.spot) || t.spot;
   const own = t.acts.filter((x) => !/sleep/.test(x));
+  // (bugs 20/12 evening) the animals' own work (milking, feeding, patting): one of them at random when the tree asks for the
+  // animals by kind; a walk's visit (no kinds) only looks
+  const work = t.acts.filter((x) => ANIMAL_WORK.test(x));
   const a = act && t.acts.includes(act) ? act
     : t.use === 'play' ? t.acts.find((x) => THING_ACTS.has(x))
-      : t.use === 'visit' ? (own.find((x) => !VISIT_LOOK.test(x)) || 'home_look')
-        : own[0] || 'home_look';
-  return { ...t, spot, act: a, fit: fit.get(t.id) };
+      : work.length && want.length ? work[Math.floor(L.rand() * work.length) % work.length]
+        : t.use === 'visit' ? (own.find((x) => !VISIT_LOOK.test(x)) || 'home_look')
+          : own[0] || 'home_look';
+  const title = thingInfo(t.kind)?.actTitles?.[a] || t.title;
+  return { ...t, spot, act: a, title, fit: fit.get(t.id) };
 }

@@ -153,7 +153,8 @@ export class Animator {
 
   // A body motion. A clip with a mask (nod, turn the page) is layered instead, once, and fades away at its end.
   play(name, { loop, fade = 0.35, speed = 1 } = {}) {
-    const clip = this.clips[name];
+    // (bugs 20/12) a name with no motion: the rest loop, never nothing (the bones would keep a half pose or the bind pose)
+    const clip = this.clips[name] || (name !== 'idle' && this.clips.idle ? (console.warn(`[anim] no motion "${name}": idle`), this.clips.idle) : null);
     if (!clip) return Promise.reject(new Error(`no motion "${name}"`));
     if (clip.mask) return this.layer(name, { fade: Math.min(fade, 0.25), once: true });
     const isLoop = loop ?? clip.loop;
@@ -169,7 +170,7 @@ export class Animator {
     const entry = { clip, t: 0, w: fade > 0 && this.base.length ? 0 : 1, to: 1, rate: 1 / Math.max(0.01, fade), speed, loop: isLoop, done: false, resolve };
     if (entry.w === 1) this.base = [];
     this.base.push(entry);
-    if (isLoop) this.lastLoop = name;
+    if (isLoop) this.lastLoop = clip.name;
     this.onClip?.(clip, 'base');
     return p;
   }

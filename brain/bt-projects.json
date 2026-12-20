@@ -5,28 +5,28 @@
     {
       "id": "luong-hoa",
       "board": "garden",
-      "title": "Luống hoa",
+      "title": "Luống hoa", "titleEn": "Flower bed",
       "result": "Bình hoa trên bàn nhật ký",
       "days": [
         {
           "job": "garden",
-          "text": "Dọn cỏ chỗ luống hoa"
+          "text": "Dọn cỏ chỗ luống hoa", "en": "Clear the weeds where the flower bed goes"
         },
         {
           "job": "water",
-          "text": "Xới đất, tưới ướt"
+          "text": "Xới đất, tưới ướt", "en": "Loosen the soil, water it well"
         },
         {
           "job": "garden",
-          "text": "Gieo hạt hoa"
+          "text": "Gieo hạt hoa", "en": "Sow the flower seeds"
         },
         {
           "job": "water",
-          "text": "Tưới, mầm nhú lên"
+          "text": "Tưới, mầm nhú lên", "en": "Water them, the sprouts come up"
         },
         {
           "job": "harvest",
-          "text": "Hoa nở, hái một bông cắm bình"
+          "text": "Hoa nở, hái một bông cắm bình", "en": "The flowers bloom, pick one for a vase"
         }
       ],
       "seasons": [
@@ -37,24 +37,24 @@
     {
       "id": "bi-do",
       "board": "garden",
-      "title": "Bí đỏ",
+      "title": "Bí đỏ", "titleEn": "Pumpkin",
       "result": "Bát canh bí mời người xem",
       "days": [
         {
           "job": "garden",
-          "text": "Bấm ngọn dây bí"
+          "text": "Bấm ngọn dây bí", "en": "Pinch the tips of the pumpkin vines"
         },
         {
           "job": "garden",
-          "text": "Kê trái bí lên rơm"
+          "text": "Kê trái bí lên rơm", "en": "Set the pumpkins on straw"
         },
         {
           "job": "harvest",
-          "text": "Hái trái bí to nhất"
+          "text": "Hái trái bí to nhất", "en": "Pick the biggest pumpkin"
         },
         {
           "job": "cook",
-          "text": "Nấu canh bí",
+          "text": "Nấu canh bí", "en": "Cook pumpkin soup",
           "topic": "canh bí"
         }
       ],
@@ -67,7 +67,7 @@
     {
       "id": "lua-banh",
       "board": "recipe",
-      "title": "Lúa thành bánh",
+      "title": "Lúa thành bánh", "titleEn": "From wheat to bread",
       "seasons": [
         "autumn"
       ],
@@ -75,24 +75,24 @@
       "days": [
         {
           "job": "harvest",
-          "text": "Gặt lúa vàng"
+          "text": "Gặt lúa vàng", "en": "Reap the golden wheat"
         },
         {
           "job": "laundry",
-          "text": "Phơi bó lúa"
+          "text": "Phơi bó lúa", "en": "Dry the wheat bundles"
         },
         {
           "job": "walk",
-          "text": "Xay lúa thành bột"
+          "text": "Xay lúa thành bột", "en": "Grind the wheat into flour"
         },
         {
           "job": "bake",
-          "text": "Nhồi bột",
+          "text": "Nhồi bột", "en": "Knead the dough",
           "topic": "bột bánh mì"
         },
         {
           "job": "bake",
-          "text": "Nướng bánh, chia vụn cho gà",
+          "text": "Nướng bánh, chia vụn cho gà", "en": "Bake the bread, crumbs for the hens",
           "topic": "bánh mì"
         }
       ]
@@ -100,7 +100,7 @@
     {
       "id": "khan-len",
       "board": "pattern",
-      "title": "Khăn len",
+      "title": "Khăn len", "titleEn": "Wool scarf",
       "seasons": [
         "winter"
       ],
@@ -108,26 +108,26 @@
       "days": [
         {
           "job": "write",
-          "text": "Đan đoạn khăn đầu"
+          "text": "Đan đoạn khăn đầu", "en": "Knit the first part of the scarf"
         },
         {
           "job": "write",
-          "text": "Khăn dài một nửa"
+          "text": "Khăn dài một nửa", "en": "The scarf is half long"
         },
         {
           "job": "write",
-          "text": "Đan xong, buộc tua"
+          "text": "Đan xong, buộc tua", "en": "Finish knitting, tie the tassels"
         },
         {
           "job": "walk",
-          "text": "Quàng khăn đi dạo"
+          "text": "Quàng khăn đi dạo", "en": "Wear the scarf on a walk"
         }
       ]
     },
     {
       "id": "mat-ong",
       "board": "garden",
-      "title": "Mật ong",
+      "title": "Mật ong", "titleEn": "Honey",
       "seasons": [
         "summer"
       ],
@@ -135,15 +135,15 @@
       "days": [
         {
           "job": "walk",
-          "text": "Thăm tổ ong"
+          "text": "Thăm tổ ong", "en": "Visit the beehive"
         },
         {
           "job": "harvest",
-          "text": "Thu khung mật"
+          "text": "Thu khung mật", "en": "Take out a honey frame"
         },
         {
           "job": "tea",
-          "text": "Rót mật vào hũ, pha trà mật ong",
+          "text": "Rót mật vào hũ, pha trà mật ong", "en": "Pour the honey into jars, make honey tea",
           "topic": "trà mật ong"
         }
       ]

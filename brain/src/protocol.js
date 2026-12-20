@@ -21,7 +21,7 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
 // changes (bt/world.js), for the page (app v2) to show.
-// board {show, genre, title, forName?, materials:[{name, qty?}], steps:[{text}], current, done} | {show:false}
+// board {show, genre, title, titleEn?, forName?, forNameEn?, materials:[{name, qty?, nameEn?, qtyEn?}], steps:[{text, en?}], current, done} | {show:false}
 // (interact, docs/CRAFT-DEV.md): the recipe / project card at the left edge of the video (app/src/board-v2.js).
 // sticker {kind} (brain-decide): the game's feeling bubble over her head, 1.5–3 s; kind = a game feeling name
 // (laugh mischievous startled scared holdbreath smug happy sad cross sleepy hungry loving; worried puzzled cry sheepish
@@ -154,9 +154,12 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (c.show) {
         c.genre = BOARD_GENRES.includes(fields.genre) ? fields.genre : 'recipe';
         c.title = String(fields.title || '').slice(0, 40);
+        // (i18n) the English lines (the page shows each under its Vietnamese one): titleEn, forNameEn, materials[].nameEn/qtyEn, steps[].en
+        if (fields.titleEn) c.titleEn = String(fields.titleEn).slice(0, 60);
         if (fields.forName) c.forName = String(fields.forName).slice(0, 40);
-        c.materials = (Array.isArray(fields.materials) ? fields.materials : []).slice(0, 10).map((m) => ({ name: String(m?.name || '').slice(0, 40), ...(m?.qty ? { qty: String(m.qty).slice(0, 20) } : {}) })).filter((m) => m.name);
-        c.steps = (Array.isArray(fields.steps) ? fields.steps : []).slice(0, 10).map((x) => ({ text: String(x?.text || '').slice(0, 90) })).filter((x) => x.text);
+        if (fields.forName && fields.forNameEn) c.forNameEn = String(fields.forNameEn).slice(0, 40);
+        c.materials = (Array.isArray(fields.materials) ? fields.materials : []).slice(0, 10).map((m) => ({ name: String(m?.name || '').slice(0, 40), ...(m?.qty ? { qty: String(m.qty).slice(0, 20) } : {}), ...(m?.nameEn ? { nameEn: String(m.nameEn).slice(0, 50) } : {}), ...(m?.nameEn && m?.qtyEn ? { qtyEn: String(m.qtyEn).slice(0, 24) } : {}) })).filter((m) => m.name);
+        c.steps = (Array.isArray(fields.steps) ? fields.steps : []).slice(0, 10).map((x) => ({ text: String(x?.text || '').slice(0, 90), ...(x?.en ? { en: String(x.en).slice(0, 110) } : {}) })).filter((x) => x.text);
         c.current = Math.max(0, Math.min(c.steps.length, Math.round(num(fields.current) ?? 0)));
         c.done = !!fields.done;
       }

@@ -36,19 +36,19 @@ export const YARD_THINGS = [['swing', 'swing'], ['seesaw', 'seesaw'], ['carousel
   ['laundry', 'laundryLine'], ['windmill', 'windmill'], ['bridge', 'bridge'], ['shed', 'shed'], ['scarecrow', 'scarecrow'], ['lamp', 'lampPost'], ['bench', 'bench'], ['jetty', 'jetty'], ['hutch', 'hutch']]
   .map(([kind, spot]) => ({ id: `yard_${spot}`, kind, spot }));
 // the farm animals' places (the game's own animals walk there, ./zoo-animals.js; the brain's places.js ANIMALS): where she can
-// see them and what she can really do there (no milking on the live: the cow is a look)
+// see them and what she can really do there (bugs 20/12 evening: she milks the cow, feeds and pats the sheep: the body walks her to the animal)
 export const ANIMAL_THINGS = [
   { id: 'yard_pond', kind: 'pond', spot: 'pond', acts: ['home_look'] }, // (the ducks)
   { id: 'yard_pigPen', kind: 'pigpen', spot: 'pigPen', acts: ['life_hug_pet', 'home_look'] },
-  { id: 'yard_meadow', kind: 'cowfield', spot: 'meadow', acts: ['home_look'] }, // (the cow)
-  { id: 'yard_orchard', kind: 'sheepfold', spot: 'orchard', acts: ['home_look'] }, // (two sheep, hens, rabbits under the apple trees)
+  { id: 'yard_meadow', kind: 'cowfield', spot: 'meadow', acts: ['life_milk_cow', 'home_look'] }, // (the cow: milked at her flank)
+  { id: 'yard_orchard', kind: 'sheepfold', spot: 'orchard', acts: ['life_feed_sheep', 'life_pat_sheep', 'home_look'] }, // (two sheep fed / patted; hens, rabbits under the apple trees)
 ];
 // the acts of the yard's kinds that the house's kinds do not cover (bridge...: a look)
 Object.assign(KIND_ACTS, { windmill: ['home_look'], jetty: ['fishing'], hutch: ['life_hug_pet'], laundry: ['life_hang_laundry'], lamp: ['home_look'], bridge: ['home_look'] });
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
 
 const RIDE_FWD = 0.05;
-export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null }) {
+export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null }) {
   const R = () => data;
   const nana = stage.nana;
   const spots = stage.spots;
@@ -62,7 +62,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   };
   const S = {
     loopOn: true, lastCmdAt: 0, walk: null, hold: null, step: null, micro: null, microGap: 0, loopAt: 0, lastMicro: null,
-    faceUntil: 0, nextState: 0, ride: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
+    faceUntil: 0, nextState: 0, ride: null, animal: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
   };
   const pos = () => nana.position;
   const show = (act, posture) => { S.shown = { act: act || null, posture: posture || null }; };
@@ -87,9 +87,12 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     // next step would stop this walk (live: "goto sink failed (no route)" after the curtains in the morning)
     nana.actor?.cancel?.(); nana.bedTok += 1;
     const token = ++S.token;
-    S.walk = { done, until: now() + R().gotoMaxSec * 1000, token };
     const s = typeof target === 'string' ? spots[target] : target;
     const goal = near ? { x: s.x + (near[0] || 0), z: s.z + (near[1] || 0), facing: s.facing } : target;
+    // (bugs 20/12 evening) the time a walk may take grows with the way: across the Zoo yard (the jetty is ~50 m from the house)
+    // the fixed 45 s ran out half way, she stopped where she was (on top of the arched bridge) and fished there
+    const gp = typeof goal === 'string' ? s : goal; const far = gp && Number.isFinite(gp.x) ? Math.hypot(gp.x - pos().x, gp.z - pos().z) : 0;
+    S.walk = { done, until: now() + Math.max(R().gotoMaxSec, 12 + (far * 1.7) / Math.max(0.4, 0.8 * speed)) * 1000, token };
     // seated or lying: up first (the actor's stand_up, watched in tick), then the walk
     const start = () => nana.walkTo(goal, { speed }).then((ok) => {
       if (S.token !== token || !S.walk) return;
@@ -119,7 +122,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   }
   const standY = (s) => s.y || 0;
   function sidePoint(s) {
-    if (!s.seat || s.floor || s.lie) return null;
+    if (!s.seat || s.floor || s.lie || s.stool) return null; // (a stool stands free: she sits straight down on it)
     if (!stage.nav?.blocked) return null;
     const d = seatReach('sit_down'); const fx = s.x + Math.sin(s.facing || 0) * d; const fz = s.z + Math.cos(s.facing || 0) * d;
     if (!stage.nav.blocked(fx, fz)) return null;
@@ -136,13 +139,26 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     const p = pos(); let best = 0; let bd = Infinity;
     for (let i = 0; i < toys.count(kind); i += 1) { const t = toys.seat(kind, i); const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < bd) { bd = d; best = i; } }
     nana.hipShift.set(0, 0, 0);
-    S.ride = { kind, i: best, t0: now(), from: { x: p.x, y: p.y, z: p.z, h: nana.heading }, spot: ACT_SPOT[name] || S.asked };
+    S.ride = { kind, i: best, t0: now(), from: { x: p.x, y: p.y, z: p.z, h: nana.heading }, spot: ACT_SPOT[name] || S.asked, gripped: false };
     toys.ride(kind, best, true);
     S.side = null;
   }
+  /** Her body's tilt (pitch about her own side axis, roll about her front): on a toy the seat's; 0 off it. */
+  const tilt = (x, z) => { const o = nana.object3d; if (!o) return; if (o.rotation.order !== 'YXZ') o.rotation.order = 'YXZ'; o.rotation.x = x; o.rotation.z = z; };
   function followRide() {
     const r = S.ride; if (!r) return;
-    const s = toys.seat(r.kind, r.i); const u = Math.min(1, (now() - r.t0) / 800); const k = u * u * (3 - 2 * u);
+    const u = Math.min(1, (now() - r.t0) / 800); const k = u * u * (3 - 2 * u);
+    // (bugs 20/12 evening) the toy's own mount point: her place AND angle as the seat's (rigid: she tilts with the swing's ropes,
+    // tips with the seesaw, bobs with the horse); her hands on the ropes / the bar / the pole once she is on
+    const P = toys.place ? toys.place(r.kind, r.i) : null;
+    if (P) {
+      const dh = Math.atan2(Math.sin(P.heading - r.from.h), Math.cos(P.heading - r.from.h));
+      nana.position.set(r.from.x + (P.x - r.from.x) * k, r.from.y + (P.y - r.from.y) * k, r.from.z + (P.z - r.from.z) * k);
+      nana.heading = r.from.h + dh * k; tilt(P.pitch * k, P.roll * k);
+      if (u >= 1 && !r.gripped && toys.grips) { r.gripped = true; for (const g of toys.grips(r.kind, r.i)) nana.reach?.(g.hand, g.at, { blend: 0.45 })?.catch?.(() => {}); }
+      return;
+    }
+    const s = toys.seat(r.kind, r.i);
     const dh = Math.atan2(Math.sin(s.facing - r.from.h), Math.cos(s.facing - r.from.h));
     // (her place is her hips' place less the sit root's 0.05 m back; the toy has moved this frame (the game's frame hooks), so this runs after them too: main-v2 calls followRide() again after zw.update)
     const sx = s.x + Math.sin(s.facing) * RIDE_FWD, sz = s.z + Math.cos(s.facing) * RIDE_FWD;
@@ -153,13 +169,31 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   function dismount(standUp) {
     const r = S.ride; if (!r) return;
     S.ride = null; toys.ride(r.kind, r.i, false);
+    tilt(0, 0);
+    if (r.gripped) for (const h of ['Left', 'Right']) nana.reach?.(h, null, { blend: 0.3 });
     const sp = spots[r.spot];
     if (sp) { nana.position.set(sp.x, standY(sp), sp.z); nana.heading = sp.facing || 0; nana.atSpot = r.spot; }
     nana.hipShift.set(0, 0, 0);
     if (standUp) { nana.anim.lastLoop = 'idle'; nana.play('stand_up', { fade: 0.3 }); }
   }
+  /* ── the farm animals (act-map `animal`): to the nearest one awake of the kind, it stands still for her (zoo-animals.js claim) ── */
+  function letGoAnimal() { const c = S.animal; if (!c) return; S.animal = null; c.release(); }
+  function animalAct(name, kind, sec) {
+    endWalk(false, 'replaced'); dismount(false); letGoAnimal(); S.step = null; S.micro = null;
+    const c = animals.claim(kind, pos());
+    if (!c) return runAct('home_look', sec); // (none awake near: a look over the field)
+    S.animal = c; S.hold = { until: Infinity, act: null, posture: null };
+    walkTo({ x: c.x, z: c.z, facing: c.facing }, null, (ok) => {
+      if (S.animal !== c) return;
+      S.hold = null;
+      if (ok) { runAct(name, sec); S.animal = c; } else { letGoAnimal(); runAct('home_look', sec); }
+    });
+    return { ok: true };
+  }
   function act(name, sec) {
     if (actEntry(name)?.react || actEntry(name)?.sticker) { play(name); return { ok: true }; } // (a nod / a sticker over what she does: her act goes on)
+    letGoAnimal();
+    if (actEntry(name)?.animal && animals) return animalAct(name, actEntry(name).animal, sec);
     // an act with its place (the swing, the seesaw, the carousel, the rocking chair, the window seat, the telescope): there first
     const at = ACT_SPOT[name];
     if (at && spots[at] && !(nana.atSpot === at && !S.walk && !S.side)) {
@@ -247,7 +281,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     if (S.faceUntil && t >= S.faceUntil) { S.faceUntil = 0; nana.face(null); }
     if (S.talkUntil && t >= S.talkUntil) { S.talkUntil = 0; nana.talk(false); }
     if (S.walk) { if (t >= S.walk.until) endWalk(false, 'timeout'); }
-    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; S.microGap = 0; micro(t); } }
+    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; letGoAnimal(); S.microGap = 0; micro(t); } }
     else if (S.loopOn && t - S.lastCmdAt > R().idleSec * 1000) { if (S.micro) { S.micro = null; show(null, null); } idle(t); }
     else if (S.loopOn) micro(t);
     else { S.micro = null; show(null, null); }
@@ -295,7 +329,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
       case 'say': { const r = say(args.text); return done(r.ok, r.why); }
       case 'act': { const r = act(args.name, args.sec); return done(r.ok, r.why); }
       case 'face': { const r = face(args.name, args.sec); return done(r.ok, r.why); }
-      case 'goto': return goto(args.spot, done);
+      case 'goto': letGoAnimal(); return goto(args.spot, done);
       default: return done(false, 'unknown op');
     }
   }

@@ -169,7 +169,8 @@ test('every animal of the Zoo home is known: where, what she can do (only real a
     for (const x of a.acts) assert.ok(L.vocab.actOk(x) || L.cfg.postures.includes(x) || x === 'home_look' || x === 'home_pick', `${id}: ${x} is a real act`);
     assert.ok(a.watch || a.acts.some((x) => !/^home_look$/.test(x)), `${id}: an act or marked watch`);
   }
-  assert.ok(ANIMALS.cow.watch && ANIMALS.sheep.watch && ANIMALS.capybara.watch, 'no milking on the live: a look');
+  // (bugs 20/12 evening, owner: real work with the cow and the sheep) milking, feeding, patting are acts the page plays
+  assert.ok(ANIMALS.cow.acts.includes('life_milk_cow') && ANIMALS.sheep.acts.includes('life_feed_sheep') && ANIMALS.sheep.acts.includes('life_pat_sheep') && ANIMALS.capybara.watch, 'the cow is milked, the sheep fed and patted; the capybaras watched');
   assert.ok(!Object.values(ANIMALS).some((a) => /linh|spirit/i.test(a.name)));
   assert.ok(animalAsleep(23) && animalAsleep(4) && !animalAsleep(12));
   const sk = skillList(L);

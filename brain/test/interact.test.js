@@ -67,8 +67,25 @@ test('board: a command the body may not know (optional op); fields clipped; show
   assert.equal(c.genre, 'recipe'); assert.equal(c.title.length, 40); assert.equal(c.materials.length, 1); assert.equal(c.current, 2);
   assert.deepEqual(Object.keys(makeCmd('board', { show: false, title: 'x' })).sort(), ['id', 'op', 'show', 't']);
   const b = Talk.boardOf({ title: 'Canh bí đỏ', ingredients: ['nửa quả bí đỏ', 'rau mùi'], steps: [{ text: 'Gọt bí' }, { text: 'Nấu' }] }, { forName: 'Bin', current: 1 });
-  assert.deepEqual(b.materials, [{ qty: 'nửa quả', name: 'bí đỏ' }, { name: 'rau mùi' }]);
+  assert.deepEqual(b.materials.map(({ qty, name }) => (qty ? { qty, name } : { name })), [{ qty: 'nửa quả', name: 'bí đỏ' }, { name: 'rau mùi' }]);
   assert.equal(b.forName, 'Bin'); assert.equal(b.current, 1);
+});
+
+test('board: the English lines go with it (titleEn, forNameEn, materials nameEn, steps en) and through the protocol', () => {
+  const k = JSON.parse(fs.readFileSync(new URL('../knowledge/recipes/canh-bi.json', import.meta.url), 'utf8'));
+  const b = Talk.boardOf(k, { forName: 'Bin với Lan', current: 1 });
+  assert.equal(b.titleEn, 'Pumpkin soup'); assert.equal(b.forNameEn, 'Bin and Lan');
+  assert.ok(b.materials.every((m) => m.nameEn), JSON.stringify(b.materials)); assert.equal(b.materials[1].nameEn, '1 shallot');
+  assert.ok(b.steps.every((s) => s.en)); assert.match(b.steps[0].en, /Peel the pumpkin/);
+  const c = makeCmd('board', b);
+  assert.equal(c.titleEn, 'Pumpkin soup'); assert.equal(c.forNameEn, 'Bin and Lan'); assert.equal(c.materials[1].nameEn, '1 shallot'); assert.match(c.steps[0].en, /Peel/);
+  // a project's board (owner 20/12: "LUỐNG HOA" all Vietnamese): every project carries its English in bt-projects.json, as jobBoard sends it
+  const defs = JSON.parse(fs.readFileSync(new URL('../bt-projects.json', import.meta.url), 'utf8')).projects;
+  for (const def of defs) {
+    assert.ok(def.titleEn && def.days.every((d) => d.en), `${def.id}: titleEn + days[].en`);
+    const pb = makeCmd('board', Talk.boardOf({ title: def.title, titleEn: def.titleEn, ingredients: [], steps: def.days.map((d) => ({ text: d.text, en: d.en })) }, { genre: def.board || 'garden', current: 1 }));
+    assert.equal(pb.titleEn, def.titleEn); assert.deepEqual(pb.steps.map((x) => x.en), def.days.map((d) => d.en));
+  }
 });
 
 test('a quiet chat: one viewer, 10 lines 6-10 s apart: each gets a face ≤ 2 s and words ≤ 5 s, none dropped', async (t) => {

@@ -17,6 +17,11 @@ test('info strip: the game clock, the phase and weather icons, the lines clipped
   const L = infoLines({ hour: 21.25, phase: 'night', weather: 'clear', night: true, doing: 'Làm bánh '.repeat(20), music: 'Lofi' });
   assert.equal(L.time, '21:15'); assert.equal(L.phaseIcon, 'moon'); assert.equal(L.weatherIcon, 'star'); assert.ok(L.doing.length <= 48);
   assert.equal(infoLines({ phase: 'afternoon', weather: 'rain' }).weatherIcon, 'rain');
+  // (owner 20/12) the English job line is never cut mid-word: it wraps (two lines), a very long one ends at a word
+  const en = 'Tending the beds: weeding, picking off bugs by hand, watering the roots and tying up the long pumpkin vines';
+  const d = infoLines({ doing: 'Chăm luống', doingEn: en }).doingEn;
+  assert.ok(d.length <= 84 && d.endsWith('…') && en.startsWith(d.slice(0, -1)) && /[a-z]$/.test(d.slice(0, -1)) && en[d.length - 1] === ' ', d);
+  assert.equal(infoLines({ doingEn: 'Tending the beds: weeding, picking off bugs' }).doingEn, 'Tending the beds: weeding, picking off bugs');
 });
 
 test('study: focus / break need a time, off needs nothing, junk refused', () => {
@@ -67,6 +72,19 @@ test('decor: built only in the window, a tree, lights and a wreath, glow follows
   assert.ok(sprites > 40, `bulbs ${sprites}`);
   decor.tick(0.016, 1, 1); const lit = decor.group.children.find((o) => o.isPointLight).intensity; assert.ok(lit > 1);
   decor.tick(0.016, 2, 0); assert.equal(decor.group.children.find((o) => o.isPointLight).intensity, 0);
+});
+
+test('decor follows the date while the page runs: the tree and its obstacle go when the holiday is over', () => {
+  const scene = new THREE.Scene(); let day = new Date(2026, 11, 24, 12);
+  const calls = [];
+  const ui = mountLiveUi({ root: null, scene, query: new URLSearchParams('info=0&study=0&poll=0&names=0'), date: () => day, onDecor: (on, solids) => calls.push([on, solids.map((s) => s.id)]), log: () => {} });
+  assert.equal(ui.decor.id, 'christmas'); assert.ok(scene.children.includes(ui.decor.group));
+  assert.deepEqual(calls, [[true, ['holiday:christmas:tree0']]]);
+  ui.checkDecor(); assert.equal(calls.length, 1); // (the same day: nothing changes)
+  day = new Date(2026, 11, 27, 9); ui.checkDecor();
+  assert.equal(ui.decor, null); assert.equal(scene.children.length, 0, 'the tree is gone from the scene');
+  assert.deepEqual(calls[1], [false, ['holiday:christmas:tree0']], 'the obstacle is switched off');
+  day = new Date(2027, 11, 21, 9); ui.checkDecor(); assert.equal(ui.decor.id, 'christmas'); assert.equal(calls[2][0], true);
 });
 
 test('mount: the ops follow the flags; the study mood exists for the director', () => {

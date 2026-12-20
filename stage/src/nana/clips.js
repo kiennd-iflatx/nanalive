@@ -257,6 +257,16 @@ clip('hug_pet', 'ôm thú', 'chore', 2.4, cycle(2.4, [
   merge(KNEEL_LEGS, { Spine: [24, 0, 0], Head: [10, 0, 6] }, both({ LeftArm: [-54, 0, -6], LeftForeArm: [-40, 0, -40] })),
   merge(KNEEL_LEGS, { Spine: [26, 6, 0], Head: [12, 4, -6] }, both({ LeftArm: [-56, 0, -8], LeftForeArm: [-46, 0, -44] })),
 ]), { loop: true, root: [[0, [0, KNEEL_Y, -0.4]]], face: 'love' });
+// (bugs 20/12 evening: the cow and the sheep were only looked at) milking: squatting at the cow's flank, both hands under her,
+// pulling in turn; feeding a sheep: bent forward, the hay held out low to its mouth, a little shake now and then
+clip('milk_cow', 'vắt sữa bò (ngồi xổm, hai tay vắt luân phiên)', 'chore', 0.9, cycle(0.9, [
+  merge(SQUAT_LEGS, { Spine: [20, 0, 0], Head: [6, 0, 0] }, arm('L', [-74, 0, 8], [-34, 0, 0]), arm('R', [-52, 0, -8], [-8, 0, 0])),
+  merge(SQUAT_LEGS, { Spine: [20, 0, 0], Head: [6, 2, 0] }, arm('R', [-74, 0, -8], [-34, 0, 0]), arm('L', [-52, 0, 8], [-8, 0, 0])),
+]), { loop: true, root: [[0, [0, SQUAT_Y, -0.12]]], face: 'focus' });
+clip('feed_sheep', 'cho cừu ăn (chìa nắm cỏ khô)', 'chore', 2.0, cycle(2.0, [
+  merge(leg('L', [-30, 0, 6], [44, 0, 0]), leg('R', [-30, 0, -6], [44, 0, 0]), { Spine: [28, 0, 0], Head: [-8, 0, 0] }, arm('R', [-62, 0, -6], [-22, 0, 0]), arm('L', [-18, 0, 12], [-56, 0, 0])),
+  merge(leg('L', [-30, 0, 6], [44, 0, 0]), leg('R', [-30, 0, -6], [44, 0, 0]), { Spine: [30, 0, 0], Head: [-6, 6, 0] }, arm('R', [-56, 0, -10], [-30, 0, 0]), arm('L', [-18, 0, 12], [-56, 0, 0])),
+]), { loop: true, root: [[0, [0, -0.2, -0.1]]], prop: { name: 'sheaf' }, face: 'happy' });
 clip('carry', 'bê đồ', 'chore', 3, cycle(3, [merge(STAND, HOLD, { Spine: [-3, 0, 0] }), merge(STAND, HOLD, { Spine: [-4, 0, 0], Head: [3, 0, 0] })]), { loop: true, prop: { name: 'basket' } });
 clip('put_down', 'đặt đồ xuống', 'chore', 1.4, [[0, merge(STAND, HOLD)],
   [0.7, merge(leg('L', [-40, 0, 6], [60, 0, 0]), leg('R', [-40, 0, -6], [60, 0, 0]), { Spine: [40, 0, 0] }, both({ LeftArm: [-50, 0, 6], LeftForeArm: [-30, 0, -6] }))],
@@ -321,9 +331,12 @@ clip('sit_rock', 'ngồi ghế bập bênh', 'base', 3.2, cycle(3.2, [sitting({ 
 // --- the yard's rides (the swing, the seesaw, the wooden horses of the Zoo yard) and the telescope: on a seat as sit_chair (the hips
 // 0.24 m under the seat), the hands on the ropes / the bar / the pole
 const ROPES = both({ LeftArm: [-142, 0, 8], LeftForeArm: [-14, 0, 0] });
-clip('sit_swing', 'ngồi xích đu, tay nắm dây', 'base', 2.2, cycle(2.2, [
-  sitting(merge(ROPES, leg('L', [-62, 0, 4], [14, 0, 0]), leg('R', [-62, 0, -4], [14, 0, 0]), { Spine: [-6, 0, 0], Head: [-4, 0, 0] })),
-  sitting(merge(ROPES, leg('L', [-104, 0, 4], [92, 0, 0]), leg('R', [-104, 0, -4], [92, 0, 0]), { Spine: [2, 0, 0], Head: [2, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
+// (bugs 20/12 evening: the game's swing posture: legs out in front, the body leaning back a little, the hands up on the ropes
+// (the app's IK puts them on the ropes); the legs pump gently once a swing (2π / 2.2 rad/s, the game's SWING_RATE), never folded
+// under the seat (owner: "chân kẹt trong khung"))
+clip('sit_swing', 'ngồi xích đu, tay nắm dây', 'base', 2.856, cycle(2.856, [
+  sitting(merge(ROPES, leg('L', [-74, 0, 4], [8, 0, 0]), leg('R', [-74, 0, -4], [8, 0, 0]), { Spine: [-10, 0, 0], Head: [-4, 0, 0] })),
+  sitting(merge(ROPES, leg('L', [-86, 0, 4], [30, 0, 0]), leg('R', [-86, 0, -4], [30, 0, 0]), { Spine: [-4, 0, 0], Head: [0, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
 const BAR = both({ LeftArm: [-62, 0, 12], LeftForeArm: [-34, 0, 0] });
 clip('sit_seesaw', 'ngồi bập bênh, tay nắm tay vịn', 'base', 2.4, cycle(2.4, [
   sitting(merge(BAR, leg('L', [-84, 0, 4], [70, 0, 0]), leg('R', [-96, 0, -4], [40, 0, 0]), { Head: [-2, 0, 0] })),
@@ -355,9 +368,12 @@ clip('stretch', 'vươn vai', 'expr', 3.0, [[0, STAND], [1.0, merge(STAND, both(
 clip('yawn', 'ngáp', 'expr', 2.6, [[0, STAND], [0.8, merge(STAND, arm('R', [-112, 0, 30], [-10, 0, 0]), arm('L', [-10, 0, 30], [-10, 0, 0]), { Head: [-14, 0, 0], Spine2: [-6, 0, 0] })],
   [1.8, merge(STAND, arm('R', [-116, 0, 30], [-8, 0, 0]), arm('L', [-10, 0, 34], [-10, 0, 0]), { Head: [-16, 0, 4], Spine2: [-6, 0, 0] })], [2.6, STAND]], { face: 'sleepy', then: 'back' });
 clip('look_around', 'nhìn quanh', 'expr', 4, [[0, STAND], [1, merge(STAND, { Head: [0, 46, 0], Spine2: [0, 14, 0] })], [2.2, merge(STAND, { Head: [-6, -46, 0], Spine2: [0, -14, 0] })], [3.2, merge(STAND, { Head: [-10, 0, 0] })], [4, STAND]], { then: 'back' });
+// (bugs 20/12 evening: the old keys crossed one arm high-out and the other low: half way, both arms stood straight out at the
+// shoulders for a third of every beat, a T-pose in a still frame (owner 12:28). Now the arms swing up in FRONT with the elbows
+// bent, the high hand by the head, the low one at the hip: never both out level)
 clip('dance', 'múa 1 (bước sang hai bên)', 'expr', 1.0, cycle(1.0, [
-  merge(arm('L', [-20, 0, 120], [-20, 0, 30]), arm('R', [0, 0, -30], [-60, 0, 0]), leg('L', [-24, 0, 10], [30, 0, 0]), { Hips: [0, 0, -6], Head: [0, 0, -8] }),
-  merge(arm('R', [-20, 0, -120], [-20, 0, -30]), arm('L', [0, 0, 30], [-60, 0, 0]), leg('R', [-24, 0, -10], [30, 0, 0]), { Hips: [0, 0, 6], Head: [0, 0, 8] }),
+  merge(arm('L', [-118, 0, 34], [-46, 0, 20]), arm('R', [-18, 0, -16], [-74, 0, 0]), leg('L', [-24, 0, 10], [30, 0, 0]), { Hips: [0, 0, -6], Head: [0, 0, -8] }),
+  merge(arm('R', [-118, 0, -34], [-46, 0, -20]), arm('L', [-18, 0, 16], [-74, 0, 0]), leg('R', [-24, 0, -10], [30, 0, 0]), { Hips: [0, 0, 6], Head: [0, 0, 8] }),
 ]), { loop: true, root: cycle(1.0, [[0.12, 0.04, 0], [-0.12, 0.04, 0]]), face: 'happy' });
 clip('dance_2', 'múa 2 (tay vòng, nhún)', 'expr', 1.6, cycle(1.6, [
   merge(both({ LeftArm: [-90, 0, 40], LeftForeArm: [-40, 0, 0] }), { Spine: [0, 14, 0] }, both({ LeftUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0] })),
@@ -365,10 +381,14 @@ clip('dance_2', 'múa 2 (tay vòng, nhún)', 'expr', 1.6, cycle(1.6, [
   merge(both({ LeftArm: [-90, 0, 40], LeftForeArm: [-40, 0, 0] }), { Spine: [0, -14, 0] }, both({ LeftUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0] })),
   merge(both({ LeftArm: [-40, 0, 60], LeftForeArm: [-60, 0, 0] }), { Spine: [-4, 0, 0] }),
 ]), { loop: true, root: cycle(1.6, [[0, -0.06, 0], [0, 0.04, 0], [0, -0.06, 0], [0, 0.04, 0]]), face: 'laugh' });
-clip('dance_spin', 'xoay một vòng', 'expr', 1.6, [[0, merge(STAND, both({ LeftArm: [-10, 0, 70], LeftForeArm: [-10, 0, 0] }))], [0.53, merge({ Hips: [0, 120, 0] }, both({ LeftArm: [-10, 0, 80] }))], [1.06, merge({ Hips: [0, 240, 0] }, both({ LeftArm: [-10, 0, 80] }))], [1.6, merge({ Hips: [0, 359, 0] }, REST_ARMS)]],
+// (the spin's arms: rounded in front, elbows bent, not straight out at the shoulders: that read as a T-pose)
+const SPIN_ARMS = both({ LeftArm: [-44, 0, 40], LeftForeArm: [-64, 0, -26] });
+clip('dance_spin', 'xoay một vòng', 'expr', 1.6, [[0, merge(STAND, REST_ARMS)], [0.4, merge({ Hips: [0, 90, 0] }, SPIN_ARMS)], [1.06, merge({ Hips: [0, 240, 0] }, SPIN_ARMS)], [1.6, merge({ Hips: [0, 359, 0] }, REST_ARMS)]],
   { face: 'laugh', then: 'back', root: [[0, [0, 0, 0]], [0.8, [0, 0.06, 0]], [1.6, [0, 0, 0]]] });
-clip('cheer', 'reo vui (nhảy, hai tay giơ)', 'expr', 1.4, [[0, STAND], [0.4, merge(both({ LeftArm: [-20, 0, 150], LeftForeArm: [-10, 0, 0] }), both({ LeftUpLeg: [-20, 0, 0], LeftLeg: [40, 0, 0] }))],
-  [0.7, merge(both({ LeftArm: [-20, 0, 160], LeftForeArm: [-6, 0, 0] }))], [1.0, merge(both({ LeftArm: [-20, 0, 150], LeftForeArm: [-10, 0, 0] }))], [1.4, STAND]],
+// (the arms go up and down by the front, elbows bent: rising out sideways they stood level at the shoulders, a T, every cheer)
+const CHEER_UP = both({ LeftArm: [-96, 0, 26], LeftForeArm: [-46, 0, 0] });
+clip('cheer', 'reo vui (nhảy, hai tay giơ)', 'expr', 1.4, [[0, STAND], [0.2, merge(STAND, CHEER_UP)], [0.4, merge(both({ LeftArm: [-158, 0, 30], LeftForeArm: [-10, 0, 0] }), both({ LeftUpLeg: [-20, 0, 0], LeftLeg: [40, 0, 0] }))],
+  [0.7, merge(both({ LeftArm: [-166, 0, 34], LeftForeArm: [-6, 0, 0] }))], [1.0, merge(both({ LeftArm: [-158, 0, 30], LeftForeArm: [-10, 0, 0] }))], [1.2, merge(STAND, CHEER_UP)], [1.4, STAND]],
 { root: [[0, [0, 0, 0]], [0.4, [0, -0.1, 0]], [0.7, [0, 0.22, 0]], [1.0, [0, 0, 0]]], face: 'laugh', then: 'back' });
 const CROSS = both({ LeftArm: [-30, 0, -6], LeftForeArm: [-92, 0, -50] });
 clip('sulk', 'phụng phịu (khoanh tay)', 'expr', 2.4, cycle(2.4, [merge(CROSS, { Head: [10, 26, 0], Spine: [0, 8, 0] }), merge(CROSS, { Head: [12, 30, 4], Spine: [0, 10, 0] })]), { loop: true, face: 'angry' });
@@ -389,6 +409,9 @@ clip('carry_front', 'bê khay khi đi (lớp tay)', 'layer', 2, cycle(2, [both({
 const ARMS = ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 // a bucket: the hand that holds it hangs still a little out from her side, the other arm held out for balance (no swing)
 clip('carry_bucket', 'xách xô khi đi, tay phải (lớp tay)', 'layer', 2, cycle(2, [merge(arm('R', [-4, 0, -16], [-8, 0, 0]), arm('L', [4, 0, 26], [-16, 0, 0])), merge(arm('R', [-4, 0, -17], [-9, 0, 0]), arm('L', [4, 0, 27], [-17, 0, 0]))]), { loop: true, mask: ARMS, layerable: true });
+// (bugs 20/12 evening: "vác cần ra cầu tàu" she walked empty-handed) the fishing rod on her right shoulder: the hand at her
+// chest, the elbow bent, the rod back over the shoulder ~30° up; the left arm swings a little as she walks
+clip('carry_rod', 'vác cần câu trên vai (lớp tay)', 'layer', 2, cycle(2, [merge(arm('R', [-40, 0, -8], [-112, 0, 0]), arm('L', [8, 0, 14], [-12, 0, 0])), merge(arm('R', [-41, 0, -8], [-111, 0, 0]), arm('L', [-8, 0, 14], [-16, 0, 0]))]), { loop: true, mask: ARMS, layerable: true });
 clip('carry_bucket_left', 'xách xô khi đi, tay trái (lớp tay)', 'layer', 2, cycle(2, [merge(arm('L', [-4, 0, 16], [-8, 0, 0]), arm('R', [4, 0, -26], [-16, 0, 0])), merge(arm('L', [-4, 0, 17], [-9, 0, 0]), arm('R', [4, 0, -27], [-17, 0, 0]))]), { loop: true, mask: ARMS, layerable: true });
 clip('hold_low', 'xách đồ bên hông (lớp tay)', 'layer', 2, cycle(2, [arm('R', [-6, 0, -12], [-10, 0, 0]), arm('R', [-6, 0, -13], [-12, 0, 0])]), { loop: true, mask: ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], layerable: true });
 // --- more from NANA-SCRIPT §6.1 (#11–#20): wash face, taste, fold, brush hair, run for cover, fishing

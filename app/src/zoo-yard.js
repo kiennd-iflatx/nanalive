@@ -55,10 +55,44 @@ function bakeRegions(root, size, [minX, minZ]) {
  * her sit pose's seat), toys.ride(kind, i, on) sets the seat taken (the toy then moves), toys.count(kind), toys.has(kind).
  */
 const SWING_TMP = new THREE.Vector3();
+// (bugs 20/12 evening, owner: "ghế đu lên nhưng người không nghiêng theo, tay không bám dây") Nana rides as a CHILD of the
+// moving part: a mount point on the swing's ropes group, the seesaw's beam, the horse of the carousel; each frame her place
+// AND her angle are the mount's (place(): heading / pitch / roll in three's 'YXZ' order: heading first, then the tilt), so she
+// swings out tilted with the ropes, tips with the beam, bobs with the horse, never a frame behind. grips(): the points her
+// hands hold (the two ropes above her shoulders, the seesaw's handle bar, the horse's brass pole), children of the same part.
+const SEAT_DROP = 0.24; // her place (her feet's origin) under the seat's top in her sitting clips (act-map: the hips 0.24 m under)
+const RIDE_FWD = 0.05;  // and that far forward of the seat's middle (the sit root's 0.05 m back)
+const _rp = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(), _re = new THREE.Euler(0, 0, 0, 'YXZ');
+const kid = (parent, name, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); o.rotation.set(rx, ry, 0, 'YXZ'); parent.add(o); return o; };
 function makeToys(swingSeat, rigs) {
   const rig = { seesaw: rigs.find((r) => r.kind === 'tilt'), carousel: rigs.find((r) => r.kind === 'spin') };
   const seats = (kind) => (kind === 'swing' ? (swingSeat ? [swingSeat] : []) : rig[kind] ? rig[kind].seats : []);
   const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+  const mounts = new Map();
+  function mountOf(kind, i) {
+    const L = seats(kind); if (!L.length) return null;
+    const k = `${kind}:${i % L.length}`;
+    if (mounts.has(k)) return mounts.get(k);
+    let m = null;
+    if (kind === 'swing') { // the ropes' group (its x turn is the swinging): the seat's top 1.45 m under the bar; she faces the group's +z
+      const arm = L[0].arm;
+      m = kid(arm, 'ride:swing', 0, -1.45 - SEAT_DROP, RIDE_FWD, 0, -0.05); // (the seat box: 1.55 m down, 0.1 thick: its top at -1.45) // (a little lean back, as the game's swing posture)
+      // the ropes at x = ±0.3 (her left is +x): held above her shoulders, the arms most of their length up, as the game's rider
+      m.userData.grips = [{ hand: 'Left', at: kid(arm, 'grip:L', 0.3, -0.93, 0.02) }, { hand: 'Right', at: kid(arm, 'grip:R', -0.3, -0.93, 0.02) }];
+    } else if (kind === 'seesaw') { // the beam (its z turn is the tipping): the pad's top 0.20 m over the axle; she faces the other end
+      const beam = rig.seesaw.beam; const e = i % 2 ? 1 : -1;
+      m = kid(beam, `ride:seesaw${i}`, e * (1.35 - RIDE_FWD), 0.2 - SEAT_DROP, 0, -e * Math.PI / 2);
+      // the handle bar (0.98 m out, 0.5 m up, across the beam): both hands on it, her left at +e·z
+      m.userData.grips = [{ hand: 'Left', at: kid(beam, `grip:seesaw${i}L`, e * 0.98, 0.5, e * 0.12) }, { hand: 'Right', at: kid(beam, `grip:seesaw${i}R`, e * 0.98, 0.5, -e * 0.12) }];
+    } else { // a horse (its group bobs on the turning deck; it faces its +x): on the saddle a little behind the brass pole, hands on the pole
+      const h = rig.carousel.horses[i % L.length]; if (!h) return null;
+      h.updateWorldMatrix(true, false); const k1 = 1 / (_rs.setFromMatrixScale(h.matrixWorld).x || 1); // (metres to the horse's own units)
+      m = kid(h, `ride:horse${i}`, -0.15 * k1, 0.36 - SEAT_DROP * k1, 0, Math.PI / 2); // (the saddle's top 0.36 up)
+      m.userData.grips = [{ hand: 'Left', at: kid(h, `grip:horse${i}L`, 0.0, 0.62 * k1, -0.035 * k1) }, { hand: 'Right', at: kid(h, `grip:horse${i}R`, 0.0, 0.72 * k1, 0.035 * k1) }];
+    }
+    mounts.set(k, m);
+    return m;
+  }
   return {
     has: (kind) => seats(kind).length > 0,
     count: (kind) => seats(kind).length,
@@ -72,6 +106,14 @@ function makeToys(swingSeat, rigs) {
       const r = rig.carousel; // (the horse's way: the tangent of the turn, three's +y rotation takes (x, z) to (z, -x))
       return { x: s.x, z: s.z, y: 0, top: s.y + 0.42, facing: face(0, 0, s.z - r.z, -(s.x - r.x)) };
     },
+    /** Where she sits now on seat i of kind, rigid with the moving part: { x, y, z, heading, pitch, roll } (or null). */
+    place(kind, i) {
+      const m = mountOf(kind, i); if (!m) return null;
+      m.updateWorldMatrix(true, false); m.matrixWorld.decompose(_rp, _rq, _rs); _re.setFromQuaternion(_rq, 'YXZ');
+      return { x: _rp.x, y: _rp.y, z: _rp.z, heading: _re.y, pitch: _re.x, roll: _re.z };
+    },
+    /** The points her hands hold on seat i (Object3Ds that move with the toy): [{ hand: 'Left' | 'Right', at }]. */
+    grips(kind, i) { const m = mountOf(kind, i); return m ? m.userData.grips : []; },
     ride(kind, i, on) {
       const L = seats(kind); if (!L.length) return;
       const ride = (s) => { s.occ = on ? { state: 'sit', g: { position: { x: s.x, z: s.z } } } : null; };

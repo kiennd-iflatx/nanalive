@@ -1,12 +1,14 @@
 {
   "title": "Chăm luống bí đỏ",
+  "titleEn": "Tending the pumpkin bed",
   "summary": "Bí đỏ cần nắng, tưới gốc sáng sớm, nhổ cỏ quanh gốc, bấm ngọn khi dây dài.",
   "ingredients": [],
+  "ingredientsEn": [],
   "steps": [
-    { "text": "Nhổ cỏ quanh gốc bí", "wait": false, "min": 5 },
-    { "text": "Tưới đẫm gốc, tránh tưới lên lá", "wait": false, "min": 4 },
-    { "text": "Xem lá có sâu không, bắt sâu bằng tay", "wait": false, "min": 3 },
-    { "text": "Kê trái bí lên rơm cho khỏi thối", "wait": false, "min": 3 }
+    { "text": "Nhổ cỏ quanh gốc bí", "en": "Pull the weeds round the pumpkin plants", "wait": false, "min": 5 },
+    { "text": "Tưới đẫm gốc, tránh tưới lên lá", "en": "Water the roots well, not the leaves", "wait": false, "min": 4 },
+    { "text": "Xem lá có sâu không, bắt sâu bằng tay", "en": "Check the leaves for bugs, pick them off by hand", "wait": false, "min": 3 },
+    { "text": "Kê trái bí lên rơm cho khỏi thối", "en": "Set the pumpkins on straw so they don't rot", "wait": false, "min": 3 }
   ],
   "sources": ["seed: viết tay làm mẫu cho chế độ --mock (không tra web)"],
   "savedAt": "2026-12-19T00:00:00.000Z"

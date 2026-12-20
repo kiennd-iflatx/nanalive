@@ -1,14 +1,16 @@
 {
   "title": "Bánh flan",
+  "titleEn": "Flan",
   "summary": "Bánh flan hấp: thắng caramen, trộn trứng sữa, hấp lửa nhỏ.",
   "ingredients": ["4 quả trứng", "400 ml sữa tươi", "60 g đường", "đường làm caramen"],
+  "ingredientsEn": ["4 eggs", "400 ml fresh milk", "60 g sugar", "sugar for the caramel"],
   "steps": [
-    { "text": "Thắng đường thành caramen vàng nâu, đổ vào khuôn", "wait": false, "min": 6 },
-    { "text": "Đánh tan trứng nhẹ tay, không cho nổi bọt", "wait": false, "min": 3 },
-    { "text": "Hâm sữa với đường rồi đổ từ từ vào trứng", "wait": false, "min": 4 },
-    { "text": "Lọc hỗn hợp qua rây cho mịn", "wait": false, "min": 2 },
-    { "text": "Hấp lửa nhỏ khoảng 25 phút", "wait": true, "min": 25 },
-    { "text": "Để nguội rồi úp bánh ra đĩa", "wait": false, "min": 5 }
+    { "text": "Thắng đường thành caramen vàng nâu, đổ vào khuôn", "en": "Cook the sugar into a golden caramel, pour it into the moulds", "wait": false, "min": 6 },
+    { "text": "Đánh tan trứng nhẹ tay, không cho nổi bọt", "en": "Beat the eggs gently, no foam", "wait": false, "min": 3 },
+    { "text": "Hâm sữa với đường rồi đổ từ từ vào trứng", "en": "Warm the milk with the sugar, pour it slowly into the eggs", "wait": false, "min": 4 },
+    { "text": "Lọc hỗn hợp qua rây cho mịn", "en": "Strain the mix through a sieve until smooth", "wait": false, "min": 2 },
+    { "text": "Hấp lửa nhỏ khoảng 25 phút", "en": "Steam on low heat for about 25 minutes", "wait": true, "min": 25 },
+    { "text": "Để nguội rồi úp bánh ra đĩa", "en": "Let it cool, then turn the flan out onto a plate", "wait": false, "min": 5 }
   ],
   "sources": ["seed: viết tay làm mẫu cho chế độ --mock (không tra web)"],
   "savedAt": "2026-12-19T00:00:00.000Z"

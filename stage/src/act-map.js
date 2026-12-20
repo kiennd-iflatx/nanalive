@@ -89,6 +89,12 @@ export const ACT_MAP = {
   home_curtains_open: { clip: 'curtains_open', face: 'happy', turn: 'window' },
   home_curtains_close: { clip: 'curtains_close', turn: 'window' },
 
+  // --- the farm animals (bugs 20/12 evening: real work with the cow and the sheep): `animal` = the kind she goes to (the app's
+  // body walks her to the nearest one awake, the animal stands still for it)
+  life_milk_cow: { clip: 'milk_cow', prop: null, face: 'focus', animal: 'cow' },
+  life_feed_sheep: { clip: 'feed_sheep', prop: 'sheaf', face: 'happy', animal: 'sheep' },
+  life_pat_sheep: { clip: 'hug_pet', prop: null, face: 'love', animal: 'sheep' },
+
   // --- the yard's rides and seats (the body walks her to the toy / chair first: body-v2.js ACT_SPOT; the ride itself is the
   // body's: on the swing she swings, on the seesaw it tips, on the carousel it turns)
   life_swing: { clip: 'sit_swing', ride: 'swing' },
@@ -100,11 +106,15 @@ export const ACT_MAP = {
   life_treehouse: { clip: 'look_around' },
 
   // --- the planner's scene acts
-  fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus', sprinkle: { clips: ['fish_cast'], everySec: [10, 15], body: true } },
   // (fishing-rod-pose) the fishing tree's steps, each with its own rod pose: waiting / baiting (rod low) / reeling
-  life_fish_wait: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  // (bugs 20/12 evening, owner's rule: no motion held > 10-15 s) waiting: a new cast every 10-15 s; "quăng cần" is the cast itself
+  // (it was the waiting clip with the cast as its way in: already seated, nothing played)
+  life_fish_wait: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus', sprinkle: { clips: ['fish_cast'], everySec: [10, 15], body: true } },
   life_fish_bait: { clip: 'fish_bait', start: 'fish_cast', prop: 'rod', face: 'focus' },
-  life_fish_cast: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  life_fish_cast: { clip: 'fish_cast', prop: 'rod', face: 'focus' },
+  // the rod on her shoulder, standing (and walking: nana.js carries a rod in hand that way): "vác cần ra cầu tàu / vác cần về"
+  life_carry_rod: { clip: 'idle', prop: 'rod', layer: 'carry_rod', alt: ['look_around'] },
   life_fish_reel: { clip: 'fish_reel', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
 
@@ -213,8 +223,8 @@ export function createActor(nana, { rand = Math.random } = {}) {
     get current() { return run?.name || null; },
 
     act(name, { mood = 'calm', hold, variant = true } = {}) {
-      const entry = actEntry(name);
-      if (!entry) return Promise.reject(new Error(`no act "${name}"`));
+      // (bugs 20/12: never a bind pose or a frozen half-act for a name the map does not know: she stands at rest instead)
+      const entry = actEntry(name) || (console.warn(`[actor] no act "${name}": idle`), { clip: 'idle', unknown: true });
       // (brain-decide) a sticker over her head: her act goes on
       if (entry.sticker) { nana.sticker?.(entry.sticker); return Promise.resolve(true); }
       // a reaction act (home_nod): over what she is doing, her act goes on (brain-requests2)
@@ -224,7 +234,8 @@ export function createActor(nana, { rand = Math.random } = {}) {
       }
       const alts = (entry.alt || []).filter((c) => CLIPS[c]);
       const lib = nana.useLibrary !== false;
-      const clip = preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);
+      let clip = preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);
+      if (!CLIPS[clip]) clip = 'idle'; // (a library clip that did not load: the hand-made rest)
       // thing in hand: the brain's hold first, then the entry's, then the clip's own
       const prop = hold !== undefined ? (hold == null ? null : HOLD_MAP[hold] || hold) : entry.prop;
       nana.hold(prop === undefined ? undefined : prop, entry.hand || 'Right');

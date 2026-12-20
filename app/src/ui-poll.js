@@ -32,19 +32,25 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
   if (!root) return { run: () => ({ ok: false, why: 'no root' }), tick() {}, hide() {} };
   const doc = root.ownerDocument;
   useUnit(root);
-  const el = div(doc, 'ui-poll', { ...CARD, position: 'absolute', right: '1.2%', top: '1.8%', zIndex: '5', width: '12.5%', padding: 'calc(var(--u) * 0.5) calc(var(--u) * 0.6)', fontSize: 'calc(var(--u) * 0.72)', opacity: '0', transition: 'opacity .8s ease' }, root);
-  const q = div(doc, 'ui-poll-q', { color: '#6b3a17', fontSize: 'calc(var(--u) * 0.75)', marginBottom: 'calc(var(--u) * 0.35)', lineHeight: '1.15' }, el);
+  // (owner 20/12: polls are the channel's first thing: the panel was ~150 px of a 1280 frame, the options ~9 px tall) as big as the
+  // info strip: ~21 % of the frame, the question at the strip's title size; each option a big English label, the audience's
+  // language small under it, a vote bar and a big count; the time left large
+  const el = div(doc, 'ui-poll', { ...CARD, position: 'absolute', right: '1.2%', top: '1.8%', zIndex: '5', width: '21%', padding: 'calc(var(--u) * 0.7) calc(var(--u) * 0.8)', fontSize: 'calc(var(--u) * 1.05)', opacity: '0', transition: 'opacity .8s ease' }, root);
+  const q = div(doc, 'ui-poll-q', { color: '#6b3a17', fontSize: 'calc(var(--u) * 1.05)', marginBottom: 'calc(var(--u) * 0.5)', lineHeight: '1.2' }, el);
   const list = div(doc, 'ui-poll-list', {}, el);
-  const foot = div(doc, 'ui-poll-foot', { color: '#7a5636', fontWeight: '700', fontSize: 'calc(var(--u) * 0.62)', marginTop: 'calc(var(--u) * 0.2)' }, el);
+  const foot = div(doc, 'ui-poll-foot', { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', color: '#7a5636', fontWeight: '800', marginTop: 'calc(var(--u) * 0.3)' }, el);
+  const footVotes = div(doc, 'ui-poll-votes', { fontSize: 'calc(var(--u) * 0.85)', lineHeight: '1.15' }, foot);
+  const footLeft = div(doc, 'ui-poll-left', { fontSize: 'calc(var(--u) * 1.5)', lineHeight: '1', fontVariantNumeric: 'tabular-nums', color: '#6b3a17', whiteSpace: 'nowrap' }, foot);
   function draw() {
-    setPair(q, `🗳️ ${cur.question}`, cur.questionEn ? `🗳️ ${cur.questionEn}` : '', { enSize: '85%' });
+    setPair(q, `🗳️ ${cur.question}`, cur.questionEn ? `🗳️ ${cur.questionEn}` : '', { enSize: '78%' });
     list.textContent = '';
     cur.options.forEach((o, i) => {
-      const r = div(doc, 'ui-poll-opt', { position: 'relative', minHeight: 'calc(var(--u) * 1.6)', marginBottom: 'calc(var(--u) * 0.3)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.5)', overflow: 'hidden' }, list);
-      div(doc, '', { position: 'absolute', left: '0', top: '0', bottom: '0', width: `${o.pct}%`, background: ['#f2b232', '#6f9a3a', '#e07a5f'][i], transition: 'width .6s ease' }, r);
-      const t = div(doc, '', { position: 'absolute', left: 'calc(var(--u) * 0.4)', right: 'calc(var(--u) * 0.4)', top: '0', bottom: '0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', whiteSpace: 'nowrap' }, r);
-      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en && o.en !== o.text ? `${'ABC'[i]}. ${o.en}` : '', { enSize: '75%' }); a.style.overflow = 'hidden'; a.style.textOverflow = 'ellipsis'; a.style.lineHeight = '1.05';
-      const b = doc.createElement('span'); b.textContent = `${o.votes}`; b.style.fontVariantNumeric = 'tabular-nums';
+      const r = div(doc, 'ui-poll-opt', { position: 'relative', minHeight: 'calc(var(--u) * 2.7)', marginBottom: 'calc(var(--u) * 0.4)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.55)', overflow: 'hidden' }, list);
+      div(doc, '', { position: 'absolute', left: '0', top: '0', bottom: '0', width: `${o.pct}%`, background: ['#f2b232', '#8cbf55', '#ef9277'][i], transition: 'width .6s ease' }, r);
+      const t = div(doc, '', { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.55)', minHeight: 'calc(var(--u) * 2.7)', boxSizing: 'border-box' }, r);
+      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en && o.en !== o.text ? `${'ABC'[i]}. ${o.en}` : '', { enSize: '72%' });
+      Object.assign(a.style, { fontSize: 'calc(var(--u) * 1.05)', lineHeight: '1.12', minWidth: '0', overflowWrap: 'anywhere' });
+      const b = doc.createElement('span'); b.textContent = `${o.votes}`; Object.assign(b.style, { fontVariantNumeric: 'tabular-nums', fontSize: 'calc(var(--u) * 1.6)', fontWeight: '900', color: '#4a2c10', flex: 'none' });
       t.append(a, b);
     });
     paintFoot();
@@ -53,7 +59,8 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
     if (!cur) return;
     const left = cur.endsAt ? cur.endsAt - now() : null;
     const v = tx(T.poll.votes, { n: cur.total }), l = left != null ? tx(T.poll.left, { t: mmss(left) }) : null;
-    setPair(foot, `${v.vi}${l ? ` · ${l.vi}` : ''}`, `${v.en}${l ? ` · ${l.en}` : ''}`, { enSize: '90%' });
+    setPair(footVotes, v.vi, v.en, { enSize: '80%' });
+    footLeft.textContent = left != null ? `⏳ ${mmss(left)}` : '';
   }
   return {
     el,

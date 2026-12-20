@@ -180,6 +180,23 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     sp.position.copy(o.position); sp.target.position.copy(o.position).add(new THREE.Vector3(0, -2, 0.6));
     o.parent.add(sp, sp.target); o.parent.remove(o); l.light = sp;
   }
+  // (bugs 20/12 evening) a little fishing stool at the jetty's end: she sat on nothing there (no seat in reach: the fishing acts fell
+  // back to standing, or she fished on the arched bridge where the walk had timed out); the spot is a seat now, its top at her
+  // sitting height (0.24 m), a crate stool of the yard's wood
+  {
+    const je = stage.spots && stage.spots.jettyEnd;
+    if (je) {
+      const g = new THREE.Group(); g.name = 'fishStool';
+      const wood = new THREE.MeshLambertMaterial({ color: 0x9a6a3c }), dark = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.34), wood); top.position.y = 0.215; g.add(top);
+      for (const [x, z] of [[-0.17, -0.13], [0.17, -0.13], [-0.17, 0.13], [0.17, 0.13]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.05), dark); l.position.set(x, 0.1, z); g.add(l); }
+      const y0 = stage.groundAt ? stage.groundAt(je.x, je.z) : (je.y || 0);
+      g.position.set(je.x - Math.sin(je.facing || 0) * 0.05, Number.isFinite(y0) ? y0 : 0, je.z - Math.cos(je.facing || 0) * 0.05); g.rotation.y = je.facing || 0;
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      stage.home.root.add(g);
+      je.seat = true; je.stool = true;
+    }
+  }
   app.player = { g: stage.nana.object3d, name: 'Nana', id: 'nana' };
   // the yard's ground cover (tufts, clumps of the bare stretches: the game's yard code, placed for its own cabin) lay inside the new
   // house, 3 cm over the boards: green by day and white in snow, patches under the desk and along the walls (owner 20/12). Every
@@ -258,12 +275,14 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // camera is inside, the sun is taken down and its tint pulled to a neutral warm white, the sky light made paler and
   // steadier (the lamps' own warm light stays); it eases in and out so a cut does not pop. Done after the game's ambience,
   // which writes these lights every frame.
-  const INDOOR = { sun: 0.4, sunTint: 0.8, hemiTint: 0.6, hemiGain: 1.12 };
+  // (bugs 20/12 evening, owner: "17:00 still too yellow/orange") the tint is taken further toward neutral (the dusk sun's gold was
+  // only 80 % undone, the sky light's 60 %), and a shot of her inside from outside (a wall cut away, the roof on) counts as a room view too
+  const INDOOR = { sun: 0.4, sunTint: 0.95, hemiTint: 0.85, hemiGain: 1.12 };
   const _sunW = new THREE.Color(0xfff3e4), _hemiW = new THREE.Color(0xf4f2f4), _grdW = new THREE.Color(0xd9d3c8);
   let indoorK = 0;
   function indoorLight(dt) {
     const c = stage.cut;
-    const want = !globalThis.__noIndoorLight && c && (c.camIn || (c.tgtIn && c.roof)) ? 1 : 0;
+    const want = !globalThis.__noIndoorLight && c && (c.camIn || c.tgtIn) ? 1 : 0;
     indoorK += (want - indoorK) * (1 - Math.exp(-dt * 6));
     if (indoorK < 0.003) return;
     const k = indoorK * (1 - 0.6 * Math.min(1, Math.max(0, Ambience.night || 0))); // (at night the moon is weak already, the lamps carry)

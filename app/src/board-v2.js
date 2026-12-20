@@ -57,7 +57,7 @@ export function boardHtml(d, { px = 20 } = {}) {
   // (i18n) a Vietnamese text with its English line under it (smaller), as the other panels; the mode ?lang=vi|en is the page's (ui-kit pair)
   const bi = (vi, en, k = 0.78) => pair(vi, en).map((l) => (l.en ? `<span style="display:block;font-size:${Math.round(k * 100)}%;font-weight:600;opacity:.82;">${esc(l.text)}</span>` : esc(l.text))).join('');
   const lb = tx(d.genre === 'recipe' ? T.board.ingredients : T.board.materials); const label = bi(lb.vi, lb.en);
-  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${bi(`${m.qty ? `${m.qty} ` : ''}${m.name}`, m.nameEn ? `${m.qtyEn || m.qty || ''} ${m.nameEn}`.trim() : '')}</div>`).join('');
+  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${bi(`${m.qty ? `${m.qty} ` : ''}${m.name}`, m.nameEn ? `${m.qtyEn || ''} ${m.nameEn}`.trim() : '')}</div>`).join('');
   const steps = d.steps.map((t, i) => {
     const lit = !d.done && i === cur;
     const ticked = i < cur;

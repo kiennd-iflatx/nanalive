@@ -1,15 +1,17 @@
 {
   "title": "Bánh bông lan",
+  "titleEn": "Sponge cake",
   "summary": "Bánh bông lan nướng cơ bản: trứng đánh bông với đường, trộn nhẹ bột mì, nướng lửa vừa.",
   "ingredients": ["4 quả trứng gà", "100 g đường", "100 g bột mì số 8", "30 ml sữa tươi", "30 g bơ lạt đun chảy", "1 chút muối"],
+  "ingredientsEn": ["4 eggs", "100 g sugar", "100 g cake flour", "30 ml fresh milk", "30 g melted unsalted butter", "a pinch of salt"],
   "steps": [
-    { "text": "Đánh trứng với đường cho bông lên, màu vàng nhạt", "wait": false, "min": 8 },
-    { "text": "Rây bột mì cho mịn, không bị vón", "wait": false, "min": 3 },
-    { "text": "Trộn bột vào trứng thật nhẹ tay, từng chút một", "wait": false, "min": 4 },
-    { "text": "Cho sữa và bơ chảy vào, đảo đều", "wait": false, "min": 2 },
-    { "text": "Đổ bột vào khuôn, gõ nhẹ cho bọt khí thoát ra", "wait": false, "min": 2 },
-    { "text": "Nướng khoảng 30 phút ở lửa vừa", "wait": true, "min": 30 },
-    { "text": "Lấy bánh ra để nguội rồi cắt", "wait": false, "min": 5 }
+    { "text": "Đánh trứng với đường cho bông lên, màu vàng nhạt", "en": "Whisk the eggs with the sugar until fluffy and pale", "wait": false, "min": 8 },
+    { "text": "Rây bột mì cho mịn, không bị vón", "en": "Sift the flour so it has no lumps", "wait": false, "min": 3 },
+    { "text": "Trộn bột vào trứng thật nhẹ tay, từng chút một", "en": "Fold the flour into the eggs very gently, a little at a time", "wait": false, "min": 4 },
+    { "text": "Cho sữa và bơ chảy vào, đảo đều", "en": "Add the milk and the melted butter, mix evenly", "wait": false, "min": 2 },
+    { "text": "Đổ bột vào khuôn, gõ nhẹ cho bọt khí thoát ra", "en": "Pour the batter into the tin, tap it to let the air bubbles out", "wait": false, "min": 2 },
+    { "text": "Nướng khoảng 30 phút ở lửa vừa", "en": "Bake for about 30 minutes at medium heat", "wait": true, "min": 30 },
+    { "text": "Lấy bánh ra để nguội rồi cắt", "en": "Take the cake out, let it cool, then slice it", "wait": false, "min": 5 }
   ],
   "sources": ["seed: viết tay làm mẫu cho chế độ --mock (không tra web)"],
   "savedAt": "2026-12-19T00:00:00.000Z"

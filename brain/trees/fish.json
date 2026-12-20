@@ -66,17 +66,6 @@
             "output": [],
             "children": [
               {
-                "id": "7",
-                "name": "Goto",
-                "desc": "",
-                "args": {
-                  "spot": "jettyEnd"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
                 "id": "8",
                 "name": "Activity",
                 "desc": "",
@@ -90,11 +79,34 @@
                 "children": []
               },
               {
+                "id": "57",
+                "name": "Act",
+                "desc": "cần lên vai",
+                "args": {
+                  "name": "life_carry_rod",
+                  "sec": 1.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "jettyEnd"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
                 "id": "9",
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_carry_rod",
                   "sec": 3,
                   "secMax": 4
                 },
@@ -630,17 +642,6 @@
             "output": [],
             "children": [
               {
-                "id": "54",
-                "name": "Goto",
-                "desc": "",
-                "args": {
-                  "spot": "porch"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
                 "id": "55",
                 "name": "Activity",
                 "desc": "",
@@ -648,6 +649,29 @@
                   "text": "Vác cần về",
                   "cam": "WIDE",
                   "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "58",
+                "name": "Act",
+                "desc": "cần lên vai",
+                "args": {
+                  "name": "life_carry_rod",
+                  "sec": 1.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "54",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "porch"
                 },
                 "input": [],
                 "output": [],

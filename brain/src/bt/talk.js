@@ -15,6 +15,7 @@ import { Knowledge, slugify } from '../scene/knowledge.js';
 import { topicIsFit } from '../scene/planner.js';
 import { normalize, clip, dayStamp } from '../util.js';
 import { BRAIN_DIR } from '../config.js';
+import { en } from '../i18n.js';
 
 export const TALK_DEFAULTS = {
   crowdPeople: 4,        // people who wrote in the last minute from which the chat is "crowded"
@@ -272,9 +273,23 @@ export class Talk {
 
   // ---------- the board (op board) ----------
   static boardOf(k, { genre = 'recipe', forName = null, current = 0, done = false } = {}) {
-    const steps = (k.steps || []).map((s) => ({ text: clip(s.text, 80) })).filter((s) => s.text).slice(0, 8);
-    const materials = (k.ingredients || []).map(splitQty).filter((x) => x.name).slice(0, 8);
-    return { show: true, genre, title: clip(k.title, 40), forName: forName ? clip(forName, 24) : null, materials, steps, current: Math.max(0, Math.min(steps.length, current)), done: !!done };
+    // (i18n) the English beside each text (the page shows it under the Vietnamese): the entry's own (titleEn, ingredientsEn[i],
+    // steps[i].en: the seed data, a learned entry that brought them), else the data dictionary (brain/i18n: projects, dishes),
+    // else none (that line stays Vietnamese only)
+    const steps = (k.steps || []).map((s) => ({ text: clip(s.text, 80), en: clip(s.en || en(s.text) || '', 110) })).filter((s) => s.text).slice(0, 8);
+    const ingEn = Array.isArray(k.ingredientsEn) ? k.ingredientsEn : [];
+    const materials = (k.ingredients || []).map((x, i) => {
+      const m = splitQty(x); if (!m.name) return m;
+      const own = typeof ingEn[i] === 'string' && ingEn[i].trim() ? clip(ingEn[i], 50) : '';
+      if (own) return { ...m, nameEn: own, qtyEn: '' }; // (the whole English line, its amount inside)
+      const nameEn = en(m.name) || en(String(x)) || '';
+      const qtyEn = m.qty && nameEn ? (/^[\d.,/]+\s*(g|kg|ml|l)?$/i.test(m.qty) ? m.qty : en(m.qty) || '') : '';
+      return nameEn ? { ...m, nameEn: clip(nameEn, 50), qtyEn: clip(qtyEn, 24) } : m;
+    }).filter((x) => x.name).slice(0, 8);
+    const title = clip(k.title, 40);
+    const titleEn = clip(k.titleEn || en(k.title) || '', 60);
+    const forNameEn = forName ? clip(en(forName) || String(forName).replace(/ với /g, ' and '), 30) : null;
+    return { show: true, genre, title, titleEn, forName: forName ? clip(forName, 24) : null, forNameEn, materials, steps, current: Math.max(0, Math.min(steps.length, current)), done: !!done };
   }
   showBoard(k, { genre, forName = null, current = 0, keepSec = null, job = null }) {
     const data = Talk.boardOf(k, { genre, forName, current });
@@ -291,7 +306,7 @@ export class Talk {
     if (job.project && !job.requestedBy) {
       const def = (this.L.projectDefs?.projects || []).find((p) => p.id === job.project.id);
       if (def) {
-        const k = { title: def.title, ingredients: def.materials || [], steps: def.days.map((d) => ({ text: d.text })) };
+        const k = { title: def.title, titleEn: def.titleEn, ingredients: def.materials || [], ingredientsEn: def.materialsEn, steps: def.days.map((d) => ({ text: d.text, en: d.en })) };
         const day = Math.max(1, job.project.day || 1);
         this.showBoard(k, { genre: def.board || 'garden', current: day - 1, job });
         if (this.board) this.board.project = { day, days: def.days.length };

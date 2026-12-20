@@ -49,7 +49,7 @@ test('each act ends in its motion, with its thing in hand', async () => {
     await frames(n, 110); // (stage-motion: lying down goes by the floor first: down 1.3 s, then lie down 1.6 s)
     const c = CLIPS[e.clip];
     if (c.loop) assert.equal(n.motion, e.clip, `${name}`);
-    else assert.ok([e.clip, 'idle'].includes(n.motion), `${name}: ${n.motion}`);
+    else assert.ok([e.clip, 'idle', c.next].includes(n.motion), `${name}: ${n.motion}`); // (a one-shot that goes on: the cast, then waiting)
     if (e.prop && c.loop) assert.equal(n.model.props.held[e.hand || 'Right'], e.prop, `${name} holds ${e.prop}`);
   }
 });

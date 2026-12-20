@@ -1,0 +1,10 @@
+{
+ "_doc": "(bugs 20/12 evening) the farm animals' work and the rod on her shoulder: thing titles (things.js actTitles) and act labels (scene/vocab.js)",
+ "Vắt sữa bò": "Milking the cow",
+ "Cho cừu ăn cỏ khô": "Feeding the sheep some hay",
+ "Vuốt lông cừu": "Petting the sheep",
+ "Nana vác cần câu": "Nana carries her fishing rod",
+ "Nana vắt sữa bò": "Nana milks the cow",
+ "Nana cho cừu ăn": "Nana feeds the sheep",
+ "Nana vuốt lông cừu": "Nana pets the sheep"
+}
