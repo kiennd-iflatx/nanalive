@@ -9,11 +9,11 @@ export class Feed {
   }
 
   /** kind 'viewer' | 'nana'; -> the item's seq */
-  push(kind, who, text, at = Date.now()) {
+  push(kind, who, text, at = Date.now(), { src = null } = {}) {
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     if (!t) return null;
     this.seq += 1;
-    this.items.push({ seq: this.seq, at, kind, who: String(who || '').slice(0, 40), text: t });
+    this.items.push({ seq: this.seq, at, kind, who: String(who || '').slice(0, 40), text: t, ...(src === 'youtube' ? { src } : {}) }); // (youtube-chat: the page marks it YT)
     if (this.items.length > this.max) this.items.splice(0, this.items.length - this.max);
     return this.seq;
   }

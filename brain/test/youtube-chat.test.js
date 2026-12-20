@@ -1,0 +1,266 @@
+// (youtube-chat, docs/YOUTUBE-CHAT-NOP.md) The YouTube live chat reader against a FAKE YouTube server (node http, no
+// network): finding the live (videoId, the channel's uploads, search), streamList (a JSON array streamed bit by bit) and
+// list, scripted messages, a cut connection and the pageToken resume (no duplicates, no gaps), the quota count, a quota
+// error (paused until midnight Pacific), a Super Chat (donate only when enabled), deleted messages and the backlog skipped,
+// the live ending, the key never in a URL nor in a log line; the events reach the real brain and the :7790 feed (YT mark).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { YouTubeChat, JsonObjectStream, msToPtMidnight, ptDay, hashUid } from '../src/youtube-chat.js';
+import { makeSim } from '../src/scene/sim.js';
+import { testPageHandler } from '../src/server.js';
+
+const KEY = 'AIzaFAKE-key_0123456789abcdefSECRET';
+const CHANNEL = 'UCvXcblJntElEchHUYbKpbgw';
+
+/** the fake YouTube: state the tests change; every request logged (path, query, the key header) */
+function fakeYouTube() {
+  const S = {
+    video: 'vid1', chat: 'chat1', live: true, msgs: [], cut: 0, quotaError: false, offline: false, inUploads: true, inSearch: true,
+    reqs: [], tokensSeen: [], listInterval: 50, echoKeyInError: true,
+  };
+  const msg = (i) => S.msgs[i];
+  const page = (from) => {
+    const items = S.msgs.slice(from).map((m) => m.raw);
+    return { kind: 'youtube#liveChatMessageListResponse', nextPageToken: `p${S.msgs.length}`, items, ...(S.offline ? { offlineAt: '2027-01-06T10:00:00Z' } : {}) };
+  };
+  const start = (q) => { const t = q.get('pageToken'); if (t) { S.tokensSeen.push(t); return Number(t.slice(1)); } return Math.max(0, S.msgs.length - 75); };
+  const srv = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x'); const q = u.searchParams;
+    S.reqs.push({ path: u.pathname, url: req.url, key: req.headers['x-goog-api-key'] });
+    const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (req.headers['x-goog-api-key'] !== KEY) return json(400, { error: { code: 400, message: 'API key not valid', errors: [{ reason: 'keyInvalid' }] } });
+    if (u.pathname === '/youtube/v3/videos') {
+      const ids = (q.get('id') || '').split(',');
+      return json(200, { items: ids.filter((id) => id === S.video).map((id) => ({ id, liveStreamingDetails: S.live ? { activeLiveChatId: S.chat, actualStartTime: '2027-01-06T01:00:00Z' } : { actualEndTime: '2027-01-06T09:00:00Z' } })) });
+    }
+    if (u.pathname === '/youtube/v3/playlistItems') {
+      assert.equal(q.get('playlistId'), `UU${CHANNEL.slice(2)}`);
+      return json(200, { items: S.inUploads ? [{ contentDetails: { videoId: 'old1' } }, { contentDetails: { videoId: S.video } }] : [{ contentDetails: { videoId: 'old1' } }] });
+    }
+    if (u.pathname === '/youtube/v3/search') {
+      assert.equal(q.get('eventType'), 'live');
+      return json(200, { items: S.inSearch ? [{ id: { videoId: S.video } }] : [] });
+    }
+    if (u.pathname.startsWith('/youtube/v3/liveChat/messages')) {
+      if (q.get('liveChatId') !== S.chat) return json(404, { error: { code: 404, message: 'not found', errors: [{ reason: 'liveChatNotFound' }] } });
+      if (S.quotaError) return json(403, { error: { code: 403, message: `The request cannot be completed because you have exceeded your quota. key=${S.echoKeyInError ? KEY : ''}`, errors: [{ reason: 'quotaExceeded' }] } });
+      const from = start(q);
+      if (u.pathname === '/youtube/v3/liveChat/messages') return json(200, { ...page(from), pollingIntervalMillis: S.listInterval });
+      // streamList: a JSON array, one response object at a time (two halves of the new messages), then the end
+      res.writeHead(200, { 'content-type': 'application/json' });
+      const all = S.msgs.slice(from); const half = Math.ceil(all.length / 2);
+      const first = { kind: 'youtube#liveChatMessageListResponse', nextPageToken: `p${from + half}`, items: all.slice(0, half).map((m) => m.raw) };
+      const second = page(from + half);
+      res.write('[');
+      res.write(`${JSON.stringify(first).slice(0, 20)}`);
+      setTimeout(() => {
+        res.write(`${JSON.stringify(first).slice(20)}\r\n,`);
+        if (S.cut > 0) { S.cut -= 1; const s = JSON.stringify(second); res.write(s.slice(0, Math.floor(s.length / 2))); setTimeout(() => res.socket.destroy(), 5); return; }
+        setTimeout(() => { res.write(`${JSON.stringify(second)}\r\n]`); res.end(); }, 5);
+      }, 5);
+      return undefined;
+    }
+    return json(404, { error: { code: 404, message: 'no such path' } });
+  });
+  S.add = (text, { at, author = 'Bin', channel = `UC_${author}`, type = 'textMessageEvent', extra = {}, owner = false } = {}) => {
+    const id = `m${S.msgs.length + 1}`;
+    const raw = { kind: 'youtube#liveChatMessage', id, snippet: { type, liveChatId: S.chat, authorChannelId: channel, publishedAt: new Date(at).toISOString(), hasDisplayContent: true, displayMessage: text, ...(type === 'textMessageEvent' ? { textMessageDetails: { messageText: text } } : {}), ...extra }, authorDetails: { channelId: channel, displayName: author, isChatOwner: owner, isChatModerator: false } };
+    S.msgs.push({ id, raw, text }); return id;
+  };
+  void msg;
+  return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve({ S, srv, base: `http://127.0.0.1:${srv.address().port}` })));
+}
+
+/** a reader with a fake clock (sleep moves it) and a fake brain that keeps the events */
+function reader(base, yt = {}, { donate = false, brain = null, t0 = Date.UTC(2027, 0, 6, 3, 0) } = {}) {
+  let T = t0; const logs = []; const events = [];
+  const b = brain || { onEvent: (ev) => events.push(ev), now: () => T };
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, base, channelId: CHANNEL, quotaPerDay: 1e9, findEverySec: 1, staleSec: 1e9, ...yt }, donate: { enabled: donate } }, brain: b, key: KEY, log: (s) => logs.push(s), now: () => T, sleep: async (ms) => { T += Math.max(1, ms); await new Promise((res) => setImmediate(res)); } });
+  return { r, logs, events, now: () => T, tick: (ms) => { T += ms; } };
+}
+const until = async (cond, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end && !cond()) await new Promise((r) => setTimeout(r, 10)); return cond(); };
+
+test('the stream parser: a JSON array streamed in pieces, NDJSON, SSE; strings with braces; the PT day and midnight', () => {
+  const p = new JsonObjectStream();
+  const a = { x: 'a {b} "c" \\', y: [1, { z: 2 }] }; const b = { n: 2 };
+  const s = `[${JSON.stringify(a)},\n${JSON.stringify(b)}]`;
+  const got = []; for (let i = 0; i < s.length; i += 7) got.push(...p.push(s.slice(i, i + 7)));
+  assert.deepEqual(got, [a, b]);
+  assert.deepEqual(new JsonObjectStream().push(`${JSON.stringify(a)}\n${JSON.stringify(b)}\n`), [a, b]);
+  assert.deepEqual(new JsonObjectStream().push(`data: ${JSON.stringify(b)}\n\ndata: ${JSON.stringify(a)}\n\n`), [b, a]);
+  // the quota's day is the Pacific day: 07:59 UTC on Jan 6 is still Jan 5 in Los Angeles (UTC-8)
+  assert.equal(ptDay(Date.UTC(2027, 0, 6, 7, 59)), '2027-01-05');
+  assert.equal(ptDay(Date.UTC(2027, 0, 6, 8, 1)), '2027-01-06');
+  assert.equal(msToPtMidnight(Date.UTC(2027, 0, 6, 7, 0)), 3600e3);
+  assert.match(hashUid('UC_x'), /^yt-[0-9a-f]{16}$/); assert.equal(hashUid('UC_x'), hashUid('UC_x')); assert.notEqual(hashUid('UC_x'), hashUid('UC_y'));
+});
+
+test('off by default, no key, no channel: nothing runs, nothing is fetched', async () => {
+  let calls = 0; const f = async () => { calls += 1; return new Response('{}'); };
+  assert.equal(new YouTubeChat({ cfg: {}, key: KEY, fetchImpl: f }).start(), false);
+  const logs = [];
+  const noKey = new YouTubeChat({ cfg: { youtube: { enabled: true, channelId: CHANNEL } }, key: '', fetchImpl: f, log: (s) => logs.push(s) });
+  assert.equal(noKey.start(), false); assert.equal(noKey.health().lastError, 'no YT_API_KEY');
+  assert.equal(new YouTubeChat({ cfg: { youtube: { enabled: true } }, key: KEY, fetchImpl: f }).start(), false);
+  assert.equal(calls, 0);
+});
+
+test('streamList: found through the channel\'s uploads, messages reach the brain with the right shape, the backlog and deleted ones skipped, owner marked, same names told apart', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  const R = reader(base);
+  const t = R.now();
+  S.add('tin cũ từ hôm qua', { at: t - 3600e3, author: 'Cũ' }); // (the backlog: before the start)
+  S.add('Nana ơi chào nha', { at: t, author: 'Bin' });
+  const del = S.add('lời thô', { at: t, author: 'Tom' });
+  S.add('', { at: t, author: 'Mod', type: 'messageDeletedEvent', extra: { hasDisplayContent: false, messageDeletedDetails: { deletedMessageId: del } } });
+  S.add('hello Nana!', { at: t, author: 'Kha', owner: true });
+  S.add('mình cũng tên Bin nè', { at: t, author: 'Bin', channel: 'UC_other' });
+  R.r.start();
+  assert.ok(await until(() => R.events.length >= 3));
+  await R.r.stop(); srv.close();
+  assert.deepEqual(R.events.map((e) => e.text), ['Nana ơi chào nha', 'hello Nana!', 'mình cũng tên Bin nè']);
+  const e0 = R.events[0];
+  assert.deepEqual([e0.t, e0.kind, e0.from, e0.src, e0.lang], ['event', 'chat', 'Bin', 'youtube', 'vi']);
+  assert.equal(e0.uid, hashUid('UC_Bin'));
+  assert.equal(R.events[1].isOwner, true); assert.equal(R.events[1].lang, 'en');
+  assert.notEqual(R.events[2].from, 'Bin', 'another person called Bin gets a mark'); assert.match(R.events[2].from, /^Bin ·/);
+  assert.equal(R.events[2].uid, hashUid('UC_other'));
+  assert.ok(S.reqs.some((x) => x.path === '/youtube/v3/playlistItems'));
+  assert.ok(!S.reqs.some((x) => x.path === '/youtube/v3/search'), 'the uploads list found it: no search');
+});
+
+test('a cut connection: the next call resumes with the last nextPageToken: no duplicates, no gaps; the quota counter is right', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  const R = reader(base, { videoId: 'vid1' });
+  const t = R.now();
+  for (let i = 1; i <= 8; i += 1) S.add(`tin ${i}`, { at: t, author: `V${i}` });
+  S.cut = 1; // (the first stream dies half way through its second object)
+  R.r.start();
+  assert.ok(await until(() => R.events.length >= 8));
+  for (let i = 9; i <= 14; i += 1) S.add(`tin ${i}`, { at: R.now(), author: `V${i}` });
+  assert.ok(await until(() => R.events.length >= 14));
+  await new Promise((r) => setTimeout(r, 100));
+  await R.r.stop(); srv.close();
+  const texts = R.events.map((e) => e.text);
+  assert.deepEqual(texts, Array.from({ length: 14 }, (_, i) => `tin ${i + 1}`), 'every message once, in order');
+  assert.ok(S.tokensSeen.includes('p4'), `resumed from the token before the cut (${S.tokensSeen.slice(0, 4)})`);
+  // the quota: 1 unit for videos.list + 5 a stream call
+  const streams = S.reqs.filter((x) => x.path === '/youtube/v3/liveChat/messages/stream').length;
+  const videos = S.reqs.filter((x) => x.path === '/youtube/v3/videos').length;
+  const h = R.r.health();
+  assert.equal(h.quotaUsedToday, streams * 5 + videos, JSON.stringify(h));
+  assert.equal(h.quotaChat, streams * 5); assert.equal(h.quotaFind, videos);
+  assert.equal(h.msgsToday, 14);
+  assert.ok(!S.reqs.some((x) => x.url.includes(KEY)), 'the key is never in a URL');
+});
+
+test('list mode: pollingIntervalMillis honoured; the budget slows the reading as it is used', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  S.listInterval = 7000;
+  const R = reader(base, { videoId: 'vid1', mode: 'list' });
+  S.add('một', { at: R.now() });
+  const t0 = R.now();
+  R.r.start();
+  assert.ok(await until(() => S.reqs.filter((x) => x.path === '/youtube/v3/liveChat/messages').length >= 3));
+  await R.r.stop(); srv.close();
+  const n = S.reqs.filter((x) => x.path === '/youtube/v3/liveChat/messages').length;
+  assert.ok(R.now() - t0 >= (n - 1) * 7000, 'at least pollingIntervalMillis between two calls');
+  assert.deepEqual(R.events.map((e) => e.text), ['một']);
+  // the budget: 1,000 chat units left and 10 h to midnight Pacific -> 200 calls -> one every 3 min
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v', quotaPerDay: 1000, chatShare: 1 } }, key: KEY, now: () => Date.UTC(2027, 0, 6, 22, 0), sleep: async () => {} });
+  let waited = 0; r.wait = async (ms) => { waited = ms; };
+  await r.pace(1000);
+  assert.ok(Math.abs(waited - (10 * 3600e3 / 200 - 1000)) < 5, `${waited}`);
+  r.charge(900, 'chat'); await r.pace(1000);
+  assert.ok(waited > 10 * 3600e3 / 200, 'less left: slower');
+});
+
+test('quotaExceeded: paused until midnight Pacific, the key scrubbed from every log line; other errors back off', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  S.quotaError = true;
+  const R = reader(base, { videoId: 'vid1' });
+  R.r.start();
+  assert.ok(await until(() => R.r.state === 'paused'));
+  const h = R.r.health();
+  assert.match(h.lastError, /quotaExceeded/);
+  assert.ok(R.r.pausedUntil - R.now() <= msToPtMidnight(R.now()) + 1000 && R.r.pausedUntil > R.now());
+  const calls = S.reqs.length;
+  await new Promise((r) => setTimeout(r, 100));
+  assert.ok(S.reqs.length <= calls + 1, 'no more calls while paused');
+  await R.r.stop(); srv.close();
+  for (const l of R.logs) assert.ok(!l.includes(KEY), `the key in a log line: ${l}`);
+  assert.ok(!JSON.stringify(h).includes(KEY), 'nor in /health');
+  assert.ok(R.logs.some((l) => /paused until midnight Pacific/.test(l)));
+  // a server error: backoff 2 s, 4 s, 8 s…
+  const r2 = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v' } }, key: KEY, log: () => {}, now: () => 0, sleep: async () => {} });
+  const w = []; r2.wait = async (ms) => { w.push(ms); };
+  for (let i = 0; i < 4; i += 1) await r2.onError(new Error('boom'));
+  assert.deepEqual(w, [2000, 4000, 8000, 16000]);
+});
+
+test('Super Chat / Super Sticker / membership -> donate only when donate.enabled; otherwise logged and dropped', async () => {
+  for (const enabled of [false, true]) {
+    const { S, srv, base } = await fakeYouTube();
+    const R = reader(base, { videoId: 'vid1' }, { donate: enabled });
+    const t = R.now();
+    S.add('$5.00', { at: t, author: 'Tom', type: 'superChatEvent', extra: { superChatDetails: { amountMicros: '5000000', currency: 'USD', amountDisplayString: '$5.00', userComment: 'love you Nana', tier: 2 } } });
+    S.add('', { at: t, author: 'Mai', type: 'superStickerEvent', extra: { superStickerDetails: { amountMicros: '20000000000', currency: 'VND', superStickerMetadata: { altText: 'a cat sticker' } } } });
+    S.add('', { at: t, author: 'Lan', type: 'newSponsorEvent' });
+    S.add('chat thường', { at: t, author: 'Bin' });
+    R.r.start();
+    assert.ok(await until(() => R.events.some((e) => e.kind === 'chat')));
+    await new Promise((r) => setTimeout(r, 50));
+    await R.r.stop(); srv.close();
+    const d = R.events.filter((e) => e.kind === 'donate');
+    if (!enabled) { assert.equal(d.length, 0); assert.equal(R.r.dropped, 3); assert.ok(R.logs.some((l) => /superChatEvent from Tom not passed on/.test(l))); continue; }
+    assert.equal(d.length, 3);
+    assert.deepEqual([d[0].from, d[0].amount, d[0].currency, d[0].text, d[0].src], ['Tom', 5, 'USD', 'love you Nana', 'youtube']);
+    assert.deepEqual([d[1].amount, d[1].currency], [20000, 'VND']);
+    assert.equal(d[2].from, 'Lan');
+  }
+});
+
+test('the live ends (offlineAt): back to finding; found again through search when the uploads list lags', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  const R = reader(base, { searchEveryMin: 0 });
+  S.add('xin chào', { at: R.now() });
+  R.r.start();
+  assert.ok(await until(() => R.events.length === 1));
+  S.offline = true; S.live = false;
+  assert.ok(await until(() => R.r.state === 'searching' && !R.r.liveChatId));
+  assert.ok(R.logs.some((l) => /the live ended/.test(l)));
+  // a new live: not yet in the uploads list, the search finds it
+  S.offline = false; S.live = true; S.video = 'vid2'; S.chat = 'chat2'; S.inUploads = false; S.msgs = [];
+  S.add('live mới nè', { at: R.now() + 5000 });
+  assert.ok(await until(() => R.r.liveChatId === 'chat2'));
+  assert.ok(await until(() => R.events.some((e) => e.text === 'live mới nè')));
+  await R.r.stop(); srv.close();
+  assert.ok(S.reqs.some((x) => x.path === '/youtube/v3/search'));
+  assert.equal(R.r.health().state, 'off'); // (stopped)
+});
+
+test('into the real brain: the YouTube line is a viewer chat, shown on the :7790 feed with the YT mark; /health has youtube', async () => {
+  const { S, srv, base } = await fakeYouTube();
+  const sim = makeSim({ layer: 'bt', seed: 5, start: Date.UTC(2027, 0, 6, 3, 0), cfgOverrides: { live: { enabled: true } } });
+  await sim.start(); await sim.advance(30e3);
+  const logs = [];
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, base, videoId: 'vid1', quotaPerDay: 1e9 }, donate: { enabled: false } }, brain: sim.brain, key: KEY, log: (s) => logs.push(s), now: () => sim.now(), sleep: (ms) => new Promise((res) => setTimeout(res, Math.min(ms, 5))) });
+  sim.brain.youtube = r;
+  S.add('Nana ơi hôm nay nấu gì vậy?', { at: sim.now(), author: 'Hoa' });
+  r.start();
+  assert.ok(await until(() => sim.brain.feed.items.some((x) => x.who === 'Hoa')));
+  await r.stop(); srv.close();
+  const item = sim.brain.feed.items.find((x) => x.who === 'Hoa');
+  assert.equal(item.src, 'youtube');
+  await sim.advance(20e3);
+  assert.ok(sim.cmds(0).some((c) => c.op === 'say'), 'she answers');
+  // the page: the feed carries src, the page draws the YT mark
+  const h = testPageHandler({ brain: sim.brain });
+  const get = (path) => new Promise((resolve) => { const res = { code: 0, body: '', writeHead(c) { this.code = c; }, end(b) { this.body = String(b || ''); resolve(this); } }; h({ method: 'GET', url: path, on() {} }, res); });
+  const feed = JSON.parse((await get('/feed?after=0')).body);
+  assert.ok(feed.items.some((x) => x.who === 'Hoa' && x.src === 'youtube'));
+  assert.match((await get('/')).body, /'YT'/);
+  assert.equal(r.health().msgsToday, 1);
+  for (const l of logs) assert.ok(!l.includes(KEY));
+});

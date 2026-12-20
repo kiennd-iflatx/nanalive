@@ -29,14 +29,14 @@ export function deepMerge(a, b) {
   return out;
 }
 
-// Loads the secrets file into process.env (CLAUDE_API_KEY, RESIDENT_BRIDGE_KEY). A key is never printed or logged.
+// Loads the secrets file into process.env (CLAUDE_API_KEY, RESIDENT_BRIDGE_KEY, YT_API_KEY: the YouTube chat, read only). A key is never printed or logged.
 export function loadEnvFile() {
   const file = process.env.NANA_ENV_FILE || path.resolve(BRAIN_DIR, '..', '.env');
   if (!fs.existsSync(file)) return false;
   try {
     // Only the variables we need are taken from the file; nothing is printed.
     const vars = parseEnv(fs.readFileSync(file, 'utf8'));
-    for (const k of ['CLAUDE_API_KEY', 'RESIDENT_BRIDGE_KEY', 'NANA_GAME_URL']) if (vars[k] && !process.env[k]) process.env[k] = vars[k];
+    for (const k of ['CLAUDE_API_KEY', 'RESIDENT_BRIDGE_KEY', 'NANA_GAME_URL', 'YT_API_KEY']) if (vars[k] && !process.env[k]) process.env[k] = vars[k];
     return !!process.env.CLAUDE_API_KEY;
   } catch { return false; }
 }
