@@ -22,7 +22,10 @@ const DOWN = [0, 0, 0];
 const GRIP = [0, -0.16, 0.06]; // the fist, in the hand's frame (the hand box hangs below the wrist)
 
 export const PROPS = {
-  watering_can: { hooks: { handle: [0, 0.06, 0.05], spout: [0, -0.17, 0.78] }, rot: DOWN, at: [0, -0.2, 0.05], boxes: [
+  // (owner 20/12 "cầm sai": hung DOWN from the forward-raised arm of the 'water' clip the can lay on its back, the spout to the
+  // sky and the handle off the fist) turned 1.65 rad about the hand's side axis: upright with the spout tipped down at the bed,
+  // the pour following the arm's swing; `at` puts the handle in the fist (GRIP) after that turn
+  watering_can: { hooks: { handle: [0, 0.06, 0.05], spout: [0, -0.17, 0.78] }, rot: [1.65, 0, 0], at: [0, -0.105, 0.004], boxes: [
     [0.42, 0.34, 0.6, 'tin', 0, -0.38, 0.05], [0.44, 0.05, 0.62, 'tinDark', 0, -0.2, 0.05], [0.07, 0.07, 0.5, 'tin', 0, -0.32, 0.55, [-0.6, 0, 0]],
     [0.16, 0.16, 0.06, 'tinDark', 0, -0.17, 0.78], [0.06, 0.26, 0.06, 'tinDark', 0, -0.06, 0.05], [0.06, 0.06, 0.44, 'tinDark', 0, 0.06, 0.05]] },
   // (held low on the shaft, the other hand on top: two-handed sweeping, the broom close to her)

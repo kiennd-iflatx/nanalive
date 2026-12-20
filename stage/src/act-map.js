@@ -245,6 +245,9 @@ export function createActor(nana, { rand = Math.random } = {}) {
       if (prop === undefined) nana.explicitProps[entry.hand || 'Right'] = undefined;
       // (two-handed acts: the entry's thing in one hand, the clip's in the other; an older act's thing there goes)
       if (entry.hand === 'Left') { nana.explicitProps.Right = undefined; nana.syncAuto(); }
+      // (owner 20/12) a right-handed act lets go of what the left hand held for the act before (the dipper's bucket stayed in her
+      // left hand through fishing and reading, the chopping's vegetable through cooking and tea)
+      else if (nana.explicitProps.Left) { nana.explicitProps.Left = undefined; nana.syncAuto(); }
       nana.face(entry.face || MOOD_FACE[mood] || null);
       nana.layer(entry.layer || null);
       run = { name, entry, clip, nextSprinkle: entry.sprinkle ? between(entry.sprinkle.everySec) : Infinity };
