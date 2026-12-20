@@ -71,3 +71,28 @@ test('day: the whole-farm overview comes every 3-5 min at a natural moment (a lu
   assert.ok(ev.length >= 3, `${ev.length} overviews in 30 min`);
   for (let i = 1; i < ev.length; i++) assert.ok(ev[i] - ev[i - 1] >= 170, `gap ${ev[i] - ev[i - 1]}`);
 });
+
+// the swing / rocker beats (scripts.js `beats`): side view of the arc, soft close, low wide with the sky; 20-40 s
+const swinger = (x, z, act) => ({ id: 'nana', x, y: 0.55, z, heading: 0, walkHeading: 0, height: 1.1, act, moving: false, talking: false,
+  box: { min: { x: x - 0.35, y: 0.1, z: z - 0.35 }, max: { x: x + 0.35, y: 1.3, z: z + 0.35 } }, head: { x, y: 1.0, z, r: 0.37 }, hands: [{ x: x - 0.25, y: 1.1, z }, { x: x + 0.25, y: 1.1, z }] });
+function swingRun(seed, act, rules, secs = 900) {
+  const st = dayState(swinger(-8.6, -10.6, act)); st.house = HOUSE;
+  const d = createDirector({ seed, sight: free, ...STREAM_STYLE_V2, ...(rules ? { rules: { ...STREAM_STYLE_V2.rules, ...rules } } : {}) });
+  const out = []; let cur = null;
+  for (let i = 0; i < 30 * secs; i++) {
+    const o = d.tick(st, DT);
+    if (o.cut && o.shot) { if (cur) out.push(cur); cur = { beat: o.entry.beat || null, type: o.shot.type, t0: o.t, y0: o.pose.pos.y, ymin: o.pose.pos.y, ymax: o.pose.pos.y, pos: o.pose.pos }; }
+    else if (cur && o.pose) { cur.t1 = o.t; cur.ymin = Math.min(cur.ymin, o.pose.pos.y); cur.ymax = Math.max(cur.ymax, o.pose.pos.y); }
+  }
+  return out;
+}
+for (const act of ['life_swing', 'life_rock_chair']) test(`${act}: beats side / face / sky in turn, held 20-40 s, the lens breathes a few cm; off with beats:false`, () => {
+  const hs = swingRun(4, act).slice(2).filter(h => h.t1);
+  const beats = hs.filter(h => h.beat);
+  assert.ok(beats.length >= 8, `${beats.length} beats of ${hs.length} shots`);
+  assert.ok(new Set(beats.map(h => h.beat)).size === 3, 'all three beats come');
+  for (let i = 1; i < hs.length; i++) assert.ok(!(hs[i].beat && hs[i].beat === hs[i - 1].beat), 'never the same beat twice in a row');
+  assert.ok(beats.every(h => h.t1 - h.t0 >= 14 && h.t1 - h.t0 <= 60), beats.map(h => (h.t1 - h.t0).toFixed(0)).join(','));
+  assert.ok(beats.filter(h => h.ymax - h.ymin > 0.01 && h.ymax - h.ymin < 0.3).length >= beats.length * 0.8, 'the lens breathes');
+  assert.ok(swingRun(4, act, { beats: false }).every(h => !h.beat), 'flag off: no beats');
+});

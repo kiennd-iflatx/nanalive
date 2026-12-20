@@ -19,7 +19,7 @@ export const JOBS = Object.freeze({
   act: {
     life_cook: 'cook', life_stir: 'cook', home_stir: 'cook', life_read: 'read', life_write: 'write', life_sweep: 'sweep',
     life_feed_hens: 'hens', life_water: 'water', home_crank: 'water', home_water: 'water', home_tea: 'tea',
-    home_sleep: 'sleep', sleep: 'sleep', life_sit_porch: 'porch',
+    home_sleep: 'sleep', sleep: 'sleep', life_sit_porch: 'porch', life_swing: 'swing', life_rock_chair: 'rock',
   },
   spot: {
     stove: 'cook', coop: 'hens', coopGate: 'hens', coopNest: 'hens', shed: 'hens',
@@ -29,6 +29,7 @@ export const JOBS = Object.freeze({
     sink: 'cook', counter: 'cook', kitchenCounter: 'cook', basin: 'cook', diningTable: 'tea', table: 'tea', desk: 'write',
     bookshelf: 'read', armchair: 'read', window: 'tea', bed: 'sleep', bedSideSpot: 'sleep', feedBin: 'hens', well: 'water',
     bed_1: 'water', bed_2: 'water', bed_3: 'water', bed_4: 'water', bed_5: 'water', bed_6: 'water', vegRows: 'water', plot: 'water',
+    swing: 'swing',
     porch_rocker: 'porch', porch_table: 'porch', porchStepsSeat: 'porch', rocker: 'porch', compost: 'water',
   },
   // at these spots a kind read from an act stays (reading / writing at the tea table is not tea)
@@ -51,6 +52,19 @@ export const SCRIPTS = Object.freeze({
   write: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.35, 0.42, 30), holdK: 0.35 },
   sweep: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.6, 0.22, 26), holdK: 0.35 },
   porch: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
+  // the swing and the rocker (owner 20/12): beats from a table (`beats`, tried in turn, each its own lens spec over the shot type's):
+  // the side view of the whole arc (the swing runs along her facing: the lens square to it), a soft close on her face looking far,
+  // a low wide with the sky behind her; 20-40 s. `sway`: the lens breathes up and down with the swing (amp m, period s), gently.
+  swing: { hands: false, open: 'WIDE', cycle: ['WIDE', 'CLOSE', 'WIDE'], holdK: 1, beats: [
+    { key: 'side', type: 'WIDE', spec: { dist: 5.2, yaw: [62], pitch: 11, fov: 40, hold: [25, 40], move: 'pan', third: [0, -0.05] }, sway: { amp: 0.04, period: 2.86 } },
+    { key: 'face', type: 'CLOSE', spec: { dist: 2.1, yaw: [14, 28], pitch: 3, fov: 25, hold: [20, 30], move: 'pan' }, sway: { amp: 0.03, period: 2.86 } },
+    { key: 'sky', type: 'WIDE', spec: { dist: 3.0, yaw: [20, 35], pitch: -4, fov: 48, hold: [25, 40], move: 'pan', third: [0.25, -0.2] }, sway: { amp: 0.04, period: 2.86 } },
+  ] },
+  rock: { hands: false, open: 'WIDE', cycle: ['WIDE', 'CLOSE', 'WIDE'], holdK: 1, beats: [
+    { key: 'side', type: 'WIDE', spec: { dist: 4.2, yaw: [80], pitch: 6, fov: 40, hold: [25, 40], move: 'pan', third: [0, -0.05] }, sway: { amp: 0.025, period: 4 } },
+    { key: 'face', type: 'CLOSE', spec: { dist: 2.1, yaw: [14, 28], pitch: 3, fov: 25, hold: [20, 30], move: 'pan' }, sway: { amp: 0.02, period: 4 } },
+    { key: 'sky', type: 'WIDE', spec: { dist: 3.0, yaw: [20, 35], pitch: -3, fov: 48, hold: [25, 40], move: 'pan', third: [0.25, -0.2] }, sway: { amp: 0.025, period: 4 } },
+  ] },
   // (asleep for hours: the room wide, her face on the pillow from either side, close on her face; never the same angle twice)
   sleep: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'CLOSE', 'WIDE', 'EST'], holdK: 1 },
   idle: { hands: false, open: 'WIDE', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },

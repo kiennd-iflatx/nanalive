@@ -305,7 +305,7 @@ ctl = startDirector({
     if (e && e.to) film.setShot(e.to);
     if (e) zw.setFarmHigh(e.world === 'farmHigh' && Q.get('nightlift') !== '0');
     if (e && e.transition !== 'none') {
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass, master: e.master, lead: e.lead, world: e.world });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass, master: e.master, lead: e.lead, world: e.world, beat: e.beat });
       if (cutlog.length > 300) cutlog.shift();
     }
   },

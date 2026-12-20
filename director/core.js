@@ -95,7 +95,7 @@ export function createDirector(o = {}) {
   const S = o.shots || SHOTS, R = { ...RULES, ...(o.rules || {}) }, I = o.idioms || IDIOMS;
   // the stream's camera scripts (./scripts.js): one script per kind of job, cuts on the music's bars (st.beat)
   const SCRIPT = !!o.scripts, SCR = SCRIPT && typeof o.scripts === 'object' ? o.scripts : SCRIPTS;
-  let kind = null, kindCand = null, jobOpen = false, cycleIdx = 0, due = null, beatPrev = null, clock = null;
+  let beatIdx = 0, kind = null, kindCand = null, jobOpen = false, cycleIdx = 0, due = null, beatPrev = null, clock = null;
   let lastEstT = -Infinity, placeAt = 0, phaseDue = null, lastWeather = null;
   const mon = { backT: 0, backMax: 0, hidMax: 0, shareMin: 1, handsN: 0, handsOk: 0, coverMax: 0, medN: 0, medOk: 0 };
   /** The scene's sight test counts indoors only once the dollhouse has opened and the grid was folded again (gridSettle). */
@@ -660,7 +660,7 @@ export function createDirector(o = {}) {
       type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null, spotCam: !!c.spotCam, coverAt: T + 0.5,
       holdMin: mn, holdMax: mx, holdTarget: target,
       pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov, ...(c.pose.cutAt ? { cutAt: copy(c.pose.cutAt) } : {}) }, pose0: c.pose, drift: c.drift || null,
-      master: !!c.master, lead: !!c.lead, world: c.world || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
+      master: !!c.master, lead: !!c.lead, beat: c.beat || null, sway: c.sway || null, world: c.world || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, handsOut: 0, lookAt: T + 0.5, work: c.work || null,
     };
     if (cur.holdTarget < mn) cur.holdTarget = mn;
@@ -670,9 +670,16 @@ export function createDirector(o = {}) {
     if (guest && !line && c.type === 'OTS' && c.side) line = { id: guest.id, side: c.side };
     points = [];
     return entry({ from: was ? was.type : null, to: c.type, subject: c.subject, reason, transition: kind, turn, side: line ? line.side : 0,
-      ...(SCRIPT ? { bar, act: st.nana.act || null, job: jobKind(), moving: !!st.nana.moving, ...ended, ...(c.master ? { master: true } : {}), ...(c.lead ? { lead: true } : {}), ...(c.world ? { world: c.world } : {}) } : {}), ...(extra.log || {}) });
+      ...(SCRIPT ? { bar, act: st.nana.act || null, job: jobKind(), moving: !!st.nana.moving, ...ended, ...(c.master ? { master: true } : {}), ...(c.lead ? { lead: true } : {}), ...(c.world ? { world: c.world } : {}), ...(c.beat ? { beat: c.beat } : {}) } : {}), ...(extra.log || {}) });
   }
 
+  /** The swing's / rocker's beat: the lens breathes up and down with her rhythm (cur.sway {amp m, period s}), a few cm, gently. */
+  function swayLens(dt) {
+    const s = cur.sway; if (!s || !(dt > 0)) return;
+    const o = s.amp * Math.sin(2 * Math.PI * (T - cur.at) / s.period) * Math.min(1, (T - cur.at) / 3), d = o - (cur.swayY || 0);
+    cur.swayY = o; cur.pose.pos = { ...cur.pose.pos, y: cur.pose.pos.y + d };
+    if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: { ...cur.pose0.pos, y: cur.pose0.pos.y + d } };
+  }
   /**
    * A held shot never freezes (R.holdDrift: a table per shot type, off with holdDrift:null): the lens turns a few degrees
    * round the picture's centre and goes a little in or out over the hold (rate = total / hold), eased in over 3 s. Each step
@@ -709,6 +716,7 @@ export function createDirector(o = {}) {
     if (!cur) return;
     const spec = cur.spec || S[cur.type], subj = personById(st, cur.subject) || st.nana;
     if (cur.type === 'EST' && st.indoor && !SCRIPT) return; // the dollhouse frame stays on the room
+    swayLens(dt);
     holdDrift(st, dt, subj, spec); // (every held shot, a world beat too, moves a little: R.holdDrift)
     if (cur.world) return; // (a world beat holds its own frame: the chimney, the line, the night home's pictures)
     const held = T - cur.at;
@@ -1171,6 +1179,15 @@ export function createDirector(o = {}) {
       const p = prefer === 'CLOSE' ? (handWork ? 'INSERT' : 'MED') : prefer === 'OTS' ? 'MED' : prefer === 'FOLLOW' ? null : prefer;
       if (p && !(scr.hands && p !== 'INSERT' && cur && cur.type !== 'INSERT')) order.push([p, -1]);
     }
+    // (the swing / rocker: its beat table first, in turn (scripts.js `beats`); none clean: the plain cycle below)
+    if (scr.beats && R.beats !== false && want !== 'EST' && !n.moving) {
+      for (let i = 0; i < scr.beats.length; i++) {
+        const bi = (beatIdx + i) % scr.beats.length, b = scr.beats[bi];
+        if (cur && cur.beat === b.key) continue;
+        const c = candidates(b.type, st, sc, { spec: { ...S[b.type], ...b.spec } });
+        if (c.length) { beatIdx = bi + 1; c[0].beat = b.key; c[0].sway = b.sway || null; return c[0]; }
+      }
+    }
     scr.cycle.forEach((_, i) => { const j = (cycleIdx + i) % scr.cycle.length; order.push([scr.cycle[j], j]); });
     order.push(['WIDE', -1], ['MED', -1], ['EST', -1]);
     const tried = new Set();
@@ -1380,7 +1397,7 @@ export function createDirector(o = {}) {
       hist.length = 0; log.length = 0;
       Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 }, mass: { n: 0, over: 0 }, orbits: 0, orbitDeg: 0, orbitStops: 0 });
       lastEstT = -Infinity; placeAt = 0; phaseDue = null; lastWeather = null; lastHighT = -Infinity; overviewDue = 0; nightKeys.length = 0; lastNightCloseT = -Infinity; stopAt = -Infinity; moveAt = -Infinity; masterCache.clear();
-      kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
+      beatIdx = 0; kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();
     },
   };
