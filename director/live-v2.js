@@ -58,7 +58,7 @@ export function stageShape(nana) {
     var faceDir = { x: f.x, y: f.y, z: f.z }; // (bent over her work her face looks down: the camera sees her face from in front of it, not her cap)
   }
   // the long thing in her hands (a rod, a broom, a shovel) as segments: the camera keeps it off her face (core.js propHides)
-  const prop = [];
+  const prop = [], tools = [];
   for (const hand of ['Right', 'Left']) {
     const mesh = m.props && m.props.mesh ? m.props.mesh(hand) : null;
     if (!mesh || !mesh.visible || !mesh.geometry) continue;
@@ -67,8 +67,12 @@ export function stageShape(nana) {
     const A = ['x', 'y', 'z'].map((a, i) => (i === ax ? b.min[a] : (b.min[a] + b.max[a]) / 2)); const B = ['x', 'y', 'z'].map((a, i) => (i === ax ? b.max[a] : (b.min[a] + b.max[a]) / 2));
     const a = pt(v.set(...A).applyMatrix4(mesh.matrixWorld)); const e = pt(c.set(...B).applyMatrix4(mesh.matrixWorld));
     if (Math.hypot(a.x - e.x, a.y - e.y, a.z - e.z) >= 0.8) prop.push({ a, b: e });
+    // (follow-up 20/12: the watering insert's lens at the can, the can filled the picture) every thing in her hands as a ball
+    // (its box's centre, half its diagonal): an insert keeps its distance from it and never has it before her body (core.js insertSees)
+    const ctr = pt(v.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2).applyMatrix4(mesh.matrixWorld));
+    tools.push({ ...ctr, r: 0.5 * Math.hypot(...ext) * (mesh.matrixWorld.getMaxScaleOnAxis() || 1) });
   }
-  return { ...(box ? { box } : {}), hands, ...(prop.length ? { prop } : {}), ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
+  return { ...(box ? { box } : {}), hands, ...(prop.length ? { prop } : {}), ...(tools.length ? { tools } : {}), ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
 }
 
 /**

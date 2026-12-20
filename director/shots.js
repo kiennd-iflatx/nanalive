@@ -199,6 +199,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     seeMin: 0.7,        // the lines from the lens to her head and her hands: at least this share clear
     indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85] },
     indoorOut: 0.05,    // she is inside: the camera in the house (the establishing shot aside): from outside a cut wall the next wall's end stood across the picture (the night desk test: half the picture a wall)
+    // (follow-up 20/12) a hands shot shows her body too: her chest in it, the lens >= minM from her hands and what she holds,
+    // that thing <= toolMax of the picture's height and never before her chest / hands (core.js insertBody)
+    insertBody: Object.freeze({ minM: 0.9, toolMax: 0.55, chestH: 0.4, edge: 0.92, coverK: 0.8, pitch: 10, plantsAhead: 0.4, lowHands: 0.8 }),
     faceMax: { MED: 60, INSERT: 95 }, // a medium shot sees her face (from further round, her big head is only hair); an insert no further round than her side (the test sheet: her trousers from behind)
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
     walkAhead: 12,      // a walk's shot sees her along her path this far ahead (a point a metre) …

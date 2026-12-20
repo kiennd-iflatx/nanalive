@@ -198,7 +198,7 @@ export function leadSign(pos, focus, heading, fallback = 1) {
 export function poseFor(spec, subj, az, o = {}) {
   const H = subj.height || PERSON_H, aspect = o.aspect || 16 / 9;
   const focus = o.focus || focusOf(spec, subj);
-  const pitch = Math.max(spec.pitch, o.pitchMin || -90) * DEG, d = o.dist || spec.dist * H;
+  const pitch = (o.pitch != null ? o.pitch : Math.max(spec.pitch, o.pitchMin || -90)) * DEG, d = o.dist || spec.dist * H;
   const pos = { x: focus.x + Math.sin(az) * Math.cos(pitch) * d, y: focus.y + Math.sin(pitch) * d, z: focus.z + Math.cos(az) * Math.cos(pitch) * d };
   if (o.floor != null) pos.y = Math.max(pos.y, subj.y + o.floor);
   const sign = o.sx != null ? o.sx : leadSign(pos, focus, subj.heading, az >= 0 ? 1 : -1);

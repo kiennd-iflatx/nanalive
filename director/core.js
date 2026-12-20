@@ -103,12 +103,50 @@ export function createDirector(o = {}) {
   /** An insert sees her hands and the work: both hands and the work in the frame, neither behind her own head nor the scene. */
   function insertSees(pose, subj, st, work, kPick = null) {
     const hands = handsOf(subj), m = { x: 0, y: 0, z: 0 };
+    const no = (k) => { const W = stats.insertWhy || (stats.insertWhy = {}); W[k] = (W[k] || 0) + 1; return false; }; // (QA: why an insert pose fails)
     for (const h of hands) { m.x += h.x / hands.length; m.y += h.y / hands.length; m.z += h.z / hands.length; }
     const w = work || workOf(subj, m);
-    for (const p of [...hands, w]) { const s = project(pose, p, aspect); if (s.behind || Math.abs(s.x) > 0.88 || Math.abs(s.y) > 0.88) return false; }
+    for (const p of [...hands, w]) { const s = project(pose, p, aspect); if (s.behind || Math.abs(s.x) > 0.88 || Math.abs(s.y) > 0.88) return no('hands out'); }
     const hk = kPick || R.headHideK || 0.85; // (the new Nana's hat brim and hair stand out of her head's ball)
-    if (headHides(pose.pos, m, subj.head, hk) || hands.some(h => headHides(pose.pos, h, subj.head, hk))) return false;
-    if (sightOn(st) && (sight(pose.pos, m) || hands.some(h => sight(pose.pos, h)))) return false;
+    if (headHides(pose.pos, m, subj.head, hk) || hands.some(h => headHides(pose.pos, h, subj.head, hk))) return no('head');
+    if (sightOn(st) && (sight(pose.pos, m) || hands.some(h => sight(pose.pos, h)))) return no('sight');
+    return SCRIPT && R.insertBody ? insertBody(pose, subj, st, hands, no) : true;
+  }
+  /**
+   * (follow-up 20/12, live 17:2x: the watering insert showed the can filling the frame, Nana lost) a hands shot is her hands,
+   * the thing she holds, the work AND her body: her chest in the picture and in sight, the lens at least R.insertBody.minM from
+   * her hands and from every thing she holds, that thing at most R.insertBody.toolMax of the picture's height and never
+   * before her chest or her hands.
+   */
+  /** The plants (the bed, the pot, the table top) before her hands: on the ground (or the hands' height less a little) ahead of them. */
+  function plantsOf(subj, m, st) {
+    const f = forwardOf(subj.walkHeading != null ? subj.walkHeading : subj.heading || 0), x = m.x + f.x * R.insertBody.plantsAhead, z = m.z + f.z * R.insertBody.plantsAhead;
+    const g = typeof st.groundAt === 'function' ? st.groundAt(x, z) : (subj.y || 0);
+    // (her hands low, bent to the ground: the bed's plants on the ground; else what her hands work on at their height)
+    return { x, y: m.y - g < R.insertBody.lowHands ? g + 0.12 : m.y - 0.08, z };
+  }
+  function insertBody(pose, subj, st, hands, no = () => false) {
+    const IB = R.insertBody, P = pose.pos, b = subj.box;
+    const chest = b ? { x: (b.min.x + b.max.x) / 2, y: b.min.y + IB.chestH * (b.max.y - b.min.y), z: (b.min.z + b.max.z) / 2 } : { x: subj.x, y: (subj.y || 0) + IB.chestH * (subj.height || 1.46), z: subj.z };
+    const cs = project(pose, chest, aspect);
+    const m = hands.length ? hands.reduce((a, h) => ({ x: a.x + h.x / hands.length, y: a.y + h.y / hands.length, z: a.z + h.z / hands.length }), { x: 0, y: 0, z: 0 }) : chest;
+    const ps = project(pose, plantsOf(subj, m, st), aspect);
+    if (ps.behind || Math.abs(ps.x) > IB.edge || Math.abs(ps.y) > IB.edge) return no('plants out');
+    if (cs.behind || Math.abs(cs.x) > IB.edge || Math.abs(cs.y) > IB.edge) return no('torso out');
+    if (sightOn(st) && sight(P, chest)) return no('torso hidden');
+    const dist = (q) => Math.hypot(q.x - P.x, q.y - P.y, q.z - P.z);
+    if (hands.some(h => dist(h) < IB.minM)) return no('hand near');
+    const tanV = Math.tan(deg(pose.fov) / 2);
+    for (const t of subj.tools || []) {
+      const d = dist(t); if (d - t.r < IB.minM) return no('tool near');
+      const ts = project(pose, t, aspect); if (ts.behind || Math.abs(ts.x) > IB.edge || Math.abs(ts.y) > IB.edge) return no('tool out'); // (the thing she holds in the picture)
+      if ((2 * t.r) / (2 * d * tanV) > IB.toolMax) return no('tool big');
+      // (before her chest or a hand: the line from the lens to it passes through the thing, the thing nearer than it)
+      for (const q of [chest, ...hands]) {
+        const L = dist(q), u = { x: (q.x - P.x) / L, y: (q.y - P.y) / L, z: (q.z - P.z) / L }, k = (t.x - P.x) * u.x + (t.y - P.y) * u.y + (t.z - P.z) * u.z;
+        if (k > 0 && k < L - t.r * 0.5 && Math.hypot(P.x + u.x * k - t.x, P.y + u.y * k - t.y, P.z + u.z * k - t.z) < t.r * IB.coverK) return no('tool before');
+      }
+    }
     return true;
   }
   /** The work her hands are on: a little ahead of them, a little lower (the pot, the page, the bed of the garden). */
@@ -596,6 +634,16 @@ export function createDirector(o = {}) {
         for (const h of hands) { m.x += h.x / hands.length; m.y += h.y / hands.length; m.z += h.z / hands.length; }
         const w = workOf(subj, m, spec.work);
         o2 = { focus: { x: (m.x + w.x) / 2, y: (m.y + w.y) / 2, z: (m.z + w.z) / 2 }, dist: (spec.frame || 0.95) / (2 * Math.tan(deg(spec.fov) / 2)), sx: 0, work: w };
+        // (follow-up 20/12) her torso in the hands shot too: the picture spans her chest down to the work (bent low over a bed:
+        // a taller picture, the lens farther), aimed between them
+        const IB = R.insertBody, b = subj.box, g0 = typeof st.groundAt === 'function' ? st.groundAt(m.x, m.z) : (subj.y || 0);
+        // (only bent low over the ground: standing at the stove her chest is at her hands already, and her face stays out)
+        if (IB && b && m.y - g0 < IB.lowHands) {
+          const pl = plantsOf(subj, m, st), cy = b.min.y + IB.chestH * (b.max.y - b.min.y), lo = Math.min(w.y, pl.y, ...hands.map(h => h.y)), span = Math.max(spec.frame || 0.95, (cy - lo) * 1.45 + 0.25);
+          o2.focus = { x: o2.focus.x * 0.7 + (b.min.x + b.max.x) / 2 * 0.3, y: (cy + lo) / 2, z: o2.focus.z * 0.7 + (b.min.z + b.max.z) / 2 * 0.3 };
+          o2.dist = Math.max(IB.minM + 0.35, span / (2 * Math.tan(deg(spec.fov) / 2)));
+          o2.pitch = Math.min(spec.pitch, IB.pitch); // (lower: from above, her head bent over her hands hides them)
+        }
       } else if (SCRIPT && spec.fill) o2 = { dist: extentOf(subj) / (spec.fill * 2 * Math.tan(deg(spec.fov) / 2)) };
       // the stream: the home's own camera points for the spot she works at (home.json cams), tried first, scored higher
       if (SCRIPT && subjId === 'nana' && !n.moving && Array.isArray(st.spotCams)) {
