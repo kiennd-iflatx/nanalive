@@ -1,0 +1,131 @@
+{
+  "_doc": "(visitors wave 1, docs/VISITORS.md) the DATA of viewers as visitors in Nana's home (code: src/bt/live/visitors.js; numbers in config.json visitors). lines: Nana's pre-written lines (no model call), each {vi, en}; the visitor's language picks one ({who} = the visitor's name, {names} = several). commands: what a viewer types for a touch / greeting (plain text, no accents, lower case; a phrase matches as whole words; '!x' = the command word). roles: words that make a helper / the length from which a line is a story. groups: which of her jobs (tree names) put helpers and chatters at which group of visitor spots (stage/data/visitor-spots.json: porch_* garden_* table_* jetty_* campfire_*); work = the job trees during which a newcomer is a helper. invite: per group of her job, the line that invites a helper into it. fallbackSpots: the spot ids used until the page's file exists.",
+  "commands": {
+    "hug": ["!hug", "om nana", "om minh", "om em", "om toi", "om cai", "cho minh om", "cho em om", "hug me", "a hug", "give me a hug", "hug nana", "can i get a hug", "hugs"],
+    "highfive": ["!highfive", "!hi5", "dap tay", "high five", "highfive", "hi5", "high 5"],
+    "wave": ["!wave", "vay tay", "vay chao", "wave at me", "wave to me"],
+    "holdhands": ["!holdhands", "nam tay", "dat tay", "nam tay minh", "dat minh di", "hold my hand", "hold hands", "holding hands", "take my hand", "walk with me"],
+    "piggyback": ["!piggyback", "cong minh", "cong em", "cong toi", "cong di", "piggyback", "piggy back", "carry me", "give me a ride"],
+    "dance": ["!dance", "nhay voi minh", "nhay cung minh", "nhay chung", "cung nhay", "dance with me", "lets dance", "dance together"],
+    "leave": ["!leave", "!bye", "!out"],
+    "help": ["!help"]
+  },
+  "roles": {
+    "help": ["help", "help nana", "giup nana", "phu nana", "phu nana voi", "phu mot tay", "giup mot tay", "lend a hand", "let me help", "can i help", "de minh giup", "minh giup", "minh phu"],
+    "storyChars": 60
+  },
+  "groups": {
+    "garden": ["garden", "harvest", "flowers", "water", "hens", "rainout", "walk", "balloon"],
+    "table": ["cook", "bake", "tea", "craft", "read", "write", "diary", "study", "holiday", "music", "idle-house", "concert", "errand"],
+    "jetty": ["fish"],
+    "campfire": ["stargaze"],
+    "porch": []
+  },
+  "work": ["hens", "water", "garden", "harvest", "laundry", "cook", "bake", "sweep", "snow", "fish", "animals", "farm", "craft", "chores", "flowers", "rainout", "holiday"],
+  "invite": {
+    "hens": "hens", "garden": "garden", "harvest": "garden", "flowers": "garden", "rainout": "garden",
+    "water": "water", "animals": "farm", "farm": "farm", "fish": "fish",
+    "cook": "kitchen", "bake": "kitchen", "tea": "kitchen", "holiday": "kitchen",
+    "craft": "craft", "laundry": "chores", "sweep": "chores", "chores": "chores", "snow": "snow"
+  },
+  "fallbackSpots": ["porch_steps_1", "porch_steps_2", "porch_steps_3", "porch_bench_1", "porch_bench_2", "porch_rocker", "garden_row_1", "garden_row_2", "garden_row_3", "garden_row_4", "table_chair_1", "table_chair_2", "table_chair_3", "table_chair_4", "jetty_1", "jetty_2", "jetty_3", "campfire_1", "campfire_2", "campfire_3", "campfire_4", "campfire_5", "campfire_6", "campfire_7", "campfire_8"],
+  "lines": {
+    "full": [
+      { "vi": "Nhà chật kín rồi nè! Ai mới tới đợi ở cổng xíu nha~", "en": "Full house! Newcomers, wait at the gate a bit~" },
+      { "vi": "Ui, hết chỗ ngồi rồi! Mọi người đứng cổng đợi chút xíu nha~", "en": "Oops, no seats left! Hang out at the gate for a sec~" },
+      { "vi": "Sân nhà Nana full rồi! Xếp hàng ngoài cổng nha, có chỗ là Nana gọi~", "en": "The yard is packed! Queue at the gate, I'll call you in~" }
+    ],
+    "in": [
+      { "vi": "{who} ơi, có chỗ rồi, vào đi nè~", "en": "{who}, a spot just opened, come on in~" },
+      { "vi": "Tới lượt {who} rồi! Mời vào, mời vào~", "en": "Your turn, {who}! Come in, come in~" }
+    ],
+    "bye": [
+      { "vi": "Bye {who}~ nhớ ghé lại nha!", "en": "Bye {who}~ come back soon!" },
+      { "vi": "{who} về hả? Đi cẩn thận nha, mai ghé tiếp!", "en": "Heading home, {who}? Safe trip, see you tomorrow!" },
+      { "vi": "Tạm biệt {who}! Cửa nhà Nana lúc nào cũng mở nha~", "en": "Bye bye {who}! My gate's always open~" }
+    ],
+    "hug": [
+      { "vi": "Ôm cái nè {who}~ ấm ghê!", "en": "Big hug, {who}~ so warm!" },
+      { "vi": "Ôm {who} một cái, sạc đầy pin luôn!", "en": "Hug for {who}! Battery fully charged!" },
+      { "vi": "Ôm chặt nè {who}! Ủa ai ôm ai vậy ta, hihi.", "en": "Squeeze, {who}! Wait, who's hugging who? Hehe." }
+    ],
+    "highfive": [
+      { "vi": "Đập tay cái nào {who}! Bốp!", "en": "High five, {who}! Smack!" },
+      { "vi": "Đập tay! Tay {who} mạnh ghê, Nana tê tay rồi nè.", "en": "High five! Strong hand, {who}, my palm is buzzing." },
+      { "vi": "Bốp! {who} đập tay chuẩn quá trời!", "en": "Smack! Perfect high five, {who}!" }
+    ],
+    "wave": [
+      { "vi": "Vẫy vẫy {who}~", "en": "Wave wave, {who}~" },
+      { "vi": "Chào {who} nè, vẫy tay thiệt to luôn!", "en": "Hi {who}! The biggest wave ever!" }
+    ],
+    "holdhands": [
+      { "vi": "Nắm tay nè {who}, Nana dẫn đi một vòng sân!", "en": "Take my hand, {who}, let me show you round the yard!" },
+      { "vi": "Đi nè {who}! Bên này là vườn, bên kia là chuồng gà nha~", "en": "Let's go, {who}! Garden this way, hen house that way~" }
+    ],
+    "piggyback": [
+      { "vi": "Leo lên lưng nè {who}! Ui da… nặng ghê, đùa đó!", "en": "Hop on, {who}! Oof… just kidding!" },
+      { "vi": "Cõng {who} nè! Bám chắc nha, Nana chạy đó~", "en": "Piggyback for {who}! Hold tight, I'm running~" }
+    ],
+    "duoWait": [
+      { "vi": "{who} xếp hàng xíu nha, Nana chỉ có hai tay thôi!", "en": "Line up a sec, {who}, I only have two hands!" },
+      { "vi": "Đợi Nana chút nha {who}, xong bạn này là tới bạn liền!", "en": "One sec, {who}, you're next right after this!" }
+    ],
+    "dance": [
+      { "vi": "{who} nhảy kìa! Nana nhảy theo nè~", "en": "{who} is dancing! I'm joining in~" },
+      { "vi": "Nhạc lên! {who} với Nana quẩy nào!", "en": "Music on! {who} and me, let's dance!" }
+    ],
+    "danceWatch": [
+      { "vi": "{who} nhảy đẹp quá, Nana vỗ tay nè!", "en": "Nice moves, {who}! I'm clapping!" },
+      { "vi": "Woa {who} nhảy dẻo ghê, lát Nana nhảy chung nha!", "en": "Wow {who}, smooth moves! I'll join in a bit!" }
+    ],
+    "gate": [
+      { "vi": "{who} đợi ở cổng xíu nha, có chỗ Nana gọi liền~", "en": "{who}, wait at the gate a bit, I'll call you in~" }
+    ],
+    "cat": [
+      { "vi": "Meo~ {who} vào nhẹ nhẹ nha, Nana đang ngủ đó.", "en": "Mew~ tiptoe in, {who}, Nana's asleep." },
+      { "vi": "Meo meo… {who} đó hả? Suỵt, chủ nhà đang ngủ.", "en": "Mew mew… is that {who}? Shh, the boss is sleeping." },
+      { "vi": "Meo. Mèo trông nhà nè, {who} ngồi đi, nói nhỏ thôi nha.", "en": "Mew. I'm on guard tonight. Sit down, {who}, keep it quiet." }
+    ],
+    "invite.hens": [
+      { "vi": "{who}, rải thóc với Nana nha?", "en": "{who}, scatter some grain with me?" },
+      { "vi": "{who} ơi, cầm giỏ trứng giùm Nana nha?", "en": "{who}, hold the egg basket for me?" }
+    ],
+    "invite.garden": [
+      { "vi": "{who}, cầm giỏ giùm Nana nha?", "en": "{who}, hold the basket for me?" },
+      { "vi": "{who} ơi, nhổ cỏ luống bên kia giùm Nana nha?", "en": "{who}, pull the weeds on that bed for me?" }
+    ],
+    "invite.water": [
+      { "vi": "{who}, tưới luống kế bên giùm Nana nha?", "en": "{who}, water the next bed for me?" }
+    ],
+    "invite.farm": [
+      { "vi": "{who}, cầm xô giùm Nana nha?", "en": "{who}, hold the bucket for me?" },
+      { "vi": "{who} ơi, vuốt đầu bé này giùm Nana, nó thích lắm!", "en": "{who}, pat this one for me, it loves that!" }
+    ],
+    "invite.fish": [
+      { "vi": "{who}, ngồi câu cạnh Nana nè! Ai dính cá trước?", "en": "{who}, sit and fish with me! First catch wins?" }
+    ],
+    "invite.kitchen": [
+      { "vi": "{who}, nhặt rau giùm Nana nha?", "en": "{who}, wash the veggies for me?" },
+      { "vi": "{who} ơi, nếm thử giùm Nana coi vừa chưa?", "en": "{who}, taste this for me, is it right?" }
+    ],
+    "invite.craft": [
+      { "vi": "{who}, giữ giùm Nana sợi len này nha?", "en": "{who}, hold this yarn for me?" }
+    ],
+    "invite.chores": [
+      { "vi": "{who}, cầm cây chổi kia phụ Nana nha?", "en": "{who}, grab that broom and help me?" }
+    ],
+    "invite.snow": [
+      { "vi": "{who}, xúc tuyết với Nana nha? Lạnh mà vui!", "en": "{who}, shovel snow with me? Cold but fun!" }
+    ],
+    "invite.any": [
+      { "vi": "{who}, phụ Nana một tay nha?", "en": "{who}, lend me a hand?" }
+    ],
+    "group": [
+      { "vi": "Chào {names}! Lấy giỏ phụ Nana nè~", "en": "Hi {names}! Grab a basket~" },
+      { "vi": "Chào {names}! Đông vui quá, mỗi bạn phụ một tay nha~", "en": "Hi {names}! What a crowd, everyone lend a hand~" }
+    ],
+    "story": [
+      { "vi": "Lại đây quanh đống lửa nè mọi người, Nana kể chuyện!", "en": "Gather round the campfire, everyone, story time!" }
+    ]
+  }
+}

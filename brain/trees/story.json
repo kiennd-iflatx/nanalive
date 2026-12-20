@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "story",
-  "desc": "Kể chuyện trước khi ngủ (src/bt/live/schedule.js, bt-stories.json): ngồi ghế bập bênh, mở sách, kể từng dòng của truyện đêm nay (key story.line do code đưa), rồi gấp sách. Không gọi AI.",
+  "desc": "Kể chuyện trước khi ngủ (src/bt/live/schedule.js, bt-stories.json): ngồi ghế bập bênh ({storySpot}: rocker; có từ 3 khách thì bên đống lửa, src/bt/live/visitors.js), mở sách, kể từng dòng của truyện đêm nay (key story.line do code đưa), rồi gấp sách. Không gọi AI.",
   "group": [
     "Nana"
   ],
@@ -26,7 +26,7 @@
             "name": "Goto",
             "desc": "",
             "args": {
-              "spot": "rocker"
+              "spot": "{storySpot}"
             },
             "input": [],
             "output": [],

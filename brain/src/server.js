@@ -277,7 +277,7 @@ export function startServer({ cfg, brain, log = () => {}, key = process.env.RESI
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
+      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, visitors: brain.bt?.live?.visitorsOn() ? brain.bt.live.visitors.health() : { on: false }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
       return;
     }
     if (url.pathname.startsWith('/music/') && (req.method === 'GET' || req.method === 'HEAD')) {

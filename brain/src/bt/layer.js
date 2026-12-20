@@ -343,7 +343,7 @@ export class BtLayer {
     const who = side.who || (ctx.job ? ctx.job.requestedBy : null) || this.visitor?.who || 'bạn';
     const p = j.project || {};
     const th = ctx.thing || {};
-    return fillLine(String(s), { ...(side.vars || {}), topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '', project: p.title || '', day: String(p.day || ''), days: String(p.days || ''), step: p.step || '', thingSpot: th.spot || '', thingAct: th.act || 'home_look', thingTitle: th.title || '', thing: th.name || '' });
+    return fillLine(String(s), { ...(side.vars || {}), topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '', project: p.title || '', day: String(p.day || ''), days: String(p.days || ''), step: p.step || '', thingSpot: th.spot || '', thingAct: th.act || 'home_look', thingTitle: th.title || '', thing: th.name || '', ...(String(s).includes('{storySpot}') ? { storySpot: this.live?.visitorsOn() ? this.live.visitors.storySpot() : 'rocker' } : {}) });
   }
 
   // ---------- out to the body ----------
@@ -371,7 +371,8 @@ export class BtLayer {
   // (owner 20/12) a page perform op from a tree (nodes.js PageOp): wear through her one wear state (kept, sent again on hello)
   pageOp(a, owner = {}) {
     if (a.op === 'wear') { this.wear.choose({ item: a.item || null, plain: !a.item, who: owner.side?.who || null }); return; }
-    if (a.op === 'dance') { this.b.queue.push({ op: 'dance', ...(a.id ? { id: a.id } : {}), sec: a.sec || 12 }); this.bodyGen += 1; this.lastDanceOp = { id: a.id || null, at: this.now() }; return; }
+    if (a.op === 'dance') { this.b.queue.push({ op: 'dance', ...(a.id ? { id: a.id } : {}), sec: a.sec || 12 }); this.bodyGen += 1; this.lastDanceOp = { id: a.id || null, at: this.now() }; if (this.live?.visitorsOn()) this.live.visitors.onNanaDance(); return; } // (visitors: the whole yard dances)
+    if (a.op === 'duo') { const d = owner.side?.duo; if (d && this.live?.visitorsOn() && this.live.visitors.get(d.id)) { this.b.queue.push({ op: 'duo', kind: d.kind, id: d.id, sec: d.sec }); this.bodyGen += 1; } return; } // (visitors: hold hands / piggyback, trees/duo.json)
     if (a.op === 'fx') this.b.queue.push({ op: 'fx', kind: a.kind, sec: a.sec || 4 });
     if (a.op === 'pet_call') this.b.queue.push({ op: 'pet_call', animal: a.animal === 'dog' ? 'dog' : 'cat' });
   }
@@ -397,6 +398,7 @@ export class BtLayer {
     const eng = this.cfg.i18n?.enabled === false ? null : (enText || toEn(text)); // (i18n: the English line under the subtitle)
     // (owner 20/12) an answer to a viewer shows ONLY in the viewer's language: reply + lang, no English line
     if (line.reply) line.lang = lang || guessLangOf(text);
+    if (who && this.live?.visitorsOn()) { const to = this.live.visitors.idOf(who); if (to) line.to = to; } // (visitors: her bubble says "@name")
     else {
       if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
       // (owner 20/12) the second small line: the language the audience chats in (a rolling tally); the main line is English
@@ -524,6 +526,7 @@ export class BtLayer {
 
   onHello() {
     this.live?.onHello(this.now());
+    if (this.live?.visitorsOn()) this.live.visitors.onHello(); // (visitors: a reloaded page walks them in again)
     this.wear.onHello(); // (a page reload starts in her own clothes: what she wears is sent again)
     this.worldSeason = null; this.worldFresh = true; // (the page started again: it shows the world as it stands)
     this.sent.clear();
@@ -645,6 +648,8 @@ export class BtLayer {
     const who = rec.ev.from;
     this.talk.noteLine(who, now);
     if (!rec.rerouted) this.noteConvo(who, 'viewer', text, rec.at ?? now);
+    // (visitors wave 1) the viewer walks in / stays longer, their bubble, a touch command (taken there: no model)
+    if (!rec.visited && this.live.visitorsOn()) { rec.visited = true; if (this.live.visitors.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } }
     if (this.asleep()) { rec.rerouted = true; this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
     // (brain-requests) spam: a person's fifth line in 20 s and on, for a minute: nothing at all
     const mine = (this.linesBy.get(who) || []).filter((t) => now - t < 20e3); mine.push(now); this.linesBy.set(who, mine);
@@ -1009,7 +1014,7 @@ export class BtLayer {
     const list = names.length <= 4 ? names : [...names.slice(0, 3), 'mọi người'];
     const joined = list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} với ${list[list.length - 1]}`;
     const en = this.greetEn; this.greetEn = false; // (owner 20/12: everyone greeting in English is answered in English)
-    this.say(this.pickLine(en ? 'greetGroupEn' : 'greetGroup', { vars: { names: joined }, kind: 'reply' }) || `Chào ${joined} nè~`, { kind: 'reply' });
+    this.say(this.pickLine(en ? 'greetGroupEn' : 'greetGroup', { vars: { names: joined }, kind: 'reply' }) || `Chào ${joined} nè~`, { kind: 'reply', ...(names.length === 1 && this.live.visitorsOn() ? { who: names[0] } : {}) }); // (visitors: one name -> her bubble is "@name")
     if (this.canCut() && this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now });
     else this.light({ op: 'face', name: 'happy', sec: 6 });
     this.journal(now, { kind: 'greet', who: names });
@@ -1632,6 +1637,7 @@ export class BtLayer {
     // (interact) what she knows that bears on it (the dish on the stove, a kept recipe named): the model answers from it
     const knowledge = this.talk.relevant(chat.map((c) => c.text).join(' '), j);
     const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, knowledge, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' || quiet ? M.answerEffort : M.answerQuickEffort) || 'low', ...(thread ? { thread } : {}) };
+    const vb = this.live.visitorsOn() ? this.live.visitors.promptBlock() : null; if (vb) input.visitors = vb; // (visitors: who is in her yard now, ≤ 300 chars)
     this.lastAnswerInput = input; // (tests: what the model was given)
     const mind = b.pickMind({ chat: take }, now);
     const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false, kind, text: chat[0].text, maxSec: quiet ? this.S.answerMaxSecQuiet : this.S.answerMaxSec };

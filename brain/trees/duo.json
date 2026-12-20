@@ -1,0 +1,96 @@
+{
+  "version": "1.0.0",
+  "name": "duo",
+  "desc": "Khách nắm tay / được cõng (src/bt/live/visitors.js, docs/VISITORS.md): đặt đồ đang cầm xuống, lệnh duo cho trang (trang giữ thân Nana {sec} giây: dắt khách một vòng sân / cõng), rồi nhìn quanh và quay về việc đang dở. Không gọi AI.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "AlwaysSuccess",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "4",
+                "name": "HasJob",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "5",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 2
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "{duoText}",
+          "cam": "WIDE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "7",
+        "name": "PageOp",
+        "desc": "",
+        "args": {
+          "op": "duo",
+          "hold": "{sec}"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "8",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 2
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

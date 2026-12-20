@@ -41,6 +41,7 @@ export class Diary {
     if (e.kind === 'donate' && e.who) { t.donors ||= []; if (!t.donors.includes(e.who)) t.donors.push(String(e.who).slice(0, 24)); if (t.donors.length > 20) t.donors = t.donors.slice(-20); } // (donate: tonight's diary thanks them by name)
     if (e.kind === 'incident' && e.what) { t.incidents ||= {}; t.incidents[e.what] = (t.incidents[e.what] || 0) + 1; } // (incidents: "Hôm nay gà xổng chuồng 2 lần…")
     if (e.kind === 'incident_help' && e.who) { t.helpers ||= []; if (!t.helpers.includes(e.who)) t.helpers.push(String(e.who).slice(0, 24)); if (t.helpers.length > 10) t.helpers = t.helpers.slice(-10); }
+    if (e.kind === 'visitor_enter' && e.who && e.who !== 'Guest') { t.visitors ||= []; if (!t.visitors.includes(e.who)) t.visitors.push(String(e.who).slice(0, 24)); if (t.visitors.length > 30) t.visitors = t.visitors.slice(-30); } // (visitors wave 1: "Bin and Mai came into my yard")
     if (t.polls.length > 6) t.polls = t.polls.slice(-6);
   }
 
@@ -124,7 +125,8 @@ export class Diary {
     const record = this.live.records?.cite(t.startAt) || null;
     const donors = (this.live.donateOn?.() === false ? [] : (t.donors || [])).map((n) => this.cleanName(n)).filter(Boolean);
     const incidents = t.incidents || {}; const helpers = (t.helpers || []).map((n) => this.cleanName(n)).filter(Boolean);
-    return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors, incidents, helpers };
+    const visitors = (t.visitors || []).map((n) => this.cleanName(n)).filter(Boolean);
+    return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors, incidents, helpers, visitors };
   }
 
   /** tonight's lines: [{vi, en}], minLines..maxLines, at most maxNames viewer names */
@@ -147,6 +149,12 @@ export class Diary {
       const who = take(F.helpers, Math.min(2, Math.max(0, capN - named.length)));
       const l = inc.diaryLine(F.incidents, who, (list) => this.pick('incidents', list));
       if (l && this.L.b.safety.sayIsSafe(l.vi)) facts.push({ vi: cap(l.vi), en: cap(l.en), kind: 'incidents' });
+    }
+    // (visitors wave 1) the viewers who came into her yard today, named (they count toward maxNames)
+    if (F.visitors?.length && D.facts.visitors && named.length < capN) {
+      const who = take(F.visitors, Math.min(3, capN - named.length));
+      const more = F.visitors.length > who.length;
+      if (who.length) facts.push(line(more ? 'visitorsMany' : 'visitors', more ? (D.facts.visitorsMany || D.facts.visitors) : D.facts.visitors, { names: more ? who.join(', ') : joinVi(who) }, { names: more ? who.join(', ') : joinEn(who) }));
     }
     const poll = F.polls.find((p) => p.winner);
     if (poll) {

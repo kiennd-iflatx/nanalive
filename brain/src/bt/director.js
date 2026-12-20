@@ -105,6 +105,7 @@ export class Director {
       projects: (L.projectDefs?.projects || []).map((p) => ({ title: p.title, day: L.projectState(p.id).done, of: p.days.length })).filter((p) => p.day > 0 && p.day < p.of),
       knowledge: extra.text ? L.talk.relevant(extra.text, j) : [],
       skills: skillList(L, { eligible }),
+      ...(L.live?.visitorsOn() && L.live.visitors.count() ? { visitors: L.live.visitors.list() } : {}), // (visitors wave 1: who is in her yard)
       memoryBlock: b.memory.block(),
     };
   }

@@ -161,7 +161,7 @@ export class PageOp extends Node {
     const a = { ...this.args };
     if (a.id === '{dance}') a.id = tree.owner.side?.dance || null;
     lay.pageOp(a, tree.owner);
-    const hold = num(a.hold, 0);
+    const hold = a.hold === '{sec}' ? num(tree.owner.side?.sec, 0) : num(a.hold, 0); // ({sec}: the side request's own length, a visitor duo)
     if (hold <= 0) return S;
     tree.setState(this, { until: now + hold * 1000 });
     return R;

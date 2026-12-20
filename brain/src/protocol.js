@@ -17,7 +17,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -41,7 +41,23 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // to thank" gag, Cà khịa style).
 // (live check 20/12: she hugged air on the porch) pet_call {animal: 'cat'|'dog'}: the pet walks (trots) over the walk grid to her side
 // and stays there a while, before she pets it (bt/perform.js: the pet asks).
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call'];
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
+// (visitors wave 1, docs/VISITORS.md) viewers as visitors in Nana's home (brain/src/bt/live/visitors.js):
+// visitor {action, id, name?, platform?, look?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
+// platform mark, look = a fixed look index from their id), leave (waves, walks out), goto (a visitor spot of
+// stage/data/visitor-spots.json), role (helper | chat | wander), say (a short bubble over the head, filtered; soft = at night,
+// tiptoe and whisper), emote (wave hug highfive cheer bow dance). duo {kind, id, sec}: Nana and one visitor together (holdhands:
+// she leads them round the yard; piggyback), the body is the page's for sec. say {to}: the visitor id her line answers (her
+// bubble shows "@name"). page -> brain: event visitor {action: arrived | left | near, id}. NOTE: in visitor / duo the
+// command's `id` IS the visitor id (the contract); both are light ops, so their done (if any) only matters as 'unknown op'.
+export const VISITOR_ACTIONS = ['enter', 'leave', 'goto', 'role', 'say', 'emote'];
+export const VISITOR_ROLES = ['helper', 'chat', 'wander'];
+export const VISITOR_EMOTES = ['wave', 'hug', 'highfive', 'cheer', 'bow', 'dance'];
+export const VISITOR_PLATFORMS = ['yt', 'tw', 'kick', 'dev'];
+export const VISITOR_EVENTS = ['arrived', 'left', 'near'];
+export const DUO_KINDS = ['holdhands', 'piggyback'];
+const VID = /^[A-Za-z0-9_-]{1,40}$/;
+const vid = (v) => (v != null && VID.test(String(v)) ? String(v) : null);
 export const FX_KINDS = ['hearts', 'confetti', 'sparkles', 'fireworks'];
 export const PETS = ['cat', 'dog'];
 // (incidents, docs/INCIDENTS-NOP.md) incident {kind, phase, n?, i?, step?, size?, spot?, sec?, what?}: the page shows the surprise
@@ -124,6 +140,11 @@ export function parseTabMessage(raw) {
     }
     return { ok: true, msg };
   }
+  if (kind === 'visitor' && m.action != null) { // (visitors wave 1) the page: a visitor arrived / left / came near Nana
+    const id = vid(m.id);
+    if (!VISITOR_EVENTS.includes(m.action) || !id) return { ok: false, why: 'bad visitor event' };
+    return { ok: true, msg: { t: 'event', kind, action: m.action, id } };
+  }
   if (kind === 'near' || kind === 'visitor' || kind === 'left') {
     const w = who(m.who);
     if (!w) return { ok: false, why: 'no who' };
@@ -153,7 +174,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
   if (!CMD_OPS.includes(op)) throw new Error(`unknown op ${op}`);
   const c = { t: 'cmd', id, op };
   switch (op) {
-    case 'say': c.text = String(fields.text); if (fields.reply) { c.reply = true; if (fields.lang) c.lang = String(fields.lang).slice(0, 8); } else if (fields.en) c.en = String(fields.en).slice(0, 300); if (fields.subLang) { c.subLang = String(fields.subLang).slice(0, 8); if (fields.sub) c.sub = String(fields.sub).slice(0, 400); } break;
+    case 'say': c.text = String(fields.text); if (fields.reply) { c.reply = true; if (fields.lang) c.lang = String(fields.lang).slice(0, 8); } else if (fields.en) c.en = String(fields.en).slice(0, 300); if (fields.subLang) { c.subLang = String(fields.subLang).slice(0, 8); if (fields.sub) c.sub = String(fields.sub).slice(0, 400); } { const to = vid(fields.to); if (to) c.to = to; } break;
     case 'act': c.name = String(fields.name); c.sec = fields.sec; if (fields.beat) c.beat = String(fields.beat).slice(0, 16); break;
     case 'goto': c.spot = String(fields.spot); break;
     case 'face': c.name = String(fields.name); if (fields.sec != null) c.sec = fields.sec; break;
@@ -208,6 +229,29 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (FISH_SIZES.includes(fields.size)) c.size = fields.size;
       if (INCIDENT_WHAT.includes(fields.what)) c.what = fields.what;
       if (fields.spot != null) { const sp = String(fields.spot).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24); if (sp) c.spot = sp; }
+      break;
+    }
+    case 'visitor': {
+      if (!VISITOR_ACTIONS.includes(fields.action)) throw new Error(`unknown visitor action ${fields.action}`);
+      const id = vid(fields.id); if (!id) throw new Error('visitor without id');
+      c.action = fields.action; c.id = id;
+      if (c.action === 'enter') {
+        c.name = String(fields.name || 'Guest').replace(/[<>]/g, '').slice(0, 24) || 'Guest';
+        c.platform = VISITOR_PLATFORMS.includes(fields.platform) ? fields.platform : 'dev';
+        c.look = Math.max(0, Math.min(999, Math.round(num(fields.look) ?? 0)));
+        if (VISITOR_ROLES.includes(fields.role)) c.role = fields.role;
+      }
+      if (c.action === 'goto') { const sp = String(fields.spot ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); if (!sp) throw new Error('visitor goto without spot'); c.spot = sp; }
+      if (c.action === 'role') c.role = VISITOR_ROLES.includes(fields.role) ? fields.role : 'wander';
+      if (c.action === 'say') { c.text = String(fields.text || '').replace(/[<>]/g, '').slice(0, 80); if (!c.text.trim()) throw new Error('visitor say without text'); }
+      if (c.action === 'emote') c.emote = VISITOR_EMOTES.includes(fields.emote) ? fields.emote : 'wave';
+      if (fields.soft && (c.action === 'say' || c.action === 'enter' || c.action === 'emote')) c.soft = true;
+      break;
+    }
+    case 'duo': {
+      if (!DUO_KINDS.includes(fields.kind)) throw new Error(`unknown duo ${fields.kind}`);
+      const id = vid(fields.id); if (!id) throw new Error('duo without id');
+      c.kind = fields.kind; c.id = id; c.sec = Math.max(3, Math.min(30, Math.round(num(fields.sec) ?? 10)));
       break;
     }
     case 'pet_call': c.animal = PETS.includes(fields.animal) ? fields.animal : 'cat'; break;

@@ -118,8 +118,11 @@ export class Brain {
   onEvent(ev, now) {
     if (ev.kind === 'done') { this.onDone(ev, now); return; }
     // (bug batch 20/12) every chat line seen is logged; a rude NAME is never kept nor said: the viewer is "bạn" (the line is still answered)
+    // (visitors wave 1) the page's visitor events (arrived / left / near): the visitors' own state only, never the model
+    if (ev.kind === 'visitor' && ev.action) { if (this.bt?.live?.visitorsOn()) this.bt.live.visitors.onPage(ev, now); return; }
     if (ev.kind === 'chat') {
       if (this.dropSpam(ev.from, ev.text, ev.src, now)) return;
+      if (ev.vkey == null) ev = { ...ev, vkey: String(ev.from || '').trim().toLowerCase().slice(0, 40) }; // (visitors: who they are, before a rude name is masked)
       const bad = typeof ev.from === 'string' && this.safety.hasBlocked(ev.from);
       const mask = (t) => (this.safety.hasBlocked(t) ? '[lời thô ẩn]' : t);
       this.log(`[chat] ${bad ? 'bạn (tên thô ẩn)' : ev.from}${ev.src ? ` (${ev.src})` : ''}: ${mask(String(ev.text || '')).slice(0, 140)}`);

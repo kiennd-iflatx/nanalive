@@ -3,6 +3,7 @@
 // data/memory/records.json (kept across restarts). The API other features call (a hook is one line):
 //   inc(id, n = 1)        a count: polls run, stories told, cat-vs-dog squabbles, hen-pick guesses
 //   add(id, name)         a distinct count: viewers greeted (all time)
+//   peak(id, n)           the highest value seen (kind max): the most visitors at once
 //   streakDay(id, hit)    a streak of game days: hit = one more day (the rod caught nothing), false = back to 0
 //   reset(id)             the event that ends a streak (a fish was caught)
 // Crossing a milestone queues one line (said when she may speak: never asleep, never over a viewer's answer); a streak
@@ -70,6 +71,16 @@ export class Records {
     const r = this.v[id]; if (!r?.totals) return null;
     const [name, total] = Object.entries(r.totals).sort((a, b) => b[1] - a[1])[0] || [];
     return name ? { name, display: r.display?.[name] || name, total } : null;
+  }
+
+  /** (visitors wave 1) the highest value seen (kind 'max': the most visitors at once): kept when n beats it */
+  peak(id, n) {
+    const d = this.def(id); if (!d || d.kind !== 'max' || !(n > 0)) return this.value(id);
+    const r = this.rec(id); const before = r.n || 0;
+    if (n <= before) return before;
+    r.n = n; r.best = n;
+    this.after(id, before, n);
+    return n;
   }
 
   /** a streak: one more game day (hit) or back to 0 */

@@ -1,5 +1,5 @@
 {
-  "_doc": "Nana's diary read aloud at the end of the day (owner 20/12). Code: src/bt/live/diary.js; job 'diary' (bt-jobs.json, trees/diary.json). pin: the diary starts `offset` hours BEFORE the start of the pin of job `before` (the bedtime story of bt-live.json schedule.pins; same unit as the pins, so a change of the clock moves it with the story), for `window` hours, once a day, as soon as her hands are free; replacesPin = the old pin it stands in for that day (the quiet diary writing). She reads minLines..maxLines lines built from TODAY's facts with the templates below (no model): the opening, the weather, then the facts (a poll, a viewer's request, the funny story, the jobs, a record), the viewers who chatted, the closing. At most maxNames viewer names in all (the chat names only, never what they wrote). Every template has vi + en ({who} {names} = viewer names; {winner} {title} {story} {jobs} = the Vietnamese words, {winnerEn} {titleEn} {storyEn} {jobsEn} their English). Several templates a kind: one is picked, never the same as yesterday when another is left. Add a template = add a {vi, en}; no code.",
+  "_doc": "Nana's diary read aloud at the end of the day (owner 20/12). Code: src/bt/live/diary.js; job 'diary' (bt-jobs.json, trees/diary.json). pin: the diary starts `offset` hours BEFORE the start of the pin of job `before` (the bedtime story of bt-live.json schedule.pins; same unit as the pins, so a change of the clock moves it with the story), for `window` hours, once a day, as soon as her hands are free; replacesPin = the old pin it stands in for that day (the quiet diary writing). She reads minLines..maxLines lines built from TODAY's facts with the templates below (no model): the opening, the weather, then the facts (a poll, a viewer's request, the funny story, the jobs, a record), the viewers who chatted, the closing. At most maxNames viewer names in all (the chat names only, never what they wrote). Every template has vi + en ({who} {names} = viewer names; {winner} {title} {story} {jobs} = the Vietnamese words, {winnerEn} {titleEn} {storyEn} {jobsEn} their English). Several templates a kind: one is picked, never the same as yesterday when another is left. Add a template = add a {vi, en}; no code. (visitors wave 1) facts.visitors / visitorsMany: the viewers who came into her yard as visitors today ({names}; they count toward maxNames).",
   "pin": {
     "before": "story",
     "offset": 0.5,
@@ -232,6 +232,30 @@
       {
         "vi": "Hôm nay {names} và cả nhà tặng quà cho Nana, thương ghê.",
         "en": "Today {names} and so many others sent gifts. So sweet."
+      }
+    ],
+    "visitors": [
+      {
+        "vi": "Hôm nay {names} ghé vào tận sân nhà Nana chơi nữa.",
+        "en": "Today {names} came all the way into my yard to visit."
+      },
+      {
+        "vi": "Có {names} vào nhà chơi, sân nhà vui hẳn ra.",
+        "en": "{names} came over, and the yard was so much livelier."
+      },
+      {
+        "vi": "{names} ghé thăm Nana, còn phụ Nana làm việc nữa.",
+        "en": "{names} visited me and even lent a hand."
+      }
+    ],
+    "visitorsMany": [
+      {
+        "vi": "Hôm nay {names} và nhiều bạn nữa vào sân nhà Nana chơi, đông vui ghê.",
+        "en": "Today {names} and many more came into my yard. Such a crowd!"
+      },
+      {
+        "vi": "Sân nhà đông nghịt luôn: {names} và nhiều bạn khác ghé thăm.",
+        "en": "The yard was packed: {names} and lots of others dropped by."
       }
     ]
   },
