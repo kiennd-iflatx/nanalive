@@ -20,7 +20,7 @@ const TEST_PAGE = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><m
 .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 .vid video{position:absolute;inset:0;width:100%;height:100%;background:#000}
 .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;background:radial-gradient(ellipse at 50% 60%,#4a2f1a 0%,#2a1b10 55%,#150e08 100%);color:#ffe2b0;font:600 clamp(16px,2.6vw,30px)/1.5 system-ui,sans-serif;transition:opacity .6s}
-.off.hide{opacity:0;pointer-events:none}.off span{max-width:30em;text-shadow:0 0 18px #ff9a3c88}
+.off.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}#unm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:18px 28px;font-size:clamp(18px,3vw,32px);border-radius:14px;box-shadow:0 4px 24px #000a}#unm.gone{display:none}.off span{max-width:30em;text-shadow:0 0 18px #ff9a3c88}
 form{display:flex;gap:8px;margin-top:10px}
 input{min-width:0;padding:10px;border:2px solid #7a5230;border-radius:8px;font:16px system-ui;background:#fff8ec}
 #name{flex:0 0 28%}#text{flex:1 1 auto}
@@ -28,7 +28,7 @@ button{flex:none;padding:10px 14px;border:2px solid #4d6b2a;border-radius:8px;ba
 ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
 li{margin:2px 0}b{color:#8a3b1a}
 </style></head><body><div class="wrap">
-<div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div></div>
+<div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
 <ul id="log"></ul></div><script>
 (function () { // our own player (hls.js from /hls.min.js): no picture = a warm message in Nana's voice, retried by itself
@@ -60,6 +60,11 @@ const f = document.getElementById('f'), t = document.getElementById('text'), n =
 f.onsubmit = async (e) => { e.preventDefault(); const text = t.value.trim(); if (!text) return; t.value = '';
   const li = document.createElement('li'); li.innerHTML = '<b></b>'; li.firstChild.textContent = n.value + ': '; li.append(text); log.prepend(li);
   try { const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); } catch { li.append(' (lỗi)'); } };
+const vv = document.getElementById('v'), unm = document.getElementById('unm');
+function chk() { unm.classList.toggle('gone', !(vv.muted && !vv.paused)); }
+unm.addEventListener('click', function () { vv.muted = false; vv.volume = 1; vv.play(); try { localStorage.setItem('nanaUnmuted', '1'); } catch (e) {} chk(); });
+['volumechange', 'playing', 'pause'].forEach(function (k) { vv.addEventListener(k, chk); });
+setInterval(chk, 1000); chk();
 </script></body></html>`;
 
 function startTestPage({ cfg, brain, log }) {
