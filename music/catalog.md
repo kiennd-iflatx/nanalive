@@ -83,3 +83,16 @@ Exclude không lời (#2, #7, #8): `vocals, humming, choir, spoken words, lyrics
 - Lyrics: `[Intro: instrumental, solo grand piano]` / `[Verse: solo violin melody over gentle piano]` / `[Interlude: low whistle, soft strings]` / `[Verse: violin and piano together]` / `[Build: string ensemble swells gently]` / `[Climax: violin soars over full strings and piano]` / `[Calm: piano alone, violin answers softly]` / `[Outro: instrumental, fade out]` / `[End]`
 - Exclude: `vocals, humming, choir, drums, EDM, synth lead, distortion, jazz, cello, koto` · Duration 6:00 · Weirdness 36 · Style Influence 70 · Variety Off
 - 20-12: chủ nhân khen **Garden Nocturne bản 4:49** ("bản này hay nè"); bản 5:04 kém hơn. Hợp: hoàng hôn/chiều tối, mưa/tuyết nhẹ, ngồi hiên/xích đu, an ủi. Chưa tải.
+
+### Bộ nhạc theo cảnh live (20-12, workspace Nana Live Moi; chung: Duration 6:00, Weirdness 36, Style Influence 70, Variety Off; ô lời chỉ thẻ [..] nhạc cụ, không ngân)
+Exclude mặc định: `vocals, humming, choir, drums, EDM, synth lead, distortion, jazz, cello, koto` (bài ngày dùng `heavy drums` thay `drums`; bài đêm/học thêm `percussion, loud climax, sudden changes`)
+| Bài | Cảnh | Styles |
+|---|---|---|
+| Morning Meadow Fiddle | sáng nắng nông trại | `uplifting Celtic folk, bright fiddle melody, tin whistle, warm acoustic guitar, gentle harp, light bodhran, soft strings, sunny morning on a farm, cheerful and tender, 84 BPM, cinematic, instrumental` |
+| Kitchen Waltz | nấu ăn trong bếp | `cozy kitchen waltz, playful pizzicato strings, warm piano, light violin melody, glockenspiel sparkles, soft plucked guitar, homely and cheerful, gentle 3/4 waltz, 92 BPM, cinematic storybook, instrumental` |
+| Amber Sky | hoàng hôn | `cinematic new age, emotional solo violin, warm grand piano, lush soft strings, harp glissandos, distant low whistle, golden sunset over a quiet farm, nostalgic and moving, slow 64 BPM, gentle swell to a heartfelt climax, instrumental` |
+| First Snow | tuyết rơi | `magical winter new age, soft violin melody, celesta, music box, harp, gentle bells, warm piano, soft strings, first snow falling on a quiet farm, wonder and calm, slow 70 BPM, gentle swell, instrumental` |
+| Rain on the Porch Roof | mưa | `rainy day new age, wistful violin melody, soft felt piano, warm strings, gentle rain on the window in the background, cozy and reflective, slow 62 BPM, tender swell, instrumental` |
+| Lantern Lullaby | đêm ngủ | `gentle night lullaby, slow soft piano, harp, very soft distant violin, warm string pad, peaceful starry night over a sleeping farm, soothing and still, slow 56 BPM, soft stable dynamics, no climax, instrumental` |
+| Quiet Desk | học cùng Nana | `calm study piano, soft felt piano motif, warm pad, very gentle violin, quiet cozy room, focused and peaceful, steady 68 BPM, minimal and repetitive in a soothing way, soft stable dynamics, no climax, instrumental` |
+| Cottage Christmas Eve | Giáng sinh | `cozy Christmas eve instrumental, warm violin melody, celesta, soft sleigh bells, music box, harp, fireside piano, soft strings, snowy cottage with twinkling lights, festive and heartwarming, 76 BPM, gentle swell, instrumental, original melody` |
