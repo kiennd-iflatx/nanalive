@@ -48,3 +48,9 @@ Bài thử êm phẳng "Meadow Long Test" (4:35/5:08): chủ nhân thấy "bình
 **Tải về:** Pro = 20 bài/tháng (MP3 + WAV cùng bài = 1 lượt; tải lại không mất lượt), lượt mới ngày 20 mỗi tháng (tới 20-1-27).
 File phát trên web bị mã hoá → không lấy trực tiếp. Studio (xuất không giới hạn) chỉ Premier; Pro mở Studio chỉ "Preview / Upgrade to edit".
 Cách làm: tạo nhiều, chủ nhân nghe chọn 20 bài hay nhất/tháng, tải WAV. 38 bài cũ (17 prompt ×2 + 2 bài thử ×2) để nguyên trên Suno, chưa tải.
+
+## Prompt nguyên văn các bài đang phát
+
+**Voice in the Mountain Mist** (c0035abe, V6, 5:59)
+- Styles: `Night ambient, spacious deep reverb over a warm sustained drone; distant female wordless vocalise in a low, dark register, airy and breathy with clipped, rhythmic staccato phrasing; slow 58 BPM, serene, mysterious, sleepy, with soft stable dynamics; breathy shakuhachi melody, delicate koto touches, faint distant temple bell, ‑lyrics, ‑words, ‑pop vocals, ‑belting, ‑rap, ‑drums, ‑percussion, ‑sudden changes, ‑loud climax, ‑synth lead`
+- Lyrics: `[Intro] [Instrumental, shakuhachi solo]` / `[Interlude] [Distant airy female vocalise] Aah... ooh...` / `[Verse] [Instrumental, koto and flute]` / `[Bridge] [Distant airy female vocalise, very soft] Ooh... aah...` / `[Outro] [Temple bell, fade out]`
