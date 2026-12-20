@@ -24,7 +24,10 @@ const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
 // Boxes -> one geometry with vertex colours. offset: subtracted from every box's position (the bone's rest point, in
 // drawing units); the result is scaled to metres. colours: palette key -> hex.
-export function bake(list, colours, offset = [0, 0, 0], scale = SCALE) {
+// inflate (drawing units, optional): each box a hair bigger than the one before it (k·inflate on every side), so two
+// boxes with a face on the same plane never fight over it (map-zoo 20/12: Nana's hair, cap and collar flickered)
+export function bake(list, colours, offset = [0, 0, 0], scale = SCALE, inflate = 0, k0 = 0) {
+  let k = k0;
   const pos = []; const nor = []; const col = []; const idx = [];
   const N = new THREE.Matrix3();
   const v = new THREE.Vector3();
@@ -42,7 +45,8 @@ export function bake(list, colours, offset = [0, 0, 0], scale = SCALE) {
       _q.setFromEuler(_e.set(...(rot || [0, 0, 0])));
       const B = M.clone().multiply(_m.compose(_p.set(x, y, z), _q, _s));
       N.getNormalMatrix(B);
-      const half = [w / 2, h / 2, d / 2];
+      const grow = inflate * k; k += 1;
+      const half = [w / 2 + grow, h / 2 + grow, d / 2 + grow];
       for (const [n, u, vv] of SIDES) {
         const base = pos.length / 3;
         for (const [a, b] of CORNERS) {
@@ -85,6 +89,7 @@ export function toonMaterial() {
 }
 
 // -> { group, bones, rest, skeleton, parts: { bone: Mesh }, face: FaceRig, props: PropRig, material, look }
+const INFLATE = 0.00005 / SCALE; // (0.05 mm a box)
 export function buildModel({ look = 'ranger', hat = true, material = null } = {}) {
   const sk = buildSkeleton();
   const group = new THREE.Group();
@@ -95,7 +100,7 @@ export function buildModel({ look = 'ranger', hat = true, material = null } = {}
   const parts = {};
   let boxes = 0;
   for (const [bone, list] of Object.entries(data.parts)) {
-    const mesh = new THREE.Mesh(bake(list, data.palette, restWorld(bone)), mat);
+    const mesh = new THREE.Mesh(bake(list, data.palette, restWorld(bone), SCALE, INFLATE), mat);
     mesh.name = `nana:${bone}`;
     mesh.castShadow = true;
     // the head (face, hair, cap) takes no shadow of her own: the cap and the hair laid a dark diagonal over half the
@@ -110,7 +115,7 @@ export function buildModel({ look = 'ranger', hat = true, material = null } = {}
   // userData.top: its crown's top, userData.bottom: the middle of its rim (its own frame, metres)
   let hatMesh = null;
   if (data.hat.length) {
-    const hat = new THREE.Mesh(bake(data.hat, data.palette, restWorld('Head')), mat);
+    const hat = new THREE.Mesh(bake(data.hat, data.palette, restWorld('Head'), SCALE, INFLATE, countBoxes(data.parts.Head || []) + 1), mat); // (after the head's boxes: the cap over the hair)
     hat.name = 'nana:hat'; hat.castShadow = true; hat.receiveShadow = false; hat.userData.noSelfShadow = true;
     hat.geometry.computeBoundingBox();
     const bb = hat.geometry.boundingBox; const crown = new THREE.Box3();
