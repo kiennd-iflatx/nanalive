@@ -31,12 +31,12 @@ At 03:20 on 21/12 a viewer wrote "Đồ khác đi" and Nana only promised to cha
    - It never does or promises what is not in the registry.
 5. **If the API fails or is slow (> ~6 s):** the old dictionary routes are the fallback, then a canned line.
 
-## Safety switch and migration
-- A flag `brain.intent: off | shadow | on`.
-- **shadow** for a day: the AI intent runs beside the dictionary and is only logged (what it would have done, and
-  where it differs). Nothing changes on the live.
-- The main session reviews the differences, then switches to **on**. The dictionary stays as the fallback, and its
-  phrases are trimmed over time.
+## Switch and rollout (owner 21/12: "chạy shadow là sai", so no shadow on the live)
+- A flag `brain.intent: off | on`.
+- Built and turned **on in the dev stack** (the TEST mode on :7790).
+- Tested there: the golden set from real log lines, plus the owner typing on TEST (typos, no accents, "đồ khác đi"…).
+- When it passes, switched **on in the live** in one deploy. The old dictionary stays only as the fallback when the AI
+  fails.
 
 ## Tests
 - **A golden set from real chat lines in the logs** (owner and viewer lines, Vietnamese and English, typos), with the
@@ -51,6 +51,5 @@ At 03:20 on 21/12 a viewer wrote "Đồ khác đi" and Nana only promised to cha
 - A crowded room uses Haiku and is cheaper.
 - Latency is about the same as now.
 
-## Open questions for the owner
-- Start with shadow for ~1 day, then on? (recommended)
-- In a crowded room, Haiku for understanding (cheap), or Sonnet always (better, costs more)?
+## Defaults
+- Quiet room: Sonnet. Crowded room: Haiku (config; as now).
