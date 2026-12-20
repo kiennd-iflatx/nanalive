@@ -25,7 +25,7 @@ import { ACT_MAP } from '../../stage/src/index.js';
 import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
-import { readStageState, stageSight } from '../../director/live-v2.js';
+import { readStageState, stageSight, readPerson } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
 import { dayTOfHour } from '../../director/film/index.js'; // (no film look: the game has none)
 import { clockMode, hourAt as liveHourAt, phaseOfHour, dayAt } from './live-clock.js'; // (interaction-first: the ONE live clock)
@@ -37,6 +37,10 @@ import { fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
 import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
+import { createVisitors } from './visitors.js'; // (visitors: viewers who chat come in as blocky Zoo people, docs/VISITORS.md)
+import { createVisitorsUi } from './visitors-ui.js';
+import { createCampfire } from './campfire.js';
+import VSPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
 import { createPetShow } from './pet-show.js';
 import { createPerform } from './perform-v2.js'; // (donations) the fx / dance / wear ops
 import { createIncidents } from './incidents-v2.js'; // (incidents) the brain's surprises: hens loose, the duck parade, the cow's kick, the cat on the roof, the dog's butterfly, the snowman, a fish
@@ -167,6 +171,23 @@ const gameNana = gameApp.player; // {g: her object3d} (zoo-world.js); the game's
 gameNana.look = { character: 'nana' }; gameNana.tagTop = 1.5;
 const DRAWN_TO_FEELING = { heart: 'loving', cake: 'hungry', question: 'puzzled', idea: 'happy', sleep: 'sleepy', music: 'happy', smile: 'laugh', star: 'smug', flower: 'loving', tear: 'sad', gift: 'happy', sun: 'happy', rain: 'sad', snow: 'happy' };
 stage.nana.sticker = (kind, sec = 2.2) => feel(gameNana, DRAWN_TO_FEELING[kind] || kind, Math.round(sec * 1000));
+/* ── Visitors (docs/VISITORS.md): the chat's viewers in her home (./visitors.js), their tags and bubbles (./visitors-ui.js),
+ * the campfire they sit round at night (./campfire.js), their steps and the gate's bell (sound-v2.js) ── */
+const campPlace = VSPOTS.places.campfire;
+const campfire = createCampfire({ parent: stage.scene, at: { x: campPlace.fire[0], z: campPlace.fire[1] }, ring: campPlace.ring, groundAt: (x, z) => (stage.home?.heightAt ? stage.home.heightAt(x, z) : 0) });
+{ const nc = stage.spots.nana_campfire; if (nc && nc.seatTop != null && !nc.raised) { nc.y = +(nc.y + Math.max(0, nc.seatTop - 0.24)).toFixed(3); nc.raised = true; } } // (her stool's top over her sit pose's 0.24 m)
+const visitorAgent = (v) => (v._agent ||= { g: v.nana.object3d, look: { character: 'visitor' }, tagTop: 1.25, s: 1 });
+stage.soundQueue = [];
+const visitors = createVisitors({
+  stage, body, emit: (ev) => link && link.send(ev),
+  isNight: () => phaseNow() === 'night' || lampDark(hourNow()) > 0.5,
+  danceNow: () => perform.state().dance,
+  lineSide: (id) => { const l = ctl && ctl.director.line; return l && l.id === id ? l.side : null; },
+  feel: (v, feeling, ms) => feel(v ? visitorAgent(v) : gameNana, feeling, ms),
+  sound: { bell: (at, k = 1) => stage.soundQueue.push({ kind: 'bell', at: { x: at.x, y: 1.5, z: at.z }, g: 1.6 * k }) },
+});
+stage.walkers = () => visitors.walkers();
+const visitorsUi = createVisitorsUi({ root: stageEl });
 /* Her sticker sits right over her head and is made for the stream (owner 20/12: "nhỏ, sai vị trí, mờ"): the game puts a
  * sticker above a person's NAME TAG (tag-anchor.js, 50 px over the head); the live has no tag, so the anchor is her head
  * bone and the tag's pixels are taken back (the game's own nameTagTop + tagPx, solved for metres each frame); the size is
@@ -341,6 +362,7 @@ function uiTick(dt, now) {
   if (now - stackAt > 250) { stackAt = now; stackLeft(); }
   liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.job ? seen.jobEn : '', music: music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
+  visitorsUi.tick({ visitors: visitors.list, nana: stage.nana, nanaBubble: visitors.nanaBubble, camera: engine.camera, blocked: tagBlocked });
 }
 const limiter = makeLimiter();
 const seen = { activity: '', job: '', jobEn: '' };
@@ -350,6 +372,7 @@ function onCmd(raw) {
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
   if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
+  if (visitors.ops.includes(raw.op)) return visitors.run(raw, done); // (visitors: ./visitors.js checks them)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (perform.ops.includes(raw.op)) return perform.run(raw, done); // (donations: perform-v2.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
@@ -385,6 +408,7 @@ function onCmd(raw) {
       const en = typeof raw.en === 'string' ? raw.en.slice(0, 300) : '';
       const sub = typeof raw.sub === 'string' && raw.sub ? raw.sub.slice(0, 300) : (subLang() === 'vi' || !en ? a.text : ''); // (another language with no `sub` yet: only the English)
       if (raw.reply === true) { const r = replyLines(raw, sub, en); subtitle(r.text, true, '', true); } else subtitle(sub, true, en);
+      if (raw.to != null && visitors.onSay(raw) && ctl) ctl.hint({ focus: String(raw.to) }); // (to a visitor: she turns to them, "@name …" over her head, the camera's guest)
       return body.run('say', a, done);
     }
     // (an act's in-seat beat, body-v2.js BEATS: only a known word passes)
@@ -419,7 +443,7 @@ const clockNow = () => ({ day: dayAt(worldNow(), CLOCK), phase: phaseNow() });
 const readNow = () => {
   if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
   const shown = body.shown;
-  return { ...readStageState({ stage, act: shown.act || shown.posture, talking: performance.now() < talkingUntil, clock: clockNow(), weather: weatherNow().kind }), spot, beat: beatNow() };
+  return { ...readStageState({ stage, act: shown.act || shown.posture, talking: performance.now() < talkingUntil, clock: clockNow(), weather: weatherNow().kind, people: visitors.people(readPerson) }), spot, beat: beatNow() };
 };
 ctl = startDirector({
   seed: Math.floor(Math.random() * 1e6), engine, world: sightWorld, stage: stageEl, hook: false, wire: false,
@@ -491,6 +515,8 @@ function frame(now) {
   last = now;
   body.tick(dt);
   stage.update(dt);
+  visitors.tick(dt);
+  campfire.update(dt, lampDark(hourNow()));
   camera = engine.camera;
   stickerFit();
   zw.update(dt, now);
@@ -608,6 +634,9 @@ window.__nana = {
 };
 window.__nana.world = world;
 window.__nana.perform = perform;
+window.__nana.visitors = visitors; // (QA / dev: __nana.visitors.fake(5); ?fake=N spawns N fake visitors a few seconds in)
+window.__nana.campfire = campfire;
+if (Q.has('fake')) { const n = Math.min(10, Math.max(1, Number(Q.get('fake')) || 3)); setTimeout(() => visitors.fake(n), 1500); }
 window.__nana.incidents = incidents;
 perform.tryFlag(Q.get('try'));
 window.__nana.board = board;

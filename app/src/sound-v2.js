@@ -44,7 +44,7 @@ export const AMBIENCE = {
 /** Each sound's own level (dB, at full: the voice's peak before the bed's level and the distance). */
 export const LEVEL = {
   bird: -33, coo: -38, insects: -28, frog: -28, wind: -33, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
-  fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -22,
+  fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -22, bell: -20,
   tuk: -27, cluck: -22, meow: -27,
   hum: -27, // (docs-hum: her hum; alone about -28 LUFS at a medium shot (1.9 m): under the place's sound, ~10 dB under the music)
 };
@@ -91,6 +91,9 @@ export function sense(stage, camera, { beat = null } = {}) {
     hens: zoo?.hens ? zoo.hens.map((h) => ({ x: h.object3d.position.x, z: h.object3d.position.z, cluck: h.cluck || 0, shown: h.object3d.visible !== false })) : [],
     cat: zoo?.cat ? { x: zoo.cat.object3d.position.x, y: zoo.cat.object3d.position.y, z: zoo.cat.object3d.position.z, shown: zoo.cat.object3d.visible !== false } : null,
     trees: treesOf(data), pens: pensOf(stage),
+    // (visitors, docs/VISITORS.md) the other walkers' steps: their planted foot (app/src/visitors.js walkers()), quieter than hers
+    others: (stage.walkers ? stage.walkers() : []).map((w) => { const b = w.model?.bones || {}; const fp = (side) => (b[`${side}Foot`] ? pt(b[`${side}Foot`].getWorldPosition(new Vector3())) : pt(w.position)); return { key: w.object3d.uuid, plant: w.plant ? { foot: w.plant.foot, hold: !!w.plant.hold } : null, feet: { Left: fp('Left'), Right: fp('Right') } }; }),
+    queue: stage.soundQueue ? stage.soundQueue.splice(0) : [], // (one-off sounds the page asks for: the gate's bell)
   };
 }
 /** Where the birds sing from (owner 20/12): the trees of the home and of the yard (the home's tree items, the yard's tree solids). */
@@ -136,6 +139,8 @@ const bySeason = (k, s) => (s ? SEASON[k][s] : SEASON[k].summer);
  * The planner: step(scene, t, dt) → { beds: { name: { g, m, pan, f } }, events: [{ kind, t, g, pan, m, ... }] }.
  * g is a share of the sound's LEVEL (0..1, the distance in it), m the share heard through a wall (0..1).
  */
+/** A visitor's step against hers (docs/VISITORS.md: the same step, quieter). */
+export const VISITOR_STEP = 0.45;
 export function createPlanner({ rand = Math.random } = {}) {
   const next = {}; // the next time of each random process
   const poisson = (key, rate, t, dt, fn) => { // events at a mean rate (/s) over [t, t + dt)
@@ -144,6 +149,7 @@ export function createPlanner({ rand = Math.random } = {}) {
     while (next[key] < t + dt) { fn(next[key]); next[key] += -Math.log(1 - rand()) / rate; }
   };
   let plantWas = null; let holdWas = false; let footSteps = 0;
+  const othersWas = new Map(); // (visitors: each walker's planted foot last frame)
   const hand = { y: null, v: 0, hi: -Infinity, sp: 0, last: null };
   let gust = 0.5; let gustTo = 0.5; let gustAt = 0;
   const meowAt = { t: null };
@@ -257,6 +263,13 @@ export function createPlanner({ rand = Math.random } = {}) {
       }
       plantWas = pl.foot; holdWas = pl.hold;
     } else { plantWas = null; holdWas = false; }
+    // the visitors' steps (the same step, quieter: VISITOR_STEP of hers)
+    for (const o of s.others || []) {
+      const was = othersWas.get(o.key); const pl2 = o.plant;
+      if (pl2 && was && pl2.foot !== was) { const f = o.feet[pl2.foot]; const fp = near({ ...f }); events.push({ kind: 'step', t, g: fp.g * VISITOR_STEP * (0.75 + 0.25 * rand()), m: fp.m, pan: fp.pan, surface: surfaceAt(s, f.x, f.z), foot: pl2.foot, wet, seed: rand() }); }
+      othersWas.set(o.key, pl2 ? pl2.foot : null);
+    }
+    for (const q of s.queue || []) { const fp = near(q.at || s.cam); events.push({ ...q, t, g: fp.g * (q.g || 1), m: fp.m, pan: fp.pan }); }
 
     // the hens: a cluck while they run to the feed; a quiet 'tuk tuk' now and then from the nearest
     for (const h of s.hens) if (h.shown && h.cluck > 0) poisson(`hen${s.hens.indexOf(h)}`, 2.5, t, dt, (at) => { const q = near({ x: h.x, y: 0.3, z: h.z }); events.push({ kind: 'cluck', t: at, g: q.g * (0.6 + 0.4 * rand()), m: q.m, pan: q.pan, seed: rand() }); });
@@ -510,6 +523,8 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
     bubble: (e) => tone(e.t, { f0: e.f, f1: e.f * 1.7, dur: 0.04, a: 0.005, g: e.g * dB(LEVEL.bubble), pan: e.pan, m: e.m }),
     splash: (e) => { tone(e.t, { f0: e.f, f1: e.f * 1.5, dur: 0.025, a: 0.002, g: e.g * dB(LEVEL.splash), pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2200, q: 0.8, d: 0.04, g: e.g * dB(LEVEL.splash) * 0.7, pan: e.pan, m: e.m }); },
     knock: (e) => { const g = e.g * dB(LEVEL.knock); tone(e.t, { type: 'triangle', f0: 230, f1: 150, dur: 0.07, a: 0.001, g, pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2400, q: 1.2, a: 0.0005, d: 0.01, g: g * 0.5, pan: e.pan, m: e.m }); },
+    // the gate's bell (a visitor comes in): two bright strikes of a small brass bell, a long ring with its overtones
+    bell: (e) => { const g = e.g * dB(LEVEL.bell); for (const [dt, f] of [[0, 1568], [0.22, 1318]]) { tone(e.t + dt, { f0: f, f1: f * 0.998, dur: 1.4, a: 0.002, g, pan: e.pan, m: e.m }); tone(e.t + dt, { f0: f * 2.76, f1: f * 2.75, dur: 0.5, a: 0.002, g: g * 0.35, pan: e.pan, m: e.m }); tone(e.t + dt, { type: 'triangle', f0: f * 5.4, f1: f * 5.3, dur: 0.15, a: 0.001, g: g * 0.15, pan: e.pan, m: e.m }); } },
     step: (e) => { const g = e.g * dB(LEVEL.step); (STEP[e.surface] || STEP.grass)(e.t, g, e); if (e.wet > 0.3 && e.surface === 'grass') burst(e.t + 0.02, { buf: 'white', type: 'bandpass', f: 900, q: 2, d: 0.05, g: g * 0.3 * e.wet, pan: e.pan, m: e.m }); },
     // a hen murmuring: 'tộc tộc': short low throat clucks, the pitch dropping fast, nasal
     tuk: (e) => { const g = e.g * dB(LEVEL.tuk) * 1.4; for (let k = 0; k < e.n; k += 1) { const f = 300 + 60 * rand(); voice(e.t + k * (0.15 + 0.06 * rand()), { type: 'sawtooth', path: [[0, f * 1.3], [0.03, f], [0.07, f * 0.85]], dur: 0.07, a: 0.004, g, pan: e.pan, m: e.m, formants: [{ f: [[0, 900]], q: 3 }, { f: [[0, 2300]], q: 5, g: 0.4 }], breath: 0.15 }); } },
