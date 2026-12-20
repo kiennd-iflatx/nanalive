@@ -19,7 +19,9 @@ VERIFY: the tests of what you touched (`npm run brain:test`, the folder's node t
   (a frame from the stream, a lab screenshot) — small images, max 4.
 LIMITS: stop and report when stuck after 2 tries or past ~80 tool calls; kill only your own pids; leave nothing running
   except what the card says must run.
-STATUS: one line per milestone in logs/<task>.status (HH:MM what · sha · numbers).
+STATUS: none in the project. Test pictures, sheets, recordings, temp servers' files go ONLY to the session scratchpad
+  (/tmp/claude-1000/...), never to logs/ or any project folder (owner 20/12: "rác"). logs/ holds only the live's
+  app.log, brain.log, stream.log, build.log, app-last-music.json.
 REPORT (Vietnamese, ≤ 20 lines): sha, numbers, test lines verbatim, "Đã biết nhưng chưa sửa".
 Commit message ends with exactly `Code By Kiennd-FLATX`. No push.
 ```
