@@ -32,6 +32,16 @@ export function distanceGain(d, ref = REF) { if (!(d >= 0)) return 0; return Mat
 /** A wall between the lens and the thing (one inside the house, the other out): this much quieter, and dull. */
 export const WALL = dB(-9);
 
+/** The live's day ambience (owner 20/12: the game's own is near silence by day; measured -58 LUFS in a music break).
+ *  Levels in dB re the voice's LEVEL; a bed's unity (pink 400 Hz band) measures -23.4 LUFS, so breeze -6.5 ~ -30 LUFS alone. */
+export const AMBIENCE = {
+  breezeDb: -6.5, breezeNight: 0.25, breezeSnow: 0.5, breezeWet: 0.5, // (the share of the day's breeze at night, in snow, in rain)
+  gustDepth: 0.2,       // the breeze swells and falls by this much
+  birdMul: 1.3, birdWinter: 0.5, // (winter birds were 0.3: too few to hear)
+  pondDb: -33, pondRef: 6, // water by the pond when the camera is near it
+  farmPerMin: 2.5, farmDb: -30, // a hen, cow, sheep or duck far off, a few a minute at most (day, fair weather)
+  duckDb: -6,           // the ambience under the music while a track plays
+};
 /** Each sound's own level (dB, at full: the voice's peak before the bed's level and the distance). */
 export const LEVEL = {
   bird: -28, coo: -30, insects: -28, frog: -28, wind: -27, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
@@ -95,7 +105,7 @@ export function surfaceAt(s, x, z) {
 /* ── the planner: beds and events ── */
 const BIRD_RATE = (h) => 0.05 + 1.1 * smooth(4.8, 6, h) * (1 - smooth(8, 10, h)) + 0.25 * smooth(9, 10, h) * (1 - smooth(16.5, 19, h)) + 0.25 * smooth(16, 17.5, h) * (1 - smooth(18.5, 19.6, h));
 const SEASON = {
-  birds: { spring: 1.2, summer: 1, autumn: 0.7, winter: 0.3 },
+  birds: { spring: 1.2, summer: 1, autumn: 0.7, winter: AMBIENCE.birdWinter },
   insects: { spring: 0.5, summer: 1, autumn: 0.8, winter: 0 },
   frogs: { spring: 1, summer: 0.8, autumn: 0.2, winter: 0 },
 };
@@ -152,17 +162,29 @@ export function createPlanner({ rand = Math.random } = {}) {
     beds.rainLeaves = { g: s.camIn ? 0 : rain, m: 0, pan: 0 };
     beds.rainRoof = { g: s.camIn ? rain : 0, m: 0, pan: 0 };
     beds.room = { g: s.camIn ? 1 : 0, m: 0, pan: 0 };
+    // the live's breeze: soft and continuous by day, faint at night, softer wind in snow, less in rain; under the music
+    const duck = s.beat ? dB(AMBIENCE.duckDb) : 1;
+    const gl = 1 - AMBIENCE.gustDepth + 2 * AMBIENCE.gustDepth * gust;
+    beds.breeze = { g: (day + AMBIENCE.breezeNight * night) * (1 - snow * (1 - AMBIENCE.breezeSnow)) * (1 - wet * (1 - AMBIENCE.breezeWet)) * gl * duck * (s.camIn ? WALL : 1), m: outM, f: 300 + 300 * gust, pan: 0 };
+    const pd = near(s.pond, AMBIENCE.pondRef);
+    beds.pond = { g: pd.g * (1 - snow) * duck, m: pd.m, pan: pd.pan };
     if (t > gustAt) { gustTo = 0.15 + 0.85 * rand(); gustAt = t + 1.5 + 3 * rand(); }
     gust += (gustTo - gust) * (1 - Math.exp(-dt / 1.8));
 
-    poisson('bird', BIRD_RATE(s.hour) * bySeason('birds', s.season) * (1 - 0.85 * wet) * (1 - snow) * day, t, dt, (at) => {
+    poisson('bird', AMBIENCE.birdMul * BIRD_RATE(s.hour) * bySeason('birds', s.season) * (1 - 0.85 * wet) * (1 - snow) * day, t, dt, (at) => {
       const a = rand() * Math.PI * 2; const d = 5 + 20 * rand(); const p = { x: s.cam.x + Math.cos(a) * d, y: 4, z: s.cam.z + Math.sin(a) * d };
       const k = s.hour < 9.5 && rand() < 0.22 ? 'coo' : 'bird';
       // which bird (polish-1): the magpie robin sings most at dawn, the sparrows all day; each one of a few birds living
       // round the home, who sing their own phrase again and again (as real ones do)
       const W = s.hour < 9.5 ? [0.42, 0.25, 0.2, 0.13] : [0.18, 0.37, 0.22, 0.23];
       let u = rand(); let song = 0; while (song < 3 && u > W[song]) { u -= W[song]; song += 1; }
-      events.push({ kind: k, t: at, dawn: s.hour < 9.5, g: distanceGain(d, 6) * (s.camIn ? WALL : 1), m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
+      events.push({ kind: k, t: at, dawn: s.hour < 9.5, g: distanceGain(d, 6) * (s.camIn ? WALL : 1) * duck, m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
+    });
+    // a farm animal far off, now and then (by day, fair weather)
+    poisson('farm', AMBIENCE.farmPerMin / 60 * day * (1 - wet) * (1 - snow), t, dt, (at) => {
+      const a = rand() * Math.PI * 2; const d = 10 + 16 * rand(); const p = { x: s.cam.x + Math.cos(a) * d, y: 0.5, z: s.cam.z + Math.sin(a) * d };
+      const r = rand(); const animal = r < 0.3 ? 'hen' : r < 0.5 ? 'cow' : r < 0.75 ? 'sheep' : 'duck';
+      events.push({ kind: 'farm', animal, t: at, g: distanceGain(d, 8) * (s.camIn ? WALL : 1) * duck, m: outM, pan: panOf(s, p), seed: rand() });
     });
     const pond = near(s.pond, 6);
     poisson('frog', 0.9 * night * bySeason('frogs', s.season) * (1 + 0.6 * wet) * (1 - snow) * (pond.g > 0.02 ? 1 : 0), t, dt, (at) => {
@@ -355,8 +377,10 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
     boil: bedNode(() => chain(loop(N.white), filt('bandpass', 3800, 0.6))),
     water: bedNode(() => chain(loop(N.white, 0.9), filt('bandpass', 1700, 0.7), filt('lowpass', 5000, 0.5))),
     sweep: bedNode(() => chain(loop(N.pink, 1.2), filt('bandpass', 3200, 1.1))),
+    breeze: bedNode(() => { const bp = filt('bandpass', 400, 0.8); const n = chain(loop(N.pink, 0.8), bp, filt('lowpass', 1400, 0.5)); n.extra = { f: bp.frequency }; return n; }),
+    pond: bedNode(() => chain(loop(N.white, 0.8), filt('bandpass', 900, 0.6), filt('lowpass', 2500, 0.5))),
   };
-  const BED_LEVEL = { wind: LEVEL.wind, hush: LEVEL.hush, insects: LEVEL.insects, rainLeaves: LEVEL.rainLeaves, rainRoof: LEVEL.rainRoof, room: LEVEL.room, fire: LEVEL.fire, boil: LEVEL.boil, water: LEVEL.water, sweep: LEVEL.sweep };
+  const BED_LEVEL = { wind: LEVEL.wind, hush: LEVEL.hush, insects: LEVEL.insects, rainLeaves: LEVEL.rainLeaves, rainRoof: LEVEL.rainRoof, room: LEVEL.room, fire: LEVEL.fire, boil: LEVEL.boil, water: LEVEL.water, sweep: LEVEL.sweep, breeze: AMBIENCE.breezeDb, pond: AMBIENCE.pondDb };
   const BED_TAU = { sweep: 0.05, water: 0.25 };
 
   // her hum (docs-hum): one voice, kept while she hums: a soft glottal tone (a sawtooth with its top rolled off), a
@@ -481,6 +505,14 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
       h.note.gain.setTargetAtTime(0.55, Math.max(0, t - 0.05), 0.015); h.note.gain.setTargetAtTime(1, t, 0.035);
       h.vibG.gain.setTargetAtTime(0, t, 0.02); if (e.d > 0.45) h.vibG.gain.setTargetAtTime(e.f * 0.012, t + 0.3, 0.15);
     },
+    // far-off farm animals (gentle): hen cluck-cluck, a cow's low 'moo', a sheep's 'meh', a duck's 'quack quack'
+    farm: (e) => {
+      const g = e.g * dB(AMBIENCE.farmDb); const j = pick(e.seed, 1);
+      if (e.animal === 'cow') { const f = 105 + 20 * j; voice(e.t, { type: 'sawtooth', path: [[0, f], [0.5, f * 1.15], [1.3, f * 0.9]], dur: 1.3, a: 0.2, rel: 0.6, g: g * 1.6, pan: e.pan, m: e.m, vib: [5, f * 0.02], formants: [{ f: [[0, 400], [0.6, 600], [1.3, 380]], q: 3 }, { f: [[0, 900]], q: 4, g: 0.4 }], breath: 0.05 }); }
+      else if (e.animal === 'sheep') { const f = 330 + 60 * j; voice(e.t, { type: 'sawtooth', path: [[0, f], [0.5, f * 0.95]], dur: 0.55, a: 0.03, rel: 0.2, g, pan: e.pan, m: e.m, am: [38, 0.8], formants: [{ f: [[0, 800], [0.5, 1100]], q: 4 }, { f: [[0, 1800]], q: 5, g: 0.4 }] }); }
+      else if (e.animal === 'duck') { for (let k = 0; k < 2 + Math.floor(j * 2); k += 1) voice(e.t + k * 0.25, { type: 'sawtooth', path: [[0, 520], [0.1, 430]], dur: 0.14, a: 0.01, g: g * 0.9, pan: e.pan, m: e.m, formants: [{ f: [[0, 1100]], q: 3 }, { f: [[0, 2200]], q: 4, g: 0.4 }], breath: 0.2 }); }
+      else { const f = 380 + 60 * j; for (let k = 0; k < 3; k += 1) voice(e.t + k * 0.13, { type: 'sawtooth', path: [[0, f * 1.4], [0.03, f * 1.1], [0.07, f]], dur: 0.07, a: 0.004, g: g * 0.9, pan: e.pan, m: e.m, formants: [{ f: [[0, 1000]], q: 3 }, { f: [[0, 2500]], q: 5, g: 0.45 }] }); }
+    },
     meow: (e) => {
       const g = e.g * dB(LEVEL.meow); const f = 560 + 120 * pick(e.seed, 1); const d = 0.65 + 0.3 * pick(e.seed, 2);
       voice(e.t, { type: 'sawtooth', path: [[0, f], [d * 0.35, f * 1.3], [d, f * 0.82]], dur: d, a: 0.06, rel: d * 0.4, g, pan: e.pan, m: e.m, vib: [6, f * 0.02], breath: 0.12,
@@ -517,8 +549,8 @@ export const soundWanted = (search) => new URLSearchParams(search || '').get('so
 
 /** The page's glue: an AudioContext of its own (started at once on the stream, else at the first touch). */
 /** What the game's sound already does (ambience by hour and weather, the animals): off here. */
-const GAME_HAS_BEDS = ['wind', 'hush', 'insects', 'rainLeaves', 'rainRoof'];
-const GAME_HAS_EVENTS = new Set(['bird', 'coo', 'frog', 'drop', 'cluck', 'tuk', 'meow']);
+const GAME_HAS_BEDS = ['wind', 'hush', 'insects', 'rainLeaves', 'rainRoof']; // (breeze, pond: ours)
+const GAME_HAS_EVENTS = new Set(['frog', 'drop', 'cluck', 'tuk', 'meow']); // (birds: ours too, denser by day)
 export function startSound({ stage, camera, beat = null, search = (typeof location !== 'undefined' ? location.search : '') } = {}) {
   if (!soundWanted(search) || typeof AudioContext === 'undefined') return null;
   const ctx = new AudioContext({ latencyHint: 'playback' });

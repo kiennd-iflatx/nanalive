@@ -13,6 +13,7 @@ export const LIVE_WEATHER = {
   fadeMs: 90e3,             // in and out over 1.5 minutes
   snowMonths: [12, 1, 2],   // UTC month: rain turns to snow
   stormChance: 0.25,
+  snowShare: 0.6,           // in snow months 60 % of the spells are snow, 40 % cold rain
 };
 
 function hashInt(n, salt) {
@@ -35,7 +36,7 @@ export function liveWeatherAt(now, W = LIVE_WEATHER) {
   const slot = Math.floor(now / W.slotMs), sp = spellInSlot(slot, W);
   if (!sp || now < sp.start || now >= sp.end) return { kind: 'clear', intensity: 0 };
   const month = new Date(now).getUTCMonth() + 1;
-  const kind = W.snowMonths.includes(month) ? 'snow' : 'rain';
+  const kind = W.snowMonths.includes(month) && hashInt(slot, 5) < W.snowShare ? 'snow' : 'rain';
   const edge = Math.min(now - sp.start, sp.end - now);
   return { kind, storm: kind === 'rain' && hashInt(slot, 4) < W.stormChance, intensity: Math.min(1, edge / W.fadeMs), start: sp.start, end: sp.end };
 }

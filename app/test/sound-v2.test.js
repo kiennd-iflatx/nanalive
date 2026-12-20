@@ -219,11 +219,11 @@ function fakeCtx() {
 
 test('the voices: every sound plays without a fault, nothing louder than its level, all under a limiter', () => {
   const ctx = fakeCtx(); const v = createVoices(ctx, ctx.destination, { rand: mulberry(1) });
-  const kinds = ['bird', 'coo', 'frog', 'drop', 'crackle', 'bubble', 'splash', 'knock', 'step', 'tuk', 'cluck', 'meow'];
+  const kinds = ['bird', 'coo', 'frog', 'drop', 'crackle', 'bubble', 'splash', 'knock', 'step', 'tuk', 'cluck', 'meow', 'farm'];
   const events = []; for (const k of kinds) events.push({ kind: k, t: 1, g: 1.5, pan: 0.4, m: 0, song: 1, seed: 0.3, f: 500, n: 3, surface: 'wood', roof: true });
   for (const s of ['grass', 'stone', 'snow']) events.push({ kind: 'step', t: 1, g: 1, pan: 0, m: 1, surface: s, seed: 0.5 });
   events.push({ kind: 'humNote', t: 1, g: 1, f: 294, d: 0.7 }, { kind: 'humNote', t: 1.7, g: 1, f: 0, d: 0.7, rest: true });
-  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5, hum: { g: 1, m: 0, pan: 0.2, mouth: true } }, 1);
+  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, breeze: { g: 1, m: 0, f: 400 }, pond: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5, hum: { g: 1, m: 0, pan: 0.2, mouth: true } }, 1);
   v.apply({ beds: {}, events: [], soft: 0.5, hum: { g: 0.5, m: 1, pan: 0, mouth: false } }, 1.1);
   assert.ok(ctx.made.osc > 10 && ctx.made.src > 10 && ctx.made.limiter === 1, JSON.stringify(ctx.made));
   const loudest = Math.max(...Object.values(LEVEL));
@@ -249,4 +249,19 @@ test('a real render (node-web-audio-api, when installed): 3 s of a kitchen, soft
   t.diagnostic(`kitchen 3 s: peak ${peak.toFixed(1)} dBFS, rms ${rms.toFixed(1)} dBFS`);
   assert.ok(peak < -8 && peak > -40, `peak ${peak.toFixed(1)} dBFS`);
   assert.ok(rms > -60 && rms < -22, `rms ${rms.toFixed(1)} dBFS`);
+});
+
+test('live ambience: breeze by day, faint at night, ducked under music; farm calls few; winter rain share', async () => {
+  const { createPlanner, AMBIENCE } = await import('../src/sound-v2.js');
+  const { liveWeatherAt } = await import('../src/live-weather.js');
+  const scene = (hour, beat, kind = 'clear') => ({ hour, season: 'summer', weather: { kind, rain: 0, snow: 0, wind: 0, cover: 0 }, cam: { x: 0, y: 1, z: 0 }, right: { x: 1, z: 0 }, camIn: false, house: null, porch: null, nana: { x: 5, y: 0, z: 5, motion: '', walking: false, talking: false }, beat, plant: null, feet: {}, hand: { x: 5, y: 1, z: 5 }, hens: [], cat: null, stones: [] });
+  const p = createPlanner({ rand: mulberry(3) }); let farm = 0;
+  const day = p.step(scene(13, null), 0, 0.05).beds.breeze.g; const night = createPlanner({ rand: mulberry(3) }).step(scene(1, null), 0, 0.05).beds.breeze.g;
+  const ducked = createPlanner({ rand: mulberry(3) }).step(scene(13, { pos: 0, bpm: 80 }), 0, 0.05).beds.breeze.g;
+  assert.ok(day > 0.7 && night < 0.35 * day && Math.abs(ducked / day - dB(AMBIENCE.duckDb)) < 0.02, `${day} ${night} ${ducked}`);
+  for (let t = 0; t < 600; t += 0.1) farm += p.step(scene(13, null), t, 0.1).events.filter((e) => e.kind === 'farm').length;
+  assert.ok(farm > 5 && farm < 40, `farm calls in 10 min: ${farm}`);
+  let rain = 0, snow = 0, prev = 'clear';
+  for (let d = 0; d < 90; d += 1) for (let m = 0; m < 1440; m += 5) { const k = liveWeatherAt(Date.UTC(2026, 11, 1) + d * 864e5 + m * 6e4).kind; if (k !== prev && k !== 'clear') (k === 'rain' ? rain++ : snow++); prev = k; }
+  assert.ok(rain / (rain + snow) > 0.3 && rain / (rain + snow) < 0.5, `winter rain share ${rain}/${snow}`);
 });
