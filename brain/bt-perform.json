@@ -132,12 +132,37 @@
         "khan len do",
         "red scarf"
       ],
-      "scarf_green": [
-        "khan xanh",
-        "khan len xanh",
-        "khan xanh la",
-        "green scarf",
+      "scarf_blue": [
+        "khan xanh duong",
+        "khan len xanh duong",
+        "khan xanh da troi",
         "blue scarf"
+      ],
+      "scarf_green": [
+        "khan xanh la",
+        "khan len xanh la",
+        "khan xanh",
+        "green scarf"
+      ],
+      "scarf_yellow": [
+        "khan vang",
+        "khan len vang",
+        "yellow scarf"
+      ],
+      "scarf_pink": [
+        "khan hong",
+        "khan len hong",
+        "pink scarf"
+      ],
+      "scarf_white": [
+        "khan trang",
+        "khan len trang",
+        "white scarf"
+      ],
+      "scarf_brown": [
+        "khan nau",
+        "khan len nau",
+        "brown scarf"
       ],
       "raincoat": [
         "ao mua",
@@ -190,7 +215,12 @@
       ],
       "neck": [
         "scarf_red",
-        "scarf_green"
+        "scarf_green",
+        "scarf_yellow",
+        "scarf_blue",
+        "scarf_pink",
+        "scarf_white",
+        "scarf_brown"
       ],
       "outfit": [
         "sailor",
@@ -420,10 +450,6 @@
     "dance.named.en": [
       "The {dance}? Watch this, {who}!"
     ],
-    "dance.en": [
-      "A dance for you, {who}! Watch~",
-      "Okay {who}, music on, here I go!"
-    ],
     "pet.cat": [
       "Mèo ơi lại đây, {who} muốn Nana vuốt mèo nè~",
       "Vuốt bé mèo cho {who} coi nè, mềm lắm á.",
@@ -475,6 +501,75 @@
     ],
     "perform.full": [
       "Nana đang làm dở cho người khác nè {who}, xíu nữa nha~"
+    ],
+    "danceNow.en": [
+      "A dance for you, {who}! Watch~",
+      "Okay {who}, music on, here I go!",
+      "Dance time, {who}! Ready?",
+      "Here comes a dance for {who}~",
+      "Yay, let me dance for you, {who}!"
+    ],
+    "songNow.en": [
+      "La la la~ a little song for {who}!",
+      "Let me hum one for you, {who}~",
+      "A song for {who}, here goes~"
+    ],
+    "shortNow.en": [
+      "Okay {who}, one sec!",
+      "Coming right up, {who}!",
+      "Sure thing, {who}~",
+      "On it, {who}!"
+    ],
+    "danceAgain.en": [
+      "I just danced, {who}, my legs need a little rest. Later, okay?",
+      "Hehe, too much dancing! A bit later, {who}~"
+    ],
+    "songAgain.en": [
+      "I just sang, {who}, my voice needs a break. Later, okay?",
+      "Hehe, a bit later for the next song, {who}~"
+    ],
+    "danceCalm.en": [
+      "A little later, okay {who}?",
+      "Not just now, {who}, soon~"
+    ],
+    "quota.en": [
+      "You asked a lot already, {who}! Let the others have a turn, hehe.",
+      "Hehe {who}, give the others a turn first, okay?"
+    ],
+    "full.en": [
+      "I have a few things to do for everyone already, {who}. Ask me again a bit later!",
+      "My list is full right now, {who}, try again soon~"
+    ],
+    "dup.en": [
+      "Got it already, {who}! It is on my list."
+    ],
+    "handsBusy.en": [
+      "My hands are busy, {who}, give me a second!",
+      "Let me put this down first, {who}~"
+    ],
+    "promiseSwitch.en": [
+      "Ooh, good idea {who}! Let me finish this first, then we do it.",
+      "Sure {who}! Almost done here, then it is your turn."
+    ],
+    "promiseQueue.en": [
+      "On my list, {who}! Right after this one.",
+      "Wait for me a little, {who}, you are next~"
+    ],
+    "lateNight.en": [
+      "It is late now, {who}. Tomorrow morning, okay?"
+    ],
+    "unfit.en": [
+      "That one does not fit our little farm, {who}. How about {altEn}?"
+    ],
+    "sleepDay.en": [
+      "It is too early for bed, {who}! Tonight, okay?",
+      "Hehe, if I sleep now the hens go hungry, {who}~"
+    ],
+    "ride.go.en": [
+      "A dog ride? Give me a second, {who}!"
+    ],
+    "perform.full.en": [
+      "Busy with another ask right now, {who}, a little later~"
     ]
   },
   "falseFriends": [

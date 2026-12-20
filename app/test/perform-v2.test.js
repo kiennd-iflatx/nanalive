@@ -10,7 +10,7 @@ import { actEntry } from '../../stage/src/act-map.js';
 import { createNana } from '../../stage/src/nana/nana.js';
 import { DANCES } from '../../stage/src/nana/dances.js';
 import { WARDROBE, wear, wardrobeTick, wornOf } from '../../stage/src/nana/wardrobe.js';
-import { parsePerform, performList, FX_KINDS } from '../src/perform-ops.js';
+import { parsePerform, performList, FX_KINDS, wearPuffDue, WEAR_PUFF_GAP_MS } from '../src/perform-ops.js';
 
 test('the dances: at least 8, each one hand-made body clip of 10-15 s that loops, an act name the body can play', () => {
   assert.ok(DANCES.length >= 8, `${DANCES.length} dances`);
@@ -93,4 +93,20 @@ test('the ops: fx kinds, dance ids, wear items are checked; seconds clamped', ()
 test("the brain's list stage/data/perform.json is the code's (write it again: node app/scripts/perform-list.mjs)", () => {
   const file = JSON.parse(fs.readFileSync(new URL('../../stage/data/perform.json', import.meta.url), 'utf8'));
   assert.deepEqual(file, JSON.parse(JSON.stringify(performList())));
+});
+
+test('one outfit change (the brain sends 3 wear ops, outfit / hat / neck) makes ONE puff; the next change later its own', () => {
+  let at = -Infinity; let puffs = 0;
+  const op = (t) => { if (wearPuffDue(at, t)) { at = t; puffs += 1; } };
+  [1000, 1004, 1009].forEach(op);
+  assert.equal(puffs, 1, 'three ops of one change: one puff');
+  op(1000 + WEAR_PUFF_GAP_MS + 500);
+  assert.equal(puffs, 2, 'a change 2 s later: a puff of its own');
+});
+
+test('a scarf for every colour the polls / donations / weather name (protocol WEAR_COLOURS): 1:1, in the brain\'s list', () => {
+  const file = JSON.parse(fs.readFileSync(new URL('../../stage/data/perform.json', import.meta.url), 'utf8'));
+  const necks = file.wardrobe.filter((w) => w.slot === 'neck').map((w) => w.id);
+  for (const c of ['red', 'yellow', 'blue', 'green', 'white', 'pink', 'brown']) assert.ok(necks.includes(`scarf_${c}`), `scarf_${c}`);
+  assert.equal(necks.length, 7);
 });

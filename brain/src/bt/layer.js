@@ -373,6 +373,7 @@ export class BtLayer {
     if (a.op === 'wear') { this.wear.choose({ item: a.item || null, plain: !a.item, who: owner.side?.who || null }); return; }
     if (a.op === 'dance') { this.b.queue.push({ op: 'dance', ...(a.id ? { id: a.id } : {}), sec: a.sec || 12 }); this.bodyGen += 1; this.lastDanceOp = { id: a.id || null, at: this.now() }; return; }
     if (a.op === 'fx') this.b.queue.push({ op: 'fx', kind: a.kind, sec: a.sec || 4 });
+    if (a.op === 'pet_call') this.b.queue.push({ op: 'pet_call', animal: a.animal === 'dog' ? 'dog' : 'cat' });
   }
 
   light(c) {
@@ -870,10 +871,14 @@ export class BtLayer {
 
   onRequest(rec, req, now) {
     const who = rec.ev.from;
+    // (live check 20/12: "dance please" was answered in Vietnamese) an English viewer gets the English line of every answer
+    // here (bt-perform.json lines '<key>.en'); none: the Vietnamese one
+    const en = guessLangOf(rec.ev.text || '') === 'en';
+    const pickR = (key, vars, list = null) => (en && this.lines(`${key}.en`).length ? this.pickLine(`${key}.en`, { vars, kind: 'reply' }) : this.pickLine(list || key, { vars, kind: 'reply' }));
     if (req.wish) this.b.memory.wish(req.wish, now);
     if (!topicIsFit(req.topic) || !topicIsFit(rec.ev.text)) {
       const alt = req.kind === 'cook' ? 'bánh flan' : 'trà gừng';
-      this.say(this.pickLine('unfit', { vars: { who, alt }, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      this.say(pickR('unfit', { who, alt, altEn: req.kind === 'cook' ? 'flan' : 'ginger tea' }), { kind: 'reply', pri: 2 });
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
     const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: thingInHand(this.curAct?.name) || THINGS[this.job?.tree] || 'đồ' };
@@ -883,34 +888,34 @@ export class BtLayer {
       const show = dance || song; const lastAt = song ? this.lastHumAt : this.lastDanceAt;
       // §5.2 / §5.3: a dance ≤ 1 / 10 min, a song too (brain-requests2: each its own); the same ask again: a cheerful
       // no; never during the calm after a crisis
-      if (show && this.calm()) { this.say(this.pickLine('danceCalm', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
-      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(this.pickLine(song ? 'songAgain' : 'danceAgain', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
-      if (this.queue.quotaLeft(who, now) <= 0) { this.say(this.pickLine('quota', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
+      if (show && this.calm()) { this.say(pickR('danceCalm', v), { kind: 'reply', pri: 2 }); return; }
+      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(pickR(song ? 'songAgain' : 'danceAgain', v), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
+      if (this.queue.quotaLeft(who, now) <= 0) { this.say(pickR('quota', v), { kind: 'reply', pri: 2 }); return; }
       this.queue.countAsk(who, now);
-      if (this.side.request.length >= 2) { this.say(this.pickLine('full', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
+      if (this.side.request.length >= 2) { this.say(pickR('full', v), { kind: 'reply', pri: 2 }); return; }
       if (dance) this.lastDanceAt = now;
       if (song) this.lastHumAt = now;
       // (owner 20/12) a dance is one of the page's 10 (by name, or one of hers): the dance op, the perform tree's PageOp
-      const dname = dance && req.dance ? danceName(req.dance) : '';
+      const dname = dance && req.dance ? danceName(req.dance, en ? 'en' : 'vi') : '';
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now, ...(dance ? { dance: req.dance || null } : {}) });
-      if (!this.canCut()) this.say(this.pickLine(BT_LINES.handsBusy, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
-      else this.say(this.pickLine(dname ? 'dance.named' : song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: { ...v, dance: dname }, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      if (!this.canCut()) this.say(pickR('handsBusy', v, BT_LINES.handsBusy), { kind: 'reply', pri: 2 });
+      else this.say(pickR(dname ? 'dance.named' : song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { ...v, dance: dname }), { kind: 'reply', pri: 2 });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
     // (brain-requests) "đi ngủ đi" by day: a playful no (bedtime is hers), nothing queued
-    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(this.pickLine('sleepDay', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
+    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(pickR('sleepDay', v), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
     const r = this.queue.offer({ who, ...req }, now);
-    if (r !== 'ok') { this.say(this.pickLine(r, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
+    if (r !== 'ok') { this.say(pickR(r, v), { kind: 'reply', pri: 2 }); return; }
     if (this.bedTime()) {
-      this.say(this.pickLine('lateNight', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); // waits for the morning (after wake)
+      this.say(pickR('lateNight', v), { kind: 'reply', pri: 2 }); // waits for the morning (after wake)
     } else if (this.job && !this.job.requestedBy && !/^(wake|wake-night|bedtime|sleep)$/.test(this.job.tree)) {
       this.job.wrap = true; // her own job wraps up (its closing part plays), then the request
-      this.say(this.pickLine('promiseSwitch', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      this.say(pickR('promiseSwitch', v), { kind: 'reply', pri: 2 });
     } else if (this.job) {
-      this.say(this.pickLine('promiseQueue', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      this.say(pickR('promiseQueue', v), { kind: 'reply', pri: 2 });
     } else {
-      this.say(this.pickLine('shortNow', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      this.say(pickR('shortNow', v), { kind: 'reply', pri: 2 });
     }
     // a decision for her own next job that is not started yet is replaced by the request
     if (this.decision.ready && !this.decision.ready.requestedBy && !this.bedTime()) this.decision.ready = null;

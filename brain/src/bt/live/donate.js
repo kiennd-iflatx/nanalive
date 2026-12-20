@@ -13,11 +13,23 @@ import { plain } from '../replies.js';
 import { pairEn } from '../../i18n.js';
 import { guessLang } from '../../util.js';
 import { topicIsFit } from '../../scene/planner.js';
+import { PAGE } from '../perform.js';
 
 const fill = (s, v) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(String(x)), String(s));
 const joinVi = (n) => (n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} và ${n[n.length - 1]}`);
 const joinEn = (n) => (n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`);
 let seq = 0;
+
+/** (live check 20/12: the donate dances happy / robot / hop … were not the page's) the donate dances are the page's own list
+ *  (stage/data/perform.json): a bt-donate.json entry of an id the page has not is dropped, a page dance without one gets its
+ *  own names as words; withPets is the page's pets flag; the names said fall back to the page's. -> {dances, danceNames} */
+export function donateDances(D, pageDances = PAGE.dances) {
+  const page = new Map((pageDances || []).map((d) => [d.id, d]));
+  const own = new Map((D.dances || []).filter((d) => page.has(d.id)).map((d) => [d.id, d]));
+  const dances = [...page.values()].map((p) => ({ id: p.id, words: own.get(p.id)?.words || [plain(p.vi), plain(p.en)].filter(Boolean), withPets: !!p.pets }));
+  const danceNames = Object.fromEntries(dances.map(({ id }) => [id, D.danceNames?.[id] || { vi: page.get(id).vi.toLowerCase(), en: page.get(id).en.toLowerCase() }]));
+  return { dances, danceNames };
+}
 
 /** an amount as the donor gave it: a number, or a string such as "20.000đ", "50k", "$2.5", "2,50 €", "3 USD" */
 export function parseAmount(amount, currency = null) {
@@ -56,6 +68,7 @@ export class Donations {
   constructor(live) {
     this.live = live; this.L = live.L;
     this.D = JSON.parse(fs.readFileSync(path.resolve(live.base, live.S.donateFile || 'bt-donate.json'), 'utf8'));
+    Object.assign(this.D, donateDances(this.D)); // (the page's dance ids only)
     this.queue = [];       // donations waiting for their show
     this.cur = null;       // the side request of the show playing
     this.stats = { got: 0, shows: 0, merged: 0, gags: 0, refused: 0 };
@@ -233,7 +246,7 @@ export class Donations {
     const cards = { vi: `Nana cảm ơn ${x.who}`, en: `Nana thanks ${x.who}` };
     const steps = [];
     const dance = (id, sec, withPets) => ({ op: { op: 'dance', id, sec, ...(withPets ? { with: ['dog', 'cat'] } : {}) }, hold: sec });
-    const randomDance = (party = false) => { const list = (D.dances || []).filter((d) => !!d.withPets === party); return (list[Math.floor(this.L.rand() * list.length) % Math.max(1, list.length)] || { id: 'happy' }).id; };
+    const randomDance = (party = false) => { const list = (D.dances || []).filter((d) => !!d.withPets === party); return (list[Math.floor(this.L.rand() * list.length) % Math.max(1, list.length)] || { id: null }).id; };
     const danceSec = () => { const [a, b] = D.danceSec || [10, 15]; return Math.round(a + (b - a) * this.L.rand()); };
     // the gag: busy 3 s, the pets slap her, she jumps, a sorry line (the double thank-you), an extra dance at the end
     if (x.gag) {

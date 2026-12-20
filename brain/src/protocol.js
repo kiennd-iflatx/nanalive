@@ -17,7 +17,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -39,7 +39,9 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // page's own list (bt-donate.json dances: the page fills in the real clips; with = ['dog', 'cat'] dance along), she holds no other
 // body command for sec; pet_slap {target: 'nana', by: ['cat', 'dog']}: the cat and the dog run to her and slap her (the "forgot
 // to thank" gag, Cà khịa style).
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident'];
+// (live check 20/12: she hugged air on the porch) pet_call {animal: 'cat'|'dog'}: the pet walks (trots) over the walk grid to her side
+// and stays there a while, before she pets it (bt/perform.js: the pet asks).
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call'];
 export const FX_KINDS = ['hearts', 'confetti', 'sparkles', 'fireworks'];
 export const PETS = ['cat', 'dog'];
 // (incidents, docs/INCIDENTS-NOP.md) incident {kind, phase, n?, i?, step?, size?, spot?, sec?, what?}: the page shows the surprise
@@ -201,6 +203,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.spot != null) { const sp = String(fields.spot).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24); if (sp) c.spot = sp; }
       break;
     }
+    case 'pet_call': c.animal = PETS.includes(fields.animal) ? fields.animal : 'cat'; break;
     case 'pet_slap': c.target = 'nana'; c.by = (Array.isArray(fields.by) ? fields.by : PETS).filter((x) => PETS.includes(x)); if (!c.by.length) c.by = [...PETS]; break;
     case 'names':
       c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));

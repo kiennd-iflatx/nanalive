@@ -55,6 +55,8 @@ export const MOMENTS = {
 };
 
 export const PLAN_LIMITS = { steps: 8, says: 2, actSec: [1, 15], totalSec: 60, why: 90, card: 50 };
+/** (live check 20/12) the seconds she waits for a called pet to trot over (the page runs it at ~1.8 m/s on the walk grid) */
+export const PET_CALL_SEC = 4;
 
 /** The catalog for the model: jobs (with what they are and whether they fit now), moments, acts, spots, stickers, faces. */
 export function skillList(layer, { eligible = null } = {}) {
@@ -119,7 +121,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
   const add = (s) => { out.push(s); return out.length <= PLAN_LIMITS.steps + 4; };
   for (const s of steps) {
     if (!s || typeof s !== 'object') return { ok: false, why: 'bad step' };
-    const kind = s.kind || (s.go ? 'go' : s.act ? 'act' : s.say ? 'say' : s.sticker ? 'sticker' : s.face ? 'face' : s.moment ? 'moment' : 'wear' in s ? 'wear' : s.dance ? 'dance' : s.fx ? 'fx' : null);
+    const kind = s.kind || (s.go ? 'go' : s.act ? 'act' : s.say ? 'say' : s.sticker ? 'sticker' : s.face ? 'face' : s.moment ? 'moment' : 'wear' in s ? 'wear' : s.dance ? 'dance' : s.fx ? 'fx' : s.call ? 'call' : null);
     if (kind === 'moment') {
       const m = MOMENTS[s.moment || s.id || s.name];
       if (!m) return { ok: false, why: `no moment ${s.moment || s.id || s.name}` };
@@ -214,6 +216,11 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       if (!FX.includes(String(x.fx))) return { ok: false, why: `no fx ${x.fx}` };
       return { ok: true, step: { op: { op: 'fx', kind: String(x.fx), sec: Math.max(2, Math.min(10, Number(x.sec) || 4)) }, sec: 0 } };
     }
+    // (live check 20/12) a pet called to her side (the page's pet_call): it trots over, she waits for it
+    if (x.call != null) {
+      if (!['cat', 'dog'].includes(String(x.call))) return { ok: false, why: `no pet ${x.call}` };
+      return { ok: true, step: { op: { op: 'pet_call', animal: String(x.call) }, sec: PET_CALL_SEC } };
+    }
     if (x.face != null) {
       const f = L.vocab.face(String(x.face));
       if (!f) return { ok: false, why: `no face ${x.face}` };
@@ -237,7 +244,7 @@ export function planTree(plan, { who = null, putDown = false, back = null } = {}
   for (const s of plan.steps) {
     if (s.go) kids.push(node('Goto', { spot: s.go }));
     else if (s.act) kids.push(node('Act', { name: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) }));
-    else if (s.op) kids.push(node('PageOp', { ...s.op, hold: s.op.op === 'dance' ? s.sec : s.op.op === 'wear' ? 1.5 : 0 }));
+    else if (s.op) kids.push(node('PageOp', { ...s.op, hold: s.op.op === 'dance' ? s.sec : s.op.op === 'wear' ? 1.5 : s.op.op === 'pet_call' ? s.sec : 0 }));
     else if (s.sticker) kids.push(node('Sticker', { kind: s.sticker }));
     else if (s.face) kids.push(node('Face', { name: s.face, sec: s.sec }));
     else if (s.say && !s.first) kids.push(node('Say', { ...(s.say.key ? { key: s.say.key } : { text: [s.say.text] }), kind: 'reply' }));

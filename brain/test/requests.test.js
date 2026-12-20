@@ -58,7 +58,7 @@ test('the whole table at once from many viewers (one line every 8 s): the slow r
   let perMin = 0; for (const l of lines) perMin = Math.max(perMin, lines.filter((x) => x.at >= l.at && x.at < l.at + 60e3).length);
   const gaps = lines.slice(1).map((l, i) => l.at - lines[i].at);
   const acts = sim.cmds(t0).filter((c) => c.op === 'act');
-  const agreed = new RegExp(`^(${BANK.danceNow.map((x) => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{who}', '.*')).join('|')})$`);
+  const agreed = new RegExp(`^(${[...BANK.danceNow, ...(JSON.parse(fs.readFileSync(new URL('../bt-perform.json', import.meta.url), 'utf8')).lines['danceNow.en'] || [])].map((x) => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{who}', '.*')).join('|')})$`);
   const dances = lines.filter((l) => agreed.test(l.text)); // (a dance she agrees to (bt-lines.json danceNow; a song has its own limit); her own humming dance in a cooking loop is not one)
   t.diagnostic(`${lines.length} lines in ${((sim.now() - t0) / 60e3).toFixed(1)} min, at most ${perMin} a minute, shortest gap ${(Math.min(...gaps) / 1000).toFixed(0)} s; ${dances.length} dance(s)`);
   assert.ok(lines.length >= 12, `she does answer (${lines.length})`);

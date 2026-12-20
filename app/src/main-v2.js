@@ -269,6 +269,20 @@ function petSay(raw, done) {
   }
   return done(true);
 }
+/** pet_call {animal: 'cat'|'dog'} (live check 20/12: she hugged air on the porch): the pet trots over the walk grid to her side
+ *  (the stage's pet_dog / pet_cat event: beside her, facing her, it stays) before the brain's hug; a little wag / a bubble. */
+function petCall(raw, done) {
+  const zoo = stage.animals; const a = zoo && (raw.animal === 'dog' ? zoo.dog : zoo.cat);
+  if (!a || a.object3d.visible === false) return done(false, 'no pet');
+  if (a.ride || a.ridden || a.flop || zoo.fight) return done(false, 'busy');
+  stage.event(raw.animal === 'dog' ? 'pet_dog' : 'pet_cat');
+  // (a trot, not a stroll: the brain waits 4 s; the stage's walk speed is 0.55-0.8 m/s)
+  if (a.points.length) { a.state = 'run'; a.runK = 2.2; }
+  const arrive = a.onArrive;
+  a.onArrive = () => { a.runK = null; if (arrive) arrive(); feel(animalAgent(a), 'loving', 1600); };
+  Sound.animal(raw.animal === 'dog' ? 'dog' : 'cat');
+  return done(true);
+}
 /* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
 let studying = false;
 // the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list): on with
@@ -320,6 +334,7 @@ function onCmd(raw) {
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (perform.ops.includes(raw.op)) return perform.run(raw, done); // (donations: perform-v2.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
+  if (raw.op === 'pet_call') return petCall(raw, done); // (a pet to her side before she pets it)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
     const was = { ...world.seen.state };

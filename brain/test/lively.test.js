@@ -23,7 +23,7 @@ test('protocol: wear {item, slot} (the page\'s wardrobe, owner 20/12) and feed_r
   assert.deepEqual([w.item, w.slot], ['wool_hat', 'hat']);
   const bad = makeCmd('wear', { item: '<b>', slot: 'cape' });
   assert.deepEqual([bad.item, bad.slot], [null, undefined]);
-  assert.deepEqual(itemsOf({ hat: 'wool', scarf: 'blue', coat: 'raincoat' }), { outfit: 'raincoat', hat: 'wool_hat', neck: 'scarf_green' });
+  assert.deepEqual(itemsOf({ hat: 'wool', scarf: 'blue', coat: 'raincoat' }), { outfit: 'raincoat', hat: 'wool_hat', neck: 'scarf_blue' }); // (live check 20/12: one scarf a colour)
   const f = makeCmd('feed_react', { animal: 'pig', kind: 'snap' });
   assert.deepEqual([f.animal, f.kind], ['pig', 'snap']);
   assert.equal(makeCmd('feed_react', { animal: 'dragon', kind: 'x' }).animal, 'hen');
@@ -64,7 +64,7 @@ test('her outfit: cold -> wool hat + scarf; the viewers\' scarf vote holds the d
   assert.ok(sent('wool_hat') && sent('scarf_red'), 'sent to the page');
   L.live.outfit.vote({ scarf: 'blue' }, sim.now());
   await sim.advance(5e3);
-  assert.equal(wear().neck, 'scarf_green', 'the vote (blue: the green scarf, the page has red and green)');
+  assert.equal(wear().neck, 'scarf_blue', 'the vote (blue: the blue scarf, one a colour)');
   sim.weather = 'rain';
   await sim.advance(10e3);
   L.endJob('test'); L.decision.ready = L.codeDecision([{ id: 'rain-round', tree: 'rainout', score: 1 }], null);
@@ -77,7 +77,7 @@ test('her outfit: cold -> wool hat + scarf; the viewers\' scarf vote holds the d
   await sim.advance(40 * 60e3, () => L.job?.id !== 'rain-round');
   await sim.advance(5e3);
   assert.equal(wear().outfit, null, 'off after the job');
-  assert.equal(wear().neck, 'scarf_green', 'the vote still holds');
+  assert.equal(wear().neck, 'scarf_blue', 'the vote still holds');
   // a hat / scarf poll: its winner is worn, no job
   const hat = LIVE.polls.items.find((it) => it.id === 'hat');
   assert.ok(hat && hat.options.every((o) => o.wear));
