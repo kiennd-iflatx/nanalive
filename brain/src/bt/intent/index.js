@@ -189,14 +189,15 @@ export class Intent {
       if (own) said.push(...own.lines.slice(0, 1)); else if (say) said.push({ text: say });
       if (refused.length && refused[0].lines[0]) said.push(refused[0].lines[0]);
     } else if (say) said.push({ text: say });
-    else said.push({ text: L.pickLine(lang === 'en' && L.lines('chatAck.en').length ? 'chatAck.en' : 'canned', { vars: { who }, kind: 'reply' }) });
+    // never silent (dev 21/12: "bay đi" -> cannot with no usable line): a cute no for cannot, else a canned line
+    if (!said.length) said.push(this.bankLine(v.actions.some((a) => a.intent === 'cannot') ? 'intent.cannot' : 'canned', rec));
     for (const s of said.slice(0, 2)) {
       if (s.opts) L.say(s.text, s.opts);
       else L.say(s.text, { kind: 'reply', pri: 2, who, lang });
     }
     this.stats.actions += v.actions.length;
     this.b.inbox.ack(call.recs.map((r) => r.seq));
-    const row = { at: now, who, text: call.recs.map((r) => r.ev.text).join(' / '), model: call.model, ms: now - call.at, actions: v.actions.map((a) => ({ intent: a.intent, args: a.args, ...(a.later ? { later: a.later } : {}) })), fixes: v.fixes, drops: v.drops, say: said.map((s) => s.text) };
+    const row = { at: now, who, text: call.recs.map((r) => r.ev.text).join(' / '), model: call.model, ms: now - call.at, actions: v.actions.map((a) => ({ intent: a.intent, args: a.args, ...(a.later ? { later: a.later } : {}) })), fixes: v.fixes, drops: v.drops, say: said.map((s) => s.text), ...(said[0]?.text !== v.say ? { modelSay: v.say } : {}) };
     try { appendJsonl(path.join(this.b.dataDir, 'intent-review.jsonl'), row); } catch { /* the review file is best-effort */ }
     L.journal(now, { kind: 'intent', who, actions: v.actions.map((a) => a.intent), fixes: v.fixes.length, drops: v.drops.length });
     this.log(`${who}: ${v.actions.map((a) => `${a.intent}${Object.keys(a.args).length ? JSON.stringify(a.args) : ''}${a.later ? ` later ${JSON.stringify(a.later)}` : ''}`).join(', ') || 'chat'}${v.fixes.length ? ` | fixed: ${v.fixes.join('; ')}` : ''}${v.drops.length ? ` | dropped: ${v.drops.map((d) => `${d.intent} (${d.why})`).join('; ')}` : ''}`);
@@ -215,7 +216,9 @@ export class Intent {
     if (!t || !this.textOk(t)) return null;
     const p = ` ${plain(t).replace(/[^a-z0-9]+/g, ' ')} `;
     if ((ASKS.wear?.unknownItems || []).some((w) => p.includes(` ${plain(w)} `))) return null;
-    if (guessLang(rec.ev.text || '') === 'en' && hasVi(t)) t = toEn(t) || null;
+    const g = guessLang(rec.ev.text || '');
+    if (g === 'en' && hasVi(t)) t = toEn(t) || null;
+    else if (g === 'vi' && !hasVi(t) && /[a-z]{3,} [a-z]{3,}/i.test(t)) t = null; // (dev 21/12: "doi non khac plz" got English: a Vietnamese viewer gets Vietnamese, the route's line then)
     return t ? clip(t, this.L.cfg.limits.sayMaxChars) : null;
   }
 
