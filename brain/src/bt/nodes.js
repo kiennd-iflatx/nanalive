@@ -74,7 +74,7 @@ export class Act extends Node {
       const id = lay.heavy('act', { name, sec });
       if (!id) return R;
       st = { id, gen: lay.bodyGen, sec, sentAt: now, until: now + sec * 1000 };
-      lay.curAct = { busy: !!this.args.busy, until: st.until }; // hands busy (pouring, a knife, a pot): a chat waits for the end of the beat
+      lay.curAct = { busy: !!this.args.busy, until: st.until, name }; // hands busy (pouring, a knife, a pot): a chat waits for the end of the beat
       tree.setState(this, st);
       return R;
     }

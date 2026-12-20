@@ -120,7 +120,7 @@ test('a failed mind call falls back to the fixed line; reflection writes memory 
   brain.onMessage({ t: 'hello', who: 'nana' });
   brain.onMessage({ t: 'state', place: 'home', hour: 10, weather: 'clear', people: [] });
   await brain.step();
-  brain.onMessage({ t: 'event', kind: 'chat', from: 'Bin', text: 'how are you Nana?', src: 'dev' }); // (a bare "hi" is grouped with other greetings)
+  brain.onMessage({ t: 'event', kind: 'chat', from: 'Bin', text: 'what is your favourite song, Nana?', src: 'dev' }); // (a bare "hi" is grouped with other greetings; "how are you" is answered by code, brain-requests)
   for (let i = 0; i < 60; i += 1) { t += 250; for (const c of sent.splice(0)) { brain.sent.push(c); setImmediate(() => {}); brain.onMessage({ t: 'event', kind: 'done', id: c.id, ok: true }); } await brain.step(); }
   assert.ok(brain.sent.some((c) => c.op === 'say' && c.text === cfg.fallbackLine.en));
   brain.onMessage({ t: 'state', place: 'home', hour: 23, weather: 'clear', people: [] });

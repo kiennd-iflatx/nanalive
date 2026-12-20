@@ -41,7 +41,7 @@ export function hourStamp(ms) {
 }
 
 const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-const VI_WORDS = /\b(chao|ban|nha|khong|la|gi|di|oi|toi|minh|em|anh|ko|dc|vay|the|nhe)\b/i;
+const VI_WORDS = /\b(chao|ban|nha+|khong|la|gi|di|oi+|ui+|toi|minh|em|anh|ko|dc|vay|the|nhe|roi|chua|ne|hong)\b/i; // (brain-requests: teencode 'nana oiii', 'an com chua')
 export function guessLang(text) {
   if (!text) return 'vi';
   if (VI_CHARS.test(text) || VI_WORDS.test(text)) return 'vi';

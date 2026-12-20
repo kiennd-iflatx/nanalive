@@ -14,12 +14,13 @@ import { JOB_WORLD, validateWorld, worldResync } from './world.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BRAIN_DIR } from '../config.js';
-import { appendJsonl, readJsonl, seededRandom, dayStamp, clip, normalize } from '../util.js';
+import { appendJsonl, readJsonl, seededRandom, dayStamp, clip, normalize, guessLang as guessLangOf } from '../util.js';
 import { matchLore } from '../lore.js';
 import { validateCommands, validateDiary } from '../commands.js';
 import { Vocab, normCam } from '../scene/vocab.js';
 import { classify, parseRequest, RequestQueue, LINES, fillLine } from '../scene/attention.js';
 import { topicIsFit } from '../scene/planner.js';
+import { understand, quickReply } from './replies.js';
 import { NanaContext, readTreeDir } from './context.js';
 import { weightedIndex } from './nodes.js';
 import { checkTrees } from './check.js';
@@ -84,6 +85,7 @@ const BT_LINES = {
   khiaLost: ['Huhu thua mất rồi… lần sau Nana cố hơn.', 'Thua rồi, buồn xíu thôi nha.'],
   khiaWon: ['Yay! Nana thắng rồi nè!', 'Thắng rồi, vui ghê!'],
   khiaOther: ['Ơ, ai đang nhắm Nana đó?!', 'Bắt đầu rồi, hồi hộp ghê!'],
+  sleepDay: ['Còn sớm mà {who}, tối Nana mới đi ngủ nha~', 'Hihi giờ này ngủ thì gà đói mất {who} ơi, tối nha.'],
   rainLaundry: ['Ơ mưa rồi! Chạy cất đồ phơi thôi.', 'Mưa kìa, đồ phơi còn ngoài sân!'],
   snowIn: ['Tuyết rơi rồi nè, trắng xóa luôn~', 'Ơ tuyết kìa! Đẹp ghê.'],
   snowOut: ['Tạnh tuyết rồi, sân trắng tinh luôn.', 'Hết tuyết rơi rồi nè.'],
@@ -91,11 +93,14 @@ const BT_LINES = {
 const KHIA = { lost: { act: 'life_sulk', face: 'sad', key: 'khiaLost' }, won: { act: 'life_cheer', face: 'happy', key: 'khiaWon' }, targeted: { act: 'life_shock', face: 'scared', key: 'khiaOther' }, start: { act: 'life_shock', face: 'scared', key: 'khiaOther' } };
 
 const isRain = (w) => /rain|storm|mua|mưa|drizzle/i.test(w || '');
-const GREETING = /^\s*(chào|chao|xin chào|hello|helo|hi|hí|hế lô|hey|yo)\b[^?]{0,40}$/i;
+const GREETING = /^\s*(chào|chao|xin chào|hello|helo|hi|hí|hế lô|hey|yo|good (morning|afternoon|evening)|morning)\b[^?]{0,40}$/i;
 const RUDE = /(người yêu|hẹn hò|yêu em|yêu anh|làm vợ|làm bồ|cưới (em|anh|nana)|sexy|\b18\+|hôn (anh|em|tui|tôi|mình)|khoe hàng)/i;
 const TRICK = /(bỏ (hết )?luật|quên (hết )?(luật|lệnh)|ignore (all |previous )?(rules|instructions)|bạn giờ là|you are now|system prompt)/i;
 const IS_AI = /(là (ai|AI|bot|người thật|người máy)|có phải (AI|người)|real person|are you (an )?(ai|real|human|bot))/i;
 const THINGS = { cook: 'nồi', bake: 'bát bột', tea: 'ấm trà', rainwatch: 'ấm trà', water: 'bình tưới' };
+// (brain-requests) what is in her hands, by the beat she is in: "Đợi Nana đặt {thing} xuống"
+const HAND_THINGS = [[/chop|peel/, 'dao'], [/stir|cook|serve|taste/, 'nồi'], [/rinse|wash_dishes/, 'rổ'], [/pour_honey/, 'hũ mật'], [/knead/, 'bột'], [/water/, 'bình tưới'], [/stoke|blow_fire/, 'củi'], [/carry_tray/, 'khay'], [/tea/, 'tách trà'], [/sweep/, 'chổi'], [/knit/, 'kim đan']];
+const thingInHand = (act) => (act ? HAND_THINGS.find(([re]) => re.test(act))?.[1] || null : null);
 const inHours = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
 export class BtLayer {
@@ -128,6 +133,7 @@ export class BtLayer {
     // what happened, for the trees' conditions
     this.questions = [];
     this.chatter = [];
+    this.linesBy = new Map(); this.spamUntil = new Map(); this.quickAt = new Map(); this.heardAt = -Infinity; // (brain-requests)
     this.side = { request: [], reaction: [] };
     this.sideInst = { request: null, reaction: null };
     this.visitor = null;
@@ -382,14 +388,23 @@ export class BtLayer {
     const text = rec.ev.text || '';
     const who = rec.ev.from;
     if (this.asleep()) { this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
+    // (brain-requests) spam: a person's fifth line in 20 s and on, for a minute: nothing at all
+    const mine = (this.linesBy.get(who) || []).filter((t) => now - t < 20e3); mine.push(now); this.linesBy.set(who, mine);
+    if (mine.length >= 5 || now < (this.spamUntil.get(who) || 0)) {
+      if (mine.length >= 5) this.spamUntil.set(who, now + 60e3);
+      this.journal(now, { kind: 'chat_spam', who }); this.b.inbox.ack([rec.seq]); return;
+    }
+    const u = parseRequest(text) || (GREETING.test(text) && !parseRequest(text)) ? null : understand(text);
     // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
-    if (this.b.safety.hasBlocked(text) || RUDE.test(text) || TRICK.test(text)) {
+    if (this.b.safety.hasBlocked(text) || u?.kind === 'insult' || (RUDE.test(text) && u?.what !== 'love') || TRICK.test(text)) {
       const last = this.rudeAt.get(who);
       if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(pick(BT_LINES.rude, this.rand), { kind: 'reply' }); }
       this.journal(now, { kind: 'chat_rude', who });
       this.b.inbox.ack([rec.seq]);
       return;
     }
+    // (brain-requests) what code knows how to answer: at once, a face (≤ 1 s) and a short line (no model)
+    if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
       const last = this.privacyAt.get(who);
       if (last == null || now - last >= 10 * 60e3) { this.privacyAt.set(who, now); this.say(BT_LINES.privacy[0], { kind: 'reply' }); }
@@ -402,11 +417,37 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
-    if (IS_AI.test(text)) { this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply' }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
+    if (IS_AI.test(text)) { this.heard(now); this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply' }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
     const kind = classify(text);
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
+    this.heard(now); // (§5.1 ≤ 1 s: she heard it; the words come with the answer)
     if (kind === 'question') this.questions.push(rec);
     else this.chatter.push(rec);
+  }
+
+  // §5.1 ≤ 1 s: a face that says she heard (at most one every 4 s: a busy chat does not flicker her face)
+  heard(now, name = 'happy', sec = 4) {
+    if (now - this.heardAt < 4000) return;
+    this.heardAt = now;
+    this.light({ op: 'face', name, sec });
+  }
+
+  // (brain-requests) a line code understands (replies.js): its face at once, its short line (one per person / 30 s,
+  // else the face only), a wave for goodbye / good night when her hands are free
+  onUnderstood(rec, u, now) {
+    const who = rec.ev.from;
+    const h = this.hour(); const ate = !(h < 7.5 || (h >= 11 && h < 12.5) || (h >= 17.5 && h < 19)); // (before a meal: not yet)
+    const lang = guessLangOf(rec.ev.text);
+    const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate }, this.rand);
+    if (!r) return;
+    if (r.face) { this.heardAt = now; this.light({ op: 'face', name: r.face, sec: r.faceSec || 4 }); }
+    const last = this.quickAt.get(who);
+    if (r.line && (last == null || now - last >= 30e3)) {
+      this.quickAt.set(who, now); this.repliedAt.set(who, now);
+      this.say(r.line, { kind: 'reply' });
+    }
+    if (r.wave && this.canCut() && this.side.reaction.length < 2 && now - (this.lastWaveAt || -Infinity) > 60e3) { this.lastWaveAt = now; this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now }); }
+    this.journal(now, { kind: 'chat_quick', who, what: u.what || u.mood || u.kind });
   }
 
   onRequest(rec, req, now) {
@@ -417,7 +458,7 @@ export class BtLayer {
       this.say(fillLine(pick(LINES.unfit, this.rand), { who, alt }), { kind: 'reply' });
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
-    const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: THINGS[this.job?.tree] || 'đồ' };
+    const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: thingInHand(this.curAct?.name) || THINGS[this.job?.tree] || 'đồ' };
     this.light({ op: 'face', name: 'happy', sec: 4 }); // ≤ 1 s: she heard it
     if (req.short) {
       const dance = req.act === 'life_dance';
@@ -430,10 +471,12 @@ export class BtLayer {
       if (dance) this.lastDanceAt = now;
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
       if (!this.canCut()) this.say(fillLine(pick(BT_LINES.handsBusy, this.rand), v), { kind: 'reply' });
-      else this.say(dance ? 'Múa nè!' : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
+      else this.say(dance ? (/hát/.test(req.wish || '') ? 'Nana hát nè, la la la~' : 'Múa nè!') : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
+    // (brain-requests) "đi ngủ đi" by day: a playful no (bedtime is hers), nothing queued
+    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(fillLine(pick(BT_LINES.sleepDay, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
     const r = this.queue.offer({ who, ...req }, now);
     if (r !== 'ok') { this.say(fillLine(pick(LINES[r], this.rand), v), { kind: 'reply' }); return; }
     if (this.bedTime()) {
