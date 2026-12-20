@@ -291,7 +291,7 @@ export class PickThing extends Node {
     tree.owner.thing = t;
     return S;
   }
-  static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "acts: chỉ đồ chơi/ngồi được; look: chỉ đồ để ngắm")], status: ['success', 'failure'] }); }
+  static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
 export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,

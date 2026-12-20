@@ -17,7 +17,23 @@ export const THING_INFO = [
   { kinds: ['windowseat', 'windowbench', 'window'], name: 'ghế cửa sổ', words: /ghế cửa sổ|bên cửa sổ|ngồi cửa sổ|ghe cua so/u, acts: ['sit_window'], title: 'Ngồi ghế cửa sổ ngắm ra ngoài' },
   { kinds: ['telescope'], name: 'kính thiên văn', words: /kính thiên văn|kính viễn vọng|kinh thien van|telescope/u, acts: ['life_telescope'], title: 'Ngắm qua kính thiên văn' },
   { kinds: ['treehouse'], name: 'nhà cây', words: /nhà cây|nhà trên cây|nha cay|treehouse/u, acts: ['life_treehouse'], title: 'Leo lên nhà cây' },
-  { kinds: ['bench'], name: 'ghế dài', words: /ghế dài|băng ghế/u, acts: ['sit_chair'], title: 'Ngồi ghế dài nghỉ chân' },
+  { kinds: ['bench'], name: 'bậc thềm', words: /ghế dài|băng ghế|bậc thềm/u, acts: ['sit_chair'], title: 'Ngồi bậc thềm nghỉ chân' },
+  { kinds: ['armchair'], name: 'ghế bành', words: /ghế bành|ghế sofa|sofa/u, acts: ['sit_chair'], title: 'Ngồi ghế bành' },
+  { kinds: ['cookstove', 'stove'], name: 'bếp lò', words: null, acts: [], title: 'Ghé bếp lò' },
+  { kinds: ['counter'], name: 'quầy bếp', words: null, acts: [], title: 'Ghé quầy bếp' },
+  { kinds: ['cuttingboard'], name: 'cái thớt', words: null, acts: [], title: 'Lau cái thớt' },
+  { kinds: ['basin', 'sink'], name: 'chậu rửa', words: null, acts: [], title: 'Ghé chậu rửa' },
+  { kinds: ['table', 'diningtable'], name: 'bàn ăn', words: null, acts: [], title: 'Ngồi bàn ăn' },
+  { kinds: ['workbench'], name: 'bàn nhồi bột', words: null, acts: [], title: 'Ghé bàn nhồi bột' },
+  { kinds: ['sewingtable'], name: 'bàn may', words: /bàn may/u, acts: [], title: 'Ngồi bàn may khâu vài mũi' },
+  { kinds: ['bookshelf'], name: 'kệ sách', words: null, acts: [], title: 'Ngó kệ sách' },
+  { kinds: ['desk'], name: 'bàn viết', words: null, acts: [], title: 'Ngồi bàn viết' },
+  { kinds: ['bed'], name: 'giường', words: null, acts: [], title: 'Vuốt lại chăn' },
+  { kinds: ['snowman'], name: 'người tuyết', words: /người tuyết/u, acts: [], title: 'Vun thêm cho người tuyết' },
+  { kinds: ['wheatpatch'], name: 'ruộng lúa mì', words: null, acts: [], title: 'Ngắm ruộng lúa mì' },
+  { kinds: ['windmill'], name: 'cối xay gió', words: /cối xay gió/u, acts: [], title: 'Ngắm cối xay gió' },
+  { kinds: ['jetty'], name: 'cầu câu cá', words: null, acts: [], title: 'Ra cầu câu ngắm nước' },
+  { kinds: ['hutch'], name: 'chuồng thỏ', words: /chuồng thỏ|ôm thỏ|vuốt thỏ/u, acts: [], title: 'Ghé chuồng thỏ' },
   { kinds: ['well'], name: 'giếng', words: /giếng/u, acts: [], title: 'Ra giếng ngó xuống' },
   { kinds: ['coop', 'henhouse'], name: 'chuồng gà', words: /chuồng gà/u, acts: [], title: 'Ghé chuồng gà' },
   { kinds: ['beehive', 'hive'], name: 'tổ ong', words: /tổ ong/u, acts: [], title: 'Ngắm tổ ong từ xa' },
@@ -31,8 +47,12 @@ export const THING_INFO = [
 ];
 const BY_KIND = new Map(THING_INFO.flatMap((t) => t.kinds.map((k) => [k, t])));
 export const thingInfo = (kind) => BY_KIND.get(key(kind)) || null;
+// the acts of play and rest (the play job): the swing, the seesaw, the carousel, the treehouse, the telescope, the
+// rocking chair, the window seat
 /** the acts that need their thing (she cannot swing with no swing) */
-export const THING_ACTS = new Set(THING_INFO.flatMap((t) => t.acts).filter((a) => a !== 'sit_chair'));
+export const THING_ACTS = new Set(['life_swing', 'life_carousel', 'life_seesaw', 'life_rock_chair', 'sit_window', 'life_telescope', 'life_treehouse']);
+// a visit by the way (the walk): kitchen and field work there stays with its own job, she only looks
+const VISIT_LOOK = /cook|stir|stoke|blow_fire|chop|peel|serve|taste|rinse|wash_dishes|water_dipper|reap|bundle|feed_hens|pour_honey|hang_laundry|knead|sleep/;
 
 /** The page's things, each with the acts she can do there (the page's own list, only her real acts) and a card. A
  *  thing with no act of hers: look at it there. */
@@ -44,7 +64,12 @@ export function liveThings(layer) {
     // only the acts the page itself lists (its stage plays them): an older page sends things with no acts, and its
     // stage does not know life_swing yet, so those things are only looked at
     const acts = Array.isArray(t.acts) ? t.acts.filter(real) : [];
-    return { id: t.id, kind: t.kind, spot: t.spot, acts, name: info?.name || t.kind, title: info?.title || `Ngắm ${t.kind}`, look: !acts.length };
+    const play = acts.some((a) => THING_ACTS.has(a));
+    const job = !play && !!L.treeSpots?.().has(L.spotOf(t.spot) || t.spot); // a job's tree goes there (the stove, the coop…)
+    const lookOnly = acts.every((a) => a === 'home_look');
+    // how it gets its use: the play job, a job of hers, or a stop on the walk
+    const use = play ? 'play' : job && !lookOnly ? 'job' : 'visit';
+    return { id: t.id, kind: t.kind, spot: t.spot, acts, name: info?.name || t.kind, title: info?.title || `Ghé ${t.kind}`, look: !acts.length, use };
   }).filter((t) => t.spot);
 }
 
@@ -54,18 +79,18 @@ const VERB = /(?:^|\s)(đi|chơi|ngồi|lên|ra|leo|cưỡi|ngắm|nhìn|thử|�
 export function thingAsk(text) {
   const t = normalize(text);
   if (!POLITE.test(t) || !VERB.test(` ${t}`)) return null;
-  return THING_INFO.find((x) => x.words.test(t)) || null;
+  return THING_INFO.find((x) => x.words && x.words.test(t)) || null;
 }
 
-/** one of the home's things: by kinds (comma list, '' = any), an act wanted, only where she is (near), only those
- *  with acts of hers (use 'acts') or only those to look at (use 'look'); the least recently used first */
+/** one of the home's things: by kinds (comma list, '' = any), an act wanted, only where she is (near), by its use
+ *  (play: the toys and seats of rest; visit: what no job of hers uses, a stop on the walk; job); the least recently
+ *  used first */
 export function pickThing(layer, { kinds = '', act = null, near = false, use = '' } = {}) {
   const L = layer;
   const want = String(kinds || '').split(',').map(key).filter(Boolean);
   let list = liveThings(L).filter((t) => !want.length || want.includes(key(t.kind)) || want.some((w) => thingInfo(t.kind)?.kinds.includes(w)));
   if (act) list = list.filter((t) => t.acts.includes(act));
-  if (use === 'acts') list = list.filter((t) => t.acts.length);
-  if (use === 'look') list = list.filter((t) => !t.acts.length);
+  if (use) list = list.filter((t) => t.use === use);
   if (near) list = list.filter((t) => L.isAt(L.spotOf(t.spot)));
   if (!list.length) return null;
   const used = L.thingUsed || (L.thingUsed = new Map());
@@ -73,6 +98,10 @@ export function pickThing(layer, { kinds = '', act = null, near = false, use = '
   const t = list[0];
   used.set(t.id, L.now());
   const spot = L.spotOf(t.spot) || t.spot;
-  const a = act && t.acts.includes(act) ? act : t.acts.length ? t.acts[0] : 'home_look'; // (the page's first act is the thing's own)
+  const own = t.acts.filter((x) => !/sleep/.test(x));
+  const a = act && t.acts.includes(act) ? act
+    : t.use === 'play' ? t.acts.find((x) => THING_ACTS.has(x))
+      : t.use === 'visit' ? (own.find((x) => !VISIT_LOOK.test(x)) || 'home_look')
+        : own[0] || 'home_look';
   return { ...t, spot, act: a };
 }

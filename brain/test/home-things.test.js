@@ -9,29 +9,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSim, CostedMind } from '../src/scene/sim.js';
-import { HOMESTEAD_SPOTS, spotXZ } from '../src/scene/vocab.js';
+import { HOME_THINGS, FAKE_THINGS, MAP } from './home-things-data.js';
 import { liveThings, pickThing, thingAsk, THING_ACTS } from '../src/bt/things.js';
 import { checkPlan, skillList } from '../src/bt/skills.js';
 
-export const FAKE_THINGS = [
-  { id: 'swing1', kind: 'swing', spot: 'swing', acts: ['life_swing'] },
-  { id: 'carousel1', kind: 'carousel', spot: 'carousel', acts: ['life_carousel'] },
-  { id: 'seesaw1', kind: 'seesaw', spot: 'seesaw', acts: ['life_seesaw'] },
-  { id: 'rocker1', kind: 'rocker', spot: 'rocker', acts: ['life_rock_chair', 'sit_chair'] },
-  { id: 'window1', kind: 'windowSeat', spot: 'windowSeat', acts: ['sit_window'] },
-  { id: 'telescope1', kind: 'telescope', spot: 'telescope', acts: ['life_telescope'] },
-  { id: 'tree1', kind: 'treehouse', spot: 'treehouse', acts: ['life_treehouse'] },
-  { id: 'bench1', kind: 'bench', spot: 'bench', acts: ['sit_chair'] },
-  { id: 'well1', kind: 'well', spot: 'well', acts: [] },
-  { id: 'coop1', kind: 'coop', spot: 'coop' },
-  { id: 'fountain1', kind: 'fountain', spot: 'pond', acts: ['splash_water'] }, // (a kind she does not know, an act that is not hers)
-];
-const MAP = () => {
-  const spots = {};
-  for (const n of HOMESTEAD_SPOTS) spots[n] = spotXZ(n);
-  Object.assign(spots, { carousel: [14, 6], seesaw: [12, 9], windowSeat: [1.5, -3] });
-  return spots;
-};
 const AFTERNOON = new Date(2026, 11, 19, 14, 0, 0).getTime();
 
 async function setup({ things = FAKE_THINGS, start = AFTERNOON, job = 'read', mind = true } = {}) {
@@ -48,24 +29,37 @@ async function setup({ things = FAKE_THINGS, start = AFTERNOON, job = 'read', mi
   return { sim, L, mind: m };
 }
 
-test('every thing of the page has a use; the model is told exactly the page\'s things', async () => {
+test('every thing of the page (HOME-THINGS.md) has a use: the play job, a job of hers, or a stop on the walk', async () => {
+  assert.ok(HOME_THINGS.length >= 30, `the table read: ${HOME_THINGS.length}`);
   const { L } = await setup();
   const live = liveThings(L);
   assert.equal(live.length, FAKE_THINGS.length, 'every thing the page sent');
-  for (const t of live) assert.ok(t.acts.length || t.look, `${t.kind}: a use`);
-  assert.deepEqual(live.find((t) => t.kind === 'fountain').acts, [], 'not her act: not used (a look instead)');
-  assert.deepEqual(live.find((t) => t.kind === 'coop').acts, [], 'no acts given, none of hers: a look');
+  const by = (u) => live.filter((t) => t.use === u);
+  // play: the toys and the seats of rest; the play job reaches every one (the least recently played first)
+  assert.deepEqual(by('play').map((t) => t.kind).sort(), ['carousel', 'rocker', 'seesaw', 'swing', 'telescope', 'treehouse', 'windowSeat'].sort());
+  const played = new Set(); for (let i = 0; i < by('play').length; i += 1) { const t = pickThing(L, { use: 'play' }); played.add(t.id); assert.ok(THING_ACTS.has(t.act), `${t.kind}: ${t.act}`); }
+  assert.equal(played.size, by('play').length);
+  // job: a tree of hers goes to its spot (the stove, the coop, the beehive…)
+  for (const t of by('job')) assert.ok(L.treeSpots().has(L.spotOf(t.spot)), `${t.kind}: a job goes to ${t.spot}`);
+  // visit: no job of hers goes there: a stop on the walk (its own act, or a look where the act is kitchen or field work)
+  const visited = new Map(); for (let i = 0; i < by('visit').length; i += 1) { const t = pickThing(L, { use: 'visit' }); visited.set(t.id, t.act); }
+  assert.equal(visited.size, by('visit').length, `every visit thing: ${[...visited.keys()]}`);
+  for (const [id, a] of visited) assert.ok(a === 'home_look' || L.vocab.actOk(a) || L.cfg.postures.includes(a), `${id}: ${a}`);
+  assert.equal(by('play').length + by('job').length + by('visit').length, live.length, 'every thing has one');
+  t_diag(live);
+  // not her acts: dropped (fishing, splash_water); no acts: a look
+  assert.deepEqual(live.find((t) => t.kind === 'jetty').acts, []);
+  assert.deepEqual(live.find((t) => t.kind === 'fountain').acts, []);
   for (const a of THING_ACTS) assert.ok(L.vocab.actOk(a) || L.cfg.postures.includes(a), `${a}: a real act`);
   assert.deepEqual(L.problems, [], 'the trees check (the new acts, {thingSpot})');
-  // the play job's PickThing reaches every thing (the least recently used first)
-  const seen = new Set();
-  for (let i = 0; i < FAKE_THINGS.length; i += 1) seen.add(pickThing(L).id);
-  assert.equal(seen.size, FAKE_THINGS.length, `every thing in one round (${[...seen]})`);
-  // the model's skill list: the page's things, and the thing acts only for things there are
+  // the model's skill list: exactly the page's things; the play acts only for things there are
   const sk = skillList(L);
   assert.deepEqual(sk.things.map((t) => t.id).sort(), FAKE_THINGS.map((t) => t.id).sort());
   assert.ok(sk.acts.some((a) => a.name === 'life_swing') && sk.acts.some((a) => a.name === 'sit_window'));
 });
+let diag = null;
+const t_diag = (live) => { diag = ['play', 'job', 'visit'].map((u) => `${u}: ${live.filter((t) => t.use === u).map((t) => t.kind).join(' ')}`).join(' · '); };
+test('(the uses)', (t) => { if (diag) t.diagnostic(diag); });
 
 test('a plan with a thing act needs the thing (she goes to it first); no such thing: refused', async () => {
   const { L } = await setup({ things: FAKE_THINGS.filter((t) => t.kind !== 'carousel') });
@@ -91,7 +85,7 @@ test('the play job: an afternoon in the yard, every thing used over a few plays;
   // the page of today (describe(): things with no acts, its stage has no life_swing yet): no play job, no thing act
   const old = await setup({ things: FAKE_THINGS.map(({ acts, ...t }) => t) });
   assert.ok(!old.L.candidates(old.sim.now()).some((x) => x.id === 'play'));
-  assert.ok(liveThings(old.L).every((t) => !t.acts.length), 'only looks');
+  assert.ok(liveThings(old.L).every((t) => !t.acts.length && t.use !== 'play'), 'no play: only looks and jobs');
   assert.equal(checkPlan({ can: true, steps: [{ act: 'life_swing', sec: 8 }] }, { layer: old.L }).ok, false);
 });
 
@@ -130,12 +124,13 @@ test('the read job on the rocking chair rocks it', async () => {
   assert.ok(sim.cmds(t0).some((x) => x.op === 'act' && x.name === 'life_rock_chair'), 'rocking while reading at the rocker');
 });
 
-test('the things with no act of hers: the walk stops by them (a look); the stargazing uses the telescope thing', async () => {
+test('the things no job of hers uses: the walk stops by them; the stargazing uses the telescope thing', async () => {
   const { sim, L } = await setup({ job: 'walk' });
   const t0 = sim.now();
   await sim.advance(5 * 60_000, () => !L.job || L.job.id !== 'walk');
   const gotos = sim.cmds(t0).filter((x) => x.op === 'goto').map((x) => x.spot);
-  assert.ok(['well', 'coop', 'pond'].some((s) => gotos.includes(s)), `a look-only thing on the walk: ${gotos}`);
+  const visit = liveThings(L).filter((t) => t.use === 'visit').map((t) => L.spotOf(t.spot));
+  assert.ok(visit.some((s) => gotos.includes(s)), `a visit thing on the walk: ${gotos} (visit: ${visit})`);
   const night = await setup({ job: 'stargaze', start: new Date(2026, 11, 19, 20, 30, 0).getTime() });
   const t1 = night.sim.now();
   await night.sim.advance(5 * 60_000, () => !night.L.job || night.L.job.id !== 'stargaze');

@@ -20,6 +20,8 @@ let rainUntil = 0;
 const L = sim.brain.bt;
 if (args.includes('--log')) sim.brain.log = (s) => console.error(`${new Date(sim.now()).toTimeString().slice(0, 8)} game ${sim.hour().toFixed(2)} ${s}`);
 await sim.start();
+// --things: the page's home things (docs/HOME-THINGS.md) and its map, as the page's first state sends them
+if (args.includes('--things')) { const H = await import('../test/home-things-data.js'); sim.send({ t: 'state', place: 'home', hour: sim.hour(), weather: sim.weather, spot: 'porch', people: [], spots: H.MAP(), things: H.HOME_THINGS }); }
 const viewers = ['Bin', 'Mia', 'Lan', 'Tú', 'Kha'];
 const asks = ['Nana múa đi', 'làm bánh flan đi', 'Nana vẫy tay đi', 'Nana đọc sách đi', 'Nana múa đi', 'Nana tưới luống bí nha'];
 const probes = { dance: [], answer: [], asleep: [] };

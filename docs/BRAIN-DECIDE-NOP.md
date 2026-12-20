@@ -1,7 +1,7 @@
 # BRAIN-DECIDE-NOP: nộp việc `docs/BRAIN-DECIDE-DEV.md` (nhánh `agent/brain-decide`)
 
 Lớp quyết định: AI làm đạo diễn, cây là kỹ năng, sticker trên đầu, khoảnh khắc người xem, tự học kỹ năng.
-Làm từ `dev` 0b6070d, đã gộp `dev` mới (b294438, chỉ `app/src/sound-v2.js`, không đụng nhau).
+Làm từ `dev` 0b6070d. Đã gộp `dev` 2 lần: b294438 (âm thanh), rồi a777d87 (phiên chính gộp bản đầu, kèm đồ chơi của thợ và `docs/HOME-THINGS.md`). Đụng nhau duy nhất ở `app/src/body-v2.js` (dòng sticker), đã giải quyết.
 
 **Bổ sung sau 3 comment trên PR #1 (7879114443, 7879150142, 7879170834):**
 - **Sticker:** dùng bong bóng cảm xúc của game.
@@ -13,21 +13,22 @@ Làm từ `dev` 0b6070d, đã gộp `dev` mới (b294438, chỉ `app/src/sound-v
   - Mọi `thing` trong `state.things` có ít nhất một việc dùng tới.
   - AI chỉ thấy đồ có thật.
 
-Phạm vi: chỉ `brain/` (+ NOP). Không đụng `stage/`, `app/`, `director/`.
+Phạm vi: `brain/` (+ NOP). So với `dev`, `stage/` và `app/` chỉ **bỏ** phần sticker của bản đầu (`stickers.js`, test, 7 dòng `act-map.js`, phần trong `nana.js`, 1 dòng `body-v2.js`). Không đụng `director/`.
 
 ## Số đo (máy Duet, không GPU, đồng hồ ảo, AI giả có kịch bản)
 
 | Thứ | Kết quả |
 |---|---|
-| `npm run brain:test` | **125/125** (102 cũ + 17 nhóm thi + 6 test đồ trong nhà) |
+| `npm run brain:test` | **126/126** (102 cũ + 17 nhóm thi + 7 test đồ trong nhà) |
 | `cd stage && npm test` | **121/121** (stage y như dev) |
-| `cd app && npm test` + `npm run build` | **36/36**, build OK |
+| `cd app && npm test` + `npm run build` | **37/37**, build OK (app y như dev, trừ việc bỏ sticker) |
 | `cd director && node --test test/*.test.js` | **33/33** (không đổi gì ở đây) |
 | Bộ thi `brain/test/decide-exam.test.js` | **35 tình huống, 17/17 nhóm đạt** (bảng dưới) |
 | bt-sim 24 h (seed 7, 3, 11, đông + tuyết) | thức: im lâu nhất **15,0 s** cả 4 lần; cùng cây 2 lần liền **0**; câu lặp trong 2 h **0** |
 | Đổi việc | 379–394 việc/24 h (~16/giờ tính cả đêm); AI chọn việc kế **204–228 lần/ngày** (~9/giờ), code chọn phần còn lại (đêm, lời nhờ) |
 | Chi phí (ước, Haiku) | **0,12–0,13 USD/ngày** (trần 5), ~210 lần gọi `direct`/ngày |
-| Test đồ trong nhà `brain/test/home-things.test.js` | **6/6**, với `state.things` giả theo hợp đồng (11 đồ) |
+| Test đồ trong nhà `brain/test/home-things.test.js` | **7/7**, đọc thẳng bảng `docs/HOME-THINGS.md` (31 đồ) + 2 đồ lạ |
+| bt-sim 24 h `--things` (đồ thật, seed 7, 3, 11, đông) | im lâu nhất khi thức **15,0 s**; lặp cây **0**; câu lặp **0**; "Ra sân chơi" **6–12 lần/ngày**; sửa chỗ đi (goto fix) **0** |
 | Nói | tối đa 3 câu/phút khi đông (đông + tuyết: 4/phút lúc vắng, giới hạn vắng là 10) |
 
 ### Bộ thi (phản xạ = mặt / gật đầu / sticker đầu tiên; "im" = khoảng dài nhất không lệnh thân)
@@ -83,22 +84,24 @@ Phạm vi: chỉ `brain/` (+ NOP). Không đụng `stage/`, `app/`, `director/`.
 7. **Sửa §6**:
    - Đông người: câu trả lời nhanh giờ mang tên người, nên khi chờ lâu được gộp vào câu gọi tên. Từ 11/12 lên **12/12**.
    - Bản đồ mới: **protocol cũ vứt `state.spots`** nên cả lớp cũ lẫn lớp cây chưa bao giờ nhận bản đồ của trang. Giờ protocol giữ `spots`/`things`, brain đưa cho cả hai lớp; khi đã có bản đồ trang thì không bao giờ dùng `homestead-spots.json`. Đã đối chiếu: 46 chỗ cây dùng đều có trong danh sách trang gửi.
-8. **Đồ trong nhà** (`brain/src/bt/things.js`). Act mới vào `config.json`: `life_swing`, `life_carousel`, `life_seesaw`, `life_rock_chair`, `life_telescope`, `life_treehouse`, và `sit_window` (tư thế ngồi).
-   - **Đầu vào:** protocol giữ `state.things` `{id, kind, spot, acts}`. Chỉ dùng act **trang tự ghi**; act không phải của cô (vd `splash_water`) bị bỏ. Đồ không có act nào, hoặc trang cũ không gửi `acts`, thì cô chỉ đi tới ngắm. Như vậy trang hiện tại (chưa có act mới) không bị gửi act lạ.
-   - **Việc mới "Ra sân chơi"** (`trees/play.json`, 14–18 h, trời không mưa):
-     - nút mới `PickThing` chọn đồ lâu chưa chơi nhất, rồi đi tới, chơi act của nó 10–13 s;
-     - chỉ được chọn khi trang gửi đồ có act;
-     - không có đồ thì đi dạo một vòng.
-   - **Đồ có sẵn trong việc cũ:**
-     - Đọc sách ở ghế bập bênh: thêm nhịp `life_rock_chair`, chỉ khi đang ngồi đúng ghế.
-     - Ngắm sao: dùng `life_telescope` nếu có kính; không có thì như cũ.
-     - Đi dạo: ghé ngắm đồ không có act (giếng, chuồng gà…).
+8. **Đồ trong nhà** (`brain/src/bt/things.js`). Đã gộp `dev` mới: thợ đã đưa đồ chơi lên trang và có `docs/HOME-THINGS.md`.
+   - **Act mới** vào `config.json`: `life_swing`, `life_carousel`, `life_seesaw`, `life_rock_chair`, `life_telescope`, `life_treehouse`, và `sit_window` (tư thế ngồi).
+   - **Đầu vào:** protocol giữ `state.things` `{id, kind, spot, acts}`. Chỉ dùng act **trang tự ghi**.
+     - Act không phải của cô bị bỏ: `fishing` của cầu câu, đồ lạ.
+     - Trang cũ không gửi `acts` thì không có act mới nào được gửi đi.
+   - **Mỗi đồ có đúng một cách dùng** (đối chiếu đủ 31 đồ của bảng):
+     - **Chơi (7)**: xích đu, bập bênh, vòng ngựa, nhà cây, kính thiên văn, ghế bập bênh, ghế cửa sổ. Dùng trong việc mới **"Ra sân chơi"** (`trees/play.json`, 14–18 h, trời không mưa, chỉ khi trang có đồ chơi).
+       - Nút mới `PickThing` chọn đồ lâu chưa chơi nhất, rồi đi tới, chơi 10–13 s.
+       - Ngoài ra: đọc sách ở ghế bập bênh có nhịp `life_rock_chair`; ngắm sao dùng `life_telescope`.
+     - **Việc riêng (13)**: bếp lò, quầy, chậu rửa, bàn ăn, ghế bành, kệ sách, bàn viết, giường, ruộng lúa mì, giếng, chuồng gà, tổ ong, chuồng thỏ. Có cây việc đi tới chỗ của nó (test kiểm từng chỗ).
+     - **Ghé khi đi dạo (11)**: thớt, bàn nhồi bột, bàn may, người tuyết, dây phơi, cối xay gió, cầu, nhà kho, bù nhìn, bậc thềm, cầu câu. Cây đi dạo thêm 1 điểm dừng: tới đó làm act của đồ, hoặc chỉ ngắm khi act là việc bếp/ruộng (không thái rau giữa lúc đi dạo).
    - **Lời nhờ:**
-     - "đi xích đu đi", "chơi vòng ngựa nha", "lên nhà cây đi", "ngồi ghế bập bênh đi"… → code tự làm (0 lần gọi AI): câu có tên, đi tới đồ, act, sticker.
-     - Đồ nhà không có → AI trả lời và biết đồ đó không có; không có AI thì câu "Nhà Nana chưa có {đồ} á {who}…".
+     - "đi xích đu đi", "chơi vòng ngựa nha", "lên nhà cây đi", "ngồi ghế bập bênh đi", "ra giếng đi"… → code tự làm (0 lần gọi AI): câu có tên, đi tới đồ, act, sticker.
+     - Lời nhờ nấu nướng/việc đã có kỹ năng riêng thì vẫn theo đường cũ.
+     - Đồ nhà không có → AI trả lời và biết đồ đó không có; không có AI thì "Nhà Nana chưa có {đồ} á {who}…".
    - **Không bịa đồ:**
-     - AI nhận danh sách đúng các đồ trang gửi (`skills.things`).
-     - Act cần đồ chỉ hiện khi có đồ đó.
+     - AI nhận đúng danh sách đồ trang gửi (`skills.things`, tên Việt, chỗ, act).
+     - Act chơi chỉ hiện khi có đồ đó.
      - Code từ chối kế hoạch dùng act của đồ không có. Có đồ thì tự chèn bước đi tới đồ trước.
 9. Kế hoạch làm cô đi chỗ khác khi đang làm việc: đặt đồ xuống, làm, rồi **đi về chỗ làm** (trước đó cô đọc sách luôn ở chuồng gà).
 
@@ -122,11 +125,9 @@ Sửa test cũ (ghi rõ để soát):
 7. Mẫu tự học chỉ đổi tên người nhờ thành `{who}`; nếu AI suy ngẫm tự viết tên khác vào mẫu thì code chưa lọc.
 8. Donate: đã chuẩn bị (`event donate`), YouTube chưa nối. Danh sách kỹ năng học được chỉ nằm trong file, chưa gửi đi đâu.
 9. bt-sim không có lời nhờ lạ, nên số kế hoạch "ask" trong 24 h = 0; phần đó chỉ đo bằng bộ thi.
-10. **Đồ trong nhà chưa đối chiếu `docs/HOME-THINGS.md`** (thợ chưa xong).
-    - Đã làm theo danh sách act trong comment. Tên `kind` trên trang có thể khác (vd `windowSeat`/`window_seat` đều nhận). Loại lạ vẫn có việc dùng (ngắm).
-    - Khi có file, cần chạy lại `brain/test/home-things.test.js` với danh sách thật.
-11. **Act mới chưa có trên trang** cho tới khi thợ thêm vào `ACT_MAP`. Trước đó `describe()` của trang gửi đồ không kèm `acts`, nên việc "Ra sân chơi" không được chọn và không act mới nào bị gửi. Khi trang gửi `acts`, mọi thứ tự bật.
-12. Việc "Ra sân chơi" là việc mới trong danh sách việc. AI và code chọn nó như mọi việc khác (trọng số 1,3); chưa xem nó chiếm bao nhiêu thời gian một ngày khi có đồ thật.
+10. Chỗ của đồ trong test và bt-sim: tên mới của bản đồ (`carousel`, `seesaw`, `kitchenCounter`, `workbench`, `sewing`, `snowman`, `laundryLine`) được đặt tọa độ tạm. Trên trang thật dùng tọa độ của trang. Chưa xem trên stream (không GPU).
+11. Ghé đồ khi đi dạo dùng act của đồ: bàn may thì `life_knit`, người tuyết thì `life_roll_snow`, bậc thềm thì `sit_chair`. Đồ có act là việc bếp/ruộng/phơi đồ thì chỉ ngắm.
+12. Việc "Ra sân chơi" chọn như mọi việc khác (trọng số 1,3). Trong bt-sim có đồ thật: 6–12 lần/ngày, mỗi lần 2–3,5 phút. Chủ nhân muốn nhiều/ít hơn thì đổi `w` trong `bt-jobs.json`.
 
 ## Cách thử
 
@@ -134,7 +135,7 @@ Sửa test cũ (ghi rõ để soát):
 NANA_TEST_PORT=0 npm run brain:test
 cd brain && NANA_TEST_PORT=0 node --test test/decide-exam.test.js     # in số từng tình huống
 cd brain && NANA_TEST_PORT=0 node --test test/home-things.test.js     # đồ trong nhà (state.things giả)
-node brain/scripts/bt-sim.js 24 [--seed 3] [--season winter --snow]   # dòng "director (brain-decide)"
+node brain/scripts/bt-sim.js 24 [--things] [--seed 3] [--season winter --snow]   # --things: đồ thật của HOME-THINGS.md
 node brain/scripts/decide-exam-live.mjs [--dry]                         # 5 tình huống AI thật (cần key)
 ```
 Cấu hình (`cfg.bt.director`): `enabled`, `planMaxSec` 6, `planMaxSecImportant` 12, `perMin` 3, `callsPerHour` 40, `momentsPerHour` 3, `nextByAI` true. Tắt AI đạo diễn: `enabled: false` (lời nhờ, việc kế, mưa, khách về như trước; khoảnh khắc và sticker vẫn chạy bằng code, không gọi AI).

@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkPlan, planTree, skillList, MOMENTS, STICKERS } from './skills.js';
 import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
-import { liveThings } from './things.js';
+import { pickThing } from './things.js';
 import { normalize, clip, dayStamp } from '../util.js';
 
 export const DIRECT_DEFAULTS = {
@@ -179,11 +179,11 @@ export class Director {
   onThing(rec, info, now) {
     const L = this.L; const who = rec.ev.from;
     if (!this.canChange(now)) return false;
-    const t = liveThings(L).find((x) => info.kinds.some((k) => String(x.kind).toLowerCase().replace(/[^a-z0-9]/g, '') === k) && x.acts.length);
+    const t = pickThing(L, { kinds: info.kinds.join(',') });
     this.reflex(now, { sticker: t ? 'happy' : 'puzzled' });
     if (t) {
       const line = L.pickLine('thing.go', { vars: { who, thing: t.name }, kind: 'reply' });
-      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.acts[0], sec: 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false });
+      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.act, sec: 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false });
       if (r.ok) { this.run(r.plan, { who, source: 'code', trigger: 'thing' }); return true; }
     }
     const none = () => L.say(L.pickLine('thing.none', { vars: { who, thing: info.name }, kind: 'reply' }), { kind: 'reply', pri: 2, who });

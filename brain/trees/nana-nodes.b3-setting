@@ -1502,6 +1502,11 @@
         "name": "near",
         "type": "bool?",
         "desc": "chỉ đồ ngay chỗ cô đang đứng"
+      },
+      {
+        "name": "use",
+        "type": "string?",
+        "desc": "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)"
       }
     ],
     "status": [

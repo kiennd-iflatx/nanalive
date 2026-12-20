@@ -244,6 +244,15 @@ export class BtLayer {
   canCut() { const a = this.curAct; return !a || !a.busy || a.until - this.now() <= 3000; }
   asleep() { return /^sleep/.test(this.job?.tree || ''); }
   isAt(spot) { return !!spot && this.b.state.spot === spot; }
+  // (brain-decide, the home's things) the spots her job trees go to (on the page's map): a thing there has its job
+  treeSpots() {
+    if (this._treeSpots && this._treeSpotsFor === this.vocab.live) return this._treeSpots;
+    const out = new Set();
+    const walk = (n) => { if (n.name === 'Goto' && n.args?.spot && !String(n.args.spot).includes('{')) { const sp = this.spotOf(n.args.spot); if (sp) out.add(sp); } for (const c of n.children || []) walk(c); };
+    for (const [name, t] of this.data) if (!/^plan-/.test(name)) walk(t.root);
+    this._treeSpots = out; this._treeSpotsFor = this.vocab.live;
+    return out;
+  }
   spotOf(name) { return name ? this.vocab.resolveSpot(name, this.failedSpots).spot : null; }
   alternativeSpot(spot) { this.failedSpots.add(spot); return this.vocab.alternativeSpot(spot, this.failedSpots); }
   timeoutMs(op) { return (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
@@ -510,7 +519,7 @@ export class BtLayer {
     // (brain-decide §1) "đi bơi đi", "leo cây đi": what she cannot do here. The model finds the closest thing she can
     // (to the pond, a look up at the tree); no model: the code's line as before
     // (brain-decide, the home's things) "đi xích đu đi", "chơi vòng ngựa nha": the thing's own skill
-    const th = !this.b.safety.hasPersonalData(text) && thingAsk(text);
+    const th = !this.b.safety.hasPersonalData(text) && !parseRequest(text) && thingAsk(text); // (a cooking ask etc.: its own job)
     if (th && this.director.onThing(rec, th, now)) { this.b.inbox.ack([rec.seq]); this.journal(now, { kind: 'chat_thing', who, what: th.kinds[0] }); return; }
     if (u?.kind === 'cant' && oddAsk(text, null) && this.director.onAsk(rec, null, now, () => this.onUnderstood(rec, u, now))) { this.b.inbox.ack([rec.seq]); return; }
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }

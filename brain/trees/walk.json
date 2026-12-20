@@ -1088,7 +1088,7 @@
                         "name": "PickThing",
                         "desc": "",
                         "args": {
-                          "use": "look"
+                          "use": "visit"
                         },
                         "input": [],
                         "output": [],
@@ -1123,7 +1123,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "{thingAct}",
                           "sec": 7,
                           "secMax": 9
                         },
