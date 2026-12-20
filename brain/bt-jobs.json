@@ -347,6 +347,60 @@
       "minMin": 3
     },
     {
+      "id": "animals-morning",
+      "tree": "animals",
+      "title": "Ra thăm các bé thú",
+      "hours": [
+        7,
+        10
+      ],
+      "w": 1.6,
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "needsThings": true,
+      "minMin": 2.5
+    },
+    {
+      "id": "animals-evening",
+      "tree": "animals",
+      "title": "Chiều ra thăm các bé thú",
+      "hours": [
+        16.5,
+        19
+      ],
+      "w": 1.5,
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "needsThings": true,
+      "minMin": 2.5
+    },
+    {
+      "id": "chill-noon",
+      "tree": "chill",
+      "title": "Ngồi chill một lát",
+      "hours": [
+        12.5,
+        15
+      ],
+      "w": 1.1,
+      "needsThings": true,
+      "minMin": 2.5
+    },
+    {
+      "id": "chill-evening",
+      "tree": "chill",
+      "title": "Chill buổi chiều tối",
+      "hours": [
+        18,
+        21.5
+      ],
+      "w": 1.5,
+      "needsThings": true,
+      "minMin": 2.5
+    },
+    {
       "id": "stargaze",
       "tree": "stargaze",
       "title": "Ngắm sao trên đồi",
@@ -363,9 +417,9 @@
     {
       "id": "play",
       "tree": "play",
-      "title": "Ra sân chơi",
+      "title": "Ra khu vui chơi",
       "hours": [
-        14,
+        10,
         18
       ],
       "w": 1.3,

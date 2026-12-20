@@ -1,0 +1,238 @@
+{
+  "version": "1.0.0",
+  "name": "chill",
+  "desc": "(brain-home) Chill: ngồi chỗ yên tĩnh hợp giờ và thời tiết (ghế bập bênh trên hiên, bậc thềm, bờ ao, cầu tàu, cầu gỗ, ghế cửa sổ, kính thiên văn). Không có chỗ nào hợp: ngồi bậc thềm.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ngồi nghỉ cho thư thả",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "chill.open",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2.5,
+          "maxMin": 4
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "7",
+            "name": "AlwaysSuccess",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "8",
+                "name": "Sequence",
+                "desc": "một chỗ chill",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "9",
+                    "name": "PickThing",
+                    "desc": "chỗ chill hợp giờ và thời tiết (places.js: hiên có mái khi mưa, ao/cầu tàu chiều khô, kính thiên văn tối trời quang)",
+                    "args": {
+                      "kinds": "rocker,bench,pond,jetty,bridge,windowseat,telescope,sunflowers",
+                      "mood": "chill"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "10",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "{thingSpot}"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "11",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "12",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "{thingTitle}",
+                          "cam": "OTS",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "13",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "{thingAct}",
+                          "sec": 12,
+                          "secMax": 15
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "14",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "15",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngồi yên ngắm sân",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "16",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "17",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "18",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "steps"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "19",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_sit_porch",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "chill.close",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

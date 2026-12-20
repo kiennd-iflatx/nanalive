@@ -5,6 +5,7 @@
 // play.json), the read job (the rocking chair), the stargazing (the telescope), a viewer's "đi xích đu đi" and the
 // model's plans all use them; the model is told exactly which things there are, so it never makes one up.
 import { normalize } from '../util.js';
+import { placeFit, nowOf } from './places.js';
 
 const key = (k) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -43,6 +44,9 @@ export const THING_INFO = [
   { kinds: ['bridge', 'plankbridge'], name: 'cầu gỗ', words: /cầu gỗ|cây cầu/u, acts: [], title: 'Đứng trên cầu gỗ' },
   { kinds: ['shed'], name: 'nhà kho', words: /nhà kho/u, acts: [], title: 'Ghé nhà kho' },
   { kinds: ['sunflowers', 'flowerbed'], name: 'luống hoa', words: /hướng dương|luống hoa/u, acts: [], title: 'Ngắm luống hoa' },
+  { kinds: ['pigpen'], name: 'chuồng heo', words: /chuồng heo|con heo|gãi heo/u, acts: [], title: 'Ghé chuồng heo gãi lưng heo' },
+  { kinds: ['cowfield'], name: 'đồng cỏ có bò', words: /con bò|đồng cỏ|vắt sữa/u, acts: [], title: 'Ra đồng cỏ ngắm bò gặm cỏ' },
+  { kinds: ['sheepfold'], name: 'vườn táo có cừu', words: /con cừu|vườn táo/u, acts: [], title: 'Ra vườn táo ngắm cừu' },
   { kinds: ['pond'], name: 'ao', words: /bờ ao/u, acts: [], title: 'Ra bờ ao ngắm cá' },
 ];
 const BY_KIND = new Map(THING_INFO.flatMap((t) => t.kinds.map((k) => [k, t])));
@@ -85,16 +89,22 @@ export function thingAsk(text) {
 /** one of the home's things: by kinds (comma list, '' = any), an act wanted, only where she is (near), by its use
  *  (play: the toys and seats of rest; visit: what no job of hers uses, a stop on the walk; job); the least recently
  *  used first */
-export function pickThing(layer, { kinds = '', act = null, near = false, use = '' } = {}) {
+export function pickThing(layer, { kinds = '', act = null, near = false, use = '', mood = '' } = {}) {
   const L = layer;
   const want = String(kinds || '').split(',').map(key).filter(Boolean);
   let list = liveThings(L).filter((t) => !want.length || want.includes(key(t.kind)) || want.some((w) => thingInfo(t.kind)?.kinds.includes(w)));
   if (act) list = list.filter((t) => t.acts.includes(act));
   if (use) list = list.filter((t) => t.use === use);
   if (near) list = list.filter((t) => L.isAt(L.spotOf(t.spot)));
+  // (brain-home: places.js) only what fits now (never play outside at night or in rain or snow), what fits best first
+  // (the mood she is in: play / chill / work / rest / watch), then the least recently used
+  const now = nowOf(L); const fit = new Map(list.map((t) => [t.id, placeFit(t.kind, now, mood)]));
+  list = list.filter((t) => fit.get(t.id) > 0);
   if (!list.length) return null;
   const used = L.thingUsed || (L.thingUsed = new Map());
-  list.sort((a, b) => (used.get(a.id) ?? -Infinity) - (used.get(b.id) ?? -Infinity) || L.rand() - 0.5);
+  // (a better fit counts as unused 20 more minutes: it comes first, but nothing that fits starves)
+  const eff = (t) => (used.get(t.id) ?? -Infinity) - (fit.get(t.id) - 1) * 20 * 60e3;
+  list.sort((a, b) => eff(a) - eff(b) || L.rand() - 0.5);
   const t = list[0];
   used.set(t.id, L.now());
   const spot = L.spotOf(t.spot) || t.spot;

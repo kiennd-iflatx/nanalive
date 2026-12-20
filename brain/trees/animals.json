@@ -1,0 +1,275 @@
+{
+  "version": "1.0.0",
+  "name": "animals",
+  "desc": "(brain-home) Thăm các bé thú của trại (sáng 7-10, chiều 16-19): bò, heo, cừu, thỏ, capybara, vịt, gà. Mỗi lần 2-3 điểm dừng, chỗ hợp giờ trước (places.js). Không có chỗ nào: ngắm quanh sân rồi về.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "3",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ra thăm các bé thú",
+              "cam": "EST",
+              "mood": "happy"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "animals.open",
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "eastGate"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "7",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2,
+          "maxMin": 3.5
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "AlwaysSuccess",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "9",
+                "name": "Sequence",
+                "desc": "một điểm dừng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "10",
+                    "name": "PickThing",
+                    "desc": "một chuồng/đồng của thú (state.things), chỗ hợp giờ trước, chỗ lâu chưa ghé trước",
+                    "args": {
+                      "kinds": "hutch,pigpen,cowfield,sheepfold,pond,coop",
+                      "mood": "watch"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "11",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "{thingSpot}"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "12",
+                    "name": "Sequence",
+                    "desc": "việc ở chỗ đó (cho ăn / vuốt / ngắm: đúng act của chỗ)",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "13",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "{thingTitle}",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "14",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "{thingAct}",
+                          "sec": 7,
+                          "secMax": 9
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "15",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "16",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Nhìn các bé một lát",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "17",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 5,
+                          "secMax": 6.5,
+                          "face": "happy"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "18",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "animals.mid",
+                          "chance": 0.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "19",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "20",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "steps"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Về hiên nghỉ chân",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "22",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_sit_porch",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "23",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "animals.close",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

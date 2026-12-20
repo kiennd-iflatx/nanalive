@@ -12,6 +12,7 @@ import { makeSim, CostedMind } from '../src/scene/sim.js';
 import { HOME_THINGS, FAKE_THINGS, MAP } from './home-things-data.js';
 import { liveThings, pickThing, thingAsk, THING_ACTS } from '../src/bt/things.js';
 import { checkPlan, skillList } from '../src/bt/skills.js';
+import { placeFit, placeInfo, nowOf, ANIMALS, animalAsleep } from '../src/bt/places.js';
 
 const AFTERNOON = new Date(2026, 11, 19, 14, 0, 0).getTime();
 
@@ -42,8 +43,11 @@ test('every thing of the page (HOME-THINGS.md) has a use: the play job, a job of
   // job: a tree of hers goes to its spot (the stove, the coop, the beehive…)
   for (const t of by('job')) assert.ok(L.treeSpots().has(L.spotOf(t.spot)), `${t.kind}: a job goes to ${t.spot}`);
   // visit: no job of hers goes there: a stop on the walk (its own act, or a look where the act is kitchen or field work)
-  const visited = new Map(); for (let i = 0; i < by('visit').length; i += 1) { const t = pickThing(L, { use: 'visit' }); visited.set(t.id, t.act); }
-  assert.equal(visited.size, by('visit').length, `every visit thing: ${[...visited.keys()]}`);
+  // (brain-home) only what fits now (14:00: the lamp, lit from the evening, waits)
+  const fits = by('visit').filter((t) => placeFit(t.kind, nowOf(L)) > 0);
+  assert.ok(fits.length >= by('visit').length - 3 && fits.length < by('visit').length, `the lamps wait: ${fits.length} of ${by('visit').length}`);
+  const visited = new Map(); for (let i = 0; i < fits.length; i += 1) { const t = pickThing(L, { use: 'visit' }); visited.set(t.id, t.act); }
+  assert.equal(visited.size, fits.length, `every visit thing that fits now: ${[...visited.keys()]}`);
   for (const [id, a] of visited) assert.ok(a === 'home_look' || L.vocab.actOk(a) || L.cfg.postures.includes(a), `${id}: ${a}`);
   assert.equal(by('play').length + by('job').length + by('visit').length, live.length, 'every thing has one');
   t_diag(live);
@@ -135,4 +139,61 @@ test('the things no job of hers uses: the walk stops by them; the stargazing use
   const t1 = night.sim.now();
   await night.sim.advance(5 * 60_000, () => !night.L.job || night.L.job.id !== 'stargaze');
   assert.ok(night.sim.cmds(t1).some((x) => x.op === 'act' && x.name === 'life_telescope'), `the telescope thing: ${night.L.job?.id} ${night.sim.cmds(t1).filter((x) => x.op === 'act' || x.op === 'goto').map((x) => x.name || x.spot).join(',')}`);
+});
+
+// ---------- (brain-home) places.js: what she knows of each place and animal, and when it fits ----------
+const NIGHT = new Date(2026, 11, 19, 23, 0, 0).getTime();
+const MORNING = new Date(2026, 11, 19, 8, 0, 0).getTime();
+test('the play area fits by day in dry weather, never at night or in rain or snow; the porch rocker stays for a rainy chill', async () => {
+  const d = { hour: 15, rain: false, snow: false, night: false, season: 'autumn' };
+  assert.equal(placeFit('swing', d), 2); assert.equal(placeFit('swing', d, 'play'), 3);
+  assert.equal(placeFit('swing', { ...d, hour: 23, night: true }), 0);
+  assert.equal(placeFit('carousel', { ...d, rain: true }), 0);
+  assert.equal(placeFit('treehouse', { ...d, snow: true }), 0);
+  assert.equal(placeFit('rocker', { ...d, hour: 17, rain: true }), 2, 'a roof over the porch');
+  assert.equal(placeFit('rocker', { ...d, hour: 23, night: true }), 0);
+  assert.ok(placeFit('telescope', { ...d, hour: 21, night: true }) >= 2, 'the stars at night');
+  assert.equal(placeFit('jetty', { ...d, hour: 10 }), 0, 'fishing is an afternoon thing');
+  assert.equal(placeFit('snowman', d), 0, 'no snowman in autumn'); assert.ok(placeFit('snowman', { ...d, season: 'winter' }) > 0);
+  assert.equal(placeFit('lamp', { ...d, hour: 12 }), 0); assert.ok(placeFit('lamp', { ...d, hour: 19, night: true }) > 0);
+  assert.equal(placeFit('hutch', { ...d, hour: 22, night: true }), 0, 'the rabbits sleep');
+  assert.ok(placeInfo('well').what.includes('giếng') && placeInfo('pond').what.includes('vịt'));
+  for (const k of ['pigpen', 'cowfield', 'sheepfold', 'hutch', 'coop']) assert.ok(placeInfo(k), k);
+});
+test('every animal of the Zoo home is known: where, what she can do (only real acts), when they sleep; no linh thú', async () => {
+  const { L } = await setup();
+  assert.deepEqual(Object.keys(ANIMALS).sort(), ['capybara', 'cow', 'duck', 'hen', 'pig', 'rabbit', 'sheep']);
+  const spots = new Set(Object.keys(MAP()));
+  for (const [id, a] of Object.entries(ANIMALS)) {
+    assert.ok(spots.has(a.where) || a.where === 'coop', `${id}: its spot ${a.where}`);
+    for (const x of a.acts) assert.ok(L.vocab.actOk(x) || L.cfg.postures.includes(x) || x === 'home_look' || x === 'home_pick', `${id}: ${x} is a real act`);
+    assert.ok(a.watch || a.acts.some((x) => !/^home_look$/.test(x)), `${id}: an act or marked watch`);
+  }
+  assert.ok(ANIMALS.cow.watch && ANIMALS.sheep.watch && ANIMALS.capybara.watch, 'no milking on the live: a look');
+  assert.ok(!Object.values(ANIMALS).some((a) => /linh|spirit/i.test(a.name)));
+  assert.ok(animalAsleep(23) && animalAsleep(4) && !animalAsleep(12));
+  const sk = skillList(L);
+  assert.equal(sk.animals.length, 7); assert.ok(sk.things.some((t) => t.kind === 'pigpen'), 'the pens are things');
+  assert.ok(sk.things.find((t) => t.kind === 'swing').when.includes('xích đu'), 'the model is told what the swing is and when it fits');
+});
+test('night: no play outside (pickThing, plan check, a viewer\'s "đi xích đu đi" says why); by day the thing is used', async () => {
+  const { sim, L } = await setup({ start: NIGHT, mind: false });
+  assert.equal(pickThing(L, { use: 'play' })?.kind === 'swing', false);
+  const t = pickThing(L, { use: 'play' }); if (t) assert.ok(['windowSeat', 'telescope'].includes(t.kind), `at night only: ${t.kind}`);
+  const r = checkPlan({ can: true, steps: [{ act: 'life_swing', sec: 6 }] }, { layer: L, who: 'a', allowJob: false });
+  assert.equal(r.ok, false); assert.match(r.why, /life_swing/);
+  const sk = skillList(L); assert.ok(sk.things.find((x) => x.kind === 'swing').not, 'says why not now');
+  const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
+  const info = thingAsk('đi xích đu đi'); assert.ok(info);
+  assert.equal(L.director.onThing({ ev: { from: 'Lan', text: 'đi xích đu đi' }, seq: 1 }, info, sim.now?.() ?? Date.now()), true);
+  assert.ok(said.length && !/chưa có/.test(said.join(' ')), `not "chưa có": ${said.join('|')}`);
+});
+test('the morning: the pens are open (animals fit), the play toys wait for the late morning', async () => {
+  const { L } = await setup({ start: MORNING, mind: false });
+  const now = nowOf(L); assert.ok(now.hour >= 7 && now.hour < 10, `hour ${now.hour}`);
+  for (const k of ['pigpen', 'cowfield', 'hutch', 'well', 'coop']) assert.ok(placeFit(k, now) >= 2, `${k} fits well in the morning`);
+  assert.ok(placeFit('sheepfold', now) >= 1, 'the sheep: open, best in the evening');
+  assert.equal(placeFit('swing', now), 0);
+  const a = pickThing(L, { kinds: 'hutch,pigpen,cowfield,sheepfold', mood: 'watch' }); assert.ok(a, 'a pen to visit');
+  assert.ok(L.jobs.some((j) => j.id === 'animals-morning') && L.jobs.some((j) => j.id === 'chill-evening'));
 });

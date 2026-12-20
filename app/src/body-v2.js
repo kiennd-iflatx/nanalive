@@ -35,6 +35,14 @@ export const KIND_ACTS = {
 export const YARD_THINGS = [['swing', 'swing'], ['seesaw', 'seesaw'], ['carousel', 'carousel'], ['treehouse', 'treehouse'], ['telescope', 'telescope'], ['well', 'well'], ['coop', 'coop'], ['beehive', 'beehive'],
   ['laundry', 'laundryLine'], ['windmill', 'windmill'], ['bridge', 'bridge'], ['shed', 'shed'], ['scarecrow', 'scarecrow'], ['lamp', 'lampPost'], ['bench', 'bench'], ['jetty', 'jetty'], ['hutch', 'hutch']]
   .map(([kind, spot]) => ({ id: `yard_${spot}`, kind, spot }));
+// the farm animals' places (the game's own animals walk there, ./zoo-animals.js; the brain's places.js ANIMALS): where she can
+// see them and what she can really do there (no milking on the live: the cow is a look)
+export const ANIMAL_THINGS = [
+  { id: 'yard_pond', kind: 'pond', spot: 'pond', acts: ['home_look'] }, // (the ducks)
+  { id: 'yard_pigPen', kind: 'pigpen', spot: 'pigPen', acts: ['life_hug_pet', 'home_look'] },
+  { id: 'yard_meadow', kind: 'cowfield', spot: 'meadow', acts: ['home_look'] }, // (the cow)
+  { id: 'yard_orchard', kind: 'sheepfold', spot: 'orchard', acts: ['home_look'] }, // (two sheep, hens, rabbits under the apple trees)
+];
 // the acts of the yard's kinds that the house's kinds do not cover (bridge...: a look)
 Object.assign(KIND_ACTS, { windmill: ['home_look'], jetty: ['fishing'], hutch: ['life_hug_pet'], laundry: ['life_hang_laundry'], lamp: ['home_look'], bridge: ['home_look'] });
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
@@ -272,6 +280,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     }
     // the yard's things (the Zoo yard's pieces: their spots are zoo-layout.js's, the stage has no item for them)
     for (const y of YARD_THINGS) if (out[y.spot] && R().thingKinds.includes(y.kind) && !things.some((t) => t.kind === y.kind && t.spot === y.spot)) things.push({ ...y, acts: KIND_ACTS[y.kind] });
+    for (const y of ANIMAL_THINGS) if (out[y.spot] && !things.some((t) => t.id === y.id)) things.push({ ...y });
     return { spots: out, things };
   }
 

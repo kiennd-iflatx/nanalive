@@ -11,6 +11,7 @@ import { clip, normalize } from '../util.js';
 import { ACT_LABELS } from '../scene/vocab.js';
 import { topicIsFit } from '../scene/planner.js';
 import { liveThings, THING_ACTS } from './things.js';
+import { placeFit, placeLine, whyNot, nowOf, ANIMALS, animalAsleep } from './places.js';
 
 // stickers over her head: the game's own feeling bubbles (Sở Thú: ui/feeling-bubbles.js, game/feelings.js SHEETS.nana;
 // the page copies them). The first 12 are Nana's own drawings, the rest the game's shared faces. The brain sends
@@ -71,12 +72,19 @@ export function skillList(layer, { eligible = null } = {}) {
   const spots = [...layer.vocab.knownSpots()].slice(0, 80).map((s) => ({ id: s, is: spotDesc(s) }));
   // the home's things (the page's state.things): the ONLY furniture, toys and big things there are; acts = what she can
   // do with it there (none: she can look at it, talk about it)
-  const things = liveThings(layer).map((t) => ({ id: t.id, kind: t.kind, is: t.name, spot: t.spot, acts: t.acts }));
+  // (brain-home: places.js) + what it is and when it fits (`when`), and `not` = why not now (only when it does not fit now);
+  // the animals: where, what she can do (acts; watch = only look) and when they sleep (no extra model call: the same list)
+  const now = nowOf(layer);
+  const things = liveThings(layer).map((t) => {
+    const not = whyNot(t.kind, now); const w = placeLine(t.kind);
+    return { id: t.id, kind: t.kind, is: t.name, spot: t.spot, acts: t.acts, ...(w ? { when: w } : {}), ...(not ? { not } : {}) };
+  });
+  const animals = Object.entries(ANIMALS).map(([id, a]) => ({ id, is: a.name, n: a.n, at: a.where, acts: a.acts, ...(a.watch ? { watch: true } : {}), ...(a.produce ? { gives: a.produce } : {}), asleep: animalAsleep(now.hour) }));
   const have = new Set(things.flatMap((t) => t.acts));
   return {
     jobs,
     moments: Object.entries(MOMENTS).map(([id, m]) => ({ id, desc: m.desc })),
-    acts: acts.filter((a) => !THING_ACTS.has(a.name) || have.has(a.name)), spots, things,
+    acts: acts.filter((a) => !THING_ACTS.has(a.name) || have.has(a.name)), spots, things, animals,
     stickers: Object.entries(STICKERS).map(([id, desc]) => ({ id, desc })),
     faces: layer.cfg.faces,
   };
@@ -172,6 +180,8 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       if (THING_ACTS.has(name)) {
         const t = liveThings(L).find((x) => x.acts.includes(name));
         if (!t) return { ok: false, why: `no thing for ${name}` };
+        // (brain-home) a toy outside is for the day and dry weather (places.js): not at night, in rain or in snow
+        if (placeFit(t.kind, nowOf(L)) === 0) return { ok: false, why: `${name}: ${whyNot(t.kind, nowOf(L))}` };
         const spot = L.vocab.resolveSpot(t.spot).spot || t.spot;
         const lastGo = [...out].reverse().find((y) => y.go)?.go;
         if (lastGo !== spot && !(lastGo == null && L.isAt(spot))) pre = { go: spot };

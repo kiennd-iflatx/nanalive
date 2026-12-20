@@ -15,7 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkPlan, planTree, skillList, MOMENTS, STICKERS } from './skills.js';
 import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
-import { pickThing } from './things.js';
+import { pickThing, liveThings, thingInfo } from './things.js';
+import { whyNot, nowOf } from './places.js';
 import { normalize, clip, dayStamp } from '../util.js';
 
 export const DIRECT_DEFAULTS = {
@@ -185,6 +186,13 @@ export class Director {
       const line = L.pickLine('thing.go', { vars: { who, thing: t.name }, kind: 'reply' });
       const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.act, sec: 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false });
       if (r.ok) { this.run(r.plan, { who, source: 'code', trigger: 'thing' }); return true; }
+    }
+    // (brain-home) the home has it but it does not fit now (night, rain, snow, the hour): says why, no model
+    const have = liveThings(L).find((x) => info.kinds.some((k) => thingInfo(x.kind)?.kinds.includes(k)));
+    if (!t && have) {
+      const why = whyNot(have.kind, nowOf(L)) || 'chưa hợp giờ';
+      L.say(L.pickLine('thing.notnow', { vars: { who, thing: info.name, why }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
+      return true;
     }
     const none = () => L.say(L.pickLine('thing.none', { vars: { who, thing: info.name }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     if (this.available(now)) { this.ask('ask', { who, text: rec.ev.text, thingMissing: info.name }, (plan) => this.run(plan, { who, source: 'ai', trigger: 'ask' }), none, { allowJob: false }); return true; }
