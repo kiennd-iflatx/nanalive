@@ -47,7 +47,7 @@ test('cost: the daily cap and the brain budget stop calls; a lost placeholder is
   c.get(viKeys[1], 'ru'); await c.pump(c.now()); assert.equal(log.length, 1, 'one call'); 
   c.cfg.dailyUsd = 99; cost.over = true; await c.pump(c.now()); assert.equal(log.length, 1, 'the brain budget is over: no call');
   cost.over = false; c.mind = { translate: async ({ items }) => ({ data: { items: items.map((i) => ({ id: i.id, text: 'lost' })) }, usage: null }) };
-  const k = withWho; c.get(k, 'es'); await c.pump(c.now());
+  const k = withWho; c.get(k, 'es'); await c.pump(c.now()); await c.pump(c.now());
   assert.equal(c.get(k, 'es'), null, 'no {who} in the answer: not stored'); assert.equal(c.stats.rejected, 1);
 });
 
