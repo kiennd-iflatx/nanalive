@@ -39,7 +39,8 @@ import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smo
 import { buildZooYard } from './zoo-yard.js';
 import { stripIndoor } from './indoor-strip.js';
 import { startYardAnimals } from './zoo-animals.js';
-import { zooHome, YARD, yardSolids } from './zoo-layout.js';
+import { zooHome, YARD } from './zoo-layout.js';
+import { installYardSight } from './yard-sight.js';
 
 const viPacks = import.meta.glob('../game-copy/shared/i18n/vi/*.json', { eager: true, import: 'default' });
 registerPack('vi', Object.fromEntries(Object.entries(viPacks).map(([f, v]) => [f.split('/').pop().replace(/\.json$/, ''), v])));
@@ -153,25 +154,11 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // the weather's flat ground planes (wet, snowed: 140 m squares) stay off: the yard has NO ground snow (the game has none either; only falling flakes)
   sscene.traverse((o) => { if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width >= 100) o.layers.set(31); });
   engine.scene.add(sscene);
-  // the yard's tall things for the director's sight (director/live-v2.js boxSight reads the boxes under the home's root):
-  // a box per tree crown and trunk, the shed, the coop, the windmill, the well… never drawn (layer 31), so the camera
-  // neither stands in a tree nor looks at her through one
-  {
-    const proxy = new THREE.Group(); proxy.name = 'yardSight';
-    const TALL = { shed: 3.0, coop: 2.4, windmill: 7.5, hutch: 1.4, block: 2.4, well: 2.4, lamp: 2.7, beehive: 1.1, swing: 2.6, telescope: 1.8, crates: 1.0, hay: 1.2 };
-    const pm = new THREE.MeshBasicMaterial();
-    const add = (x, z, w, d, y0, y1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, d), pm); m.position.set(x, (y0 + y1) / 2, z); m.layers.set(31); m.castShadow = false; proxy.add(m); };
-    const pieceOf = new Map(YARD.data.pieces.map((p) => [p.id, p]));
-    for (const so of yardSolids()) {
-      if (so.water) continue;
-      const p = pieceOf.get(so.id); const kind = p ? p.kind : '';
-      if (kind === 'tree') { const k = p.scale || 1; const c = YARD.toStage(p.x, p.z); add(c.x, c.z, 0.6 * k, 0.6 * k, 0, 1.8 * k); add(c.x, c.z, 3.0 * k, 3.0 * k, 1.5 * k, 4.4 * k); continue; }
-      const h = TALL[kind]; if (!h) continue;
-      if (so.rect) { const a = YARD.toStage(so.rect[0], so.rect[1]); const b = YARD.toStage(so.rect[2], so.rect[3]); add((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(a.x - b.x), Math.abs(a.z - b.z), 0, h); }
-      else { const c = YARD.toStage(so.x, so.z); add(c.x, c.z, 1.5 * so.r, 1.5 * so.r, 0, h); } // (a round thing's box a bit inside its circle: the well's 2 x 2 square covered her at its crank, the camera cut 'covered' every 4 s)
-    }
-    stage.home.root.add(proxy);
-  }
+  // the yard's solids for the director's sight (director/live-v2.js boxSight reads the boxes under the home's root): every
+  // piece's REAL meshes as boxes (./yard-sight.js, read by ./zoo-yard.js before they are merged: the tree-house's deck,
+  // railing, hut and roof, the hill, the fences, the bridge's rails, the trees…), never drawn (layer 31): the camera
+  // neither stands in a thing nor looks at her through one
+  installYardSight(stage, yard, THREE);
   // the porch lanterns light down onto the porch, not up onto the roof's front (a point light has no shadow: at night the
   // roof glowed orange over the porch): a wide cone downward, the same colour, power and reach
   for (const l of stage.home.lights) {

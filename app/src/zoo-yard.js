@@ -22,6 +22,7 @@ import { buildSeesaw, buildCarousel, startToys } from '../game-copy/client/src/g
 import { linkYoung } from '../game-copy/client/src/game/homestead/young.js';
 import { setSwarmSpots } from '../game-copy/client/src/game/sky-life.js';
 import { YARD, yardSolids } from './zoo-layout.js';
+import { meshBoxes } from './yard-sight.js';
 
 const WATER_Y = -0.38;
 const rad = (d) => (d || 0) * Math.PI / 180;
@@ -179,6 +180,7 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   }
   flags.cast = true;
   const gl = WARM();
+  const k0 = S.children.length; // (what comes after: the pieces, the director's sight reads their real meshes: ./yard-sight.js)
   for (const p of data.pieces) {
     const f = BUILDERS[p.kind];
     if (!f) continue;
@@ -194,7 +196,10 @@ export function buildZooYard(world, { skipHens = true } = {}) {
     }
     if (p.kind === 'lamp') { lamps.push({ x: p.x, z: p.z }); const lg = out.glow; const m = new THREE.Mesh(kit.G.box(...lg.size), gl); m.position.set(lg.x, lg.y + lg.size[1] / 2, lg.z); S.add(m); }
   }
-  S.updateMatrixWorld(true);
+  H.updateMatrixWorld(true);
+  // the camera's solids: every piece's own meshes as boxes in the stage's frame, read before they are merged (the merged
+  // regions keep no piece apart); the ground, the grass and the scatter (added before k0) are no solids for the lens
+  const sightBoxes = meshBoxes(S.children.slice(k0));
   bakeRegions(S, REGION_M, data.area);
   world.staticRoot.add(H);
   kit.setRoot(prevRoot);
@@ -211,6 +216,7 @@ export function buildZooYard(world, { skipHens = true } = {}) {
 
   // the swing (its own rig: it sways)
   const sw = data.pieces.find((p) => p.kind === 'swing');
+  const t0 = world.staticRoot.children.length; // (the swing, the seesaw, the carousel: their frames are solids too)
   let stopSwing = () => {};
   let swingSeat = null;
   if (sw) { kit.setRoot(world.staticRoot); const s = toStage(sw.x, sw.z); swingSeat = buildSwing(world, 0, s.x, s.z, rad(sw.rot) + YARD.ROT); kit.setRoot(prevRoot); stopSwing = startSwings([swingSeat]); }
@@ -220,6 +226,7 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   kit.setRoot(world.staticRoot);
   const rigs = [ss && buildSeesaw(0, ...Object.values(toStage(ss.x, ss.z)), rad(ss.rot) + YARD.ROT), cs && buildCarousel(0, ...Object.values(toStage(cs.x, cs.z)), rad(cs.rot) + YARD.ROT)].filter(Boolean);
   kit.setRoot(prevRoot);
+  { const toyParts = world.staticRoot.children.slice(t0); for (const o of toyParts) o.updateMatrixWorld(true); sightBoxes.push(...meshBoxes(toyParts)); }
   const stopToys = startToys(rigs, [], () => null, () => null);
   const toys = makeToys(swingSeat, rigs);
   const stopAll = () => { stopSwing(); stopToys(); };
@@ -246,5 +253,5 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   const parts = buildParts(data, H, rng(3));
   if (sails[0]) { sails[0].userData.base = { pos: sails[0].position.clone(), rot: sails[0].rotation.clone() }; parts.windmill_sails = sails[0]; }
   const crops = buildCrops({ data, H, density, fruits });
-  return { H, parts, crops, animals, lamps, stopSwing: stopAll, toStage, toys, animalObst };
+  return { H, parts, crops, animals, lamps, stopSwing: stopAll, toStage, toys, animalObst, sightBoxes };
 }
