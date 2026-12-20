@@ -273,3 +273,14 @@ Exclude: EI= vocals, humming, choir, drums, EDM, synth lead, distortion, jazz, c
 | Harp and Flute Pastorale | sáng/ngày | LI | EI | `pastoral chamber music, flute and harp duet, light strings, sunny meadow, graceful and bright, 80 BPM, instrumental` |
 | Amber Violin Road | hoàng hôn (kiểu Garden Nocturne) | LB | EI | `cinematic new age, emotional solo violin, warm piano, lush strings, harp, golden sunset over fields, heartfelt and hopeful, 64 BPM, gentle swell to a moving climax, instrumental` |
 | Celtic Twilight Air | chiều tối | LB | EI | `slow Celtic air, soft uilleann pipes, harp, low whistle, warm strings, twilight, emotional, 60 BPM, instrumental` |
+
+### Bộ "kiểu Garden Nocturne" có ngân (20-12 tối, v6.1, workspace Nana Live Moi; chủ nhân: "tạo thêm nhiều bài style giống Garden Nocturne, có ngân nga càng hay", 5 prompt = 10 bài)
+Chung: Duration 6:00 · Weirdness 36 · Style Influence 70 · Variety Off · Vocal Female · Exclude `choir, male vocals, drums, EDM, synth lead, distortion, jazz, koto, rap`
+Lyrics (chung): `[Intro: instrumental, solo grand piano]` / `[Verse: solo violin melody over gentle piano]` / `[Interlude: soft distant female humming, very low in the mix]` `(mmm... ooh~)` / `[Verse: violin and piano together, soft strings]` / `[Build: string ensemble swells gently]` / `[Climax: violin soars over full strings and piano]` / `[Interlude: soft distant female humming, very low in the mix]` `(mmm... ahh~)` / `[Calm: piano alone, violin answers softly]` / `[Outro: instrumental, fade out]` / `[End]`
+| Bài | Styles |
+|---|---|
+| Moonlit Garden Path | neoclassical new age, emotional solo violin lead with long singing phrases, gentle grand piano, soft string ensemble, Celtic and Nordic folk feel, distant low whistle, slow 66 BPM, melancholic then hopeful, cinematic gentle swell, mostly instrumental |
+| Lantern Over the Hedges | neoclassical new age, emotional solo violin lead, concert harp arpeggios, gentle grand piano, warm string ensemble, Celtic folk feel, slow 64 BPM, tender and nostalgic, soft cinematic swell, mostly instrumental |
+| Snow on the Rose Garden | neoclassical new age, emotional solo violin lead with long phrases, soft felt piano, gentle string ensemble, celesta sparkles, Nordic winter feel, slow 62 BPM, quiet and wistful then warm, mostly instrumental |
+| Twilight Orchard Hymn | neoclassical new age, solo violin and low whistle duet over gentle grand piano, soft string ensemble, Nordic folk hymn feel, slow 60 BPM, solemn then hopeful, cinematic gentle swell, mostly instrumental |
+| Garden at First Light | neoclassical new age, emotional solo violin lead, bright gentle grand piano, light string ensemble, soft tin whistle, Celtic folk feel, 70 BPM, hopeful dawn, gentle swell, mostly instrumental |
