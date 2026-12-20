@@ -121,18 +121,23 @@ export class Live {
   onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); if (this.on('incidents')) this.incidents.onHello(now); }
 
   // a chat line (after the rude / spam checks): true = taken here (the layer acks it and goes no further)
-  onChat(rec, now) {
+  // part (brain intent): 'fast' = only the fast paths (a poll vote, the answer to her question, a returning viewer's greeting),
+  // 'rest' = the dictionary routes after them (the intent flow's fallback), 'all' = both (intent off)
+  onChat(rec, now, part = 'all') {
     if (!this.S.enabled) return false;
     const who = rec.ev.from; const text = rec.ev.text || '';
-    this.lastChatAt = now;
-    this.polls.noteChat(who, now);
     const L = this.L;
     const personal = L.b.safety.hasPersonalData(text);
-    if (this.on('polls') && this.polls.isOn() && this.polls.onVote(who, text, now)) return true;
-    if (this.on('incidents') && this.incidents.onChat(who, text, now)) return true; // (she asked the chat for help: the first answer)
-    let back = null;
-    if (this.on('viewers')) back = this.viewers.onChat(who, text, now);
-    if (back === 'back+greeting') return true;
+    if (part !== 'rest') {
+      this.lastChatAt = now;
+      this.polls.noteChat(who, now);
+      if (this.on('polls') && this.polls.isOn() && this.polls.onVote(who, text, now)) return true;
+      if (this.on('incidents') && this.incidents.onChat(who, text, now)) return true; // (she asked the chat for help: the first answer)
+      let back = null;
+      if (this.on('viewers')) back = this.viewers.onChat(who, text, now);
+      if (back === 'back+greeting') return true;
+      if (part === 'fast') return false;
+    }
     if (personal) return false;
     if (this.on('names') && this.names.onChat(who, text, now)) return true;
     if (this.on('picks') && this.picks.onChat(who, text, now)) return true; // (fun picks: the hens peck an answer…)

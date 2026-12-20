@@ -18,6 +18,10 @@ export class Study {
   onAsk(who, text, now) {
     const p = plain(text);
     if (!this.S.ask.some((k) => p.includes(k))) return false;
+    return this.request(who, now);
+  }
+  /** (brain intent) a study session asked -> true (answered) */
+  request(who, now) {
     const L = this.L;
     const v = { who, ...this.vars() };
     const say = (key) => L.say(L.pickLine(key, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2, who });

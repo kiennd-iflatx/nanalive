@@ -221,7 +221,7 @@ export class Director {
 
   // ---------- a viewer's moment (§4) ----------
   /** a chat line that is a moment -> true when handled (a line and maybe a moment) */
-  onMoment(rec, m, now) {
+  onMoment(rec, m, now, { code = false } = {}) { // (code: the code's own moment, no model call: the brain intent's one call already worded it)
     const L = this.L; const who = rec.ev.from; const K = MOMENT_KINDS[m.kind];
     if (!L.asleep()) this.reflex(now, { face: K.face, sticker: K.sticker }); // (asleep: no face, no sticker: she never wakes)
     const v = { who };
@@ -242,12 +242,12 @@ export class Director {
       this.gather.set(m.kind, g);
       return true;
     }
-    this.play(m.kind, [who], now);
+    this.play(m.kind, [who], now, code);
     return true;
   }
 
   /** a moment for these names: the model chooses it (Sonnet), else the code's own (MOMENTS) */
-  play(kind, names, now = this.now()) {
+  play(kind, names, now = this.now(), code = false) {
     const L = this.L; const K = MOMENT_KINDS[kind];
     const who = joinNames(names);
     this.stats.moments += 1;
@@ -256,7 +256,7 @@ export class Director {
       if (r.ok) this.run(r.plan, { who, source: 'code', trigger: 'moment' });
       else L.say(L.pickLine(`moment.${kind}`, { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     };
-    if (!this.available(now) || !this.canChange(now)) { byCode(); return; }
+    if (code || !this.available(now) || !this.canChange(now)) { byCode(); return; }
     this.ask('moment', { who, moment: kind, names }, (plan) => this.run(plan, { who, source: 'ai', trigger: 'moment' }), byCode, { important: true, allowJob: false });
   }
 

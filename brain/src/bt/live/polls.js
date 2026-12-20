@@ -166,11 +166,16 @@ export class Polls {
     const C = { durationMin: 1.5, queueMax: 3, ...(this.S.create || {}) };
     const p = plain(text);
     if (!(C.ask || []).some((k) => p.includes(plain(k)))) return false;
+    return this.create(who, text, null, now);
+  }
+  /** (brain intent) a viewer's poll: the options given (2-4), else read from the line / their last lines -> true (answered) */
+  create(who, text, given, now) {
+    const C = { durationMin: 1.5, queueMax: 3, ...(this.S.create || {}) };
     const L = this.L;
     const say = (key, vars = {}) => L.say(L.pickLine(key, { vars: { who, ...vars }, kind: 'reply' }), { kind: 'reply', pri: 3, who });
     if (L.crisis()) { say('poll.later'); return true; }
     // the options: in the line, else in this viewer's last lines, else their pick of today (the exam: A B C D), else A B C D
-    let opts = this.parseOptions(text);
+    let opts = given && given.length >= 2 ? given : this.parseOptions(text);
     const mine = (L.convo || []).filter((x) => x.who === who && x.from === 'viewer' && now - x.at < 30 * 60e3).slice(-4, -1).reverse();
     for (const x of mine) { if (opts) break; opts = this.parseOptions(x.text); }
     const pick = L.b.memory.meta.livePicks?.[who];

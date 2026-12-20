@@ -48,6 +48,11 @@ export class Names {
   onChat(who, text, now) {
     const r = this.parse(text);
     if (!r) return false;
+    return this.propose(who, r.animal, r.raw, now);
+  }
+  /** (brain intent) a name for an animal (understood) -> true (answered) */
+  propose(who, animal, raw, now) {
+    const r = { animal, raw: String(raw || '') };
     const L = this.L;
     const label = this.label(r.animal);
     const say = (key, vars = {}) => L.say(L.pickLine(key, { vars: { who, label, ...vars }, kind: 'reply' }), { kind: 'reply', pri: 2, who });

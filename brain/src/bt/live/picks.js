@@ -87,6 +87,14 @@ export class Picks {
     }
     const pk = this.match(text);
     if (!pk) return false;
+    return this.play(pk, who, lang, now);
+  }
+  /** (brain intent) a pick by its id or entry -> true (answered) */
+  play(pkOrId, who, lang, now) {
+    const L = this.L;
+    const pk = typeof pkOrId === 'string' ? this.list.find((x) => x.id === pkOrId) : pkOrId;
+    if (!pk) return false;
+    const mine = this.mem()[who];
     const pick = this.choose(pk, who, now);
     if (!pick) return false;
     const vars = { who, pick };

@@ -76,6 +76,10 @@ export class Schedule {
   onAsk(who, text, now) {
     const p = ` ${plain(text).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `; // ("story time!", "i'll tell" -> "ill tell")
     if (!this.A.ask.some((k) => p.includes(` ${k} `)) || this.A.notIf.some((k) => p.includes(` ${k} `))) return false;
+    return this.request(who, now);
+  }
+  /** (brain intent) a funny story asked (the words already understood) -> true (answered) */
+  request(who, now) {
     const L = this.L;
     const say = (key) => L.say(L.pickLine(key, { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     if (STORY_JOBS.has(L.job?.id) || this.want) { say('story.fun.already'); return true; }

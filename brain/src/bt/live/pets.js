@@ -48,6 +48,10 @@ export class Pets {
   // a viewer asks for the dog ride -> true when it was that (answered)
   onAsk(who, text, now) {
     if (!asksRide(text, this.R)) return false;
+    return this.request(who, now);
+  }
+  /** (brain intent) the dog ride asked (the words already understood) -> true (answered) */
+  request(who, now) {
     const L = this.L; const M = this.mem();
     const say = (key) => L.say(L.pickLine(key, { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     if (L.job?.id === 'dog-ride' || this.want) { say('dogride.ack'); return true; }

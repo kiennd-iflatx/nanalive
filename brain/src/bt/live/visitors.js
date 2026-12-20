@@ -128,7 +128,7 @@ export class Visitors {
     for (const k of CMD_ORDER) {
       for (const ph of this.D.commands[k] || []) {
         if (ph.startsWith('!')) { if (first === ph) return k; continue; }
-        if (t.length <= this.S.naturalMaxChars && p.includes(` ${ph} `)) return k;
+        if (!this.bangOnly && t.length <= this.S.naturalMaxChars && p.includes(` ${ph} `)) return k; // (brain intent on: the words go to the model)
       }
     }
     return null;

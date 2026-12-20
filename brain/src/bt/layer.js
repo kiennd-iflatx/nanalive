@@ -37,6 +37,7 @@ import { Live } from './live/index.js';
 import { en as toEn, inLang, hasVi } from '../i18n.js';
 import { AudienceLang } from '../audience.js';
 import { TransCache } from '../i18n-cache.js';
+import { Intent } from './intent/index.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -228,6 +229,21 @@ export class BtLayer {
     this.stats = { jobs: 0, calls: { decide: 0, answer: 0 }, usd: 0, aiDecides: 0, codeDecides: 0, holds: 0 };
     this.talk = new Talk(this); // (interact: quiet / crowded chat, knowledge and learning, the board)
     this.director = new Director(this); // (brain-decide: the model directs at decision points, the trees are the skills)
+    this.intent = new Intent(this); // (brain intent: one model call per viewer line understands it, code checks the actions; config intent.mode)
+  }
+
+  /** (brain intent) run a route with its reply lines held -> { r: what it returned, keys: bank keys used, lines: [{text, opts}] } */
+  capture(fn) {
+    const prev = this._cap; const cap = { keys: [], lines: [] }; this._cap = cap;
+    let r;
+    try { r = fn(); } finally { this._cap = prev; }
+    return { r, ...cap };
+  }
+  /** (brain intent) a light line a crowded room answers by code in a group (a greeting, thanks, a laugh…): no model call */
+  lightLine(text) {
+    if (GREETING.test(text) && !parseRequest(text)) return true;
+    const u = parseRequest(text) ? null : understand(text);
+    return !!u && GROUPED.has(u.kind);
   }
 
   // A Tree (its own running state) of one tree file; owner = what its nodes read: { layer, job?, side? }.
@@ -332,6 +348,7 @@ export class BtLayer {
   /** One line of a list or a bank key, filled, not said in the last 2 hours, not opening like the last line; an answer
    *  to a viewer (kind reply) always gets one (the one said longest ago), her own lines none (null: she stays quiet). */
   pickLine(listOrKey, { fill = (x) => x, vars = null, kind = 'own' } = {}) {
+    if (this._cap && typeof listOrKey === 'string') this._cap.keys.push(listOrKey); // (brain intent: which bank key a route answered with)
     const list = typeof listOrKey === 'string' ? this.lines(listOrKey) : listOrKey;
     const f = vars ? (x) => fillLine(x, vars) : fill;
     return chooseLine(list, { fill: f, rand: this.rand, mem: this.lineMem, now: this.now(), at: this.lineNow(), force: kind === 'reply' });
@@ -392,6 +409,8 @@ export class BtLayer {
   say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null, subLang = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
+    // (brain intent) a route run for an action: its answer lines are held, the intent flow decides which words go out
+    if (this._cap && kind === 'reply') { this._cap.lines.push({ text, opts: { kind, again, pri, who, en: enText, lang, sub: subText, subLang } }); return true; }
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
     if (!this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
@@ -650,7 +669,7 @@ export class BtLayer {
     this.talk.noteLine(who, now);
     if (!rec.rerouted) this.noteConvo(who, 'viewer', text, rec.at ?? now);
     // (visitors wave 1) the viewer walks in / stays longer, their bubble, a touch command (taken there: no model)
-    if (!rec.visited && this.live.visitorsOn()) { rec.visited = true; if (this.live.visitors.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } }
+    if (!rec.visited && this.live.visitorsOn()) { rec.visited = true; this.live.visitors.bangOnly = this.intent.on(); if (this.live.visitors.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } } // (brain intent on: only "!hug"-like commands here, the words go to the model)
     if (this.asleep()) { rec.rerouted = true; this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
     // (brain-requests) spam: a person's fifth line in 20 s and on, for a minute: nothing at all
     const mine = (this.linesBy.get(who) || []).filter((t) => now - t < 20e3); mine.push(now); this.linesBy.set(who, mine);
@@ -683,8 +702,23 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
+    // (brain intent) the fast paths of the live content first (a poll vote, the answer she asked the chat for, a returning
+    // viewer's greeting), then ONE model call understands the line (config intent.mode on); else / its fallback: the old routes
+    if (this.intent.on()) {
+      if (this.live.onChat(rec, now, 'fast')) { this.b.inbox.ack([rec.seq]); return; }
+      if (this.intent.takes(rec, now)) return;
+    }
+    this.legacyRoute(rec, now);
+  }
+
+  /** The dictionary routes of a line (the old way; with intent on: its fallback, rec.noModel = no model call at all). */
+  legacyRoute(rec, now) {
+    const text = rec.ev.text || '';
+    const who = rec.ev.from;
+    const qm = () => !rec.noModel && this.quietModel(now);
+    const u = parseRequest(text) || (GREETING.test(text) && !parseRequest(text)) ? null : understand(text);
     // (live content) a vote, naming an animal, "học cùng Nana", a poll ask, a returning viewer, a busy study: taken there
-    if (this.live.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; }
+    if (this.live.onChat(rec, now, this.intent.on() ? 'rest' : 'all')) { this.b.inbox.ack([rec.seq]); return; }
     // (owner 20/12) her wardrobe, her dances, her pets, the farm animals: code routes them (no model), the line from the bank
     const pa = !this.b.safety.hasPersonalData(text) && performAsk(text);
     if (pa && onPerformAsk(this, rec, pa, now)) { this.b.inbox.ack([rec.seq]); return; }
@@ -706,7 +740,7 @@ export class BtLayer {
     if (u?.kind === 'cant' && oddAsk(text, null) && this.director.onAsk(rec, null, now, () => this.onUnderstood(rec, u, now))) { this.b.inbox.ack([rec.seq]); return; }
     // (D, owner 20/12) a quiet room: every line the code would answer with a canned line goes to the reply model with the
     // thread instead (her face at once); a crowded room keeps the quick code lines
-    if (u && u.kind !== 'insult' && this.quietModel(now)) { this.toModel(rec, u, now); return; }
+    if (u && u.kind !== 'insult' && qm()) { this.toModel(rec, u, now); return; }
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
       const last = this.privacyAt.get(who);
@@ -718,7 +752,7 @@ export class BtLayer {
     // no model or no good plan: the old way
     const req0 = parseRequest(text);
     if (oddAsk(text, req0) && this.director.onAsk(rec, req0, now, () => this.routeChat(rec, now))) { this.b.inbox.ack([rec.seq]); return; }
-    if (GREETING.test(text) && !parseRequest(text) && this.quietModel(now)) { this.toModel(rec, null, now, true); return; }
+    if (GREETING.test(text) && !parseRequest(text) && qm()) { this.toModel(rec, null, now, true); return; }
     if (GREETING.test(text) && !parseRequest(text)) {
       if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now, lang: guessLangOf(text) });
       this.light({ op: 'face', name: 'happy', sec: 4 });
@@ -727,7 +761,7 @@ export class BtLayer {
       return;
     }
     const lang = guessLangOf(text);
-    if (IS_AI.test(text) && (lang === 'vi' || lang === 'en') && !this.quietModel(now)) { this.heard(now); this.say(this.pickLine(lang === 'en' ? BT_LINES.isAiEn : BT_LINES.isAi, { vars: { who }, kind: 'reply' }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
+    if (IS_AI.test(text) && (lang === 'vi' || lang === 'en') && !qm()) { this.heard(now); this.say(this.pickLine(lang === 'en' ? BT_LINES.isAiEn : BT_LINES.isAi, { vars: { who }, kind: 'reply' }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
     this.routeChat(rec, now);
   }
 
@@ -819,8 +853,10 @@ export class BtLayer {
   // the old way of a line: a request (the code's), a question or chatter (the model's answer, or the mock's)
   routeChat(rec, now) {
     const kind = classify(rec.ev.text || '');
-    if (!this.langBudgetOk(rec, now)) return;
+    if (!rec.noModel && !this.langBudgetOk(rec, now)) return;
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
+    // (brain intent fallback: the API failed or was slow) no model at all: a canned line
+    if (rec.noModel) { this.heard(now); this.say(this.pickLine('canned', { vars: { who: rec.ev.from }, kind: 'reply' }), { kind: 'reply', pri: 2, who: rec.ev.from }); this.b.inbox.ack([rec.seq]); return; }
     this.heard(now); // (§5.1 ≤ 1 s: she heard it; the words come with the answer)
     if (kind === 'question') this.questions.push(rec);
     else this.chatter.push(rec);
@@ -1036,6 +1072,7 @@ export class BtLayer {
     this.live.step(now);
     this.wear.step(now);
     this.runPromised(now);
+    this.intent.step(now); // (brain intent: calls too slow -> the old routes; later actions that are due)
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     if (this.wake && now >= this.wake.at) this.wakeUp(now);
     this.quickBack(now);
@@ -1366,7 +1403,7 @@ export class BtLayer {
   requestJob(req, ending) {
     const byKind = { cook: /bánh|flan|bông lan|bánh mì|cake/i.test(`${req.topic} ${req.title}`) ? 'bake' : 'cook', garden: /tưới/i.test(req.title || '') ? 'water' : 'garden', hens: 'hens', read: 'read', write: 'write', tea: 'tea', sweep: 'sweep', walk: 'walk', stargaze: 'stargaze', sleep: 'bedtime', free: 'tea', fish: 'fish', perform: 'music' };
     const tree = byKind[req.kind] || 'tea';
-    const entry = this.jobs.find((j) => j.tree === tree && !j.variant) || this.jobs.find((j) => j.tree === tree) || this.jobs.find((j) => j.tree === 'tea');
+    const entry = (req.jobId && this.jobs.find((j) => j.id === req.jobId)) || this.jobs.find((j) => j.tree === tree && !j.variant) || this.jobs.find((j) => j.tree === tree) || this.jobs.find((j) => j.tree === 'tea'); // (brain intent: a job asked by its id)
     return { entry, topic: req.topic || null, title: clip(`${req.title} cho ${req.who}`, 50), open: null, close: null, why: `${req.who} nhờ`, source: 'request', requestedBy: req.who, ending };
   }
 
@@ -1658,7 +1695,8 @@ export class BtLayer {
       if (chat[0].lang === 'en') says = says.map((c) => (hasVi(c.text) && c.en && !hasVi(c.en) ? { ...c, text: c.en } : c));
       // (owner 20/12 live: "Ly trà xong là Nana thay liền nè" and she never changed) an action the line promises becomes a real queued
       // action (runs after the job); a line naming clothes she does not have ("đồ ngủ") is swapped for a bank line
-      says = says.map((c) => {
+      // (brain intent on: promises come only as `later` actions of the intent call, never from the words)
+      if (!this.intent.enabled()) says = says.map((c) => {
         const pr = promiseOf(c.text) || (c.en ? promiseOf(c.en) : null);
         if (!pr) return c;
         this.queuePromise(pr.pa, a.who, chat[0].text, now);
