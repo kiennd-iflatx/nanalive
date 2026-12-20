@@ -6,6 +6,8 @@
 import { plain } from '../replies.js';
 import { en as toEn } from '../../i18n.js';
 
+export const QUEUED_LINE = 'Xong việc này Nana làm liền nha!';
+export const QUEUED_EN = 'As soon as I finish this, I\'ll do it!';
 const LETTERS = ['a', 'b', 'c', 'd'];
 
 export class Polls {
@@ -14,15 +16,15 @@ export class Polls {
   isOn() { return !!this.active; }
 
   /** question (already filled), options [{label, ...}], onWin(option), lead: say the question; -> true when started */
-  start({ question, options, onWin, durationMin = this.S.durationMin, source = 'code' }, now) {
+  start({ question, questionEn = null, options, onWin, durationMin = this.S.durationMin, source = 'code' }, now) {
     if (this.active || !options || options.length < 2) return false;
     const opts = options.slice(0, 4);
-    this.active = { question, options: opts, votes: new Map(), endsAt: now + durationMin * 60e3, onWin, source };
+    this.active = { question, questionEn: questionEn || toEn(question), options: opts, votes: new Map(), endsAt: now + durationMin * 60e3, onWin, source };
     this.lastStartAt = now;
     this.live.L.b.memory.meta.livePollAt = now;
     const hint = opts.length === 2 ? ' Gõ 1 hoặc 2 nha!' : ` Gõ ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} hay ${opts.length} nha!`;
     const text = (question + hint).length <= this.L.cfg.limits.sayMaxChars ? question + hint : question;
-    const qEn = toEn(question); const hintEn = opts.length === 2 ? ' Type 1 or 2!' : ` Type ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} or ${opts.length}!`; // (i18n)
+    const qEn = this.active.questionEn; const hintEn = opts.length === 2 ? ' Type 1 or 2!' : ` Type ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} or ${opts.length}!`; // (i18n)
     this.L.say(text, { kind: 'event', again: true, en: qEn ? (text === question ? qEn : qEn + hintEn) : null });
     this.push(now, true);
     this.L.journal(now, { kind: 'poll_start', q: question, options: opts.map((o) => o.label), source });
@@ -56,7 +58,7 @@ export class Polls {
     if (!force && now - this.sentAt < 2000) { this.dirty = true; return; }
     this.sentAt = now; this.dirty = false;
     const a = this.active;
-    const qEn = toEn(a.question); const oEn = a.options.map((o) => o.labelEn || toEn(o.label) || '');
+    const qEn = a.questionEn; const oEn = a.options.map((o) => o.labelEn || toEn(o.label) || '');
     this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}), ...(oEn.some(Boolean) ? { optionsEn: oEn } : {}) });
   }
 
@@ -74,7 +76,12 @@ export class Polls {
     const labels = it.options.map((o) => o.label);
     const joined = labels.length === 2 ? `${labels[0]} hay ${labels[1]}` : `${labels.slice(0, -1).join(', ')} hay ${labels[labels.length - 1]}`;
     const q = it.q.replace(/\{A\} hay \{B\}/, joined).replace('{A}', labels[0]).replace('{B}', labels[1] || '');
-    return this.start({ question: q, options: it.options, source: it.id, onWin: (o) => this.launchWinner(o, now) }, now);
+    // (i18n) the English question is built from the English names of the options (not the Vietnamese ones left in the template)
+    const names = it.options.map((o) => o.labelEn || toEn(o.label) || o.label);
+    const joinedEn = names.length === 2 ? `${names[0]} or ${names[1]}` : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+    const qt = toEn(it.q);
+    const questionEn = qt ? qt.replace(/\{A\} or \{B\}/, joinedEn).replace('{A}', names[0]).replace('{B}', names[1] || '') : null;
+    return this.start({ question: q, questionEn, options: it.options, source: it.id, onWin: (o) => this.launchWinner(o, now) }, now);
   }
 
   /** the winner's job now; when she is in a fixed job (cooking, sleeping, a viewer's request) it waits for her next job (poll-queue) */
@@ -82,7 +89,7 @@ export class Polls {
     const ok = this.live.launch(o.job, { topic: o.topic || null, title: o.title || null, why: 'bình chọn' });
     if (!ok && this.live.S.pollQueue !== false && !this.L.asleep() && !this.L.bedTime() && this.L.job?.id !== o.job) {
       this.pending = { job: o.job, topic: o.topic || null, title: o.title || null, label: o.label, at: now };
-      this.L.say(this.S.queuedLine || 'Xong việc này Nana làm liền nha!', { kind: 'event', again: true });
+      this.L.say(this.S.queuedLine || QUEUED_LINE, { kind: 'event', again: true, en: this.S.queuedLine ? null : QUEUED_EN });
       this.L.log(`poll winner queued: ${o.job}`);
     }
     return ok;

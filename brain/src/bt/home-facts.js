@@ -62,10 +62,16 @@ export function homeLore() {
   return out;
 }
 
-/** A code answer for "what pets / animals do you have?" and "do you have a dog / cat…". */
-export function petsAnswer(plainText, who = '') {
+/** A code answer for "what pets / animals do you have?" and "do you have a dog / cat…" (lang 'en': in English). */
+export function petsAnswer(plainText, who = '', lang = 'vi') {
   const p = ` ${plainText} `;
   const w = who ? ` ${who}` : '';
+  if (lang === 'en') {
+    const wc = who ? `, ${who}` : '';
+    if (/ cho | cun | dog | shiba /.test(p)) return `Yes${wc}! There's a golden-brown dog lying on the porch, wagging his tail all day. And an orange cat and a flock of hens too~`;
+    if (/ meo | cat | kitten /.test(p)) return `Yes${wc}, a little orange cat who sleeps on my bed, and at night when I sleep the cat watches the chat for me~`;
+    return `At my place there's an orange cat, a golden-brown dog, ${ANIMALS.hen.n} hens, and a cow, sheep, pigs, ducks, rabbits and capybaras too${wc}~`;
+  }
   if (/ cho | cun | dog | shiba /.test(p)) return `Có chứ${w}, nhà Nana có bé chó nâu vàng nằm ở hiên, vẫy đuôi hoài à. Còn có mèo cam với đàn gà nữa nè~`;
   if (/ meo | cat | kitten /.test(p)) return `Có nè${w}, bé mèo cam hay ngủ trên giường Nana, đêm Nana ngủ thì mèo trực chat giùm á~`;
   return `Nhà Nana có bé mèo cam, bé chó nâu vàng, ${ANIMALS.hen.n} bạn gà, rồi bò, cừu, heo, vịt, thỏ với capybara nữa${w} nè~`;

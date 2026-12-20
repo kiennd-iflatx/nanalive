@@ -72,7 +72,7 @@ export function parseTabMessage(raw) {
       msg: {
         t: 'state', at: num(m.at), place: ['home', 'zoo', 'other'].includes(m.place) ? m.place : 'other',
         spot: str(m.spot, 40), x: num(m.x), z: num(m.z), act: str(m.act, 40), moving: !!m.moving, riding: !!m.riding,
-        weather: str(m.weather, 30), hour: num(m.hour), night: !!m.night, people,
+        weather: str(m.weather, 30), cover: Math.max(0, Math.min(1, num(m.cover) || 0)), wet: Math.max(0, Math.min(1, num(m.wet) || 0)), hour: num(m.hour), night: !!m.night, people,
         season: str(m.season, 20), // §2.4 (optional): spring | summer | autumn | winter (or xuân / hạ / thu / đông)
         khia: m.khia && typeof m.khia === 'object' ? { in: !!m.khia.in, side: str(m.khia.side, 20) } : null,
         // (brain-decide §6) the page's own map on the first state of a connection: {name: [x, z]} and the home's things
@@ -116,7 +116,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
   if (!CMD_OPS.includes(op)) throw new Error(`unknown op ${op}`);
   const c = { t: 'cmd', id, op };
   switch (op) {
-    case 'say': c.text = String(fields.text); if (fields.en) c.en = String(fields.en).slice(0, 300); break;
+    case 'say': c.text = String(fields.text); if (fields.reply) { c.reply = true; if (fields.lang) c.lang = String(fields.lang).slice(0, 8); } else if (fields.en) c.en = String(fields.en).slice(0, 300); if (fields.subLang) { c.subLang = String(fields.subLang).slice(0, 8); if (fields.sub) c.sub = String(fields.sub).slice(0, 400); } break;
     case 'act': c.name = String(fields.name); c.sec = fields.sec; break;
     case 'goto': c.spot = String(fields.spot); break;
     case 'face': c.name = String(fields.name); if (fields.sec != null) c.sec = fields.sec; break;

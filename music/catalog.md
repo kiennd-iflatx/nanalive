@@ -43,6 +43,10 @@ Suno: tải 19–20/12 từ suno.com/me. YouTube Audio Library: không cần ghi
 | yt-swaying-silhouettes-nathan-moore.mp3 | Swaying Silhouettes | Nathan Moore | YouTube Audio Library (không cần ghi nguồn) | sunset evening chill day | 1 | -13.0 | 2:14 |  | đung đưa, hợp xích đu |
 | yt-the-palace-gardens-asher-fulero.mp3 | The Palace Gardens | Asher Fulero | YouTube Audio Library (không cần ghi nguồn) | garden day morning | 2 | -11.3 | 2:02 |  | piano, vườn |
 | yt-today-remains-sweet-lish-grooves.mp3 | Today Remains Sweet | Lish Grooves | YouTube Audio Library (không cần ghi nguồn) | kitchen day morning | 2 | -12.0 | 3:01 |  | groove nhẹ, vui |
+| kitchen-waltz.m4a | Kitchen Waltz | suno-kitchen-waltz | Suno (của chủ nhân) | kitchen day morning | 2 | -14.4 | 3:22 |  | waltz bếp vui (Opus trong m4a); chủ nhân tải 20-12 |
+| cottage-christmas-eve.m4a | Cottage Christmas Eve | suno-cottage-christmas | Suno (của chủ nhân) | christmas evening | 1 | -13.7 | 3:33 |  | Giáng sinh ấm (m4a Opus) |
+| cottage-christmas-eve-b.mp3 | Cottage Christmas Eve B | suno-cottage-christmas | Suno (của chủ nhân) | christmas evening | 1 | -12.8 | 3:48 |  | bản mp3 khác (3:47 vs 3:32 của m4a: không phải cùng bản); chưa nghe đối chiếu |
+| fjord-snowfall.mp3 | Fjord Snowfall | suno-fjord | Suno (của chủ nhân) | night snow | 1 | -15.1 | 4:48 |  | có hum xuyên suốt: ưu tiên thấp, chỉ đêm/tuyết |
 
 
 Chưa tải (hết lượt): Rain on the Paper Window bản 6, Voice in the Mountain Mist bản 2, Mother's Lullaby by the River ×2 (ru kiểu Việt: đàn bầu, sáo trúc, nữ hum như mẹ ru — hợp ru thú ngủ, ngồi bờ sông), Drifting Into Moonlight Sleep bản 2–3.

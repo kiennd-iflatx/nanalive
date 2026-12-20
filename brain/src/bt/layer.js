@@ -33,7 +33,8 @@ import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
 import { Live } from './live/index.js';
-import { en as toEn } from '../i18n.js';
+import { en as toEn, inLang } from '../i18n.js';
+import { AudienceLang } from '../audience.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -140,6 +141,7 @@ export class BtLayer {
     this.projectDefs = readProjects(path.resolve(base, this.S.projectsFile));
     this.seasons = readSeasons(path.resolve(base, this.S.seasonsFile));
     this.bank = readBank(path.resolve(base, this.S.linesFile));
+    this.audience = new AudienceLang(brain.cfg?.i18n?.audience || {});
     this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
     this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
@@ -219,6 +221,8 @@ export class BtLayer {
     }
     this.lastHour = h;
   }
+  /** What lies on the ground, from the page's report: 'snow' (cover > 0.25), 'wet' (after rain), or null. */
+  ground() { const st = this.b.state; return (st.cover || 0) > 0.25 ? 'snow' : (st.wet || 0) > 0.4 ? 'wet' : null; }
   raining() { return isRain(this.b.state.weather); }
   night() { return typeof this.b.state.night === 'boolean' ? this.b.state.night : (this.hour() >= 19 || this.hour() < 6); }
   crisis() { return this.now() < this.crisisUntil; }
@@ -275,7 +279,9 @@ export class BtLayer {
   // (brain-lines) what the tags of a line are checked against: the season, the weather, the part of the game day
   lineNow() {
     const w = this.b.state.weather || '';
-    return { season: SEASON_VI[this.season()] || null, weather: this.raining() ? 'mưa' : /snow|tuyết/i.test(w) ? 'tuyết' : 'nắng', part: partOf(this.hour()) };
+    const falling = this.raining() ? 'mưa' : /snow|tuyết/i.test(w) ? 'tuyết' : null;
+    const g = this.ground(); // (the cover on the ground: sunny after snow is NOT "nắng" with a green yard)
+    return { season: SEASON_VI[this.season()] || null, weather: falling || (g === 'snow' ? 'tuyếtphủ' : 'nắng'), ground: g === 'snow' ? 'tuyếtphủ' : g === 'wet' ? 'ướt' : null, part: partOf(this.hour()) };
   }
   /** One line of a list or a bank key, filled, not said in the last 2 hours, not opening like the last line; an answer
    *  to a viewer (kind reply) always gets one (the one said longest ago), her own lines none (null: she stays quiet). */
@@ -328,7 +334,7 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
@@ -336,7 +342,14 @@ export class BtLayer {
     const now = this.now();
     const line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: kind === 'reply' || kind === 'crisis' };
     const eng = this.cfg.i18n?.enabled === false ? null : (enText || toEn(text)); // (i18n: the English line under the subtitle)
-    if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
+    // (owner 20/12) an answer to a viewer shows ONLY in the viewer's language: reply + lang, no English line
+    if (line.reply) line.lang = lang || guessLangOf(text);
+    else {
+      if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
+      // (owner 20/12) the second small line: the language the audience chats in (a rolling tally); the main line is English
+      const sl = this.audience.current(this.now());
+      if (sl !== 'en' && this.cfg.i18n?.enabled !== false) { const sub = inLang(text, sl); line.subLang = sl; if (sub) line.sub = clip(sub, this.cfg.limits.sayMaxChars * 2); }
+    }
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
     if (!again && (this.lineMem.recent(line.text, now) || this.sayQueue.some((x) => x.line.text === line.text))) {
       this.stats.repeatsHeld = (this.stats.repeatsHeld || 0) + 1;
@@ -394,7 +407,7 @@ export class BtLayer {
       if (group && (!best || group.pri > (best.pri || 1) || (group.pri === (best.pri || 1) && group.at < best.at))) {
         const text = this.talk.takeGroup(group.kind, now);
         if (!text || !this.b.safety.sayIsSafe(text)) return;
-        line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: true };
+        line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: true, lang: guessLangOf(text) };
       } else {
         this.sayQueue.splice(this.sayQueue.indexOf(best), 1);
         ({ line } = best);
@@ -530,6 +543,7 @@ export class BtLayer {
   }
 
   onChat(rec, now) {
+    this.audience.note(guessLangOf(rec.ev?.text || ''), now); // (the audience's language tally: the second subtitle line)
     const text = rec.ev.text || '';
     const who = rec.ev.from;
     this.talk.noteLine(who, now);
@@ -648,7 +662,7 @@ export class BtLayer {
     const who = rec.ev.from;
     const h = this.hour(); const ate = !(h < 7.5 || (h >= 11 && h < 12.5) || (h >= 17.5 && h < 19)); // (before a meal: not yet)
     const lang = guessLangOf(rec.ev.text);
-    const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate, choose: (key, list, f) => this.pickLine(this.bank[key] || list || [], { fill: f, kind: 'reply' }) }, this.rand);
+    const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, ground: this.ground(), doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate, choose: (key, list, f) => this.pickLine(this.bank[key] || list || [], { fill: f, kind: 'reply' }) }, this.rand);
     if (!r) return;
     if (r.face) { this.heardAt = now; this.light({ op: 'face', name: r.face, sec: r.faceSec || 4 }); }
     // (brain-decide §3) the game's feeling bubble with it (≤ 1 / 3 s): what the line was about
@@ -1407,8 +1421,7 @@ export class BtLayer {
       let said = 0;
       for (const [i, c] of says.entries()) {
         const vi = !chat[0].lang || chat[0].lang === 'vi'; const nm = i === 0 && named;
-        const enText = c.en || (c.text && toEn(c.text)) || null; // (i18n) the model's English (same call), or a bank line's
-        if (this.say(nm ? (vi ? `${a.who} ơi, ${lower(c.text)}` : `${a.who}, ${lower(c.text)}`) : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1, en: enText && nm ? `${a.who}, ${lower(enText)}` : enText })) said += 1;
+        if (this.say(nm ? (vi ? `${a.who} ơi, ${lower(c.text)}` : `${a.who}, ${lower(c.text)}`) : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1, lang: chat[0].lang || null })) said += 1;
       }
       // (interact) the model's words were said a moment ago (the same words within 2 h are never said): a fresh line
       // of the bank instead, so the line is not left without words

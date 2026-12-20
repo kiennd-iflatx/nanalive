@@ -8,7 +8,8 @@ import path from 'node:path';
 import { io as connect } from 'socket.io-client';
 import { fromGame } from './protocol.js';
 
-const MP3_RE = /^[A-Za-z0-9._-]+\.mp3$/;
+const MP3_RE = /^[A-Za-z0-9._-]+\.(mp3|m4a|wav)$/i; // (music files: mp3, m4a (Opus in MP4 plays in Chrome), wav)
+const AUDIO_TYPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' };
 
 
 // The owner's test page (LAN, port cfg.testPort, default 7790): the live video on top (MediaMTX's HLS player, port 8888,
@@ -122,7 +123,7 @@ export function startServer({ cfg, brain, log = () => {}, key = process.env.RESI
       const file = path.join(musicDir, name);
       let st;
       try { st = fs.statSync(file); } catch { res.writeHead(404); res.end(); return; }
-      const headers = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' };
+      const headers = { 'content-type': AUDIO_TYPE[name.split('.').pop().toLowerCase()] || 'audio/mpeg', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=3600' };
       const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (m && (m[1] || m[2])) {
         let start = m[1] ? Number(m[1]) : st.size - Number(m[2]);

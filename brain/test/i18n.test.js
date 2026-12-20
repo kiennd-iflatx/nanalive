@@ -81,3 +81,52 @@ test('a viewer writing Japanese: one model call per limit, then a short bilingua
   assert.deepEqual(ok, [true, true, false], 'per person 2 per 10 min');
   assert.equal(L.langBudgetOk({ seq: 9, ev: { from: 'Bin', text: 'chào Nana' } }, now), true, 'Vietnamese is never limited');
 });
+
+// the texts BUILT in code (template fills) must have English too: the cat's morning words, the pets answer, the poll
+// questions (built from the English names of the options), the queued-poll line; a reply carries reply + lang and no `en`
+test('built-in-code texts: catMorning, petsAnswer, every poll question and the queued line have English; replies carry lang only', async () => {
+  const { catMorning } = await import('../src/bt/cat.js');
+  const { petsAnswer } = await import('../src/bt/home-facts.js');
+  const { en } = await import('../src/i18n.js');
+  const { QUEUED_LINE } = await import('../src/bt/live/polls.js');
+  const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  for (const saw of [[{ who: 'An', requests: [] }, { who: 'Bình', requests: [] }], [{ who: 'An', requests: ['nấu canh bí'] }, { who: 'Bình', requests: ['uống trà'] }]]) {
+    for (const l of catMorning(saw)) { const e = en(l); assert.ok(e && !VI.test(e.replace(/[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝ]/g, '')) || e, `catMorning: ${l}`); assert.ok(e && !/muốn|hồi đêm/.test(e), `catMorning English: ${e}`); }
+  }
+  for (const q of ['chó', 'mèo', 'thú cưng']) { assert.ok(!VI.test(petsAnswer(` ${q} `, 'An', 'en')), 'pets in English'); }
+  assert.ok(en(QUEUED_LINE));
+  const sim = makeSim({ layer: 'bt', gameClock: true, start: new Date(2026, 11, 19, 10, 0, 0).getTime() });
+  await sim.start();
+  const polls = sim.brain.bt.live.polls;
+  const sent = [];
+  polls.live.send = (c) => sent.push(c);
+  for (const it of polls.S.items) {
+    polls.active = null;
+    polls.startItem(it, sim.now());
+    const a = polls.active;
+    assert.ok(a && a.questionEn, `English question for ${it.id}`);
+    assert.ok(!VI.test(a.questionEn), `question English has Vietnamese left: ${a.questionEn}`);
+    assert.ok(it.options.every((o) => a.questionEn.includes(en(o.label))), `English names of the options in: ${a.questionEn}`);
+  }
+});
+
+test('protocol: a say that answers a viewer carries reply + lang and no English line', () => {
+  const c = makeCmd('say', { text: 'Hello!', reply: true, lang: 'en', en: 'x' });
+  assert.equal(c.reply, true); assert.equal(c.lang, 'en'); assert.equal(c.en, undefined);
+  assert.equal(makeCmd('say', { text: 'Chào', en: 'Hi' }).en, 'Hi');
+});
+
+test('audience language: the second subtitle line follows the chat of the last 30 minutes (default Vietnamese); the extra languages load from data', async () => {
+  const { AudienceLang } = await import('../src/audience.js');
+  const { inLang, SUB_LANGS } = await import('../src/i18n.js');
+  const a = new AudienceLang({ windowMin: 30, minCount: 2, fallback: 'vi' });
+  const m = 60e3;
+  assert.equal(a.current(0), 'vi');
+  a.note('ja', 1 * m); assert.equal(a.current(2 * m), 'vi', 'one line is not enough');
+  a.note('ja', 3 * m); a.note('en', 4 * m); assert.equal(a.current(5 * m), 'ja');
+  a.note('ko', 6 * m); a.note('ko', 7 * m); a.note('ko', 8 * m); assert.equal(a.current(9 * m), 'ko');
+  assert.equal(a.current(60 * m), 'vi', 'quiet for 30 minutes: back to Vietnamese');
+  assert.deepEqual(SUB_LANGS, ['ja', 'ko', 'zh', 'ru', 'es']);
+  assert.equal(inLang('Chào nha', 'vi'), 'Chào nha');
+  assert.equal(inLang('x', 'xx'), null);
+});

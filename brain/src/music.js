@@ -24,7 +24,7 @@ export function loadCatalog(musicDir, { requireFiles = true } = {}) {
     if (!line.startsWith('|')) continue;
     const cells = line.split('|').slice(1, -1).map((c) => c.trim());
     if (cells[0]?.toLowerCase() === 'file') { cols = {}; cells.forEach((c, i) => { const k = H[c.toLowerCase()]; if (k) cols[k] = i; }); continue; }
-    if (!cols || cols.file == null || !/\.mp3$/i.test(cells[cols.file] || '')) continue;
+    if (!cols || cols.file == null || !/\.(mp3|m4a|wav)$/i.test(cells[cols.file] || '')) continue;
     const get = (k) => (cols[k] == null ? '' : cells[cols[k]] || '');
     const fileName = get('file');
     if (requireFiles && !fs.existsSync(path.join(musicDir, fileName))) continue;

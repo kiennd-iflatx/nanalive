@@ -11,7 +11,7 @@
 
 export const SEASON_VI = { spring: 'xuân', summer: 'hạ', autumn: 'thu', winter: 'đông' };
 export const PARTS = ['sáng', 'trưa', 'chiều', 'tối', 'khuya'];
-export const TAGS = new Set(['xuân', 'hạ', 'thu', 'đông', 'nắng', 'mưa', 'tuyết', ...PARTS]);
+export const TAGS = new Set(['xuân', 'hạ', 'thu', 'đông', 'nắng', 'mưa', 'tuyết', 'tuyếtphủ', 'ướt', ...PARTS]);
 export const partOf = (h) => (h >= 5 && h < 11 ? 'sáng' : h >= 11 && h < 13.5 ? 'trưa' : h >= 13.5 && h < 18 ? 'chiều' : h >= 18 && h < 22 ? 'tối' : 'khuya');
 export const REPEAT_MS = 2 * 3600e3;
 
@@ -22,7 +22,7 @@ export function parseLine(s) {
   return { tags: m[1].trim().split(/\s+/).filter(Boolean).map((g) => g.split('|')), text: String(s).slice(m[0].length).trim() };
 }
 /** now: { season: 'đông', weather: 'nắng', part: 'sáng' } */
-export const fits = (tags, now) => tags.every((alts) => alts.some((t) => t === now.season || t === now.weather || t === now.part));
+export const fits = (tags, now) => tags.every((alts) => alts.some((t) => t === now.season || t === now.weather || t === now.ground || t === now.part));
 
 /** The plain words of a line (case, marks of punctuation, emoji and spaces aside): two lines are the same when these are. */
 export const plainWords = (t) => String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();

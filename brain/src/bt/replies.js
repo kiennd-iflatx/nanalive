@@ -93,6 +93,11 @@ export const LINES = {
   weatherRain: ['Ừa đang mưa nè {who}, lộp độp trên mái nghe vui tai lắm.'],
   weatherSnow: ['Tuyết đang rơi nè {who}, ngoài sân trắng hết rồi.'],
   weatherClear: ['Không mưa đâu {who}, trời {part} nay dễ chịu lắm.'],
+  weatherSnowYard: ['Không mưa không tuyết đâu {who}, mà sân còn phủ tuyết trắng xóa nè, đẹp lắm.'],
+  weatherRainEn: ['Yes it\'s raining, {who}, the drops on the roof sound lovely.'],
+  weatherSnowEn: ['Snow is falling, {who}, the yard is all white.'],
+  weatherClearEn: ['No rain, {who}, the weather is lovely this {part}.'],
+  weatherSnowYardEn: ['No rain or snow now, {who}, but the yard is still covered in white. So pretty.'],
   doing: ['Nana đang {doing} nè {who}!'],
   doingNone: ['Nana đang nghĩ xem làm gì tiếp nè {who}.'],
   doingEn: ['I\'m {doingEn}, {who}!'],
@@ -114,7 +119,7 @@ export const LINES = {
  */
 export function quickReply(u, ctx, rand = Math.random) {
   const en = ctx.lang === 'en';
-  const v = { who: ctx.who, doing: ctx.doing || 'nghỉ ngơi', doingEn: ctx.doingEn || 'taking it easy', clock: clock(ctx.hour ?? 12), clockEn: clockEn(ctx.hour ?? 12), part: partOf(ctx.hour ?? 12), alt: u.alt || 'pha trà', pets: petsAnswer(u.p || '', ctx.who) };
+  const v = { who: ctx.who, doing: ctx.doing || 'nghỉ ngơi', doingEn: ctx.doingEn || 'taking it easy', clock: clock(ctx.hour ?? 12), clockEn: clockEn(ctx.hour ?? 12), part: partOf(ctx.hour ?? 12), alt: u.alt || 'pha trà', pets: petsAnswer(u.p || '', ctx.who, en ? 'en' : 'vi') };
   const k = (key) => (en && LINES[`${key}En`] ? `${key}En` : key);
   // (brain-lines) ctx.choose(key, lines, fill): the layer's pick (its bank first, not said in the last 2 hours)
   const say = (key) => (ctx.choose ? ctx.choose(k(key), LINES[k(key)], (x) => fill(x, v)) : fill(pick(LINES[k(key)], rand), v));
@@ -132,7 +137,7 @@ export function quickReply(u, ctx, rand = Math.random) {
     case 'fact': {
       const w = String(ctx.weather || '');
       const key = { time: 'time', age: 'age', home: 'home', pets: 'pets', love: 'love', contact: 'contact', name: 'name' }[u.what]
-        || (u.what === 'weather' ? (/rain|mưa|storm/i.test(w) ? 'weatherRain' : /snow|tuyết/i.test(w) ? 'weatherSnow' : 'weatherClear')
+        || (u.what === 'weather' ? (/rain|mưa|storm/i.test(w) ? 'weatherRain' : /snow|tuyết/i.test(w) ? 'weatherSnow' : ctx.ground === 'snow' ? 'weatherSnowYard' : 'weatherClear')
           : u.what === 'doing' ? (ctx.doing ? 'doing' : 'doingNone')
             : u.what === 'ate' ? (ctx.ate ? 'ateYes' : 'ateNot') : 'call');
       return { face: 'happy', faceSec: 4, line: say(key) };

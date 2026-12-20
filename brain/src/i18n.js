@@ -17,10 +17,11 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function loadDict(dir = I18N_DIR) {
+export const SUB_LANGS = ['ja', 'ko', 'zh', 'ru', 'es']; // the extra languages of the second subtitle line (data: brain/i18n/*.<lang>.json, keyed like the .en.json files)
+export function loadDict(dir = I18N_DIR, lang = 'en') {
   const out = {};
   if (!fs.existsSync(dir)) return out;
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.en.json')).sort()) Object.assign(out, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(`.${lang}.json`)).sort()) Object.assign(out, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
   return out;
 }
 
@@ -73,8 +74,21 @@ export class Translator {
 
 let shared = null;
 export const translator = () => (shared ||= new Translator());
-export const en = (text) => translator().en(text);
-export const resetTranslator = () => { shared = null; };
+// texts built in code with their English made at the same time (a cat's morning words with names and requests inside):
+// pairEn(vi, en) remembers the pair (bounded), en() finds it first
+const built = new Map();
+export function pairEn(vi, enText) { built.set(vi, enText); if (built.size > 300) built.delete(built.keys().next().value); return vi; }
+export const en = (text) => built.get(String(text ?? '').trim()) ?? translator().en(text);
+export const resetTranslator = () => { shared = null; subShared = {}; };
+// the second line: the Vietnamese original for 'vi', the data translation for ja ko zh ru es (null while a text has none), English for 'en'
+let subShared = {};
+export function inLang(text, lang) {
+  if (!lang || lang === 'vi') return String(text ?? '');
+  if (lang === 'en') return en(text);
+  if (!SUB_LANGS.includes(lang)) return null;
+  const t = (subShared[lang] ||= new Translator(loadDict(I18N_DIR, lang)));
+  return t.en(text);
+}
 
 // ---------------- what the data banks hold (for the extractor and the test) ----------------
 const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;

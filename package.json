@@ -11,6 +11,7 @@
     "app:build": "npm run build --prefix app",
     "app": "npm run build --prefix app && node app/server.js",
     "stream": "node stream/launch.js",
+    "music:add": "node scripts/music-add.js",
     "nana:status": "node stream/nana.js status",
     "nana:stream:on": "node stream/nana.js stream on",
     "nana:stream:off": "node stream/nana.js stream off"

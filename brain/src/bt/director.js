@@ -97,7 +97,7 @@ export class Director {
     const eligible = extra.eligible || L.candidates(this.now()).map((c) => c.id);
     return {
       trigger, ...extra,
-      now: { game_hour: Math.round(L.hour() * 10) / 10, part: partName(L.hour()), weather: st.weather || null, season: L.season(), night: L.night() },
+      now: { game_hour: Math.round(L.hour() * 10) / 10, part: partName(L.hour()), weather: st.weather || null, ground: L.ground() === 'snow' ? 'snow covers the yard (white)' : L.ground() === 'wet' ? 'ground is wet after rain' : 'dry', season: L.season(), night: L.night() },
       doing: j ? { job: j.id, title: j.title, topic: j.topic || null, for: j.requestedBy || null, act: L.curAct?.name || null, handsBusy: !L.canCut() } : null,
       place: st.spot || null,
       person: person ? { name: who, facts: person.facts.slice(-5), visits: person.visits, firstSeen: person.firstSeen } : who ? { name: who, facts: [], new: true } : null,

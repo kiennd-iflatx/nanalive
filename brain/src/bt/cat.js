@@ -1,3 +1,4 @@
+import { en as toEn, pairEn } from '../i18n.js';
 // The cat on night watch: while Nana sleeps, a viewer's line is answered by the cat (code only, no model): a short cat
 // line, a game feeling bubble over its head, the line in the subtitle and the chat column as "Mèo". It never pretends
 // to be Nana and says nothing it cannot know (it may say the time, the weather, what Nana does now). What people write
@@ -50,16 +51,24 @@ export function catReply(text, ctx, rand = Math.random) {
 }
 export const CAT_BANK = CAT_LINES;
 
-/** The morning words from what the cat saw: [{ who, requests: [title] }] -> lines for Nana (≥ 2 variants). */
+/** The morning words from what the cat saw: [{ who, requests: [title] }] -> lines for Nana (≥ 2 variants); the English of each is
+ *  registered at the same time (i18n pairEn), built from the English of the request titles. */
 export function catMorning(saw) {
   if (!saw.length) return [];
-  const list = (a) => (a.length === 1 ? a[0] : `${a.slice(0, -1).join(', ')} với ${a[a.length - 1]}`);
-  const names = list(saw.slice(0, 3).map((s) => s.who));
+  const list = (a, and) => (a.length === 1 ? a[0] : `${a.slice(0, -1).join(', ')} ${and} ${a[a.length - 1]}`);
+  const who3 = saw.slice(0, 3).map((s) => s.who);
+  const names = list(who3, 'với'), namesEn = list(who3, 'and');
   const asked = saw.filter((s) => s.requests.length).slice(0, 2);
   if (asked.length) {
-    const t = asked.map((s) => `${s.who} muốn ${s.requests[0]}`);
-    const what = list(t);
-    return [`Mèo bảo hồi đêm ${names} ghé, ${what}. Cảm ơn nha, để Nana làm liền~`, `Dậy rồi nè! Mèo bảo hồi đêm ${names} ghé, ${what}, Cảm ơn nha, Nana làm liền.`];
+    const what = list(asked.map((s) => `${s.who} muốn ${s.requests[0]}`), 'với');
+    const whatEn = list(asked.map((s) => `${s.who} wants ${toEn(s.requests[0]) || s.requests[0]}`), 'and');
+    return [
+      pairEn(`Mèo bảo hồi đêm ${names} ghé, ${what}. Cảm ơn nha, để Nana làm liền~`, `The cat says ${namesEn} dropped by last night, ${whatEn}. Thank you, I'll do it right away~`),
+      pairEn(`Dậy rồi nè! Mèo bảo hồi đêm ${names} ghé, ${what}, Cảm ơn nha, Nana làm liền.`, `I'm up! The cat says ${namesEn} dropped by last night, ${whatEn}. Thank you, doing it right away.`),
+    ];
   }
-  return [`Mèo bảo hồi đêm ${names} ghé thăm, cảm ơn nha~`, `Dậy rồi nè, Mèo bảo hồi đêm có ${names} ghé, cảm ơn nha~`];
+  return [
+    pairEn(`Mèo bảo hồi đêm ${names} ghé thăm, cảm ơn nha~`, `The cat says ${namesEn} visited last night, thank you~`),
+    pairEn(`Dậy rồi nè, Mèo bảo hồi đêm có ${names} ghé, cảm ơn nha~`, `I'm up! The cat says ${namesEn} dropped by last night, thank you~`),
+  ];
 }
