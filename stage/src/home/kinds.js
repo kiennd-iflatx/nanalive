@@ -359,8 +359,12 @@ function stepStone() { return { size: [0.01, 0.01], walk: true, boxes: [B(0.7, 0
 function scarecrow() { return { size: [0.4, 0.4], boxes: [B(0.1, 1.7, 0.1, 'woodDark', 0, 0.85), B(1.2, 0.08, 0.08, 'woodDark', 0, 1.3), B(0.5, 0.5, 0.26, 'fabricRed', 0, 1.25), B(0.34, 0.34, 0.3, 'straw', 0, 1.7), B(0.6, 0.06, 0.6, 'strawDark', 0, 1.9), B(0.36, 0.14, 0.36, 'strawDark', 0, 1.98)] }; }
 function distantHills() { // far away all round: hills and trees for the wide shots (no obstacle: outside the fence)
   const boxes = [];
-  const ring = [[0, -48, 60, 9, 'hillFarther'], [-46, -20, 30, 7, 'hillFar'], [46, -18, 34, 8, 'hillFar'], [-50, 26, 30, 6, 'hillFarther'], [52, 30, 28, 6, 'hillFarther'], [0, 50, 70, 5, 'hillFarther']];
-  for (const [x, z, w, h, c] of ring) { boxes.push(B(w, h, w * 0.35, c, x, h / 2 - 1, z), B(w * 0.6, h * 0.5, w * 0.25, c === 'hillFar' ? 'hill' : 'hillFar', x + w * 0.1, h + h * 0.2 - 1, z)); }
+  // a full ring of rolling hills all round (two layers, nearer darker, farther paler: the game's haze does the rest), so the horizon is never a bare flat line
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i / 16) * Math.PI * 2 + 0.2, far = i % 2 === 0, r = far ? 78 : 58, h = (far ? 15 : 10) + ((i * 7) % 5), w = (far ? 46 : 34) + ((i * 3) % 4) * 4;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, c = far ? 'hillFarther' : 'hillFar';
+    boxes.push(B(w, h, w * 0.5, c, x, h / 2 - 1, z, [0, -(a + Math.PI / 2), 0]), B(w * 0.6, h * 0.45, w * 0.35, far ? 'hillFar' : 'hill', x + Math.cos(a + 1.57) * w * 0.12, h * 0.9 - 1, z + Math.sin(a + 1.57) * w * 0.12, [0, -(a + Math.PI / 2), 0]));
+  }
   for (let i = 0; i < 26; i += 1) {
     const a = (i / 26) * Math.PI * 2 + 0.3; const r = 24 + (i % 4) * 3;
     const x = Math.cos(a) * r; const z = Math.sin(a) * r;
