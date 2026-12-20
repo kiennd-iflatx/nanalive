@@ -11,6 +11,7 @@ Tải 19-12 từ suno.com/me (gói Free: hết lượt tải sau 7 bản). Tất
 | rain-paper-window-5.mp3 | Rain on the Paper Window | (bản nữ: koto dẫn, shakuhachi đáp xa, mưa, pad ấm, nữ hum, 60 BPM) — chưa đối chiếu id | đêm mưa trong nhà, cho thú ăn, ngủ gật | toàn cảnh nhà búp bê ↔ cận | mưa, đêm |
 | voice-mountain-mist-1-c0035abe.mp3 | Voice in the Mountain Mist | đêm, sương núi, nữ vocalise xa giọng trầm, huyền bí, buồn ngủ, 58 BPM | đi dạo đêm, ngắm trăng/sao trên đồi | toàn cảnh rộng, xoay chậm | đêm, êm |
 | drifting-moonlight-sleep-1-22b22cb6.mp3 | Drifting Into Moonlight Sleep | điện ảnh: shakuhachi + string pad, cello vào giữa bài rồi tắt, nữ hum cao, 70 BPM | chuẩn bị ngủ, tắt đèn, ngủ | đẩy máy rất chậm, mờ dần tối | đêm |
+| garden-nocturne-1-edd3fa4a.mp3 | Garden Nocturne | new age/neoclassical: violin solo da diết, piano, đàn dây, sáo low whistle, 66 BPM, buồn rồi ấm, cao trào mềm (chủ nhân chọn bản 4:49) | hoàng hôn/chiều tối, ngồi hiên/xích đu, mưa tuyết nhẹ, an ủi người buồn | rộng, trôi chậm, trời chiều | êm, mưa, đêm |
 
 Cột **Không khí** (êm / mưa / đêm / sáng vui / tập trung) do lớp diễn dùng để chọn nhạc theo không khí của việc (`src/music.js` moodTags). Chưa có bài nào thật sự "sáng vui": tạm dùng bản staccato số 4.
 
