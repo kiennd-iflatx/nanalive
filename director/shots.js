@@ -38,6 +38,8 @@ export const SHOTS = Object.freeze({
     use: 'a detail: her hands, the pot, the can, the page (also a cutaway that covers a cut)' }),
   OTS: Object.freeze({ id: 'OTS', size: 2, dist: 1.6, focusH: 0.76, pitch: 4, yaw: [], fov: 27, hold: [4, 7], third: [0.3, 0.3], move: 'static', back: 1.6, shoulder: 1.35,
     use: 'over the shoulder of the one she talks to, alternating (shot / reverse shot), always on one side of the line' }),
+  TWO: Object.freeze({ id: 'TWO', size: 2, dist: 2.4, focusH: 0.62, pitch: 4, yaw: [], fov: 30, hold: [6, 12], third: [0, 0.1], move: 'static',
+    use: 'the two-shot (visitors): Nana and the one she talks to, both faces three-quarter, on one side of the line' }),
   FOLLOW: Object.freeze({ id: 'FOLLOW', size: 1, dist: 2.9, focusH: 0.55, pitch: 13, yaw: [150, 125], fov: 34, hold: [6, 30], third: [0, -0.1], move: 'track', lag: 0.5,
     use: 'walking from A to B: behind her, 3/4, at her pace' }),
 });
@@ -48,7 +50,7 @@ export const IDIOMS = Object.freeze({
   idle: { EST: 0.5, WIDE: 3, MED: 2, CLOSE: 0.8, INSERT: 0.2, OTS: 0, FOLLOW: 0 },
   task: { EST: 0.35, WIDE: 2, MED: 3, CLOSE: 1, INSERT: 1.8, OTS: 0, FOLLOW: 0 },
   walk: { EST: 0.6, WIDE: 1.6, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 3.5 },
-  talk: { EST: 0, WIDE: 0.8, MED: 1.4, CLOSE: 1.1, INSERT: 0.15, OTS: 4.5, FOLLOW: 0 },
+  talk: { EST: 0, WIDE: 0.8, MED: 1.4, CLOSE: 1.1, INSERT: 0.15, OTS: 4.5, TWO: 2, FOLLOW: 0 },
 });
 
 /** The brain's mood (director.hint): a bias on the shots, a scale on the holds. */
@@ -171,12 +173,17 @@ export const STREAM_STYLE_V2 = Object.freeze({
     // (0.8 m of picture round her hands: a pick, a reach, a scatter keeps both in it)
     // (held 10–18 s: the morning yard test's inserts cut at their 8 s floor pulled the average shot under 15 s)
     INSERT: Object.freeze({ ...STREAM_STYLE.shots.INSERT, frame: 0.8, third: [0, 0.1], pitch: 22, yaw: [50, 70, 90], hold: [10, 18] }),
+    // (visitors, docs/VISITORS.md "Camera check") the two-shot and the over-the-shoulder from the visitor to her (a visitor is
+    // 0.9 of her size: the lens nearer its shoulder than the game's)
+    TWO: Object.freeze({ ...SHOTS.TWO, hold: [8, 14] }),
+    OTS: Object.freeze({ ...SHOTS.OTS, fov: 30, back: 1.25, shoulder: 0.75, pitch: 4, hold: [6, 10], third: [0.33, 0.3] }),
   }),
   // a walk: the wide shot panning with her more than the follow from behind (it tracks through the home's things)
   // (and from high up, the establishing shot: it sees her walk over the home's things)
   // (a walk: the steady wide shot with lead room, it holds on when she stops; the follow (a short shot, cut when she
   // stops) rarely, three-quarter behind at most)
-  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0.3 } }),
+  idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0.3 },
+    talk: { EST: 0, WIDE: 0.8, MED: 1.5, CLOSE: 0, INSERT: 0, OTS: 2.5, TWO: 3, FOLLOW: 0 } }), // (visitors: she answers one of them)
   rules: Object.freeze({
     ...STREAM_STYLE.rules,
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },
@@ -262,6 +269,12 @@ export const STREAM_STYLE_V2 = Object.freeze({
     overviewEvery: [150, 240], // by day: the whole-farm overview (live-v2.js farmOverview, 20–30 s) every this many seconds, at a natural moment
     // every held shot drifts (core.js holdDrift): deg = the lens turns this many degrees round the picture over the hold, dolly = goes this share of its distance in / out
     holdDrift: { EST: { deg: 8, dolly: 0.08 }, WIDE: { deg: 6, dolly: 0.06 }, MED: { deg: 5, dolly: 0.06 }, CLOSE: { deg: 3, dolly: 0.05 }, INSERT: { deg: 3, dolly: 0.05 } },
+    talkHold: [8, 14], // (visitors) a talk's shots hold this long (the game's 4–8 s is too quick for the chill stream)
+    talkNeedsFocus: true, // (visitors) a talk scene only while she answers a visitor (the brain's focus) or a visitor speaks (core.js sceneOf)
+    otsOntoNana: true,  // … the over-the-shoulder only from the visitor onto her
+    otsRule: Object.freeze({ max: 0.25, faceDeg: 65, xMin: 0.12, xMax: 0.6, yMin: -0.15, yMax: 0.6 }), // … the visitor's head and shoulder ≤ a quarter, at one edge; her face clear on a third (frame.js otsCheck)
+    otsGrid: Object.freeze({ back: [1.0, 1.3, 1.6, 2.0], shoulder: [1.4, 1.8, 2.2, 2.6], fov: [18, 22, 26] }), // … the lens places tried (m behind / beside the near one, its lens °)
+    twoRule: Object.freeze({ faceDeg: 72 }), // … the two-shot: both faces three-quarter (frame.js twoCheck)
     worldHold: [9, 14], // a world beat (the chimney smoke, the washing line): the house / the line framed this long, then back to her
     medHandsSight: true, // … and one hand at least not behind a thing (the desk top from a low lens)    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),

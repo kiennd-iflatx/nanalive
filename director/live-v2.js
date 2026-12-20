@@ -138,7 +138,16 @@ export function farmOverview(data) {
 }
 // (dog ride) the run's next corner, at most 5 m ahead: a short way (not a long walk: no high farm shot), the tracking shots
 const rideAhead = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); const k = d > 5 ? 5 / d : 1; return { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }; };
-export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
+/**
+ * A visitor (docs/VISITORS.md: a second body of the stage's Nana class) as one of the director's people: its place, the
+ * director's heading, its height as framed, its head, box and hands (the same reading as hers), talking while its bubble shows.
+ */
+export function readPerson(body, id, { talking = false } = {}) {
+  const p = body.position; const shape = stageShape(body);
+  const h = shape.box ? shape.box.max.y - shape.box.min.y : 1.3;
+  return { id: String(id), x: p.x, y: p.y, z: p.z, ...shape, heading: shape.heading != null ? shape.heading : toGameHeading(body.heading), height: Math.max(0.4, h), talking: !!talking, moving: !!body.walk };
+}
+export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear', people = [] }) {
   const n = stage.nana; const p = n.position;
   const motion = n.motion || '';
   const lying = /^(sleep|lie_down|lie_in|pull_blanket)/.test(motion); // (in bed: lying down, turning over, the blanket pulled up)
@@ -161,7 +170,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
   const spot = n.atSpot && stage.spots[n.atSpot];
   return {
     set: indoor ? setOf(stage, p, n.walk && Array.isArray(n.walk.points) && n.walk.points.length ? n.walk.points[n.walk.points.length - 1] : null) : null,
-    nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
+    nana, people: Array.isArray(people) ? people : [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
     house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH, ridge: house.ridge, porch: house.porch || null } : null, // (indoors the camera stays near it: core.js indoorOut)
     nightFrames: lying ? nightFrames(stage.data, weather, stage.spots) : null, // (asleep: the director films the night home, not her face)
     highFrame: farmHigh(stage.data), overviewFrame: farmOverview(stage.data), weather, // (the game's high wide of the farm; a weather change opens on it)

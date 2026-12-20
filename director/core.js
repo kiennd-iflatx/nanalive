@@ -36,6 +36,7 @@
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
 import { nearEntry, workPoint, nearRule, workShots, handShots, NEAR } from './near.js';
+import { otsCheck, twoPose, twoCheck } from './frame.js';
 import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, propHides, leadSign, rayDir, PERSON_H } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
@@ -84,8 +85,11 @@ const easeK = (rate, dt) => 1 - Math.exp(-rate * dt);
 const r2 = v => Math.round(v * 100) / 100;
 
 /** Which kind of scene a state is (IDIOMS key). */
-export function sceneOf(st, guest, focus) {
+export function sceneOf(st, guest, focus, R = RULES) {
   if (st.nana.moving) return 'walk';
+  // (visitors, the stream: a talk only while she answers that visitor (the brain's focus) or the visitor speaks; a helper
+  // standing by her at work is no talk: her hands stay the picture)
+  if (guest && R.talkNeedsFocus) return focus === guest.id || guest.talking ? 'talk' : st.nana.act ? 'task' : 'idle';
   if (guest && (st.nana.talking || guest.talking || focus === guest.id || guest.d <= RULES.talkM)) return 'talk';
   if (st.nana.act) return 'task';
   return 'idle';
@@ -428,6 +432,9 @@ export function createDirector(o = {}) {
   function findGuest(st) {
     const n = st.nana;
     let best = null, bd = Infinity;
+    // (visitors) the one she answers (the brain's focus) is the guest while within guestKeepM, whoever else is nearer
+    const fp = focus && people(st).find(p => p.id === focus);
+    if (fp && Math.hypot(fp.x - n.x, fp.z - n.z) <= R.guestKeepM) return { ...fp, d: Math.hypot(fp.x - n.x, fp.z - n.z) };
     for (const p of people(st)) {
       const d = Math.hypot(p.x - n.x, p.z - n.z), keep = guest && p.id === guest.id;
       if (d <= (keep ? R.guestKeepM : R.guestM) && d < bd - (keep ? 0 : 0.5)) { best = p; bd = d; }
@@ -629,9 +636,26 @@ export function createDirector(o = {}) {
       const sides = line ? [line.side] : (rnd() < 0.5 ? [1, -1] : [-1, 1]);
       const both = [far, far === 'nana' ? g.id : 'nana'];
       const ontos = cur && cur.type === 'OTS' ? both.filter(id => id !== cur.subject) : both; // a reverse shot turns to the other one
-      for (const ontoId of ontos) for (const side of sides) {
+      // (visitors, the stream) only over the visitor's shoulder onto her (R.otsOntoNana), and only a frame that keeps the
+      // over-the-shoulder rule (R.otsRule, frame.js otsCheck: the near head ≤ a quarter at one edge, her face clear on a third);
+      // a few distances and offsets are tried
+      // (the blocky big head: the lens well off to the side of the near one, a longer lens, so only its cheek and shoulder show at the edge)
+      const variants = R.otsGrid ? R.otsGrid.back.flatMap(back => R.otsGrid.shoulder.flatMap(shoulder => R.otsGrid.fov.map(fov => ({ back, shoulder, fov })))) : [{}];
+      for (const ontoId of (R.otsOntoNana ? ontos.filter(id => id === 'nana') : ontos)) for (const side of sides) for (const vr of variants) {
         const farP = personById(st, ontoId), nearP = ontoId === 'nana' ? g : n;
-        tryPose(otsPose(spec, nearP, farP, side, { a: n, b: g }, { aspect }), ontoId, { ots: true, onto: ontoId, side, skip: [nearP.id || 'nana'] });
+        const eye = R.otsRule && farP.head && nearP.head ? Math.max(farP.head.y, nearP.head.y) : null; // (the eye line at the speaker's eyes: her big head is the taller)
+        const pose = otsPose({ ...spec, ...vr }, nearP, farP, side, { a: n, b: g }, { aspect, y: eye });
+        if (R.otsRule) { const oc = otsCheck(pose, nearP, farP, aspect, R.otsRule); if (!oc.ok) { no(`ots: ${oc.why}`); continue; } }
+        tryPose(pose, ontoId, { ots: true, onto: ontoId, side, skip: [nearP.id || 'nana'] });
+      }
+    } else if (type === 'TWO') {
+      // the two-shot (visitors): her and the one she talks to, both faces three-quarter, the lens on the side of the line taken
+      if (!g) return out;
+      const sides = line ? [line.side] : (rnd() < 0.5 ? [1, -1] : [-1, 1]);
+      for (const side of sides) for (const swing of [0, 15, -15, 30, -30]) for (const k of [1.3, 1.6]) {
+        const pose = twoPose(spec, n, g, side, { aspect, swing, k });
+        const tc = twoCheck(pose, n, g, aspect, R.twoRule || {}); if (!tc.ok) { no(`two: ${tc.why}`); continue; }
+        tryPose(pose, 'nana', { skip: [g.id], two: true });
       }
     } else if (type === 'EST' && inside && st.room && !SCRIPT) {
       // the dollhouse: the whole room from its open corner, looking down
@@ -740,7 +764,7 @@ export function createDirector(o = {}) {
       v *= M.w[id] == null ? 1 : M.w[id];
       if (cur && id === cur.type && !(id === 'OTS' && guest)) v = 0;         // never the same shot twice in a row (but shot / reverse shot)
       if (cur && Math.abs(S[id].size - S[cur.type].size) > R.maxStep) v = 0; // no EST straight to CLOSE
-      if (id === 'OTS' && !guest) v = 0;
+      if ((id === 'OTS' || id === 'TWO') && !guest) v = 0;
       if (st.indoor && id === 'FOLLOW') v = 0;                                 // a room is small for a walk (and its walls sink only once she is in)
       const n = hist.slice(-3).filter(h => h === id).length;
       if (!(id === 'OTS' && sc === 'talk')) v /= 1 + 1.2 * n; // (shot / reverse shot repeats on purpose)
@@ -1120,7 +1144,7 @@ export function createDirector(o = {}) {
     const guestChanged = (g ? g.id : null) !== (guest ? guest.id : null);
     guest = g;
     if (guestChanged) line = null;
-    const sc = sceneOf(st, guest, focus);
+    const sc = sceneOf(st, guest, focus, R);
     if (guest) guest.talkScene = sc === 'talk';
     const talking = !!(n.talking || (guest && guest.talking));
     let cutNow = false, row = null;
@@ -1623,9 +1647,9 @@ export function createDirector(o = {}) {
     /** Why shot `type` has no clean angle in `state` now (the lab): the refusals of each candidate. */
     /** QA: a world frame tried now (fr: { key, at, pts, dist, heights, … }): { ok, why: { refusal: count }, pose }. */
     frame(fr, st) { const why = {}; const c = frameShot(st, fr, why); return { ok: !!c, why, pose: c && c.pose }; },
-    explain(type, st) { const why = []; const c = candidates(type, st, sceneOf(st, guest, focus), { why }); return { ok: c.length, why }; },
+    explain(type, st) { const why = []; const c = candidates(type, st, sceneOf(st, guest, focus, R), { why }); return { ok: c.length, why }; },
     /** QA (app/test/camera-solids.test.js): every pose the director could pick for shot `type` now (relaxed: the hard cut's second try). */
-    shots(type, st, { relaxed = false, why = null } = {}) { relax = !!relaxed; try { return candidates(type, st, sceneOf(st, guest, focus), why ? { why } : {}).map((c) => c.pose); } finally { relax = false; } }, // (why: an array, the refusals' reasons: QA)
+    shots(type, st, { relaxed = false, why = null } = {}) { relax = !!relaxed; try { return candidates(type, st, sceneOf(st, guest, focus, R), why ? { why } : {}).map((c) => c.pose); } finally { relax = false; } }, // (why: an array, the refusals' reasons: QA)
     /** QA: the last resort's pose now (a wide one verified clear), or null. */
     safeShot(st) { return safeShot(st); },
     /**
@@ -1647,6 +1671,8 @@ export function createDirector(o = {}) {
     get job() { return kind; },
     get current() { return cur ? { type: cur.type, subject: cur.subject, short: cur.short, at: cur.at, holdMin: cur.holdMin, holdTarget: cur.holdTarget, holdMax: cur.holdMax, master: !!cur.master, lead: !!cur.lead, world: cur.world || null } : null; },
     get mood() { return mood; },
+    /** The 180° line taken with the guest: { id, side } (lineSide(nana, guest, lens) > 0 for +1), or null (visitors: the two cheat open toward it). */
+    get line() { return line ? { id: line.id, side: line.side } : null; },
     get time() { return T; },
     log,
     stats() {

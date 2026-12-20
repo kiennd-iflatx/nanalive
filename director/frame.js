@@ -217,7 +217,7 @@ export function otsPose(spec, near, far, side, line, o = {}) {
   const bx = near.x - far.x, bz = near.z - far.z, bl = Math.hypot(bx, bz) || 1; // from the far one through the near one
   const pos = {
     x: near.x + bx / bl * spec.back + px * side * spec.shoulder,
-    y: near.y + Hn * 0.78,
+    y: o.y != null ? o.y : near.y + Hn * 0.78, // (o.y: the eye line asked for, e.g. the far one's eyes when the near one is small)
     z: near.z + bz / bl * spec.back + pz * side * spec.shoulder,
   };
   const focus = focusOf(spec, far);
@@ -254,4 +254,80 @@ export function peopleBlock(from, to, people, skip = [], r = 0.3) {
     if (Math.hypot(q.x - cx, q.z - cz) < r && y > q.y && y < q.y + (q.height || PERSON_H)) return true;
   }
   return false;
+}
+
+/* ── Visitors (docs/VISITORS.md "Camera check"): the two-shot and the over-the-shoulder from a visitor to Nana ── */
+const headOf = (s) => s.head || { x: s.x, y: (s.y || 0) + 0.8 * (s.height || PERSON_H), z: s.z, r: 0.3 };
+/** A rectangle on screen (ndc) round a box's corners or a ball: { x0, x1, y0, y1 } (null: wholly behind the lens). */
+export function screenRect(pose, pts, aspect = 16 / 9) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, any = false;
+  for (const p of pts) { const q = project(pose, p, aspect); if (q.behind) continue; any = true; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  return any ? { x0, x1, y0, y1 } : null;
+}
+const ballPts = (c, r) => { const out = []; for (const dx of [-r, r]) for (const dy of [-r, r]) for (const dz of [-r, r]) out.push({ x: c.x + dx, y: c.y + dy, z: c.z + dz }); return out; };
+const clipRect = (a) => (a ? { x0: Math.max(-1, a.x0), x1: Math.min(1, a.x1), y0: Math.max(-1, a.y0), y1: Math.min(1, a.y1) } : null);
+const areaOf = (a) => (a && a.x1 > a.x0 && a.y1 > a.y0 ? (a.x1 - a.x0) * (a.y1 - a.y0) : 0);
+const meet = (a, b) => (a && b ? { x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1) } : null);
+/** The near one's head and shoulders (the part an over-the-shoulder shows): its head as a ball and its body's box from the shoulders up. */
+export function headShoulderPts(s) {
+  const h = headOf(s), r = (h.r || 0.3) * 1.05, b = s.box;
+  const pts = ballPts(h, r);
+  if (b) { const top = h.y - r; const lo = top - 0.35; for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) for (const y of [lo, top]) pts.push({ x, y, z }); }
+  return pts;
+}
+/** The angle (°) between where a face looks (the person's heading) and the way to the lens: 0 = straight in, 90 = profile. */
+export function faceOff(subj, pos) { return angleDeg(azOf(subj, pos), facingAz(subj.heading || 0)); }
+/**
+ * The over-the-shoulder rule: the near one's head and shoulder take at most `max` of the frame, at one edge (wholly on one
+ * side of the middle); the far one's face whole in the picture, not under the near head, on a third line (|x| in [xMin, xMax],
+ * y in [yMin, yMax]) on the other side, seen within faceDeg of its front. -> { ok, share, why }
+ */
+export function otsCheck(pose, near, far, aspect = 16 / 9, o = {}) {
+  const max = o.max ?? 0.25, faceDeg = o.faceDeg ?? 65, xMin = o.xMin ?? 0.12, xMax = o.xMax ?? 0.6, yMin = o.yMin ?? -0.15, yMax = o.yMax ?? 0.6;
+  const nr = clipRect(screenRect(pose, headShoulderPts(near), aspect));
+  const share = areaOf(nr) / 4;
+  if (share > max) return { ok: false, share, why: `near ${Math.round(share * 100)}%` };
+  // (at one edge: the near one cut by the frame's side, its visible part on that side; never across the middle)
+  if (nr && share > 0.005 && !((nr.x1 >= 0.97 && nr.x0 > -0.1) || (nr.x0 <= -0.97 && nr.x1 < 0.1))) return { ok: false, share, why: 'near not at an edge' };
+  const fh = headOf(far), fr = screenRect(pose, ballPts(fh, (fh.r || 0.3) * 0.9), aspect);
+  if (!fr || fr.x0 < -0.95 || fr.x1 > 0.95 || fr.y0 < -0.95 || fr.y1 > 0.95) return { ok: false, share, why: 'her face cut' };
+  if (areaOf(meet(fr, nr)) > 0.1 * areaOf(fr)) return { ok: false, share, why: 'near head over her face' };
+  const c = project(pose, fh, aspect), ax = Math.abs(c.x);
+  if (ax < xMin || ax > xMax || c.y < yMin || c.y > yMax) return { ok: false, share, why: 'her face off the thirds' };
+  if (nr && share > 0.005 && Math.sign(c.x) === Math.sign((nr.x0 + nr.x1) / 2)) return { ok: false, share, why: 'same side' };
+  if (faceOff(far, pose.pos) > faceDeg) return { ok: false, share, why: 'her face turned away' };
+  return { ok: true, share };
+}
+/**
+ * A two-shot of a and b (Nana and the one she talks to): the lens on `side` of the line a→b (lineSide > 0 for +1), off the
+ * middle of their heads, swung `swing`° round it, at the distance that holds both heads and their bodies from the hips up
+ * (k: a little wider), at their eye line (the taller one's eyes), aimed at the middle of the two.
+ */
+export function twoPose(spec, a, b, side, o = {}) {
+  const aspect = o.aspect || 16 / 9, ha = headOf(a), hb = headOf(b);
+  const lx = hb.x - ha.x, lz = hb.z - ha.z, ll = Math.hypot(lx, lz) || 1;
+  const sw = (o.swing || 0) * DEG, px0 = (-lz / ll) * side, pz0 = (lx / ll) * side;
+  const px = px0 * Math.cos(sw) - pz0 * Math.sin(sw), pz = px0 * Math.sin(sw) + pz0 * Math.cos(sw);
+  const mid = { x: (ha.x + hb.x) / 2, z: (ha.z + hb.z) / 2 };
+  const top = Math.max(ha.y + (ha.r || 0.3), hb.y + (hb.r || 0.3)) + 0.12, low = Math.min(a.y || 0, b.y || 0) + 0.25 * Math.min(a.height || PERSON_H, b.height || PERSON_H);
+  const tanV = Math.tan((spec.fov * DEG) / 2), tanH = tanV * aspect;
+  const span = ll + 2 * Math.max(ha.r || 0.3, hb.r || 0.3) + 0.5; // (both heads whole, a margin at the sides)
+  const across = Math.abs(Math.cos(sw)); // (swung round, the two stand nearer in the picture)
+  const d = Math.max(((span * Math.max(0.45, across)) / 2) / (tanH * 0.82), ((top - low) / 2) / (tanV * 0.9)) * (o.k || 1);
+  const eye = Math.max(ha.y, hb.y) - 0.05;
+  const pos = { x: mid.x + px * d, y: eye + Math.tan((spec.pitch || 0) * DEG) * d, z: mid.z + pz * d };
+  const focus = { x: mid.x, y: (top + low) / 2 + 0.05, z: mid.z };
+  return { pos, target: aimAt(pos, focus, 0, spec.third ? spec.third[1] * 0.3 : 0, spec.fov, aspect), fov: spec.fov, az: azOf(mid, pos), focus, sx: 0, sy: 0 };
+}
+/** The two-shot's own rule: both heads whole in the picture and apart, both faces seen three-quarter (within faceDeg of their front). */
+export function twoCheck(pose, a, b, aspect = 16 / 9, o = {}) {
+  const faceDeg = o.faceDeg ?? 72;
+  const ra = screenRect(pose, ballPts(headOf(a), (headOf(a).r || 0.3) * 0.9), aspect), rb = screenRect(pose, ballPts(headOf(b), (headOf(b).r || 0.3) * 0.9), aspect);
+  for (const r of [ra, rb]) if (!r || r.x0 < -0.92 || r.x1 > 0.92 || r.y0 < -0.92 || r.y1 > 0.92) return { ok: false, why: 'a head cut' };
+  if (areaOf(meet(ra, rb)) > 0.15 * Math.min(areaOf(ra), areaOf(rb))) return { ok: false, why: 'heads over each other' };
+  // (from the hips up: both bodies' middles in the picture too, not only the heads)
+  for (const s of [a, b]) { if (!s.box) continue; const m = project(pose, { x: (s.box.min.x + s.box.max.x) / 2, y: s.box.min.y + 0.35 * (s.box.max.y - s.box.min.y), z: (s.box.min.z + s.box.max.z) / 2 }, aspect); if (m.behind || Math.abs(m.x) > 0.95 || m.y < -0.95) return { ok: false, why: 'a body cut' }; }
+  const fa = faceOff(a, pose.pos), fb = faceOff(b, pose.pos);
+  if (fa > faceDeg || fb > faceDeg) return { ok: false, why: `a face away ${Math.round(Math.max(fa, fb))}°` };
+  return { ok: true, fa, fb };
 }
