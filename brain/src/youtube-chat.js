@@ -295,6 +295,7 @@ export class YouTubeChat {
     if (type === 'textMessageEvent') {
       const text = String(s.textMessageDetails?.messageText ?? s.displayMessage ?? '').replace(/\s+/g, ' ').trim().slice(0, this.Y.maxText);
       if (!text) return;
+      if (this.brain?.dropSpam?.(from, text, 'youtube', this.now())) return;
       const msg = chatEvent({ from, text, src: 'youtube', lang: guessLang(text), ...flags });
       if (!msg) return;
       this.held.push({ id: m.id, msg, at: this.now() });

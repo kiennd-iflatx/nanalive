@@ -180,6 +180,7 @@ export class TwitchChat {
   onPrivmsg(m) {
     const w = this.who(m);
     const raw = String(m.text || '').replace(/^\u0001ACTION (.*)\u0001$/, '$1');
+    if (this.brain?.dropSpam?.(w.from, raw, 'twitch', this.now())) return;
     const bits = Number(m.tags.bits) || 0;
     if (bits > 0) this.gift(w, bits * this.T.bitUsd, stripEmotes(raw, m.tags.emotes).replace(/\b[A-Za-z]+\d+\b/g, '').trim(), 'bits');
     let text = stripEmotes(raw, m.tags.emotes);

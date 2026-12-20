@@ -1,0 +1,10 @@
+{
+  "_doc": "Spam filter for chat (YouTube, Twitch, :7790). A spam line is dropped: no reply, not in the feed, not counted. Owner-editable; all regexes are case-insensitive. Rules: spam = a brand/phrase hit, OR a promo combo (promoVerbs ... promoNouns within 40 chars), OR a domain-like token together with any weakWords hit or a gibberish username. A domain alone (e.g. 'I'm from vietnam.com lol') is NOT spam; a gibberish name alone is NOT spam.",
+  "domain": "\\b[a-z0-9-]{3,}\\s*(?:[.,]|\\(?\\bdot\\b\\)?)\\s*(?:com|net|org|ru|xyz|io|gg|tv|shop|online|site|store|live)\\b",
+  "brands": ["streamboo", "streamviewers", "viewerlabs", "dogehype", "bigfollows", "stream\\s*boo\\b"],
+  "phrases": ["promote\\s+your\\s+(?:stream|channel)", "become\\s+famous", "remove\\s+the\\s+space", "get\\s+famous", "grow\\s+your\\s+(?:stream|channel)"],
+  "promoVerbs": ["best", "cheap", "buy", "get", "free", "boost", "increase", "sell"],
+  "promoNouns": ["viewers?", "followers?", "views", "subs", "subscribers?", "promo", "primes?"],
+  "weakWords": ["viewers?", "followers?", "views", "subscribers?", "promo", "primes", "famous", "cheap"],
+  "gibberish": { "minLength": 12, "embeddedDigitGroups": 2, "consonantRun": 6, "minVowelRatio": 0.25, "ratioMinLength": 16 }
+}

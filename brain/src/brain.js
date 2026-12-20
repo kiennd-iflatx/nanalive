@@ -105,10 +105,21 @@ export class Brain {
     this.onEvent(m, now);
   }
 
+  /** spam line (promo / "buy viewers" bots): true = dropped silently (no reply, no feed, no viewer, no diary); counted per day */
+  dropSpam(from, text, src, now = this.now()) {
+    if (!this.safety.isSpam(from, text)) return false;
+    const d = new Date(now).toISOString().slice(0, 10);
+    if (this.spamDay !== d) { this.spamDay = d; this.spamDropped = 0; }
+    this.spamDropped += 1;
+    this.log(`[chat] spam dropped (${src || 'chat'}) ${String(from).slice(0, 40)}`);
+    return true;
+  }
+
   onEvent(ev, now) {
     if (ev.kind === 'done') { this.onDone(ev, now); return; }
     // (bug batch 20/12) every chat line seen is logged; a rude NAME is never kept nor said: the viewer is "bạn" (the line is still answered)
     if (ev.kind === 'chat') {
+      if (this.dropSpam(ev.from, ev.text, ev.src, now)) return;
       const bad = typeof ev.from === 'string' && this.safety.hasBlocked(ev.from);
       const mask = (t) => (this.safety.hasBlocked(t) ? '[lời thô ẩn]' : t);
       this.log(`[chat] ${bad ? 'bạn (tên thô ẩn)' : ev.from}${ev.src ? ` (${ev.src})` : ''}: ${mask(String(ev.text || '')).slice(0, 140)}`);
