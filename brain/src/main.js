@@ -39,6 +39,10 @@ brain.youtube.start();
 const { TwitchChat } = await import('./twitch-chat.js');
 brain.twitch = new TwitchChat({ cfg, brain, log });
 brain.twitch.start();
+// (kick-chat) the Kick chat, read only, no login (unofficial web path, docs/KICK-CHAT-NOP.md): off unless config kick.enabled
+const { KickChat } = await import('./kick-chat.js');
+brain.kick = new KickChat({ cfg, brain, log });
+brain.kick.start();
 let srv;
 try {
   srv = await startServer({ cfg, brain, log });
@@ -48,6 +52,6 @@ try {
 }
 log(`Nana brain: game ${process.env.NANA_GAME_URL || cfg.game.url}/resident  music: http://${cfg.host}:${srv.port}/music/  mind: ${brain.mind.kind}${brain.mind.kind === 'claude' ? ` (${cfg.models.reply})` : ''}`);
 
-const stop = async () => { log('stopping'); await brain.youtube?.stop(); await brain.twitch?.stop(); brain.memory.save(); await srv.close(); process.exit(0); };
+const stop = async () => { log('stopping'); await brain.youtube?.stop(); await brain.twitch?.stop(); await brain.kick?.stop(); brain.memory.save(); await srv.close(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

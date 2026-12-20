@@ -49,8 +49,8 @@ export const INCIDENT_KINDS = ['hens_escape', 'duck_parade', 'cow_kick', 'cat_ro
 export const INCIDENT_PHASES = ['start', 'step', 'end'];
 export const INCIDENT_WHAT = ['ladder', 'knock', 'release', 'keep'];
 export const FISH_SIZES = ['tiny', 'small', 'big'];
-export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube', 'twitch'];
-export const CHAT_SRC = ['dev', 'youtube', 'twitch']; // (the owner's :7790 box, the platforms' chats)
+export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube', 'twitch', 'kick'];
+export const CHAT_SRC = ['dev', 'youtube', 'twitch', 'kick']; // (the owner's :7790 box, the platforms' chats)
 export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday']; // (the weather outfit's words: live/outfit.js maps them to items, bt/perform.js itemsOf)
 // (owner 20/12) wear {item, slot}: the page's wardrobe (stage/data/perform.json), item null = that slot off (no slot: all off)
 export const WEAR_ITEMS = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../stage/data/perform.json', import.meta.url), 'utf8')).wardrobe.map((w) => w.id); } catch { return []; } })();
