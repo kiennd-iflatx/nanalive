@@ -5,21 +5,39 @@
 // {off:true}. Also used by the animal names (several names for one animal). No model call.
 import { plain } from '../replies.js';
 import { en as toEn } from '../../i18n.js';
+import { topicIsFit } from '../../scene/planner.js';
+// (interaction-first §6, owner 20/12) the polls at the centre: the winner done AT ONCE (a poll starts only when her job can
+// give way), more kinds (a story, where to go, which animal first, stars or a book), the pace follows the chat (busy: one
+// every ~17 min, a quiet room: rare), 2-3 minutes each, the voters named. And a VIEWER's poll ("tạo bình chọn", "cả chat
+// chọn giùm", "make a poll"): their options or A B C D, the topic from their thread; one running: queued, its time told.
+const NOT_FREE = /^(wake|wake-night|bedtime|sleep|story|story-fun)$/;
+const nameList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} với ${a[a.length - 1]}`);
 
 export const QUEUED_LINE = 'Xong việc này Nana làm liền nha!';
 export const QUEUED_EN = 'As soon as I finish this, I\'ll do it!';
 const LETTERS = ['a', 'b', 'c', 'd'];
 
 export class Polls {
-  constructor(live) { this.live = live; this.L = live.L; this.S = live.data.polls; this.active = null; this.lastAskAt = -Infinity; this.lastStartAt = -Infinity; this.dirty = false; this.sentAt = -Infinity; this.pending = null; }
+  constructor(live) { this.live = live; this.L = live.L; this.S = live.data.polls; this.active = null; this.lastAskAt = -Infinity; this.lastStartAt = -Infinity; this.dirty = false; this.sentAt = -Infinity; this.pending = null; this.chat = []; this.waiting = []; }
+
+  // the chat's pace (every awake line): busy → a poll every ~17 min, a quiet room → rare, nobody → rarer still
+  noteChat(who, now) { this.chat = [...this.chat.filter((x) => now - x.at < 30 * 60e3), { who, at: now }]; }
+  everyMin(now) {
+    const P = { busyPeople: 2, busyLines: 6, windowMin: 10, busyEveryMin: 17, quietEveryMin: 45, idleEveryMin: 90, ...(this.S.pace || {}) };
+    const recent = this.chat.filter((x) => now - x.at < P.windowMin * 60e3);
+    if (new Set(recent.map((x) => x.who)).size >= P.busyPeople || recent.length >= P.busyLines) return P.busyEveryMin;
+    return this.chat.length ? P.quietEveryMin : P.idleEveryMin;
+  }
+  /** her job can give way now (the winner is acted out at once): not a viewer's job, a meal, waking / sleeping, a story */
+  canLaunch() { const j = this.L.job; return !j || !(j.requestedBy || this.L.isAnchor(j) || NOT_FREE.test(j.tree)); }
 
   isOn() { return !!this.active; }
 
   /** question (already filled), options [{label, ...}], onWin(option), lead: say the question; -> true when started */
-  start({ question, questionEn = null, options, onWin, durationMin = this.S.durationMin, source = 'code' }, now) {
+  start({ question, questionEn = null, options, onWin, durationMin = this.S.durationMin, source = 'code', forWho = null }, now) {
     if (this.active || !options || options.length < 2) return false;
     const opts = options.slice(0, 4);
-    this.active = { question, questionEn: questionEn || toEn(question), options: opts, votes: new Map(), endsAt: now + durationMin * 60e3, onWin, source };
+    this.active = { question, questionEn: questionEn || toEn(question), options: opts, votes: new Map(), endsAt: now + durationMin * 60e3, onWin, source, forWho };
     this.lastStartAt = now;
     this.live.L.b.memory.meta.livePollAt = now;
     const hint = opts.length === 2 ? ' Gõ 1 hoặc 2 nha!' : ` Gõ ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} hay ${opts.length} nha!`;
@@ -67,8 +85,11 @@ export class Polls {
   // a question of the data that fits now (hour of the game, its job can run now), or null
   pickItem(now) {
     const L = this.L; const h = L.hour();
-    const fit = (this.S.items || []).filter((it) => h >= it.hours[0] && h < it.hours[1] && it.options.length >= 2 && it.options.every((o) => { const e = L.jobs.find((j) => j.id === o.job); return e && L.requestFits(e) && !(e.oncePerDay && L.doneToday(e.id)); }));
-    void now;
+    const inH = (a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
+    // (interaction-first) rotation: an item is not asked again within rotationMin (24 h), kept in memory
+    const asked = L.b.memory.meta.livePollItems || {};
+    const fresh = (it) => now - (asked[it.id] ?? -Infinity) >= (this.S.rotationMin ?? 0) * 60e3;
+    const fit = (this.S.items || []).filter((it) => fresh(it) && inH(it.hours[0], it.hours[1]) && it.options.length >= 2 && it.options.every((o) => { const e = L.jobs.find((j) => j.id === o.job); return e && L.requestFits(e) && !(e.oncePerDay && L.doneToday(e.id)); }));
     return fit.length ? fit[Math.floor(L.rand() * fit.length) % fit.length] : null;
   }
 
@@ -79,9 +100,11 @@ export class Polls {
     // (i18n) the English question is built from the English names of the options (not the Vietnamese ones left in the template)
     const names = it.options.map((o) => o.labelEn || toEn(o.label) || o.label);
     const joinedEn = names.length === 2 ? `${names[0]} or ${names[1]}` : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
-    const qt = toEn(it.q);
+    const qt = it.qEn || toEn(it.q);
     const questionEn = qt ? qt.replace(/\{A\} or \{B\}/, joinedEn).replace('{A}', names[0]).replace('{B}', names[1] || '') : null;
-    return this.start({ question: q, questionEn, options: it.options, source: it.id, onWin: (o) => this.launchWinner(o, now) }, now);
+    const ok = this.start({ question: q, questionEn, options: it.options, source: it.id, onWin: (o) => this.launchWinner(o, now) }, now);
+    if (ok) { const m = this.L.b.memory.meta; m.livePollItems = { ...(m.livePollItems || {}), [it.id]: now }; this.L.b.memory.save(); }
+    return ok;
   }
 
   /** the winner's job now; when she is in a fixed job (cooking, sleeping, a viewer's request) it waits for her next job (poll-queue) */
@@ -103,8 +126,63 @@ export class Polls {
     if (this.live.launch(p.job, { topic: p.topic, title: p.title, why: 'bình chọn (xếp hàng)' })) this.pending = null;
   }
 
+  // ---------- a viewer's own poll ----------
+
+  /** the options a line gives: "A B C D" letters, or words split by , / hay / hoặc / or / vs (2-4 of them); else null */
+  parseOptions(text) {
+    const C = this.S.create || {};
+    const p = ` ${plain(text).replace(/[^a-z0-9,:/]+/g, ' ')} `;
+    const letters = [...new Set([...p.matchAll(/(?:^|[\s,/])([a-d])(?=[\s,/])/g)].map((m) => m[1].toUpperCase()))];
+    if (letters.length >= 2) return letters.sort();
+    let raw = String(text);
+    if (raw.includes(':')) raw = raw.slice(raw.indexOf(':') + 1);
+    else { const words = (C.ask || []).map((w) => plain(w)); const pt = plain(raw); const w = words.find((x) => pt.includes(x)); if (!w) return null; raw = raw.slice(Math.min(raw.length, pt.indexOf(w) + w.length)); }
+    const parts = raw.split(/,|\/|\s+(?:hay là|hay|hoặc|hoac|or|vs\.?)\s+/i).map((x) => x.replace(/[?!.~]+$/g, '').replace(/^\s*(giữa|giua|between|đi|di)\s+/i, '').trim()).filter((x) => x && x.length <= (C.maxLen || 24));
+    return parts.length >= 2 && parts.length <= 4 ? parts : null;
+  }
+
+  // "tạo bình chọn", "cả chat chọn giùm", "make a poll" -> true when it was one (and answered: never "bình chọn đang mở")
+  onCreate(who, text, now) {
+    const C = { durationMin: 1.5, queueMax: 3, ...(this.S.create || {}) };
+    const p = plain(text);
+    if (!(C.ask || []).some((k) => p.includes(plain(k)))) return false;
+    const L = this.L;
+    const say = (key, vars = {}) => L.say(L.pickLine(key, { vars: { who, ...vars }, kind: 'reply' }), { kind: 'reply', pri: 3, who });
+    if (L.crisis()) { say('poll.later'); return true; }
+    // the options: in the line, else in this viewer's last lines, else their pick of today (the exam: A B C D), else A B C D
+    let opts = this.parseOptions(text);
+    const mine = (L.convo || []).filter((x) => x.who === who && x.from === 'viewer' && now - x.at < 30 * 60e3).slice(-4, -1).reverse();
+    for (const x of mine) { if (opts) break; opts = this.parseOptions(x.text); }
+    const pick = L.b.memory.meta.livePicks?.[who];
+    const exam = !!pick && pick.id === 'exam' && now - pick.at < 60 * 60e3;
+    if (!opts) opts = C.defaultOptions || ['A', 'B', 'C', 'D'];
+    opts = opts.map((o) => String(o).trim()).filter((o) => o && L.b.safety.sayIsSafe(o) && !L.b.safety.hasBlocked(o) && topicIsFit(o)).slice(0, 4);
+    if (opts.length < 2) { say('poll.viewer.bad'); return true; }
+    const req = { who, opts, exam, at: now };
+    if (this.active || this.waiting.length) {
+      if (this.waiting.length >= C.queueMax) { say('poll.viewer.full'); return true; }
+      this.waiting.push(req);
+      const left = Math.max(0, Math.round(((this.active?.endsAt ?? now) - now) / 1000));
+      say('poll.viewer.queued', { left: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
+      L.journal(now, { kind: 'poll_queued', who });
+      return true;
+    }
+    this.startViewer(req, now);
+    return true;
+  }
+
+  startViewer({ who, opts, exam }, now) {
+    const L = this.L; const C = { durationMin: 1.5, ...(this.S.create || {}) };
+    const joined = opts.length === 2 ? `${opts[0]} hay ${opts[1]}` : `${opts.slice(0, -1).join(', ')} hay ${opts[opts.length - 1]}`;
+    const joinedEn = opts.length === 2 ? `${opts[0]} or ${opts[1]}` : `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}`;
+    const q = (exam ? 'Cả chat chọn giùm {who} đáp án nè: {opts}?' : 'Cả chat chọn giùm {who}: {opts}?').replace('{who}', who).replace('{opts}', joined);
+    const qEn = (exam ? 'Chat, help {who} pick an answer: {opts}?' : 'Chat, help {who} choose: {opts}?').replace('{who}', who).replace('{opts}', joinedEn);
+    return this.start({ question: q, questionEn: qEn, options: opts.map((label) => ({ label })), durationMin: C.durationMin, source: 'viewer', forWho: who, onWin: () => true }, now);
+  }
+
   // "bình chọn đi" -> true when it was an ask
   onAsk(who, text, now) {
+    if (this.onCreate(who, text, now)) return true;
     const p = plain(text);
     if (!this.S.ask.some((k) => p.includes(k))) return false;
     const L = this.L;
@@ -124,10 +202,16 @@ export class Polls {
     const counts = a.options.map((_, i) => [...a.votes.values()].filter((v) => v === i).length);
     const best = Math.max(...counts);
     const top = counts.map((c, i) => [c, i]).filter(([c]) => c === best).map(([, i]) => i);
-    const win = a.options[top[Math.floor(L.rand() * top.length) % top.length]];
-    L.say(L.pickLine(best > 0 ? 'poll.result' : 'poll.none', { vars: { label: win.label }, kind: 'event' }), { kind: 'event', again: true });
+    const wi = top[Math.floor(L.rand() * top.length) % top.length];
+    const win = a.options[wi];
+    // (interaction-first) the voters named: "Bin với Mai chọn bánh flan, vậy làm bánh flan nha!"
+    const voters = [...a.votes].filter(([, v]) => v === wi).map(([w]) => w);
+    const names = voters.length > 3 ? [...voters.slice(0, 2), `${voters.length - 2} bạn nữa`] : voters;
+    const key = a.source === 'viewer' ? (best > 0 ? 'poll.viewer.result' : 'poll.viewer.none') : best > 0 ? (names.length ? 'poll.resultWho' : 'poll.result') : 'poll.none';
+    L.say(L.pickLine(key, { vars: { label: win.label, who: nameList(names), for: a.forWho || '' }, kind: 'event' }), { kind: 'event', again: true });
     L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size });
     try { a.onWin?.(win, best); } catch (err) { L.log(`poll winner error: ${err.message}`); }
+    if (this.waiting.length) this.startViewer(this.waiting.shift(), now); // (a viewer's poll waiting: now)
   }
 
   step(now) {
@@ -139,9 +223,11 @@ export class Polls {
       return;
     }
     // her own question: now and then, when someone is chatting, not during a study session, not at night
-    const last = Math.max(this.lastStartAt, L.b.memory.meta.livePollAt || -Infinity);
-    if (now - last < this.S.everyMin * 60e3 || now - (this.live.lastChatAt ?? -Infinity) > 10 * 60e3) return;
-    if (L.asleep() || L.crisis() || L.bedTime() || this.live.study.active() || this.live.study.want || /^story/.test(L.job?.id || '') || this.live.schedule.want || L.talk.crowded(now)) return;
+    if (this.bornAt == null) this.bornAt = now; // (her own first poll: a pace after the brain starts, never at once)
+    const last = Math.max(this.lastStartAt, L.b.memory.meta.livePollAt || -Infinity, this.bornAt);
+    if (this.waiting.length) { this.startViewer(this.waiting.shift(), now); return; }
+    if (now - last < this.everyMin(now) * 60e3) return;
+    if (L.asleep() || L.crisis() || L.bedTime() || this.live.study.active() || this.live.study.want || /^story/.test(L.job?.id || '') || this.live.schedule.want || !this.canLaunch()) return;
     const it = this.pickItem(now);
     if (it) this.startItem(it, now);
   }

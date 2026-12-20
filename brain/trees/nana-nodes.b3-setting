@@ -1481,6 +1481,24 @@
     ]
   },
   {
+    "name": "PetSay",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Mèo nói một câu của bảng key (pet_say: mèo ngẩng đầu, câu hiện phụ đề \"Mèo\"). {who} {pick}.",
+    "args": [
+      {
+        "name": "key",
+        "type": "string",
+        "desc": "bảng câu, ví dụ pick.cat"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
     "name": "PickThing",
     "type": "Condition",
     "group": [

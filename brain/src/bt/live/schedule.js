@@ -42,13 +42,14 @@ export class Schedule {
     if (L.asleep() || L.crisis()) return;
     if (m.livePin?.day !== L.gameDay) m.livePin = { day: L.gameDay, jobs: [] };
     for (const pin of this.S.pins || []) {
-      if (m.livePin.jobs.includes(pin.job) || !inH(h, pin.at, pin.until)) continue;
+      const pid = pin.id || pin.job; // (interaction-first: the same job pinned twice a day carries its own id)
+      if (m.livePin.jobs.includes(pid) || !inH(h, pin.at, pin.until)) continue;
       if (pin.dayMod && L.gameDay % pin.dayMod[0] !== pin.dayMod[1]) continue; // (alternating days: the animals morning / evening)
       if (pin.needs === 'memorable' && !this.live.memorable()) continue;   // (the diary: only a day with something to write)
       const entry = L.jobs.find((j) => j.id === pin.job);
-      if (!entry || L.doneToday(pin.job) || !L.requestFits(entry)) continue;
+      if (!entry || (!pin.id && L.doneToday(pin.job)) || !L.requestFits(entry)) continue;
       const line = pin.line ? L.pickLine(pin.line, { kind: 'own' }) : null;
-      if (this.live.launch(pin.job, { why: 'lịch cố định', open: line })) { m.livePin.jobs.push(pin.job); L.b.memory.save(); L.journal(now, { kind: 'pin', job: pin.job }); }
+      if (this.live.launch(pin.job, { why: 'lịch cố định', open: line })) { m.livePin.jobs.push(pid); L.b.memory.save(); L.journal(now, { kind: 'pin', job: pin.job }); }
       return; // one at a time
     }
   }
@@ -58,7 +59,9 @@ export class Schedule {
   pickStory(job = 'story') {
     const m = this.L.b.memory.meta;
     const fun = job === 'story-fun' && this.fun.length;
-    const set = fun ? this.fun : this.stories; const key = fun ? 'liveFunDone' : 'liveStoryDone';
+    const kind = fun ? this.L.job?.topic : null; // (interaction-first: a poll chose the kind: folk / sky / sea / home)
+    const all = fun ? this.fun : this.stories; const key = fun ? 'liveFunDone' : 'liveStoryDone';
+    const set = kind && all.some((s) => s.kind === kind) ? all.filter((s) => s.kind === kind) : all;
     const told = m[key] || [];
     const rank = (s) => { const i = told.lastIndexOf(s.id); return i < 0 ? -1 : i; };
     const sorted = [...set].sort((a, b) => rank(a) - rank(b));
@@ -76,7 +79,8 @@ export class Schedule {
     const L = this.L;
     const say = (key) => L.say(L.pickLine(key, { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     if (STORY_JOBS.has(L.job?.id) || this.want) { say('story.fun.already'); return true; }
-    if (L.bedTime() || L.hour() >= this.A.lateHour || L.hour() < 5) { say('story.fun.lateNight'); return true; }
+    // (interaction-first) only her bedtime and the hour of the bedtime story say "later": she is awake the rest of the night
+    if (L.bedTime() || inH(L.hour(), this.A.lateHour, this.A.lateUntil ?? 22)) { say('story.fun.lateNight'); return true; }
     if (now - this.lastAskAt < this.A.askGapMin * 60e3 || L.crisis()) { say('story.fun.later'); return true; }
     this.lastAskAt = now;
     this.want = { who, at: now };

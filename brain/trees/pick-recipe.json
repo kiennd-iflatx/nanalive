@@ -1,0 +1,145 @@
+{
+  "version": "1.0.0",
+  "name": "pick-recipe",
+  "desc": "(fun pick) Ăn gì bây giờ: Nana rút một thẻ trong hộp công thức (món Nana biết).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "11",
+    "name": "Sequence",
+    "desc": "pick-recipe",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "1",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Rút thẻ món ăn cho {who}",
+          "cam": "MED",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "2",
+        "name": "Goto",
+        "desc": "",
+        "args": {
+          "spot": "counter"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Rút một thẻ trong hộp công thức",
+          "cam": "INSERT",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_pick",
+          "sec": 4,
+          "secMax": 5
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Đọc thẻ",
+          "cam": "CLOSE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "6",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 3,
+          "secMax": 4
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "7",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Báo kết quả cho {who}",
+          "cam": "CLOSE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "8",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.result",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "9",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_clap",
+          "sec": 2,
+          "secMax": 3,
+          "face": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "10",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.offer",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,18 +1,29 @@
 {
-  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. needsThings = only when the page sent things she can play with (state.things with acts: brain-decide). Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night).",
+  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. needsThings = only when the page sent things she can play with (state.things with acts: brain-decide). Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night). (interaction-first, owner 20/12) hours are hours of the LIVE clock (app/src/live-clock.js: real Vietnam time by default, one live day = 24 real hours); she sleeps 0:00-0:30 only (bedtime 23:45, wake-night 0:30), the night jobs (night:true jobs are her quiet night work, 0:30-5:30). perDay = at most this many times a live day (a job that may come back). gapMin = real minutes before the same job again. byClock.<real|game> = the fields of a job on that clock (the game clock keeps the old night: bed 21:30, sleep 22:00-5:24; off = not on that clock).",
   "jobs": [
     {
       "id": "wake",
       "tree": "wake",
-      "title": "Thức dậy, mở cửa đón sáng",
+      "title": "Chào buổi sáng, mở cửa đón nắng",
       "hours": [
-        5,
+        5.5,
         7
       ],
       "w": 1,
       "anchor": 1,
       "oncePerDay": true,
-      "minMin": 1
+      "minMin": 1,
+      "variant": "dawn",
+      "byClock": {
+        "game": {
+          "variant": null,
+          "title": "Thức dậy, mở cửa đón sáng",
+          "hours": [
+            5,
+            7
+          ]
+        }
+      }
     },
     {
       "id": "hens",
@@ -76,12 +87,13 @@
       "title": "Chăm luống: nhổ cỏ, bắt sâu",
       "hours": [
         7,
-        11
+        17
       ],
       "w": 2.2,
-      "oncePerDay": true,
       "outdoor": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 2,
+      "gapMin": 35
     },
     {
       "id": "harvest",
@@ -92,9 +104,10 @@
         16.5
       ],
       "w": 1.6,
-      "oncePerDay": true,
       "outdoor": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 2,
+      "gapMin": 35
     },
     {
       "id": "laundry",
@@ -210,23 +223,27 @@
       "tree": "tea",
       "title": "Pha trà nghỉ tay",
       "hours": [
-        9,
-        21
+        6,
+        23.5
       ],
       "w": 1.2,
-      "minMin": 2
+      "minMin": 2,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "sweep",
       "tree": "sweep",
       "title": "Quét sân, quét hiên",
       "hours": [
-        7,
-        17
+        6,
+        18
       ],
       "w": 1.4,
       "outdoor": true,
-      "minMin": 2
+      "minMin": 2,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "snow-shovel",
@@ -263,8 +280,8 @@
       "tree": "read",
       "title": "Đọc sách",
       "hours": [
-        13,
-        17
+        9,
+        18
       ],
       "w": 1.5,
       "titleWithTopic": "Đọc {topic}",
@@ -275,7 +292,9 @@
         "sách nấu ăn",
         "thơ"
       ],
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "read-night",
@@ -283,7 +302,7 @@
       "title": "Đọc sách trước khi ngủ",
       "hours": [
         20,
-        23
+        24
       ],
       "w": 1.3,
       "variant": "bed",
@@ -293,7 +312,9 @@
         "thơ",
         "truyện ngắn"
       ],
-      "minMin": 2.5
+      "minMin": 2.5,
+      "perDay": 4,
+      "gapMin": 35
     },
     {
       "id": "write",
@@ -331,20 +352,24 @@
       ],
       "w": 4,
       "rainOnly": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 10,
+      "gapMin": 30
     },
     {
       "id": "walk",
       "tree": "walk",
       "title": "Đi dạo vòng quanh trại",
       "hours": [
-        7,
-        19
+        6.5,
+        22
       ],
       "w": 1.4,
       "outdoor": true,
       "noRain": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "animals-morning",
@@ -386,7 +411,9 @@
       ],
       "w": 1.1,
       "needsThings": true,
-      "minMin": 2.5
+      "minMin": 2.5,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "chill-evening",
@@ -394,25 +421,29 @@
       "title": "Chill buổi chiều tối",
       "hours": [
         18,
-        21.5
+        23.5
       ],
       "w": 1.5,
       "needsThings": true,
-      "minMin": 2.5
+      "minMin": 2.5,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "stargaze",
       "tree": "stargaze",
       "title": "Ngắm sao trên đồi",
       "hours": [
-        20,
-        24
+        19.5,
+        5.5
       ],
       "w": 1.6,
       "oncePerDay": true,
       "outdoor": true,
       "clearOnly": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "play",
@@ -426,7 +457,9 @@
       "outdoor": true,
       "noRain": true,
       "needsThings": true,
-      "minMin": 3
+      "minMin": 3,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "music",
@@ -434,38 +467,227 @@
       "title": "Nghe nhạc, múa một chút",
       "hours": [
         7,
-        21
+        23.5
       ],
       "w": 0.6,
-      "minMin": 1
+      "minMin": 1,
+      "perDay": 10,
+      "gapMin": 35
     },
     {
       "id": "bedtime",
       "tree": "bedtime",
       "title": "Chuẩn bị đi ngủ",
       "hours": [
-        21.5,
-        23.5
+        23.75,
+        24
       ],
       "w": 1,
       "anchor": 5,
       "oncePerDay": true,
-      "minMin": 1
+      "minMin": 1,
+      "byClock": {
+        "game": {
+          "hours": [
+            21.5,
+            23.5
+          ]
+        }
+      }
     },
     {
       "id": "sleep",
       "tree": "sleep",
       "title": "Ngủ",
       "hours": [
-        22,
-        5.4
+        0,
+        0.5
       ],
       "w": 1,
       "anchor": 6,
       "after": "bedtime",
-      "afterBy": 23.5,
+      "afterBy": 23.95,
       "night": true,
-      "endAt": 5.4
+      "endAt": 0.5,
+      "byClock": {
+        "game": {
+          "hours": [
+            22,
+            5.4
+          ],
+          "endAt": 5.4,
+          "afterBy": 23.5
+        }
+      }
+    },
+    {
+      "id": "wake-night",
+      "tree": "wake-night",
+      "title": "Thức giấc, ra ngắm trời đêm",
+      "hours": [
+        0.5,
+        1.5
+      ],
+      "w": 1,
+      "anchor": 1,
+      "oncePerDay": true,
+      "minMin": 1,
+      "byClock": {
+        "game": {
+          "off": true
+        }
+      }
+    },
+    {
+      "id": "night-round",
+      "tree": "night-round",
+      "title": "Đi một vòng xem chuồng trại",
+      "hours": [
+        21,
+        5.5
+      ],
+      "w": 2.2,
+      "night": true,
+      "outdoor": true,
+      "perDay": 4,
+      "gapMin": 35,
+      "minMin": 3
+    },
+    {
+      "id": "night-swing",
+      "tree": "night-swing",
+      "title": "Ngồi xích đu ngắm sao",
+      "hours": [
+        0,
+        5.5
+      ],
+      "w": 2,
+      "night": true,
+      "outdoor": true,
+      "clearOnly": true,
+      "perDay": 3,
+      "gapMin": 35,
+      "minMin": 3
+    },
+    {
+      "id": "night-scope",
+      "tree": "night-scope",
+      "title": "Ngắm sao qua kính thiên văn",
+      "hours": [
+        0,
+        5.5
+      ],
+      "w": 1.8,
+      "night": true,
+      "outdoor": true,
+      "clearOnly": true,
+      "perDay": 3,
+      "gapMin": 35,
+      "minMin": 3
+    },
+    {
+      "id": "night-snack",
+      "tree": "night-snack",
+      "title": "Ăn khuya trong bếp",
+      "hours": [
+        21.5,
+        4.5
+      ],
+      "w": 1.6,
+      "night": true,
+      "minMin": 3,
+      "perDay": 2,
+      "gapMin": 120,
+      "titleWithTopic": "Ăn khuya: {topic}",
+      "topics": [
+        "cháo nóng",
+        "táo gọt",
+        "bánh mì nướng"
+      ]
+    },
+    {
+      "id": "read-stove",
+      "tree": "read",
+      "title": "Đọc sách bên bếp lửa",
+      "hours": [
+        21,
+        5.5
+      ],
+      "w": 1.8,
+      "night": true,
+      "titleWithTopic": "Đọc {topic} bên bếp lửa",
+      "topics": [
+        "truyện cổ tích",
+        "thơ",
+        "sách làm vườn",
+        "truyện tranh"
+      ],
+      "perDay": 4,
+      "gapMin": 35,
+      "minMin": 3
+    },
+    {
+      "id": "write-night",
+      "tree": "write",
+      "title": "Viết nhật ký đêm",
+      "hours": [
+        1,
+        5
+      ],
+      "w": 1.4,
+      "night": true,
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "fish-night",
+      "tree": "fish",
+      "title": "Câu cá đêm yên tĩnh",
+      "hours": [
+        20,
+        5
+      ],
+      "w": 1.5,
+      "night": true,
+      "outdoor": true,
+      "noRain": true,
+      "perDay": 3,
+      "gapMin": 35,
+      "minMin": 3
+    },
+    {
+      "id": "sweep-night",
+      "tree": "sweep",
+      "title": "Dọn hiên dưới đèn",
+      "hours": [
+        1,
+        5.5
+      ],
+      "w": 1.2,
+      "night": true,
+      "outdoor": true,
+      "minMin": 2,
+      "perDay": 2,
+      "gapMin": 35
+    },
+    {
+      "id": "tea-night",
+      "tree": "tea",
+      "title": "Pha trà gừng ấm bụng",
+      "hours": [
+        21,
+        5.5
+      ],
+      "w": 1.4,
+      "night": true,
+      "topics": [
+        "trà gừng",
+        "trà hoa cúc"
+      ],
+      "titleWithTopic": "Pha {topic} ấm bụng",
+      "perDay": 3,
+      "gapMin": 35,
+      "minMin": 2
     },
     {
       "id": "study",

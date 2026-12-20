@@ -13,8 +13,8 @@ test('the cat bank: short cat-voice lines, never Nana\'s voice', () => {
 });
 
 test('asleep + chat: the cat answers (pet_say, no model, no Nana line); in the morning Nana names them and keeps the request', async () => {
-  const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-  const sim = makeSim({ layer: 'bt', gameClock: true, start });
+  const start = Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */;
+  const sim = makeSim({ layer: 'bt', start, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

@@ -1,0 +1,145 @@
+{
+  "version": "1.0.0",
+  "name": "pick-hens",
+  "desc": "(fun pick, chủ nhân 20/12) Gà mái bốc quẻ đáp án A/B/C/D: rải thóc thành bốn ô, gà mổ ô nào thì là ô đó; câu đã viết sẵn, luôn chúc thi tốt.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "11",
+    "name": "Sequence",
+    "desc": "pick-hens",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "1",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Gà bốc quẻ cho {who}",
+          "cam": "MED",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "2",
+        "name": "Goto",
+        "desc": "",
+        "args": {
+          "spot": "coopGate"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Rải thóc thành bốn ô A B C D",
+          "cam": "INSERT",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_feed_hens",
+          "sec": 6,
+          "secMax": 8
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Chờ gà mổ…",
+          "cam": "INSERT",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "6",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 4,
+          "secMax": 5
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "7",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Báo kết quả cho {who}",
+          "cam": "CLOSE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "8",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.result",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "9",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_clap",
+          "sec": 2,
+          "secMax": 3,
+          "face": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "10",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.offer",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

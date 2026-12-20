@@ -7,7 +7,8 @@
  *
  *   /?stage=v2&stream=1   the streaming machine's page      &hud=1  a small line of what runs (dev)
  * Test switches (a daytime test at any hour; nana-ops): &hour=10 (a fixed game hour: the light, the film look, the hour
- * and night the brain reads, the director's phase), &weather=clear|rain|snow (else the game clock's weather),
+ * and night the brain reads, the director's phase), &weather=clear|rain|snow (else the live weather),
+ * &clock=real|game (the live clock, app/src/live-clock.js: real Vietnam time by default, or the game's 90-minute day),
  * &season=spring|summer|autumn|winter (else the home's own colours).
  * window.__nana (QA): as on the old page: state(), cmd(op, args), director, body, stage, cutlog, beat(), shape().
  * (The page's own parts (subtitles, music, the brain's commands, the dissolve, the cut log) are ./main.js's, copied:
@@ -18,7 +19,7 @@ import { Raycaster, Vector3 } from 'three';
 import gameData from '@shared/game-data';
 import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
-import { timeOfDay, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
+import { windAt } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
 import { ACT_MAP } from '../../stage/src/index.js';
 import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
@@ -26,13 +27,14 @@ import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
-import { hourOfDayT } from '../../director/film/index.js'; // (no film look: the game has none)
+import { dayTOfHour } from '../../director/film/index.js'; // (no film look: the game has none)
+import { clockMode, hourAt as liveHourAt, phaseOfHour, dayAt } from './live-clock.js'; // (interaction-first: the ONE live clock)
 import { liveWeatherAt } from './live-weather.js'; // the live's own weather: long calm spells (the game's clock is left as it is)
 import { Sound } from '../game-copy/client/src/audio/sound.js'; // the game's own sound: ambience by hour and weather, animals
 import { feel } from '../game-copy/client/src/ui/feeling-bubbles.js'; // the game's stickers over a head
 import { app as gameApp } from '../game-copy/client/src/game/player.js';
 import { fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
-import { Ambience } from '../game-copy/client/src/game/ambience.js';
+import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
 import { connectLink } from './link.js';
@@ -50,9 +52,9 @@ const STREAM = Q.get('stream') === '1';
 const FIX_HOUR = Q.has('hour') && Number.isFinite(Number(Q.get('hour'))) ? ((Number(Q.get('hour')) % 24) + 24) % 24 : null;
 const FIX_WEATHER = ['clear', 'rain', 'snow'].includes(Q.get('weather')) ? Q.get('weather') : null;
 const FIX_SEASON = ['spring', 'summer', 'autumn', 'winter'].includes(Q.get('season')) ? Q.get('season') : null;
-const phaseOfHour = (h) => (h >= 6 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 20 ? 'evening' : 'night');
-const hourNow = () => (FIX_HOUR != null ? FIX_HOUR : hourOfDayT(timeOfDay(worldNow()).t));
-const phaseNow = () => (FIX_HOUR != null ? phaseOfHour(FIX_HOUR) : timeOfDay(worldNow()).phase);
+const CLOCK = clockMode(Q.get('clock')); // real (Vietnam time, default) | game (the game's 90-minute day)
+const hourNow = () => (FIX_HOUR != null ? FIX_HOUR : liveHourAt(worldNow(), CLOCK));
+const phaseNow = () => phaseOfHour(hourNow());
 const weatherNow = () => {
   if (FIX_WEATHER) return { kind: FIX_WEATHER, intensity: FIX_WEATHER === 'clear' ? 0 : 0.8, wind: FIX_WEATHER === 'clear' ? 0.1 : 0.4 };
   const now = worldNow(), w = liveWeatherAt(now);
@@ -342,7 +344,7 @@ function dissolve(sec) {
 const hooks = [], cutlog = [];
 let spot = null, spotAt = 0;
 const film = { setShot() {}, setHour() {}, off: true }; // (the game has no film look: its own colours and light)
-const clockNow = () => { const now = worldNow(); return { day: Math.floor((now - DAY_OFFSET_MS) / DAY_MS), phase: phaseNow() }; };
+const clockNow = () => ({ day: dayAt(worldNow(), CLOCK), phase: phaseNow() });
 const readNow = () => {
   if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
   const shown = body.shown;
@@ -400,6 +402,15 @@ function worldBeat(was, now) {
 }
 
 /* ── The frame ── */
+// (interaction-first) the real clock: the game's sky and light (ambience.js reads the game clock) are pinned to the live
+// hour every 5 s (its rain / snow / leaves read the live weather through globalThis.__nanaWx above: a held look shows
+// weather only with it)
+let releaseLook = null;
+function liveLook(h) {
+  if (CLOCK !== 'real' || FIX_HOUR != null) return;
+  if (releaseLook) releaseLook();
+  releaseLook = holdLook('nana-clock', dayTOfHour(h));
+}
 const hud = Q.get('hud') === '1' ? document.getElementById('hud') : null;
 if (hud) hud.hidden = false;
 let last = 0, hourAt = 0, hudAt = 0;
@@ -418,7 +429,7 @@ function frame(now) {
   Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: /^(sleep|nap)/.test(stage.nana?.motion || '') ? 0 : Ambience.wind, covered: false });
   reactTick();
   uiTick(dt, now);
-  if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
+  if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
   stickerSnap();

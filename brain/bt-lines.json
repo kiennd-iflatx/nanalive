@@ -1025,5 +1025,14 @@
     "{who} ơi, nhiều bạn quá, Nana trả lời từ từ nha~",
     "Nana nghe {who} nè, cho Nana xíu thời gian nha.",
     "Hihi, {who} đợi Nana chút nhé, Nana sẽ trả lời sớm thôi."
-  ]
+  ],
+  "wake.night": ["Dậy rồi nè, đêm còn dài ghê.","Ngủ một giấc ngắn mà khỏe re.","Trời còn tối, ra hiên ngắm sao xíu nha.","Nana thức rồi, ai còn thức không nè?","Đêm yên ghê, nghe cả tiếng dế.","Ngủ ba mươi phút là đủ rồi nha.","Dậy thôi, đêm nay còn nhiều việc nhỏ.","Trăng còn sáng lắm, đi dạo xíu nha."],
+  "night.round.open": ["Đi xem tụi nhỏ ngủ ngon không nè.","Một vòng chuồng trại rồi về nha.","Nhẹ chân thôi, kẻo tụi nó thức.","Đêm rồi, xem chuồng nào cũng đóng chưa.","Đi kiểm tra các bé một chút.","Xem gà, heo, thỏ có sao không nè.","Trước khi chill, đi một vòng đã.","Mắt quen bóng tối rồi, đi thôi."],
+  "night.round.mid": ["Ngủ ngon nha mấy bé.","Suỵt, bé này đang ngáy kìa.","Ổn hết rồi, yên tâm.","Chốt chuồng chắc rồi nè.","Máng nước còn đầy, tốt quá.","Bé này nằm sát nhau cho ấm.","Không có cáo đâu, ngủ đi nha.","Đếm đủ rồi, không thiếu bé nào."],
+  "night.round.close": ["Yên tâm rồi, tụi nó ngủ ngon hết.","Xong một vòng, về hiên thôi.","Chuồng trại ổn cả, nhẹ cả người.","Mai các bé dậy sớm lắm đó.","Đêm nay êm ru.","Ngồi nghỉ chân xíu đã.","Các bé ngủ, Nana trực.","Vậy là yên rồi nha."],
+  "night.sky.open": ["Trời quang ghê, ra ngắm sao nha.","Đêm nay sao nhiều lắm.","Ra ngồi với bầu trời một lát.","Ai muốn ngắm sao cùng Nana không?","Trăng sáng quá, không ngủ nổi.","Đi tìm chòm sao quen nè.","Đêm khuya là lúc đẹp nhất.","Gió mát, trời trong, ra thôi."],
+  "night.sky.mid": ["Kìa, sao băng!","Ngôi kia sáng nhất nè.","Đếm tới đâu rồi ta… quên mất.","Mọi người ước gì chưa?","Bên kia là chòm Bắc Đẩu đó.","Trăng như cái bánh flan.","Yên quá, nghe cả tiếng gió.","Sao nhấp nháy như chào mình."],
+  "night.sky.close": ["Ngắm đủ rồi, về thôi.","Mai ngắm tiếp nha.","Đẹp ghê, nhớ hoài luôn.","Lạnh tay rồi, vào nhà nè.","Cảm ơn bầu trời đêm nay.","Sao vẫn ở đó, mai gặp lại.","Ngồi lâu quá, đứng dậy vươn vai.","Đêm nay đáng nhớ ghê."],
+  "night.snack.open": ["Đói bụng xíu, ăn khuya nha.","Nấu gì nhẹ nhẹ ăn khuya nè.","Đêm dài thì phải có ăn khuya.","Nhóm lửa nhỏ thôi, ấm bếp.","Hâm lại nồi cháo nha.","Ăn khuya mà không ai thấy hen.","Bụng kêu rồi nè.","Một chén nhỏ thôi là đủ."],
+  "night.snack.close": ["No rồi, rửa bát cái đã.","Ấm bụng ghê.","Ăn khuya ngon nhất trên đời.","Dọn gọn rồi nè.","Xong bữa khuya, đi làm tiếp.","Bếp sạch, lửa tắt, yên tâm.","Mai lại ăn khuya nữa nha.","Ngon quá trời luôn."]
 }

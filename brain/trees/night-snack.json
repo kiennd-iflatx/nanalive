@@ -1,0 +1,363 @@
+{
+  "version": "1.0.0",
+  "name": "night-snack",
+  "desc": "(interaction-first) Đêm: ăn khuya nhẹ trong bếp (hâm cháo, gọt táo), rồi rửa bát.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "30",
+    "name": "Sequence",
+    "desc": "night-snack",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "7",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ăn khuya trong bếp",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "night"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "night.snack.open",
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "stove"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Nhóm lửa bếp nhỏ",
+              "cam": "INSERT",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_stoke",
+              "sec": 6,
+              "secMax": 8
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "24",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2,
+          "maxMin": 3
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "23",
+            "name": "Shuffle",
+            "desc": "A: món khuya",
+            "args": {
+              "wrap": true
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "11",
+                "name": "Sequence",
+                "desc": "Hâm nồi cháo nhỏ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "8",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "stove"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "9",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Hâm nồi cháo nhỏ",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "10",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_stir",
+                      "sec": 10,
+                      "secMax": 12
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "15",
+                "name": "Sequence",
+                "desc": "Gọt quả táo",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "12",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "counter"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "13",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Gọt quả táo",
+                      "cam": "INSERT",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "14",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_peel",
+                      "sec": 8,
+                      "secMax": 10
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "18",
+                "name": "Sequence",
+                "desc": "Nếm thử",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "16",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Nếm thử",
+                      "cam": "CLOSE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "17",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_taste",
+                      "sec": 4,
+                      "secMax": 5,
+                      "face": "happy"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "22",
+                "name": "Sequence",
+                "desc": "Ngồi ăn khuya",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "19",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "diningTable"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "20",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngồi ăn khuya",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "21",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_tea",
+                      "sec": 8,
+                      "secMax": 10
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "29",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "25",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "sink"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "26",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Rửa cái bát",
+              "cam": "INSERT",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "27",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_wash_dishes",
+              "sec": 8,
+              "secMax": 10
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "28",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "night.snack.close",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

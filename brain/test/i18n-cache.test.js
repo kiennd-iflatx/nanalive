@@ -59,8 +59,8 @@ test('the AI path stores a line the model translated with it; a mock mind (no tr
 
 test('night cat: a Japanese viewer gets English meanwhile, Japanese once cached; Vietnamese stays Vietnamese', async () => {
   const { makeSim } = await import('../src/scene/sim.js');
-  const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-  const sim = makeSim({ layer: 'bt', gameClock: true, start });
+  const start = Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */;
+  const sim = makeSim({ layer: 'bt', start, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

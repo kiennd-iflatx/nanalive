@@ -1,0 +1,363 @@
+{
+  "_doc": "Fun picks (owner 20/12: 'Gà mái bốc quẻ' and the like; brain/src/bt/live/picks.js). A viewer's small question gets ONE answer acted out on camera (tree = brain/trees/<tree>.json, a side tree ending with Say pick.result), the same for that viewer all day (a hash of the viewer, the Vietnam date and the pick id). triggers / notIf = what to look for in the plain line (no accents, lower case, whole words); the first pick that matches wins (order matters: the yes/no pick last). serious = words that send a line the normal gentle way (health, money, real decisions). options = the choices ({pick} in the lines), or optionsFrom 'recipes' (the dishes she knows). lines: ack (said at once), result (after the act), again (the same ask again today), offer (after it, offerChance: 'cả chat chọn giùm'), cat (the cat's line, PetSay pick.cat); each { vi: [...], en: [...] } ({who} {pick}). follow = the next days: right / wrong words and lines. No model call. Adding a pick = an entry here + its tree.",
+  "followDays": 3,
+  "serious": [
+    "thuoc",
+    "benh",
+    "bac si",
+    "kham benh",
+    "phau thuat",
+    "mo tim",
+    "co thai",
+    "mang thai",
+    "pha thai",
+    "tu tu",
+    "tu sat",
+    "chet",
+    "dau tu",
+    "chung khoan",
+    "co phieu",
+    "crypto",
+    "bitcoin",
+    "coin",
+    "vay tien",
+    "vay no",
+    "no nan",
+    "lo de",
+    "danh bac",
+    "ca do",
+    "xo so",
+    "ly hon",
+    "chia tay",
+    "nghi viec",
+    "bo hoc",
+    "ket hon",
+    "medicine",
+    "doctor",
+    "surgery",
+    "pregnant",
+    "abortion",
+    "suicide",
+    "kill",
+    "invest",
+    "stock",
+    "stocks",
+    "loan",
+    "debt",
+    "gamble",
+    "gambling",
+    "bet",
+    "lottery",
+    "divorce",
+    "break up",
+    "quit my job",
+    "drop out",
+    "marry"
+  ],
+  "picks": [
+    {
+      "id": "exam",
+      "tree": "pick-hens",
+      "title": "Gà bốc quẻ",
+      "triggers": [
+        "dap an",
+        "chon a b c",
+        "a b c hay d",
+        "a b c d",
+        "abcd",
+        "a hay b hay c",
+        "cau nao dung",
+        "khoanh cau nao",
+        "trac nghiem",
+        "which answer",
+        "pick an answer",
+        "a b c or d",
+        "multiple choice"
+      ],
+      "notIf": [],
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "offerChance": 0.6,
+      "lines": {
+        "ack": {
+          "vi": [
+            "Để gà nhà Nana bốc quẻ cho {who} nha!",
+            "Gà trưởng phòng ơi, ra làm việc nè! Chờ xíu nha {who}."
+          ],
+          "en": [
+            "Let my hens pick one for you, {who}!",
+            "Head hen, you have a job! One sec, {who}."
+          ]
+        },
+        "result": {
+          "vi": [
+            "Gà trưởng phòng vừa mổ vào {pick}! Nhưng gà nhà Nana đoán trúng 25% thôi á, tối nay ôn bài thêm nha {who}. Chúc thi tốt!",
+            "Gà mổ ô {pick} nè {who}! Gà học dốt lắm, chỉ cho vui thôi, nhớ ôn bài kỹ nha. Chúc thi tốt~",
+            "Quẻ của {who}: {pick}! Gà không chắc đâu nha, đọc kỹ đề rồi tự tin lên. Thi tốt nha!"
+          ],
+          "en": [
+            "The head hen picked {pick}! Her accuracy is 25%, no cap. Study a bit tonight, good luck, {who}!",
+            "The hen pecked {pick}, {who}! She never studied, so it is just for fun. Review well, good luck~"
+          ]
+        },
+        "again": {
+          "vi": [
+            "Gà chọn {pick} rồi mà {who}, gà không đổi ý đâu! Ôn bài thêm cho chắc nha~",
+            "Vẫn là {pick} nha {who}, quẻ một ngày một lần thôi. Nhớ ôn bài nha!"
+          ],
+          "en": [
+            "The hen already picked {pick}, {who}, she never changes her mind! Study a bit more~"
+          ]
+        },
+        "offer": {
+          "vi": [
+            "Hay để cả chat chọn giùm {who}? Gõ \"cả chat chọn giùm\" nha!"
+          ],
+          "en": [
+            "Or let the chat pick for you, {who}? Type \"let chat decide\"!"
+          ]
+        }
+      },
+      "follow": {
+        "right": {
+          "words": [
+            "trung roi",
+            "dung roi",
+            "chon dung",
+            "gà đúng",
+            "ga dung",
+            "got it right",
+            "it was right",
+            "was correct"
+          ],
+          "vi": [
+            "Gà được tăng lương! Chúc mừng {who} nha~",
+            "Trúng {pick} hả! Tối nay gà được thêm thóc, chúc mừng {who}!"
+          ],
+          "en": [
+            "The hen gets a raise! Congrats, {who}~"
+          ]
+        },
+        "wrong": {
+          "words": [
+            "trat roi",
+            "sai roi",
+            "tach roi",
+            "truot roi",
+            "chon sai",
+            "was wrong",
+            "got it wrong"
+          ],
+          "vi": [
+            "Gà bị phạt nhịn thóc 1 bữa. Lần sau {who} ôn bài kỹ là khỏi cần gà nha~",
+            "Gà xin lỗi {who}, gà đi học lại đây. Lần sau mình cố hơn nha!"
+          ],
+          "en": [
+            "The hen skips one meal as punishment. Next time study hard, {who}, no hen needed~"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lucky",
+      "tree": "pick-cat",
+      "title": "Mèo bói may mắn",
+      "triggers": [
+        "may man khong",
+        "co may khong",
+        "hom nay may man",
+        "mau may man",
+        "do may man",
+        "lucky today",
+        "am i lucky",
+        "lucky color",
+        "lucky colour",
+        "my luck"
+      ],
+      "notIf": [],
+      "options": [
+        "màu vàng nắng",
+        "màu xanh lá",
+        "màu hồng đào",
+        "màu xanh biển",
+        "bánh flan",
+        "trà gừng",
+        "một quả trứng gà",
+        "chiếc mũ len",
+        "bông hướng dương",
+        "cái muỗng gỗ",
+        "một ngôi sao băng",
+        "chiếc lá đỏ"
+      ],
+      "offerChance": 0.3,
+      "lines": {
+        "ack": {
+          "vi": [
+            "Để Mèo bói cho {who} nha, Mèo linh lắm đó!"
+          ],
+          "en": [
+            "Let the cat read your luck, {who}, she is very wise!"
+          ]
+        },
+        "cat": {
+          "vi": [
+            "Meo~ hôm nay may mắn của {who} là: {pick}!",
+            "Prừ~ Mèo thấy {pick} sẽ mang may cho {who} đó."
+          ],
+          "en": [
+            "Meow~ your lucky thing today, {who}: {pick}!"
+          ]
+        },
+        "result": {
+          "vi": [
+            "Mèo phán rồi nha {who}: {pick} là bùa may hôm nay! Nhưng may nhất là {who} vui cả ngày~",
+            "Bùa may của {who} hôm nay: {pick}! Mèo nói đó, tin một nửa thôi nha hihi."
+          ],
+          "en": [
+            "The cat says your lucky charm today is {pick}, {who}! The luckiest thing is a happy day though~"
+          ]
+        },
+        "again": {
+          "vi": [
+            "Mèo nói rồi mà {who}: {pick}! Mèo không bói hai lần một ngày đâu~"
+          ],
+          "en": [
+            "The cat already said it, {who}: {pick}! Once a day only~"
+          ]
+        },
+        "offer": {
+          "vi": [
+            "Hay hỏi cả chat xem {who} may không? Gõ \"cả chat chọn giùm\" nha~"
+          ],
+          "en": [
+            "Or ask the chat, {who}? Type \"let chat decide\"~"
+          ]
+        }
+      }
+    },
+    {
+      "id": "eat",
+      "tree": "pick-recipe",
+      "title": "Rút thẻ món ăn",
+      "triggers": [
+        "an gi bay gio",
+        "an gi gio",
+        "nay an gi",
+        "toi nay an gi",
+        "trua nay an gi",
+        "nen an gi",
+        "an gi day",
+        "what should i eat",
+        "what to eat",
+        "what do i eat"
+      ],
+      "notIf": [
+        "nana an gi",
+        "ban an gi",
+        "nana an chua",
+        "you eat"
+      ],
+      "optionsFrom": "recipes",
+      "offerChance": 0.3,
+      "lines": {
+        "ack": {
+          "vi": [
+            "Để Nana rút một thẻ trong hộp công thức cho {who} nha!"
+          ],
+          "en": [
+            "Let me pull a card from my recipe box for you, {who}!"
+          ]
+        },
+        "result": {
+          "vi": [
+            "Thẻ ra món {pick} nè {who}! Ăn ngon miệng nha~",
+            "Hộp công thức nói: {pick}! Thử đi {who}, Nana thèm luôn rồi."
+          ],
+          "en": [
+            "The card says {pick}, {who}! Enjoy your meal~"
+          ]
+        },
+        "again": {
+          "vi": [
+            "Thẻ hôm nay của {who} là {pick} rồi nha, ăn đi cho nóng~"
+          ],
+          "en": [
+            "Your card today is {pick}, {who}, eat it while it is warm~"
+          ]
+        },
+        "offer": {
+          "vi": [
+            "Hay để cả chat chọn món giùm {who}? Gõ \"cả chat chọn giùm: món 1, món 2\" nha!"
+          ],
+          "en": [
+            "Or let the chat choose, {who}? Type \"let chat decide: dish 1, dish 2\"!"
+          ]
+        }
+      }
+    },
+    {
+      "id": "yesno",
+      "tree": "pick-coin",
+      "title": "Bói chẵn lẻ",
+      "triggers": [
+        "co nen",
+        "nen hay khong",
+        "nen khong",
+        "co hay khong",
+        "yes or no",
+        "should i",
+        "should we"
+      ],
+      "notIf": [
+        "nana co nen",
+        "nana nen"
+      ],
+      "options": [
+        "có",
+        "không",
+        "có, nhưng từ từ thôi",
+        "để mai tính"
+      ],
+      "offerChance": 0.5,
+      "lines": {
+        "ack": {
+          "vi": [
+            "Để Nana bói chẵn lẻ cho {who} nha, cho vui thôi đó!"
+          ],
+          "en": [
+            "Let me count it out on my fingers for you, {who}, just for fun!"
+          ]
+        },
+        "result": {
+          "vi": [
+            "Ngón tay của Nana nói: {pick}! Bói vui thôi nha {who}, quyết thật thì {who} tự nghĩ kỹ nha~",
+            "Chẵn lẻ ra: {pick}! Nana bói trật hoài á, {who} nghe vui thôi nha."
+          ],
+          "en": [
+            "My fingers say: {pick}! Just for fun, {who}, the real choice is yours~"
+          ]
+        },
+        "again": {
+          "vi": [
+            "Ngón tay Nana nói {pick} rồi mà {who}, hihi, một ngày bói một lần thôi~"
+          ],
+          "en": [
+            "My fingers already said {pick}, {who}, once a day~"
+          ]
+        },
+        "offer": {
+          "vi": [
+            "Hay hỏi cả chat luôn {who}? Gõ \"cả chat chọn giùm: có, không\" nha!"
+          ],
+          "en": [
+            "Or ask the chat, {who}? Type \"let chat decide: yes, no\"!"
+          ]
+        }
+      }
+    }
+  ]
+}

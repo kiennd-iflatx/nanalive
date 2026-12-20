@@ -1,0 +1,120 @@
+{
+  "version": "1.0.0",
+  "name": "pick-cat",
+  "desc": "(fun pick) Hôm nay may không: Mèo chọn màu / món / đồ may mắn của người xem.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "9",
+    "name": "Sequence",
+    "desc": "pick-cat",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "1",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Hỏi Mèo quẻ may mắn cho {who}",
+          "cam": "MED",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "2",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 3,
+          "secMax": 4
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "PetSay",
+        "desc": "",
+        "args": {
+          "key": "pick.cat"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "home_look",
+          "sec": 3,
+          "secMax": 4,
+          "face": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Báo kết quả cho {who}",
+          "cam": "CLOSE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "6",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.result",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "7",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_clap",
+          "sec": 2,
+          "secMax": 3,
+          "face": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "8",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "pick.offer",
+          "kind": "reply"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

@@ -53,11 +53,12 @@ test('study with Nana: at the real Vietnam time of the data (09:00), 2 rounds fo
   await sim.advance(14 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'focus'));
   const tFocus = sim.now();
   assert.equal(L.job?.id, 'study');
-  sim.chat('Bin', 'Nana ơi hôm nay ăn gì vậy'); sim.chat('Bin', 'Nana ơi trả lời đi');
+  sim.chat('Bin', 'Nana ơi hôm nay vui không'); sim.chat('Bin', 'Nana ơi trả lời đi');
   await sim.advance(20e3);
   const said = says(sim, tFocus);
-  assert.equal(said.filter((t) => matches(t, 'study.busy')).length, 1, `one busy line: ${said}`); // (busyGapSec: the second is quiet)
-  assert.equal(L.stats.calls.answer, 0);
+  // (interaction-first §4: chat beats every job) during focus she answers as usual, the pen goes on: no "busy" line
+  assert.ok(said.some((t) => /Bin/.test(t)) && !said.some((t) => matches(t, 'study.busy')), `answered while studying: ${said}`);
+  assert.equal(L.job?.id, 'study', 'still studying');
   await sim.advance(6 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'off'));
   const st = sim.cmds(t0).filter((c) => c.op === 'study');
   assert.deepEqual(st.map((c) => [c.phase, c.round]), [['focus', 1], ['break', 1], ['focus', 2], ['off', undefined]]);
@@ -115,7 +116,7 @@ test('names: viewers name the animals; none by default; first name wins alone; u
   sim.chat('Nam', 'đặt tên cho bé mèo là Nana'); // (a name she does not take)
   await sim.advance(8000);
   const s = says(sim, t1);
-  assert.ok(s.some((t) => /Lan.*Mơ/.test(t)) && s.some((t) => /chưa đặt tên được nha Hoa/.test(t)) && s.some((t) => /Nam|tên/.test(t) && !/Mơ/.test(t) && L.b.memory.meta.liveNames.cat === undefined), s.join('|'));
+  assert.ok(s.some((t) => /Lan.*Mơ/.test(t)) && s.some((t) => /Hoa/.test(t) && /chưa đặt tên/i.test(t)) && s.some((t) => /Nam|tên/.test(t) && !/Mơ/.test(t) && L.b.memory.meta.liveNames.cat === undefined), s.join('|'));
   assert.equal(L.b.memory.meta.liveNames.cat, undefined);
   sim.send({ t: 'hello', who: 'nana' }); // the page starts again: it gets the whole table
   await sim.advance(2000);
@@ -157,34 +158,41 @@ test('polls: asked for, a question of the data that fits, votes counted from cha
   await sim.advance(70e3);
   const s = says(sim, t0);
   assert.ok(sim.cmds(t0).some((c) => c.op === 'poll' && c.off));
-  assert.ok(s.some((t) => /trà hoa cúc/.test(t) && matches(t, 'poll.result')), s.join('|'));
+  assert.ok(s.some((t) => /trà hoa cúc/.test(t) && /Bin/.test(t) && /Lan/.test(t) && matches(t, 'poll.resultWho')), s.join('|')); // (the voters named)
   await sim.advance(90e3, () => L.job?.id === 'tea');
   assert.ok(L.job?.id === 'tea' && L.job.topic === 'trà hoa cúc', `${L.job?.id} ${L.job?.topic}`);
   // nothing fits: a soft "later"
   L.live.data.polls.items = [];
-  const t1 = sim.now(); sim.chat('Lan', 'cho tui chọn đi'); await sim.advance(2000);
-  assert.ok(says(sim, t1).some((t) => matches(t, 'poll.later')));
+  const t1 = sim.now(); sim.chat('Lan', 'cho tui chọn đi'); await sim.advance(6000); // (the say budget: ≥ 4 s after her last line)
+  assert.ok(says(sim, t1).some((t) => matches(t, 'poll.later')), says(sim, t1).join('|'));
 });
 
-test('polls on her own: at most one in everyMin real minutes, only while someone chats', async () => {
+test('polls on her own (interaction-first pace): nobody chats: rare (idleEveryMin); busy chat: one every busyEveryMin, not before', async () => {
   const { sim, L } = mk();
   await sim.start();
   L.live.data.polls.items = LIVE.polls.items.filter((i) => i.id === 'tea');
   L.live.data.study.times = [];
-  L.live.data.polls.durationMin = 0.5; L.live.data.polls.everyMin = 10;
+  L.live.data.polls.durationMin = 0.5;
+  L.live.data.polls.pace = { busyPeople: 2, busyLines: 6, windowMin: 10, busyEveryMin: 10, quietEveryMin: 30, idleEveryMin: 60 };
+  L.live.data.polls.items[0].hours = [0, 24];
   await sim.advance(10 * 60e3, () => L.hour() >= 10);
   const t0 = sim.now();
-  await sim.advance(8 * 60e3);
-  assert.equal(sim.cmds(t0).filter((c) => c.op === 'poll' && !c.off).length, 0, 'nobody chats: no poll');
-  sim.chat('Bin', 'chào Nana'); await sim.advance(90e3);
-  assert.equal(sim.cmds(t0).filter((c) => c.op === 'poll' && !c.off).length, 1);
-  for (let i = 0; i < 5; i += 1) { sim.chat('Bin', 'Nana xinh quá'); await sim.advance(60e3); }
-  assert.equal(sim.cmds(t0).filter((c) => c.op === 'poll' && !c.off).length, 1, 'not again within everyMin');
+  const polls = () => sim.cmds(t0).filter((c) => c.op === 'poll' && !c.off).length;
+  await sim.advance(40 * 60e3);
+  assert.ok(polls() <= 1, `nobody chats: at most one in idleEveryMin (${polls()})`);
+  const n0 = polls(); const t1 = sim.now();
+  for (let i = 0; i < 12; i += 1) { sim.chat(i % 2 ? 'Bin' : 'Mai', 'Nana xinh quá'); await sim.advance(60e3); }
+  const busy = sim.cmds(t1).filter((c) => c.op === 'poll' && !c.off);
+  assert.ok(busy.length >= 1 && busy.length <= 2, `busy chat: ${busy.length} in 12 min`);
+  for (let i = 1; i < busy.length; i += 1) assert.ok(busy[i].at - busy[i - 1].at >= 10 * 60e3 - 1000, 'not again within busyEveryMin');
+  void n0;
 });
 
 test('schedule: the animals alternate morning / evening by game day; the diary pin only after a memorable day; a story each game night (3-5 lines verbatim), never repeated within the bank', async () => {
   const { sim, L } = mk();
   await sim.start();
+  L.live.S.polls = false; // (interaction-first: her own polls come with nobody chatting too; a poll makes the day memorable: off here)
+  const nj = L.live.noteJournal.bind(L.live); L.live.noteJournal = (e) => { if (e?.kind === 'poll_end') nj(e); }; // (only the test's own memorable mark: a project step by chance must not decide)
   L.live.data.study.times = [];
   const launched = [];
   const real = L.live.launch.bind(L.live);

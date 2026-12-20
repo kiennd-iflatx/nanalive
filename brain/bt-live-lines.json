@@ -197,5 +197,43 @@
     "Chiều nào Nana cũng kể một chuyện vui, hôm nay chuyện này nè.",
     "Tới giờ chuyện nhảm mà có lý của Nana rồi nè.",
     "Nghỉ tay xíu, Nana kể chuyện vui cho mọi người nghe nha."
+  ],
+  "wake.chat": [
+    "Ưm… ai gọi Nana đó? À, {who} hả, Nana dậy rồi nè~",
+    "Oáp… {who} ơi, Nana nghe nè, dậy liền đây.",
+    "Hửm… {who} ghé hả? Đợi Nana dụi mắt cái nha.",
+    "Mèo gọi dậy rồi nè, chào {who}, Nana tỉnh rồi~"
+  ],
+  "wake.chat.en": [
+    "Mm… who's calling? Oh, {who}, I'm up~",
+    "*yawn* {who}, I hear you, getting up.",
+    "Hm… {who} dropped by? Let me rub my eyes."
+  ],
+  "poll.resultWho": [
+    "{who} chọn {label}, vậy làm {label} nha!",
+    "{label} thắng nè, cảm ơn {who} nha, làm liền!",
+    "Theo ý {who}: {label}! Bắt tay vào thôi~",
+    "{who} bầu {label}, Nana làm ngay đây."
+  ],
+  "poll.viewer.result": [
+    "Cả chat chọn {label} cho {for} nè! Cảm ơn {who} nha~",
+    "{label} thắng! {for} ơi, {who} chọn giùm rồi đó.",
+    "Kết quả cho {for}: {label}, nhờ {who} đó nha."
+  ],
+  "poll.viewer.none": [
+    "Chưa ai chọn giùm {for} hết, vậy {label} nha, hên xui đó~",
+    "Chat im quá, Nana chọn đại {label} cho {for} nha."
+  ],
+  "poll.viewer.queued": [
+    "Bình chọn này còn {left} nữa, xong Nana mở của {who} liền nha!",
+    "Đợi {left} nữa nha {who}, xong cái này là tới bình chọn của {who}."
+  ],
+  "poll.viewer.full": [
+    "Đang xếp hàng mấy bình chọn rồi {who} ơi, lát nữa nha.",
+    "Hàng chờ đầy rồi nè {who}, chút nữa Nana mở cho nha."
+  ],
+  "poll.viewer.bad": [
+    "Mấy lựa chọn đó Nana không đưa lên được {who} ơi, đổi cái khác nha.",
+    "{who} cho Nana hai tới bốn lựa chọn dễ thương nha."
   ]
 }

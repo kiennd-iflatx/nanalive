@@ -23,7 +23,7 @@ test('the bank: every Say of the trees has its key; ≥ 8 lines a key (a project
     walk(read(`trees/${f}`).root);
   }
   const bad = [];
-  for (const k of keys) if (!BANK[k] && !['greet', 'rainOut', 'morningThanks'].includes(k)) bad.push(`no lines for ${k}`);
+  for (const k of keys) if (!BANK[k] && !['greet', 'rainOut', 'morningThanks'].includes(k) && !k.startsWith('pick.')) bad.push(`no lines for ${k}`); // (pick.*: bt-picks.json, by pick)
   for (const k of bankKeys(BANK)) {
     const lines = BANK[k]; const need = k.startsWith('project.') ? 4 : 8;
     if (minFit(lines) < need) bad.push(`${k}: ${minFit(lines)} lines at the worst season/weather/hour (≥ ${need})`);
@@ -82,7 +82,9 @@ test('a restart: what she said is remembered (memory meta.saidLines), the new br
 
 test('24 h of the day (bt-sim, a fair cost): not one line twice within 2 hours, no two lines in a row with the same opening, the cost ≤ 0.2 USD / day', async (t) => {
   const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-  const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed: 7 }), seed: 7, stepMs: 250, start });
+  // (interaction-first D: a quiet room's lines go to the reply model, a cost the owner chose; measured by scripts/live-sim.js
+  // quiet. Here the job layer's own cost, as before)
+  const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed: 7 }), seed: 7, stepMs: 250, start, cfgOverrides: { bt: { quietModel: false } } });
   await sim.start();
   for (let m = 0; m < 24 * 60; m += 5) {
     const h = new Date(sim.now()).getHours();

@@ -277,7 +277,8 @@ export class Director {
     for (const [kind, g] of this.gather) if (now - g.at >= this.S.momentGatherSec * 1000) { this.gather.delete(kind); this.play(kind, g.names, now); }
     // the morning: the home things a viewer asked for in the night (she was asleep): now
     const tm = this.meta.thingsMorning;
-    if (Array.isArray(tm) && tm.length && !this.L.asleep() && !/^(wake|bedtime)$/.test(this.L.job?.tree || '') && this.L.hour() >= 6 && this.L.hour() < 21 && this.canChange(now)) {
+    // (interaction-first: she is awake all night but her half hour of sleep: "the morning" = when she is up again)
+    if (Array.isArray(tm) && tm.length && !this.L.asleep() && !this.L.bedTime() && !/^(wake|wake-night|bedtime)$/.test(this.L.job?.tree || '') && this.canChange(now)) {
       const x = tm.shift();
       const info = THING_INFO.find((i) => i.kinds[0] === x.kind);
       if (info) this.onThing({ ev: { from: x.who, text: '' }, seq: 0 }, info, now, { morning: true });
@@ -285,7 +286,7 @@ export class Director {
     }
     // the morning: the moments that came in the night
     const p = this.moments.pending;
-    if (p.length && !this.L.asleep() && !/^(wake|bedtime)$/.test(this.L.job?.tree || '') && this.L.hour() >= 6 && this.L.hour() < 21) {
+    if (p.length && !this.L.asleep() && !this.L.bedTime() && !/^(wake|wake-night|bedtime)$/.test(this.L.job?.tree || '')) {
       const byKind = new Map();
       for (const x of p.splice(0)) byKind.set(x.kind, [...(byKind.get(x.kind) || []), x.who]);
       for (const [kind, names] of byKind) this.play(kind, [...new Set(names)], now);

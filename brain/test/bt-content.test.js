@@ -174,7 +174,7 @@ test('rain while the washing is out: a line, her job wraps up, she runs to bring
   sim.weather = 'rain';
   await sim.advance(120_000, () => L.job?.id === 'laundry-rain');
   assert.equal(L.job?.id, 'laundry-rain', `now: ${L.job?.id}`);
-  assert.ok(says(sim, t0).some((c) => /đồ phơi/i.test(c.text)), says(sim, t0).map((c) => c.text).join(' | '));
+  assert.ok(says(sim, t0).some((c) => /đồ phơi|thu đồ/i.test(c.text)), says(sim, t0).map((c) => c.text).join(' | '));
   assert.equal(L.history.rows.at(-1).id, 'tea', 'the tea wrapped up first');
   await sim.advance(180_000, () => !L.job || L.job.id !== 'laundry-rain');
   assert.ok(L.doneToday('laundry-rain'));

@@ -14,11 +14,12 @@ import { Polls } from './polls.js';
 import { Schedule } from './schedule.js';
 import { Holidays } from './holiday.js';
 import { Viewers } from './viewers.js';
+import { Picks } from './picks.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', picks: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const NOT_BUSY = /^(wake|bedtime|sleep)$/;
+const NOT_BUSY = /^(wake|wake-night|bedtime|sleep)$/;
 
 export class Live {
   constructor(layer) {
@@ -35,6 +36,7 @@ export class Live {
     this.schedule = new Schedule(this);
     this.holidays = new Holidays(this);
     this.viewers = new Viewers(this);
+    this.picks = new Picks(this);
   }
 
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
@@ -46,6 +48,7 @@ export class Live {
     const L = this.L;
     const entry = L.jobs.find((j) => j.id === id);
     if (!entry || L.asleep() || L.crisis()) return false;
+    if (id !== 'study' && this.study.active()) return false; // (a study session is never cut by a pin or a poll)
     const cur = L.job;
     if (cur && (cur.requestedBy || L.isAnchor(cur) || NOT_BUSY.test(cur.tree) || cur.id === id)) return false;
     const ready = L.decision.ready;
@@ -69,7 +72,10 @@ export class Live {
   holidayOn(id) { return this.on('holidays') && this.holidays.on(id); }
 
   /** a bank key whose lines are made now (the story's next line); null = the bank's own lines */
-  dynamicLines(key) { return key === 'story.line' && this.on('schedule') ? this.schedule.storyLine() : null; }
+  dynamicLines(key) {
+    if (key.startsWith('pick.')) return this.picks.dynamicLines(key);
+    return key === 'story.line' && this.on('schedule') ? this.schedule.storyLine() : null;
+  }
 
   /** the animals' names in a line she says */
   decorate(text) { return this.on('names') ? this.names.decorate(text) : text; }
@@ -83,6 +89,7 @@ export class Live {
     if (!this.S.enabled) return false;
     const who = rec.ev.from; const text = rec.ev.text || '';
     this.lastChatAt = now;
+    this.polls.noteChat(who, now);
     const L = this.L;
     const personal = L.b.safety.hasPersonalData(text);
     if (this.on('polls') && this.polls.isOn() && this.polls.onVote(who, text, now)) return true;
@@ -91,6 +98,7 @@ export class Live {
     if (back === 'back+greeting') return true;
     if (personal) return false;
     if (this.on('names') && this.names.onChat(who, text, now)) return true;
+    if (this.on('picks') && this.picks.onChat(who, text, now)) return true; // (fun picks: the hens peck an answer…)
     if (this.on('study') && this.study.onAsk(who, text, now)) return true;
     if (this.on('polls') && this.polls.onAsk(who, text, now)) return true;
     if (this.on('study') && this.study.onChatBusy(who, now)) return true;

@@ -1,29 +1,30 @@
-// The game clock (app/game-copy/shared/world-clock.ts + director/film/rules.js hourOfDayT; the owner keeps it as it
-// is): one game day = 90 real minutes, phases morning 20' (6-12 h), afternoon 20' (12-17 h), evening 20' (17-20 h),
-// night 30' (20-6 h). And the script's four parts of the day (docs/NANA-SCRIPT.md §2.1), which a job must not cross.
-export const PHASES = [[20, 6, 12], [20, 12, 17], [20, 17, 20], [30, 20, 30]];
-const DAY_MIN = PHASES.reduce((s, p) => s + p[0], 0);
+// The brain's side of the live clock. The ONE source is app/src/live-clock.js (data + the flag real | game); this file
+// only keeps the mode the brain runs on (config.json `clock`, env NANA_CLOCK; default real Vietnam time) and the helpers
+// the layer uses. The hour itself comes from the page's state report (state.hour), which reads the same module.
+// Also the script's four parts of the day (docs/NANA-SCRIPT.md §2.1), which a job must not cross.
+import { LIVE_CLOCK, clockMode, hourAt, realMinUntil as minUntil, hoursOfRealMin as hoursOf, vnHourAt } from '../../../app/src/live-clock.js';
 
-// The game hour at ms real time after a game 6:00.
+export { LIVE_CLOCK, vnHourAt };
+let MODE = clockMode(process.env.NANA_CLOCK);
+/** the mode the brain runs on ('real' | 'game'); set once by the Brain from its config */
+export function setClockMode(flag) { MODE = clockMode(flag ?? process.env.NANA_CLOCK); return MODE; }
+export const getClockMode = () => MODE;
+/** the live hour at ms since epoch (before the page's first state report) */
+export const clockHourAt = (now) => hourAt(now, MODE);
+
+// The game clock as the old sims used it: the game hour at ms real time after a game 6:00.
+export const PHASES = LIVE_CLOCK.game.phases.map(([, min, h0, h1]) => [min, h0, h1]);
+const DAY_MIN = PHASES.reduce((s, p) => s + p[0], 0);
 export function gameHourAt(ms) {
   let x = (((ms / 60e3) % DAY_MIN) + DAY_MIN) % DAY_MIN;
   for (const [min, h0, h1] of PHASES) { if (x < min) return (h0 + (h1 - h0) * (x / min)) % 24; x -= min; }
   return 6;
 }
 
-// Real minutes from game 6:00 to game hour h.
-export function realMinOf(h) {
-  const hh = ((h % 24) + 24) % 24 < 6 ? (h % 24) + 24 : h % 24;
-  let x = 0;
-  for (const [min, h0, h1] of PHASES) { if (hh < h1) return x + (min * (hh - h0)) / (h1 - h0); x += min; }
-  return x;
-}
-
-// Real minutes from game hour h forward to game hour to (across midnight if needed).
-export function realMinUntil(h, to) {
-  const d = realMinOf(to) - realMinOf(h);
-  return d >= 0 ? d : d + DAY_MIN;
-}
+/** Real minutes from hour h forward to hour `to` (across midnight if needed), on the brain's clock. */
+export const realMinUntil = (h, to) => minUntil(h, to, MODE);
+/** The clock hours that `min` real minutes make around hour h. */
+export const hoursOfRealMin = (min, h) => hoursOf(min, h, MODE);
 
 // NANA-SCRIPT §2.1: Sáng 5-11, Chiều 11-17, Tối 17-21, Đêm 21-5.
 export const SCRIPT_PHASES = [['morning', 5, 11], ['afternoon', 11, 17], ['evening', 17, 21], ['night', 21, 29]];

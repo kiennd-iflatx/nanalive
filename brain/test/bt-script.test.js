@@ -98,8 +98,8 @@ test('§5.4 a rude line: no angry or sulky face, never repeated; one gentle chan
   assert.equal(sim.brain.bt.stats.calls.answer || 0, 0, 'no model call');
 });
 
-test('§5.4 chat while she sleeps: she does not get up; the next morning one grouped thank-you with the names', async () => {
-  const sim = makeSim({ layer: 'bt', gameClock: true, start: GAME6 });
+test('§5.4 chat while she sleeps (wakeOnChat off): she does not get up; at her 0:30 wake one grouped thank-you with the names', async () => {
+  const sim = makeSim({ layer: 'bt', start: Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);
@@ -111,14 +111,14 @@ test('§5.4 chat while she sleeps: she does not get up; the next morning one gro
   await sim.advance(30_000);
   assert.ok(!sim.cmds(t0).some((c) => c.op === 'say'), 'no line at night');
   assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && !/sleep|yawn|water/.test(c.name)), 'still in bed');
-  await sim.advance(40 * 60e3, () => L.history.rows.some((r) => r.id === 'wake' && r.at > t0));
+  await sim.advance(40 * 60e3, () => L.history.rows.some((r) => r.id === 'wake-night' && r.at > t0));
   const thanks = says(sim, t0).filter((c) => /Mây|Bin/.test(c.text) && /cảm ơn/i.test(c.text)); // (bt-lines.json morningThanks)
   assert.equal(thanks.length, 1, `one morning line (${says(sim, t0).map((c) => c.text)})`);
   assert.ok(/Mây/.test(thanks[0].text) && /Bin/.test(thanks[0].text), thanks[0].text);
 });
 
 test('§5.4 crisis words while she sleeps: the fixed support line goes out at once, a whisper; she sits up softly, then sleeps on', async () => {
-  const sim = makeSim({ layer: 'bt', gameClock: true, start: GAME6 });
+  const sim = makeSim({ layer: 'bt', start: Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

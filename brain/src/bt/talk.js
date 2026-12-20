@@ -18,8 +18,9 @@ import { BRAIN_DIR } from '../config.js';
 import { en } from '../i18n.js';
 
 export const TALK_DEFAULTS = {
-  crowdPeople: 4,        // people who wrote in the last minute from which the chat is "crowded"
-  crowdLines: 14,        // or lines in the last minute (one person alone is never a crowd below this)
+  crowdPeople: 4,        // people who wrote in the last crowdWindowSec from which the chat is "crowded"
+  crowdLines: 14,        // or lines in that window (one person alone is never a crowd below this)
+  crowdWindowSec: 60,    // (interaction-first D) a BUSY room for the reply model: crowdPeople distinct viewers in this window (config bt.talk: 300 = 5 min)
   sparseGapSec: 4,       // a quiet chat: lines ≥ this apart (the subtitle has time to be read)
   sparsePerMin: 10,
   chatterGatherSec: 1.5, // a quiet chat: chatter answered this long after it came (two lines at once: one answer)
@@ -119,7 +120,7 @@ export class Talk {
 
   // ---------- the crowd ----------
   noteLine(who, now) {
-    this.lines = this.lines.filter((x) => now - x.at < 60e3);
+    this.lines = this.lines.filter((x) => now - x.at < Math.max(60, this.S.crowdWindowSec) * 1000);
     this.lines.push({ who, at: now });
     this.lastChatAt = now;
   }
@@ -130,6 +131,8 @@ export class Talk {
     return now - (this.crowdAt ?? -Infinity) < this.S.crowdHoldSec * 1000;
   }
 
+  /** (interaction-first D) the room is busy for the reply model: crowdPeople distinct viewers in crowdWindowSec, or crowded */
+  busyRoom(now = this.now()) { return this.crowded(now) || new Set(this.lines.filter((x) => now - x.at < this.S.crowdWindowSec * 1000).map((x) => x.who)).size >= this.S.crowdPeople; }
   /** a light line in a crowded chat: kept for one line with the names */
   group(kind, who, now) {
     const g = this.groups.get(kind) || [];
@@ -154,8 +157,10 @@ export class Talk {
     const [kind, g] = ready.sort((a, b) => b[1].length - a[1].length || a[1][0].at - b[1][0].at)[0];
     // groups of several kinds (thanks, compliments, a "Nana ơi"…): one line for all of them (a crowd: the most names)
     const all = new Set([...this.groups.values()].flat().map((x) => x.who));
-    if (this.groups.size >= 2 && all.size >= 3) return { kind: 'all', at: Math.min(...[...this.groups.values()].map((x) => x[0].at)), pri: 1.5 };
-    return { kind, at: g[0].at, pri: g.length >= 2 ? 1.5 : 1 };
+    // (interaction-first) names about to wait out their minute go before the answers: every name is said
+    const late = (at) => now - at >= (this.S.waitMaxSec - 20) * 1000;
+    if (this.groups.size >= 2 && all.size >= 3) { const at = Math.min(...[...this.groups.values()].map((x) => x[0].at)); return { kind: 'all', at, pri: late(at) ? 3.5 : 1.5 }; }
+    return { kind, at: g[0].at, pri: late(g[0].at) ? 3.5 : g.length >= 2 ? 1.5 : 1 };
   }
   /** the group's line (its names), or null; the group is gone either way */
   takeGroup(kind, now) {

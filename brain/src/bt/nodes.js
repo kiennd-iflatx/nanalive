@@ -120,6 +120,12 @@ export class Say extends Node {
   }
 }
 
+// (fun picks) the cat says a line of a bank key (pet_say: the cat lifts its head, its line as a subtitle); {who} {pick}
+export class PetSay extends Node {
+  onTick(tree) { const lay = L(tree); if (lay.petSay) lay.petSay(this.args.key, tree.owner); return S; }
+  static get descriptor() { return def('PetSay', 'Action', 'Mèo nói một câu của bảng key (pet_say: mèo ngẩng đầu, câu hiện phụ đề "Mèo"). {who} {pick}.', { args: [arg('key', 'string', 'bảng câu, ví dụ pick.cat')], status: ['success'] }); }
+}
+
 export class Activity extends Node {
   onTick(tree) { const lay = L(tree); lay.activity(lay.fill(this.args.text || '{title}', tree.owner), this.args.cam || null, this.args.mood || null); return S; }
   static get descriptor() { return def('Activity', 'Action', 'Thẻ "Nana đang…" + gợi ý máy quay (EST WIDE MED CLOSE INSERT OTS FOLLOW) + không khí (calm happy emotional). Thẻ giống hệt thẻ trước thì không gửi lại.', { args: [arg('text', 'string', 'chữ trên thẻ, {title} {topic}'), arg('cam', 'string?', 'góc máy'), arg('mood', 'string?', 'calm | happy | emotional')], status: ['success'] }); }
@@ -237,7 +243,8 @@ export class Loop extends Node {
   onTick(tree) {
     const lay = L(tree);
     const now = lay.now();
-    const st = tree.getState(this) || { until: now + (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
+    const k = tree.owner.job && lay.realClock?.() ? num(lay.S.loopScale, 1) : 1; // (interaction-first: a job's loop on the 24-hour live day: bt.loopScale)
+    const st = tree.getState(this) || { until: now + k * (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
     tree.owner.loopUntil = st.until;
     for (let guard = 0; guard < 50; guard += 1) {
       if (!st.child && (now >= st.until || lay.wrapUp(tree.owner))) { tree.owner.loopUntil = null; lay.prefetchNext(); return S; }
@@ -295,7 +302,7 @@ export class PickThing extends Node {
   static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, StudyBeat, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, StudyBeat, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

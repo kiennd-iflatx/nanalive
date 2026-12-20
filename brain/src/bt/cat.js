@@ -20,13 +20,16 @@ const CAT_LINES = {
   clear: ['Meo~ ngoài trời không mưa {who} ơi, yên ắng lắm.'],
   other: ['Meo~ {who} nói gì Mèo nghe nè, nhưng Mèo chỉ biết kêu meo thôi.', 'Meo? Mèo nghe rồi, sáng mai Nana đọc lại cho nha {who}.', 'Prừ~ Mèo ngáp xíu, {who} cứ nói tiếp đi.'],
   group: ['Meo meo~ chào {names}, Nana đang ngủ nên Mèo tiếp nha.', 'Meo~ {names} ghé hả, Mèo trực đêm nè, nhỏ tiếng thôi.'],
+  // (interaction-first §3) a viewer's line wakes her: the cat goes to call her
+  calling: ['Meo~ Nana đang ngủ, để Mèo gọi Nana dậy nha {who}…', 'Meo meo! {who} chờ xíu, Mèo đi lay Nana dậy nè~', 'Prừ~ {who} tới hả, để Mèo nhảy lên giường gọi Nana nha.'],
+  callingGroup: ['Meo meo~ {names} tới đông vui ghê, để Mèo gọi Nana dậy nha!', 'Meo~ chào {names}, chờ Mèo lay Nana dậy xíu nè~'],
 };
-const FEELING = { hi: 'happy', thanks: 'loving', night: 'sleepy', bye: 'happy', feel: 'loving', compliment: 'loving', request: 'happy', wake: 'sleepy', doing: 'sleepy', time: 'puzzled', rainy: 'sad', clear: 'happy', other: 'puzzled', group: 'happy' };
+const FEELING = { calling: 'happy', callingGroup: 'happy', hi: 'happy', thanks: 'loving', night: 'sleepy', bye: 'happy', feel: 'loving', compliment: 'loving', request: 'happy', wake: 'sleepy', doing: 'sleepy', time: 'puzzled', rainy: 'sad', clear: 'happy', other: 'puzzled', group: 'happy' };
 const GREET = /(^| )(chao|xin chao|hello|helo|hi|hey|yo|alo)( |$)/;
 const WAKE = /(day di|day nao|thuc day|day chua|danh thuc|nana dau|wake up|wake)/;
 const clock = (h) => { const H = Math.floor(h) % 24; const m = Math.round((h - Math.floor(h)) * 60 / 5) * 5 % 60; return `${H} giờ${m ? ` ${m}` : ''}`; };
 
-/** -> { kind, text, feeling }; never throws. ctx: { who, names?, hour, weather, isRequest } */
+/** -> { kind, text, feeling }; never throws. ctx: { who, names?, hour, weather, isRequest, waking (her line wakes her: the cat calls her) } */
 export function catReply(text, ctx, rand = Math.random) {
   const p = plain(text);
   const u = understand(text);
@@ -44,6 +47,7 @@ export function catReply(text, ctx, rand = Math.random) {
   else if (u?.kind === 'fact' && u.what === 'weather') kind = /rain|mưa|storm/i.test(String(ctx.weather || '')) ? 'rainy' : 'clear';
   else if (u?.kind === 'fact' && u.what === 'doing') kind = 'doing';
   else if (u?.kind === 'call' || u?.kind === 'how' || GREET.test(` ${p} `)) kind = 'hi';
+  if (ctx.waking && u?.kind !== 'insult') kind = kind === 'group' ? 'callingGroup' : 'calling';
   const list = CAT_LINES[kind];
   const names = (ctx.names || [ctx.who]).join(', ').replace(/, ([^,]*)$/, ' với $1');
   const line = list[Math.floor(rand() * list.length) % list.length].replaceAll('{who}', ctx.who).replaceAll('{names}', names).replaceAll('{clock}', clock(ctx.hour ?? 0));

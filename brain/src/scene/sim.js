@@ -8,7 +8,7 @@ import path from 'node:path';
 import { loadConfig } from '../config.js';
 import { Brain } from '../brain.js';
 import { MockMind } from '../mind/mock.js';
-import { gameHourAt } from '../bt/clock.js';
+import { gameHourAt, vnHourAt } from '../bt/clock.js';
 import { mkTmp } from '../util.js';
 
 // Rough sizes of real calls (Sonnet 5.5), pessimistic: the cache is written again on every plan (5 min TTL).
@@ -48,12 +48,12 @@ export class CostedMind {
   async direct(input) { const r = await this.mock.direct(input); return { ...r, usage: EST_USAGE.direct, model: input.model || this.decideModel }; }
 }
 
-// The app's game clock (src/bt/clock.js): one game day = 90 real minutes.
-export { gameHourAt };
+// The app's game clock (src/bt/clock.js): one game day = 90 real minutes; the live clock: real Vietnam time.
+export { gameHourAt, vnHourAt };
 
 export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear', season = null, unknownOps = [] } = {}) {
   const data = mkTmp('nana-scene-');
-  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, live: { enabled: false }, ...cfgOverrides }); // (live content off in the sims unless a test asks: cfgOverrides.live)
+  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), clock: gameClock ? 'game' : 'real', bt: { enabled: layer === 'bt' }, live: { enabled: false }, ...cfgOverrides }); // (live content off in the sims unless a test asks: cfgOverrides.live)
   let t = start;
   const now = () => t;
   const brain = new Brain({ cfg, mind: mind ? mind(cfg) : null, now, durable: false, seed });
@@ -71,8 +71,9 @@ export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}
     } else if (cmd.op === 'act') at = t + (cmd.sec || 5) * 1000;
     pending.push({ at, id: cmd.id, ok, why });
   });
-  // gameClock: the hour comes from the app's 90-minute game day (starting at 6:00 game time at `start`), else the wall clock
-  const hourAt = (ms) => (gameClock ? gameHourAt(ms - start) : new Date(ms).getHours() + new Date(ms).getMinutes() / 60);
+  // gameClock: the hour comes from the app's 90-minute game day (starting at 6:00 game time at `start`), else the live
+  // clock: real Vietnam time (app/src/live-clock.js), whatever the machine's own time zone
+  const hourAt = (ms) => (gameClock ? gameHourAt(ms - start) : vnHourAt(ms));
   sim.hour = () => hourAt(t);
   const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [], ...(sim.season ? { season: sim.season } : {}) }; };
   let nextState = t;

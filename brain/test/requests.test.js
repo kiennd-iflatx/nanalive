@@ -27,8 +27,8 @@ for (const state of ['free', 'busy', 'danced']) {
   });
 }
 
-test('the table while she sleeps: nothing wakes her, no line, no face; the card says it at most once in 5 minutes', async (t) => {
-  const sim = makeSim({ layer: 'bt', gameClock: true, start: GAME6 });
+test('the table while she sleeps (wakeOnChat off): nothing wakes her, no line, no face; the card says it at most once in 5 minutes', async (t) => {
+  const sim = makeSim({ layer: 'bt', start: Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

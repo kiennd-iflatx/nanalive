@@ -1,5 +1,5 @@
 {
-  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours). stories (owner 20/12) = the funny stories (bt-stories-fun.json): a viewer asking ('kể chuyện đi', 'tell me a story': ask = what to look for in the plain text, no accents; notIf = the viewer tells their own story) gets one as soon as her hands are free (job story-fun; waitMin = how long the ask waits; askGapMin = between two asked stories; lateHour = from this game hour the answer is: the bedtime story comes soon); the pin story-fun = one in the daytime; the bedtime story stays a gentle one of bt-stories.json.",
+  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours). stories (owner 20/12) = the funny stories (bt-stories-fun.json): a viewer asking ('kể chuyện đi', 'tell me a story': ask = what to look for in the plain text, no accents; notIf = the viewer tells their own story) gets one as soon as her hands are free (job story-fun; waitMin = how long the ask waits; askGapMin = between two asked stories; lateHour = from this game hour the answer is: the bedtime story comes soon); the pin story-fun = one in the daytime; the bedtime story stays a gentle one of bt-stories.json. (interaction-first, owner 20/12) hours are hours of the LIVE clock (real Vietnam time by default). polls.pace = how often she asks by herself by the chat (busy: busyPeople in windowMin or busyLines → busyEveryMin; some chat in 30 min → quietEveryMin; nobody → idleEveryMin); a poll starts only when her job can give way, so the winner is acted out at once; poll.resultWho names the voters. polls.create = a viewer's own poll (ask = what to look for, plain no accents; their options, else the ones in their last lines, else A B C D; durationMin; queueMax). An item's qEn / option labelEn = its English. A pin with id = the same job pinned twice a day. polls.rotationMin = an item is not asked again within this many real minutes (24 h).",
   "study": {
     "focusMin": 15,
     "breakMin": 3,
@@ -190,7 +190,7 @@
   },
   "polls": {
     "everyMin": 40,
-    "durationMin": 4,
+    "durationMin": 2.5,
     "askGapMin": 15,
     "ask": [
       "binh chon",
@@ -341,8 +341,730 @@
             "topic": "nhạc vui"
           }
         ]
+      },
+      {
+        "id": "story",
+        "q": "Nana kể chuyện gì nè: {A} hay {B}?",
+        "qEn": "Which story should Nana tell: {A} or {B}?",
+        "hours": [
+          9,
+          23.5
+        ],
+        "options": [
+          {
+            "label": "chuyện cổ tích",
+            "labelEn": "a folk tale",
+            "job": "story-fun",
+            "topic": "folk"
+          },
+          {
+            "label": "chuyện bầu trời",
+            "labelEn": "a sky story",
+            "job": "story-fun",
+            "topic": "sky"
+          },
+          {
+            "label": "chuyện biển",
+            "labelEn": "a sea story",
+            "job": "story-fun",
+            "topic": "sea"
+          }
+        ]
+      },
+      {
+        "id": "go",
+        "q": "Giờ Nana ra đâu chơi: {A} hay {B}?",
+        "qEn": "Where should Nana go now: {A} or {B}?",
+        "hours": [
+          9.5,
+          17.5
+        ],
+        "options": [
+          {
+            "label": "khu vui chơi",
+            "labelEn": "the playground",
+            "job": "play"
+          },
+          {
+            "label": "câu cá",
+            "labelEn": "fishing",
+            "job": "fish"
+          },
+          {
+            "label": "đi dạo",
+            "labelEn": "a walk",
+            "job": "walk"
+          }
+        ]
+      },
+      {
+        "id": "feed",
+        "q": "Nana thăm bé nào trước: {A} hay {B}?",
+        "qEn": "Which animals should Nana visit first: {A} or {B}?",
+        "hours": [
+          7,
+          10
+        ],
+        "options": [
+          {
+            "label": "bầy gà",
+            "labelEn": "the hens",
+            "job": "hens"
+          },
+          {
+            "label": "các bé thú",
+            "labelEn": "the animals",
+            "job": "animals-morning"
+          }
+        ]
+      },
+      {
+        "id": "evening",
+        "q": "Tối nay Nana làm gì: {A} hay {B}?",
+        "qEn": "What should Nana do tonight: {A} or {B}?",
+        "hours": [
+          19.5,
+          23
+        ],
+        "options": [
+          {
+            "label": "ngắm sao",
+            "labelEn": "stargazing",
+            "job": "stargaze"
+          },
+          {
+            "label": "đọc sách",
+            "labelEn": "reading",
+            "job": "read-night"
+          }
+        ]
+      },
+      {
+        "id": "night",
+        "q": "Khuya rồi, Nana làm gì nè: {A} hay {B}?",
+        "qEn": "It's late, what should Nana do: {A} or {B}?",
+        "hours": [
+          0.6,
+          5.3
+        ],
+        "options": [
+          {
+            "label": "xích đu ngắm sao",
+            "labelEn": "the swing under the stars",
+            "job": "night-swing"
+          },
+          {
+            "label": "kính thiên văn",
+            "labelEn": "the telescope",
+            "job": "night-scope"
+          },
+          {
+            "label": "đọc sách bên bếp",
+            "labelEn": "reading by the stove",
+            "job": "read-stove"
+          }
+        ]
+      },
+      {
+        "id": "night-care",
+        "q": "Đêm nay Nana đi đâu trước: {A} hay {B}?",
+        "qEn": "Where should Nana go first tonight: {A} or {B}?",
+        "hours": [
+          0.6,
+          5.3
+        ],
+        "options": [
+          {
+            "label": "xem chuồng trại",
+            "labelEn": "check the pens",
+            "job": "night-round"
+          },
+          {
+            "label": "câu cá đêm",
+            "labelEn": "night fishing",
+            "job": "fish-night"
+          },
+          {
+            "label": "ăn khuya",
+            "labelEn": "a midnight snack",
+            "job": "night-snack"
+          }
+        ]
+      },
+      {
+        "id": "morning-drink",
+        "q": "Sáng nay Nana pha gì uống: {A} hay {B}?",
+        "qEn": "What should Nana drink this morning: {A} or {B}?",
+        "hours": [
+          6,
+          9.5
+        ],
+        "options": [
+          {
+            "label": "trà gừng",
+            "labelEn": "ginger tea",
+            "job": "tea",
+            "topic": "trà gừng"
+          },
+          {
+            "label": "sữa nóng",
+            "labelEn": "hot milk",
+            "job": "tea",
+            "topic": "sữa nóng"
+          },
+          {
+            "label": "cacao",
+            "labelEn": "cocoa",
+            "job": "tea",
+            "topic": "cacao"
+          }
+        ]
+      },
+      {
+        "id": "lunch2",
+        "q": "Trưa nay ăn gì cho ấm: {A} hay {B}?",
+        "qEn": "A warm lunch today: {A} or {B}?",
+        "hours": [
+          9.5,
+          10.8
+        ],
+        "options": [
+          {
+            "label": "cháo gà",
+            "labelEn": "chicken porridge",
+            "job": "cook-lunch",
+            "topic": "cháo gà"
+          },
+          {
+            "label": "canh bí",
+            "labelEn": "pumpkin soup",
+            "job": "cook-lunch",
+            "topic": "canh bí"
+          },
+          {
+            "label": "cơm rau",
+            "labelEn": "rice with vegetables",
+            "job": "cook-lunch",
+            "topic": "cơm rau"
+          }
+        ]
+      },
+      {
+        "id": "dinner2",
+        "q": "Bữa tối nay có món gì: {A} hay {B}?",
+        "qEn": "What's for dinner tonight: {A} or {B}?",
+        "hours": [
+          16,
+          17.5
+        ],
+        "options": [
+          {
+            "label": "rau xào",
+            "labelEn": "stir-fried vegetables",
+            "job": "cook-dinner",
+            "topic": "rau xào"
+          },
+          {
+            "label": "canh cà chua trứng",
+            "labelEn": "tomato and egg soup",
+            "job": "cook-dinner",
+            "topic": "canh cà chua trứng"
+          },
+          {
+            "label": "súp rau củ",
+            "labelEn": "vegetable soup",
+            "job": "cook-dinner",
+            "topic": "súp rau củ"
+          }
+        ]
+      },
+      {
+        "id": "snack",
+        "q": "Chiều nay nướng bánh gì ăn vặt: {A} hay {B}?",
+        "qEn": "Which snack to bake this afternoon: {A} or {B}?",
+        "hours": [
+          13.5,
+          16.5
+        ],
+        "options": [
+          {
+            "label": "bánh chuối",
+            "labelEn": "banana cake",
+            "job": "bake",
+            "topic": "bánh chuối"
+          },
+          {
+            "label": "bánh mì",
+            "labelEn": "bread",
+            "job": "bake",
+            "topic": "bánh mì"
+          },
+          {
+            "label": "bánh flan",
+            "labelEn": "flan",
+            "job": "bake",
+            "topic": "bánh flan"
+          }
+        ]
+      },
+      {
+        "id": "read-day",
+        "q": "Chiều nay Nana đọc gì: {A} hay {B}?",
+        "qEn": "What should Nana read this afternoon: {A} or {B}?",
+        "hours": [
+          12.5,
+          16.5
+        ],
+        "options": [
+          {
+            "label": "truyện cổ tích",
+            "labelEn": "fairy tales",
+            "job": "read",
+            "topic": "truyện cổ tích"
+          },
+          {
+            "label": "sách làm vườn",
+            "labelEn": "gardening books",
+            "job": "read",
+            "topic": "sách làm vườn"
+          },
+          {
+            "label": "truyện tranh",
+            "labelEn": "comics",
+            "job": "read",
+            "topic": "truyện tranh"
+          }
+        ]
+      },
+      {
+        "id": "read-eve",
+        "q": "Tối nay đọc gì trên giường: {A} hay {B}?",
+        "qEn": "What to read in bed tonight: {A} or {B}?",
+        "hours": [
+          20,
+          23.5
+        ],
+        "options": [
+          {
+            "label": "thơ",
+            "labelEn": "poetry",
+            "job": "read-night",
+            "topic": "thơ"
+          },
+          {
+            "label": "truyện ngắn",
+            "labelEn": "short stories",
+            "job": "read-night",
+            "topic": "truyện ngắn"
+          },
+          {
+            "label": "truyện cổ tích",
+            "labelEn": "fairy tales",
+            "job": "read-night",
+            "topic": "truyện cổ tích"
+          }
+        ]
+      },
+      {
+        "id": "chores",
+        "q": "Sáng nay Nana làm gì trước: {A} hay {B}?",
+        "qEn": "What should Nana do first this morning: {A} or {B}?",
+        "hours": [
+          7,
+          11
+        ],
+        "options": [
+          {
+            "label": "chăm luống rau",
+            "labelEn": "tend the beds",
+            "job": "garden"
+          },
+          {
+            "label": "tưới vườn",
+            "labelEn": "water the garden",
+            "job": "water-morning"
+          },
+          {
+            "label": "quét sân",
+            "labelEn": "sweep the yard",
+            "job": "sweep"
+          }
+        ]
+      },
+      {
+        "id": "afternoon",
+        "q": "Chiều nay Nana làm gì nè: {A} hay {B}?",
+        "qEn": "What should Nana do this afternoon: {A} or {B}?",
+        "hours": [
+          14,
+          17
+        ],
+        "options": [
+          {
+            "label": "hái rau quả",
+            "labelEn": "pick veggies",
+            "job": "harvest"
+          },
+          {
+            "label": "tưới vườn chiều",
+            "labelEn": "water the garden",
+            "job": "water-evening"
+          },
+          {
+            "label": "đi dạo",
+            "labelEn": "a walk",
+            "job": "walk"
+          }
+        ]
+      },
+      {
+        "id": "eggs",
+        "q": "Chiều nay ghé đâu trước: {A} hay {B}?",
+        "qEn": "Where should Nana go first this afternoon: {A} or {B}?",
+        "hours": [
+          16.5,
+          18
+        ],
+        "options": [
+          {
+            "label": "nhặt trứng gà",
+            "labelEn": "collect the eggs",
+            "job": "eggs"
+          },
+          {
+            "label": "thăm các bé thú",
+            "labelEn": "visit the animals",
+            "job": "animals-evening"
+          }
+        ]
+      },
+      {
+        "id": "story-eve",
+        "q": "Tối nay kể chuyện gì: {A} hay {B}?",
+        "qEn": "Which story tonight: {A} or {B}?",
+        "hours": [
+          19,
+          20.5
+        ],
+        "options": [
+          {
+            "label": "chuyện trong nhà",
+            "labelEn": "a home story",
+            "job": "story-fun",
+            "topic": "home"
+          },
+          {
+            "label": "chuyện bầu trời",
+            "labelEn": "a sky story",
+            "job": "story-fun",
+            "topic": "sky"
+          },
+          {
+            "label": "chuyện cổ tích",
+            "labelEn": "a folk tale",
+            "job": "story-fun",
+            "topic": "folk"
+          }
+        ]
+      },
+      {
+        "id": "story-night",
+        "q": "Khuya rồi, nghe chuyện gì nè: {A} hay {B}?",
+        "qEn": "Late night story time: {A} or {B}?",
+        "hours": [
+          0.6,
+          5
+        ],
+        "options": [
+          {
+            "label": "chuyện biển",
+            "labelEn": "a sea story",
+            "job": "story-fun",
+            "topic": "sea"
+          },
+          {
+            "label": "chuyện trong nhà",
+            "labelEn": "a home story",
+            "job": "story-fun",
+            "topic": "home"
+          },
+          {
+            "label": "chuyện bầu trời",
+            "labelEn": "a sky story",
+            "job": "story-fun",
+            "topic": "sky"
+          }
+        ]
+      },
+      {
+        "id": "tea-night",
+        "q": "Pha trà gì cho ấm bụng: {A} hay {B}?",
+        "qEn": "Which tea to warm up: {A} or {B}?",
+        "hours": [
+          21,
+          5
+        ],
+        "options": [
+          {
+            "label": "trà gừng",
+            "labelEn": "ginger tea",
+            "job": "tea-night",
+            "topic": "trà gừng"
+          },
+          {
+            "label": "trà hoa cúc",
+            "labelEn": "chamomile tea",
+            "job": "tea-night",
+            "topic": "trà hoa cúc"
+          }
+        ]
+      },
+      {
+        "id": "night-snack",
+        "q": "Ăn khuya món gì: {A} hay {B}?",
+        "qEn": "Which midnight snack: {A} or {B}?",
+        "hours": [
+          21.5,
+          4.5
+        ],
+        "options": [
+          {
+            "label": "cháo nóng",
+            "labelEn": "hot porridge",
+            "job": "night-snack",
+            "topic": "cháo nóng"
+          },
+          {
+            "label": "táo gọt",
+            "labelEn": "a peeled apple",
+            "job": "night-snack",
+            "topic": "táo gọt"
+          },
+          {
+            "label": "bánh mì nướng",
+            "labelEn": "toast",
+            "job": "night-snack",
+            "topic": "bánh mì nướng"
+          }
+        ]
+      },
+      {
+        "id": "music-eve",
+        "q": "Tối nay Nana làm gì cho vui: {A} hay {B}?",
+        "qEn": "Something fun tonight: {A} or {B}?",
+        "hours": [
+          19,
+          22.5
+        ],
+        "options": [
+          {
+            "label": "nghe nhạc, múa",
+            "labelEn": "music and a dance",
+            "job": "music"
+          },
+          {
+            "label": "đọc sách",
+            "labelEn": "reading",
+            "job": "read-night"
+          }
+        ]
+      },
+      {
+        "id": "night-out",
+        "q": "Khuya rồi, ra ngoài hay ở trong nhà: {A} hay {B}?",
+        "qEn": "Late night, outside or inside: {A} or {B}?",
+        "hours": [
+          0.6,
+          5.3
+        ],
+        "options": [
+          {
+            "label": "ra xem chuồng trại",
+            "labelEn": "check the pens",
+            "job": "night-round"
+          },
+          {
+            "label": "ngồi đọc bên bếp",
+            "labelEn": "read by the stove",
+            "job": "read-stove"
+          }
+        ]
+      },
+      {
+        "id": "fish-or-pick",
+        "q": "Chiều nay đi câu cá hay hái rau: {A} hay {B}?",
+        "qEn": "This afternoon, fishing or picking veggies: {A} or {B}?",
+        "hours": [
+          15,
+          18.5
+        ],
+        "options": [
+          {
+            "label": "câu cá",
+            "labelEn": "fishing",
+            "job": "fish"
+          },
+          {
+            "label": "hái rau",
+            "labelEn": "picking veggies",
+            "job": "harvest"
+          }
+        ]
+      },
+      {
+        "id": "tidy",
+        "q": "Dọn chỗ nào trước: {A} hay {B}?",
+        "qEn": "Which to tidy first: {A} or {B}?",
+        "hours": [
+          7,
+          17
+        ],
+        "options": [
+          {
+            "label": "quét sân",
+            "labelEn": "sweep the yard",
+            "job": "sweep"
+          },
+          {
+            "label": "dọn trong nhà",
+            "labelEn": "tidy the house",
+            "job": "idle-house"
+          }
+        ]
+      },
+      {
+        "id": "evening-out",
+        "q": "Tối nay ra đồi ngắm sao hay ngồi hiên chill: {A} hay {B}?",
+        "qEn": "Tonight, stars on the hill or chilling on the porch: {A} or {B}?",
+        "hours": [
+          19.5,
+          23.5
+        ],
+        "options": [
+          {
+            "label": "ngắm sao trên đồi",
+            "labelEn": "stars on the hill",
+            "job": "stargaze"
+          },
+          {
+            "label": "ngồi hiên chill",
+            "labelEn": "chilling on the porch",
+            "job": "chill-evening"
+          }
+        ]
+      },
+      {
+        "id": "night-sky",
+        "q": "Ngắm sao bằng gì nè: {A} hay {B}?",
+        "qEn": "How should Nana watch the stars: {A} or {B}?",
+        "hours": [
+          0.6,
+          5.3
+        ],
+        "options": [
+          {
+            "label": "ngồi xích đu",
+            "labelEn": "from the swing",
+            "job": "night-swing"
+          },
+          {
+            "label": "kính thiên văn",
+            "labelEn": "the telescope",
+            "job": "night-scope"
+          },
+          {
+            "label": "lên đồi",
+            "labelEn": "up on the hill",
+            "job": "stargaze"
+          }
+        ]
+      },
+      {
+        "id": "night-fish",
+        "q": "Khuya rồi, câu cá hay quét hiên: {A} hay {B}?",
+        "qEn": "Late night, fishing or tidying the porch: {A} or {B}?",
+        "hours": [
+          1,
+          5
+        ],
+        "options": [
+          {
+            "label": "câu cá đêm",
+            "labelEn": "night fishing",
+            "job": "fish-night"
+          },
+          {
+            "label": "dọn hiên",
+            "labelEn": "tidy the porch",
+            "job": "sweep-night"
+          }
+        ]
+      },
+      {
+        "id": "noon",
+        "q": "Trưa nay nghỉ ngơi kiểu gì: {A} hay {B}?",
+        "qEn": "How should Nana rest at noon: {A} or {B}?",
+        "hours": [
+          12.5,
+          15
+        ],
+        "options": [
+          {
+            "label": "ngồi chill",
+            "labelEn": "sit and chill",
+            "job": "chill-noon"
+          },
+          {
+            "label": "pha trà",
+            "labelEn": "make tea",
+            "job": "tea"
+          },
+          {
+            "label": "đọc sách",
+            "labelEn": "reading",
+            "job": "read"
+          }
+        ]
       }
-    ]
+    ],
+    "pace": {
+      "busyPeople": 2,
+      "busyLines": 6,
+      "windowMin": 10,
+      "busyEveryMin": 17,
+      "quietEveryMin": 45,
+      "idleEveryMin": 90
+    },
+    "create": {
+      "ask": [
+        "tao binh chon",
+        "mo binh chon",
+        "lam binh chon",
+        "tao poll",
+        "mo poll",
+        "ca chat chon",
+        "chat chon gium",
+        "chat chon giup",
+        "moi nguoi chon gium",
+        "make a poll",
+        "create a poll",
+        "start a poll",
+        "open a poll",
+        "let chat decide",
+        "let the chat decide",
+        "chat decide"
+      ],
+      "durationMin": 1.5,
+      "queueMax": 3,
+      "maxLen": 24,
+      "defaultOptions": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    "rotationMin": 1440
   },
   "schedule": {
     "pins": [
@@ -384,6 +1106,27 @@
         "at": 21,
         "until": 21.9,
         "line": "schedule.story"
+      },
+      {
+        "id": "story-fun-am",
+        "job": "story-fun",
+        "at": 10.5,
+        "until": 11.8,
+        "line": "schedule.storyFun"
+      },
+      {
+        "id": "story-fun-pm",
+        "job": "story-fun",
+        "at": 19.5,
+        "until": 20.4,
+        "line": "schedule.storyFun"
+      },
+      {
+        "id": "story-fun-night",
+        "job": "story-fun",
+        "at": 2.5,
+        "until": 4,
+        "line": "schedule.storyFun"
       }
     ]
   },
@@ -471,6 +1214,7 @@
     ],
     "askGapMin": 6,
     "waitMin": 10,
-    "lateHour": 20.5
+    "lateHour": 20.5,
+    "lateUntil": 22
   }
 }

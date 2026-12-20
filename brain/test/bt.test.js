@@ -223,9 +223,11 @@ test('a question gets a line within 6 s: mock, a real mind, and a slow real mind
   await sim.advance(12_000); // nothing said lately: the 6 s are hers
   t0 = sim.now();
   sim.chat('Tú', 'Nana ơi hôm nay ăn gì?');
-  await sim.advance(7000, () => sim.cmds(t0).some((c) => c.op === 'say'));
+  // (interaction-first D: a quiet room waits for the reply model up to bt.answerMaxSecQuiet, 8 s, then the canned line)
+  const quietMax = sim.brain.bt.S.answerMaxSecQuiet * 1000;
+  await sim.advance(quietMax + 1000, () => sim.cmds(t0).some((c) => c.op === 'say'));
   say = sim.cmds(t0).find((c) => c.op === 'say');
-  assert.ok(say && say.at - t0 <= 6500 && /Tú/.test(say.text), `a canned line at 6 s (${say?.text})`);
+  assert.ok(say && say.at - t0 <= quietMax + 500 && /Tú/.test(say.text), `a canned line at ${quietMax / 1000} s (${say?.text})`);
   assert.equal(sim.brain.bt.stats.holds, 1);
   const n = sim.cmds(t0).filter((c) => c.op === 'say').length;
   release();
@@ -326,7 +328,7 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   assert.equal(L.job.title, 'Thử làm bánh chuối');
   assert.ok(!sim.cmds().some((c) => c.op === 'say' && /www/.test(c.text)), 'unsafe opening line dropped');
   // asleep (night hours): no model
-  sim.send({ t: 'state', place: 'home', hour: 1, night: true, weather: 'clear', spot: 'bedSide', people: [] });
+  sim.send({ t: 'state', place: 'home', hour: 0.2, night: true, weather: 'clear', spot: 'bedSide', people: [] }); // (interaction-first: she sleeps 0:00-0:30)
   const n = seen.length;
   L.endJob('test'); // asks for the next job
   assert.equal(seen.length, n, 'no model call at night');
@@ -339,9 +341,9 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   assert.equal(seen.length, n, 'no model call over budget');
 });
 
-test('chat while she sleeps (§5.3): she does not wake, no line; the card says it (≤ 1 / 5 min); a long request waits for the day', async () => {
-  const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-  const sim = makeSim({ layer: 'bt', gameClock: true, start });
+test('chat while she sleeps (§5.3, wakeOnChat off): she does not wake, no line; the card says it (≤ 1 / 5 min); a long request waits for the day', async () => {
+  const start = Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */;
+  const sim = makeSim({ layer: 'bt', start, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

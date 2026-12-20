@@ -139,7 +139,7 @@ export function faults(row, r, state) {
   if (row.say === 'none' && r.says.length) out.push(`có lời: ${r.says[0]}`);
   if (row.say === 'once' && r.says.length > 1) out.push(`nhiều lời: ${r.says.length}`);
   if (quiet && /múa/.test(row.text)) { if (!r.says.some((s) => /lát|mỏi|mệt/.test(s))) out.push(`không từ chối vui (${r.says[0] || 'im'})`); if (newActs.some((a) => /dance/.test(a.name))) out.push('múa lại'); return out; }
-  if (row.line && r.say && !row.line.test(r.says.join(' '))) out.push(`lời không đúng: "${r.says[0]}"`);
+  if (row.line && r.say && !new RegExp(row.line.source, `${row.line.flags.replace('i', '')}i`).test(r.says.join(' '))) out.push(`lời không đúng: "${r.says[0]}"`);
   if (row.noLine && r.says.some((s) => row.noLine.test(s))) out.push(`nhắc lại: "${r.says.find((s) => row.noLine.test(s))}"`);
   if (row.act && !(state === 'busy' && row.act.source === 'life_wave' && !/vẫy/.test(row.text))) {
     const a = newActs.find((x) => row.act.test(x.name));

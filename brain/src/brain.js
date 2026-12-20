@@ -18,12 +18,14 @@ import { MockMind } from './mind/mock.js';
 import { appendJsonl, guessLang, clip, dayStamp, seededRandom } from './util.js';
 import { SceneLayer } from './scene/index.js';
 import { BtLayer } from './bt/layer.js';
+import { setClockMode } from './bt/clock.js';
 
 const BODY_IDLE_SEC = 30;
 
 export class Brain {
   constructor({ cfg, mind = null, now = () => Date.now(), log = () => {}, durable = true, seed = 7 }) {
     this.cfg = cfg;
+    setClockMode(process.env.NANA_CLOCK || cfg.clock); // (interaction-first: the live clock, real Vietnam time by default)
     this.now = now;
     this.log = log;
     const data = cfg.paths.data;

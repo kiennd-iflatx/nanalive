@@ -1,0 +1,332 @@
+{
+  "version": "1.0.0",
+  "name": "night-swing",
+  "desc": "(interaction-first, chủ nhân 20/12: \"Nana ra chơi xích đu ngắm sao\") Đêm trời quang: ngồi xích đu đu nhẹ, ngước nhìn sao.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "27",
+    "name": "Sequence",
+    "desc": "night-swing",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "5",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ra xích đu ngắm sao",
+              "cam": "FOLLOW",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "night"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "night.sky.open",
+              "chance": 0.7
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "swing"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "21",
+        "name": "Loop",
+        "desc": "vòng lặp",
+        "args": {
+          "minMin": 2.5,
+          "maxMin": 4
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "20",
+            "name": "Weighted",
+            "desc": "đu và ngắm",
+            "args": {
+              "weights": [
+                3,
+                2,
+                2,
+                1
+              ]
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "8",
+                "name": "Sequence",
+                "desc": "Đu nhẹ, ngước nhìn trời",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "6",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Đu nhẹ, ngước nhìn trời",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "7",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_swing",
+                      "sec": 12,
+                      "secMax": 15
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "12",
+                "name": "Sequence",
+                "desc": "Chỉ tay đếm sao",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "9",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Chỉ tay đếm sao",
+                      "cam": "CLOSE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "10",
+                    "name": "Face",
+                    "desc": "",
+                    "args": {
+                      "name": "happy",
+                      "sec": 8
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "11",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_swing",
+                      "sec": 10,
+                      "secMax": 12
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "16",
+                "name": "Sequence",
+                "desc": "Ngân nga khe khẽ",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "13",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngân nga khe khẽ",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "14",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_swing",
+                      "sec": 10,
+                      "secMax": 12
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "15",
+                    "name": "Say",
+                    "desc": "",
+                    "args": {
+                      "key": "night.sky.mid",
+                      "chance": 0.4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "19",
+                "name": "Sequence",
+                "desc": "Ngắm trăng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "17",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Ngắm trăng sau rặng cây",
+                      "cam": "EST",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "18",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_swing",
+                      "sec": 12,
+                      "secMax": 14
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "26",
+        "name": "Sequence",
+        "desc": "kết",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "22",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Rời xích đu",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "23",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "steps"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "24",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_stretch",
+              "sec": 5,
+              "secMax": 6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "25",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "night.sky.close",
+              "chance": 0.6
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

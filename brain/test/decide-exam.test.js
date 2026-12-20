@@ -134,7 +134,7 @@ test('14-15 moment limits: one a person a day; ≈ 3 an hour for the channel (th
 
 test('16 a birthday in the night: no face, no waking; a whisper; the moment in the morning', async (t) => {
   let mind = null;
-  const sim = makeSim({ layer: 'bt', gameClock: true, start: GAME6, mind: (cfg) => (mind = new ExamMind(cfg)) });
+  const sim = makeSim({ layer: 'bt', start: Date.UTC(2026, 11, 19, 23 - 7, 50) /* (interaction-first) 23:50 Vietnam: asleep 0:00-0:30 */, mind: (cfg) => (mind = new ExamMind(cfg)), cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   const L = sim.brain.bt;
   await sim.start();
   await sim.advance(90 * 60e3, () => L.asleep() && sim.now() - L.job.startedAt > 3 * 60e3);

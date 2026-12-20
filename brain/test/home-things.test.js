@@ -16,9 +16,9 @@ import { placeFit, placeInfo, nowOf, ANIMALS, animalAsleep } from '../src/bt/pla
 
 const AFTERNOON = new Date(2026, 11, 19, 14, 0, 0).getTime();
 
-async function setup({ things = FAKE_THINGS, start = AFTERNOON, job = 'read', mind = true } = {}) {
+async function setup({ things = FAKE_THINGS, start = AFTERNOON, job = 'read', mind = true, cfgOverrides = {} } = {}) {
   let m = null;
-  const sim = makeSim({ layer: 'bt', start, mind: mind ? (cfg) => (m = new CostedMind(cfg)) : null });
+  const sim = makeSim({ layer: 'bt', start, mind: mind ? (cfg) => (m = new CostedMind(cfg)) : null, cfgOverrides });
   const L = sim.brain.bt;
   await sim.start();
   sim.send({ t: 'state', place: 'home', hour: sim.hour(), weather: 'clear', spot: 'porch', people: [], spots: MAP(), things });
@@ -117,7 +117,7 @@ test('"đi xích đu đi", "chơi vòng ngựa nha", "lên nhà cây đi": to th
   await sim.advance(20_000);
   const c = sim.cmds(t0);
   assert.ok(!c.some((x) => x.name === 'life_carousel'));
-  assert.ok(c.some((x) => x.op === 'say' && /vòng ngựa/.test(x.text) && /Mây/.test(x.text) && /(chưa có|không có)/.test(x.text)), c.filter((x) => x.op === 'say').map((x) => x.text).join(' | '));
+  assert.ok(c.some((x) => x.op === 'say' && /vòng ngựa/.test(x.text) && /Mây/.test(x.text) && /(chưa có|không có)/i.test(x.text)), c.filter((x) => x.op === 'say').map((x) => x.text).join(' | '));
   void L;
 });
 
@@ -205,8 +205,8 @@ test('asked for the swing at 07:30 in snow: she goes, with a snow line, shorter;
   assert.ok(c.some((x) => x.op === 'goto') && c.some((x) => x.op === 'act' && x.name === 'life_swing'), `to the swing: ${c.map((x) => x.name || x.spot).join(',')}`);
   const sw = c.find((x) => x.op === 'act' && x.name === 'life_swing').sec; assert.ok(sw >= 45 && sw <= 90, `snow: 45-90 s, got ${sw}`);
 });
-test('asked for the swing at 02:00 while asleep: the cat answers, the ask waits for the morning and then she goes', async () => {
-  const { sim, L } = await setup({ job: 'sleep', start: new Date(2026, 11, 20, 2, 0, 0).getTime(), mind: false });
+test('asked for the swing at 00:05 while asleep (wakeOnChat off): the cat answers, the ask waits for her wake and then she goes', async () => {
+  const { sim, L } = await setup({ job: 'sleep', start: Date.UTC(2026, 11, 20, 0 - 7 + 24, 2), mind: false, cfgOverrides: { bt: { wakeOnChat: false } } /* (the old night: chat never wakes her; the flag keeps it testable) */ });
   assert.ok(L.asleep(), 'asleep');
   const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
   const t0 = sim.now();

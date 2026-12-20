@@ -1,8 +1,8 @@
 // Study with Nana (live content 1): a pomodoro the brain runs. A session = `rounds` x (focusMin focus + breakMin break);
 // it starts at the game-hour windows of bt-live.json study.sessions (once each game day) or when a viewer asks ("học cùng
 // Nana", "pomodoro", "study with me"); the job is trees/study.json (jobs: id study). The page is told by the `study` command
-// ({phase, endsAt, round, rounds}; phase off = over). During focus she answers chat with one short line (study.busy) and
-// nothing else (no model call); during the break chat goes the usual way. A meal / bedtime does not cut a round: it ends the
+// ({phase, endsAt, round, rounds}; phase off = over). During focus chat goes the usual way too (interaction-first: chat beats
+// every job; study.busyAnswers false = the old one short line study.busy and nothing else). A meal / bedtime does not cut a round: it ends the
 // session at the next break (an anchor due) or at once (bedtime).
 import { plain } from '../replies.js';
 
@@ -32,8 +32,10 @@ export class Study {
   }
 
   // during focus every chat line gets one short line, at most every busyGapSec; true = the line was taken
+  // (interaction-first §4, owner 20/12: chat beats every job) unless bt-live.json study.busyAnswers is false, the line goes the
+  // usual way: she answers while she studies (a quiet answer, the pen goes on)
   onChatBusy(who, now) {
-    if (!this.isFocus()) return false;
+    if (!this.isFocus() || this.S.busyAnswers !== false) return false;
     if (now - this.lastBusyAt >= this.S.busyGapSec * 1000) {
       this.lastBusyAt = now;
       const L = this.L;
@@ -70,7 +72,7 @@ export class Study {
     if (!j || j.id !== 'study' || j.wrap || L.asleep() || L.crisis() || L.bedTime()) { this.finish(now, false); return; }
     if (now < this.st.endsAt) return;
     if (this.st.phase === 'focus') {
-      if (this.st.round >= S.rounds || L.anchorDue(L.hour(), 0.3)) { this.finish(now, true); return; }
+      if (this.st.round >= S.rounds || L.anchorDue(L.hour(), L.lateH())) { this.finish(now, true); return; }
       this.st = { ...this.st, phase: 'break', endsAt: now + S.breakMin * 60e3 };
       this.send(now);
       L.say(L.pickLine('study.break', { vars: this.vars(), kind: 'event' }), { kind: 'event' });
