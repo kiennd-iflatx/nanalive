@@ -6,6 +6,7 @@
 // protocol and never goes in a URL, an argument or a log.
 // Env: RESIDENT_BRIDGE_KEY (or the .env file the brain reads), NANA_GAME_URL (http://127.0.0.1:3600), NANA_PAGE_URL (the camera page, default = the game url), NANA_PORT_OFFSET (0; +100 for a test),
 //      NANA_CHROME (/usr/bin/google-chrome), NANA_ANGLE (gl | gl-egl | vulkan, default gl), NANA_KBPS (5000), NANA_FPS (30), NANA_SIZE (1920x1080),
+//      NANA_TWITCH_URL (Twitch: rtmp://live.twitch.tv/app/<key>; a second 1080p 6000k NVENC encode read back from MediaMTX; never logged; unset = off),
 //      NANA_RTMP_URL (YouTube: rtmp://a.rtmp.youtube.com/live2/<key>; the owner sets it; never logged; unset = no push), NANA_FFMPEG (ffmpeg),
 //      NANA_PUBLISH_QUERY (extra address options, e.g. codec=VP8), NANA_RECYCLE_H (24), NANA_STAGE (v1 default; v2: the app page opens
 //      /?stage=v2&stream=1, the new Nana in her new home; v1 = the old world, /?stream=1).
@@ -18,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvFile } from '../brain/src/config.js';
+import { buildTwitchArgs, nextTwitchWait } from './twitch.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -40,6 +42,7 @@ const cfg = {
   extra: env.NANA_PUBLISH_QUERY || '',
   stage: env.NANA_STAGE || 'v1', // (the app page's world: v1 = the old one until v2 passes on the live; NANA_STAGE=v2 = the new stage)
   rtmp: env.NANA_RTMP_URL || '',
+  twitch: env.NANA_TWITCH_URL || '',
   mode: env.NANA_STREAM_MODE === 'whip' ? 'whip' : 'x11',
   display: Number(env.NANA_DISPLAY_NUM) || 99,
   bitrateK: Number(env.NANA_BITRATE_K) || 8000,
@@ -56,7 +59,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ── MediaMTX ──────────────────────────────────────────────────
 function startMediamtx() {
   const e = { ...env, MTX_APIADDRESS: `127.0.0.1:${cfg.ports.api}`, MTX_RTSPADDRESS: `127.0.0.1:${cfg.ports.rtsp}`, MTX_RTMPADDRESS: `127.0.0.1:${cfg.ports.rtmp}`, MTX_HLSADDRESS: `:${cfg.ports.hls}`, MTX_WEBRTCADDRESS: `:${cfg.ports.whep}`, MTX_WEBRTCLOCALUDPADDRESS: `:${cfg.ports.udp}` };
-  delete e.RESIDENT_BRIDGE_KEY; delete e.CLAUDE_API_KEY; delete e.NANA_RTMP_URL;
+  delete e.RESIDENT_BRIDGE_KEY; delete e.CLAUDE_API_KEY; delete e.NANA_RTMP_URL; delete e.NANA_TWITCH_URL;
   const p = spawn(cfg.mtxBin, [path.join(HERE, 'mediamtx.yml')], { env: e, stdio: ['ignore', 'pipe', 'pipe'] });
   kids.add(p);
   const pipe = (d) => { for (const l of String(d).split('\n')) if (/WAR|ERR/.test(l)) log(`mediamtx: ${l.replace(/^\S+ \S+ /, '').slice(0, 200)}`); };
@@ -89,6 +92,30 @@ async function pushLoop() {
     kids.delete(p);
     log(`push ended (${code}); again in a few seconds`);
     await sleep(5000);
+  }
+}
+
+// ── the push to Twitch (only with NANA_TWITCH_URL) ──────────────
+// A separate ffmpeg (stream/twitch.js): reads `nana` back from MediaMTX, GPU decode + scale to 1080p, NVENC 6000k. It never touches the
+// main encode: if it dies or Twitch refuses, only this loop backs off (5 s doubling to 60 s) and tries again. The URL is never logged.
+async function twitchLoop() {
+  if (!cfg.twitch) return;
+  let wait = 5000;
+  while (!stopping) {
+    if (!(await pathState()).ready) { await sleep(2000); continue; }
+    const args = buildTwitchArgs({ rtspUrl: `rtsp://127.0.0.1:${cfg.ports.rtsp}/nana`, twitchUrl: cfg.twitch, fps: cfg.fps });
+    const e = { ...env }; delete e.RESIDENT_BRIDGE_KEY; delete e.CLAUDE_API_KEY; delete e.NANA_RTMP_URL; delete e.NANA_TWITCH_URL;
+    const t = Date.now();
+    const p = spawn(cfg.ffmpeg, args, { env: e, stdio: ['ignore', 'ignore', 'pipe'] });
+    kids.add(p);
+    let last = ''; p.stderr.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) last = redact(l.split(cfg.twitch).join('<hidden>')).slice(0, 160); });
+    p.on('error', (err) => { last = `spawn: ${err.code || err.message}`; });
+    log('pushing to Twitch');
+    const code = await new Promise((r) => p.on('exit', r));
+    kids.delete(p);
+    wait = nextTwitchWait(wait, Date.now() - t);
+    log(`Twitch push ended (${code})${last ? `: ${last}` : ''}; again in ${wait / 1000} s (the main output is not affected)`);
+    await sleep(wait);
   }
 }
 
@@ -248,7 +275,7 @@ async function runX11(login) {
     const audio = /^\d+$/.test(sinkId); activeSink = sinkId;
     if (!audio) { sinkId = ''; log('no audio server: the stream carries a silent track'); }
     const xenv = { ...env, DISPLAY: disp, ...(audio ? { PULSE_SINK: 'nana' } : {}) };
-    delete xenv.RESIDENT_BRIDGE_KEY; delete xenv.CLAUDE_API_KEY; delete xenv.NANA_RTMP_URL;
+    delete xenv.RESIDENT_BRIDGE_KEY; delete xenv.CLAUDE_API_KEY; delete xenv.NANA_RTMP_URL; delete xenv.NANA_TWITCH_URL;
     const args = [
       '--kiosk', '--app=about:blank', `--remote-debugging-port=${cfg.ports.cdp}`, `--user-data-dir=${profile}`, `--window-position=0,0`, `--window-size=${w},${h}`,
       `--use-angle=${cfg.angle}`, ...(cfg.angle === 'vulkan' ? ['--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE', '--disable-vulkan-surface'] : []), ...(env.NANA_CHROME_FLAGS ? env.NANA_CHROME_FLAGS.split(' ') : []),
@@ -352,4 +379,5 @@ startMediamtx();
 for (let i = 0; i < 50; i++) { try { await api('/v3/config/global/get'); break; } catch { await sleep(200); } }
 log(`mode ${cfg.mode}; media server up: WHEP http://<host>:${cfg.ports.whep}/nana/whep  LL-HLS http://<host>:${cfg.ports.hls}/nana/index.m3u8`);
 pushLoop();
+twitchLoop();
 await cameraLoop();
