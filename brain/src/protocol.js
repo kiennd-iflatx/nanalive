@@ -59,7 +59,7 @@ export function parseTabMessage(raw) {
       spots = {};
       for (const [k, v] of Object.entries(m.spots).slice(0, 200)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = [v[0], v[1]];
       if (!Object.keys(spots).length) spots = null;
-      else if (Array.isArray(m.things)) things = m.things.slice(0, 80).filter((t) => t && typeof t === 'object').map((t) => ({ id: str(String(t.id ?? ''), 40), kind: str(t.kind, 40), spot: str(t.spot, 40), ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 6) } : {}) })).filter((t) => t.kind && spots[t.spot]);
+      else if (Array.isArray(m.things)) things = m.things.slice(0, 80).filter((t) => t && typeof t === 'object').map((t) => ({ id: str(String(t.id ?? ''), 40), kind: str(t.kind, 40), spot: str(t.spot, 40), ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 30) } : {}) })).filter((t) => t.kind && spots[t.spot]);
     }
     return {
       ok: true,

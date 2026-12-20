@@ -18,6 +18,7 @@ import { createActor, preferClip, TALKING } from '../act-map.js';
 import { HandIK } from './ik.js';
 import { outOfBed, leaveBedNow } from './bed.js';
 import { SCALE } from './rig.js';
+import { stickerBoxes, STICKER_SEC } from './stickers.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
@@ -638,6 +639,7 @@ export class Nana {
     if (face.blinking) { this.blinkT -= dt; if (this.blinkT <= 0) { face.blinking = false; this.blinkIn = 2 + this.rand() * 3; face.refresh(); } }
     this.stepSleep(dt);
     this.stepHum(dt);
+    this.stepSticker(dt);
     if (this.lookFor$ && this.time >= this.lookFor$.until) { if (this.lookTarget === this.lookFor$.at) this.lookTarget = this.lookBack || null; this.lookFor$ = null; this.lookBack = null; }
     // talk: the mouth moves through its frames (with short closed beats) while talk is on
     if (this.talking) {
@@ -687,6 +689,40 @@ export class Nana {
       m.position.set(head.x + 0.08 + u * 0.14, head.y + 0.14 + u * 0.32, head.z);
       m.scale.setScalar(Math.max(0.001, Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + u * 0.45)));
     });
+  }
+
+  // (brain-decide §3) a sticker over her head for sec seconds (1.5–3): a little bubble with a heart, a cake… It pops in,
+  // bobs a little, shrinks away; always upright and turned to the camera that draws it; a new one replaces the last.
+  sticker(kind, sec = STICKER_SEC.dflt) {
+    const boxes = stickerBoxes(kind);
+    if (!boxes) return false;
+    this.stickerMeshes = this.stickerMeshes || {};
+    let m = this.stickerMeshes[kind];
+    if (!m) {
+      m = new THREE.Mesh(bake(boxes, {}, [0, 0, 0], 1), this.model.material);
+      m.name = `nana:sticker:${kind}`; m.castShadow = false; m.receiveShadow = false; m.visible = false; m.renderOrder = 5;
+      const pos = new THREE.Vector3(); const sc = new THREE.Vector3();
+      m.onBeforeRender = (r, sc0, camera) => { pos.setFromMatrixPosition(m.matrixWorld); sc.setFromMatrixScale(m.matrixWorld); m.matrixWorld.compose(pos, camera.quaternion, sc); };
+      this.object3d.add(m);
+      this.stickerMeshes[kind] = m;
+    }
+    if (this.stickerOn && this.stickerOn.mesh !== m) this.stickerOn.mesh.visible = false;
+    this.stickerOn = { kind, mesh: m, t: 0, sec: Math.max(STICKER_SEC.min, Math.min(STICKER_SEC.max, sec)) };
+    m.visible = true;
+    return true;
+  }
+  stepSticker(dt) {
+    const s = this.stickerOn;
+    if (!s) return;
+    s.t += dt;
+    if (s.t >= s.sec) { s.mesh.visible = false; this.stickerOn = null; return; }
+    this.object3d.updateMatrixWorld(true);
+    const hb = this.model.bones.Head; hb.getWorldPosition(_zv);
+    _zv.y += 0.5; _zv.x += 0.04;
+    const p = this.object3d.worldToLocal(_zv);
+    const k = s.t < 0.18 ? (s.t / 0.18) * 1.12 : s.t < 0.3 ? 1.12 - ((s.t - 0.18) / 0.12) * 0.12 : s.t > s.sec - 0.25 ? Math.max(0.001, (s.sec - s.t) / 0.25) : 1;
+    s.mesh.position.set(p.x, p.y + Math.sin(s.t * 5) * 0.015, p.z);
+    s.mesh.scale.setScalar(Math.max(0.001, k) / Math.max(1e-6, this.object3d.scale.x || 1));
   }
 
   // humming (brain-requests2, the clip 'hum'): her round mouth opening and closing slowly with the song, and little

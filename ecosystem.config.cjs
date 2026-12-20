@@ -31,7 +31,7 @@ module.exports = {
       ...common,
       name: 'nana-stream',
       script: 'stream/launch.js',
-      env: { NANA_PAGE: 'app', NANA_STAGE: 'v2', NANA_CHROME_FLAGS: '--lang=vi' },
+      env: { NANA_PAGE: 'app', NANA_STAGE: 'v2', NANA_CHROME_FLAGS: '--lang=vi', NANA_SIZE: '2560x1440', NANA_BITRATE_K: '16000', NANA_FPS: '30' },
       out_file: 'logs/stream.log', error_file: 'logs/stream.log',
       kill_timeout: 15000, // launcher stops Chrome/ffmpeg/Xvfb/MediaMTX (SIGKILL fallback after 3 s each)
     },

@@ -153,7 +153,7 @@ export class Vocab {
     const spots = {};
     for (const [k, v] of Object.entries(m.spots)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = v;
     if (!Object.keys(spots).length) return;
-    const things = Array.isArray(m.things) ? m.things.filter((t) => t && typeof t.kind === 'string' && spots[t.spot]).slice(0, 80).map((t) => ({ id: String(t.id), kind: t.kind, spot: t.spot, ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 6) } : {}) })) : [];
+    const things = Array.isArray(m.things) ? m.things.filter((t) => t && typeof t.kind === 'string' && spots[t.spot]).slice(0, 80).map((t) => ({ id: String(t.id), kind: t.kind, spot: t.spot, ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 30) } : {}) })) : [];
     this.live = { spots, things };
   }
 

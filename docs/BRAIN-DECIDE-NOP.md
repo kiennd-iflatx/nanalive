@@ -1,26 +1,30 @@
 # BRAIN-DECIDE-NOP: nộp việc `docs/BRAIN-DECIDE-DEV.md` (nhánh `agent/brain-decide`)
 
 Lớp quyết định: AI làm đạo diễn, cây là kỹ năng, sticker trên đầu, khoảnh khắc người xem, tự học kỹ năng.
-Làm từ `dev` 0b6070d. Đã gộp `dev` 2 lần: b294438 (âm thanh), rồi a777d87 (phiên chính gộp bản đầu, kèm đồ chơi của thợ và `docs/HOME-THINGS.md`). Đụng nhau duy nhất ở `app/src/body-v2.js` (dòng sticker), đã giải quyết.
+Làm từ `dev` 0b6070d. Đã gộp `dev` 3 lần: b294438 (âm thanh), a777d87 (bản đầu đã gộp + đồ chơi + `docs/HOME-THINGS.md`), **07f929e** ("dùng lại đồ của game": sticker của game qua `stage.nana.sticker` → `feel()`, 18 act `sticker_<feeling>`).
+
+- Xung đột ở `brain/src/scene/vocab.js`: giữ cách lọc `acts` của brain, nâng giới hạn lên 30 như dev.
+- Xung đột ở `stage/src/act-map.js`: lấy bản của dev.
+- **`stage/` và `app/` giờ y hệt `dev`** (không xoá act `sticker_<feeling>`).
 
 **Bổ sung sau 3 comment trên PR #1 (7879114443, 7879150142, 7879170834):**
-- **Sticker:** dùng bong bóng cảm xúc của game.
-  - Đã **bỏ hết phần vẽ ở `stage/` và dòng ở `body-v2.js`**: `stage/`, `app/` giờ y như `dev`.
-  - Brain chỉ gửi lệnh `sticker {kind}`, `kind` đúng tên game.
+- **Sticker:** dùng bong bóng cảm xúc của game, theo cách app đang xử lý.
+  - Brain gửi **act phủ `sticker_<feeling>`**. App map act này sang `stage.nana.sticker` → `feel()` của game.
+  - `feeling` đúng tên game.
 - **Đồ trong nhà:**
   - Thêm act mới theo hợp đồng.
   - Có việc "Ra sân chơi", ghế bập bênh khi đọc, kính khi ngắm sao, lời nhờ "đi xích đu đi".
   - Mọi `thing` trong `state.things` có ít nhất một việc dùng tới.
   - AI chỉ thấy đồ có thật.
 
-Phạm vi: `brain/` (+ NOP). So với `dev`, `stage/` và `app/` chỉ **bỏ** phần sticker của bản đầu (`stickers.js`, test, 7 dòng `act-map.js`, phần trong `nana.js`, 1 dòng `body-v2.js`). Không đụng `director/`.
+Phạm vi: `brain/` (+ NOP). So với `dev`: `stage/`, `app/`, `director/` không đổi gì.
 
 ## Số đo (máy Duet, không GPU, đồng hồ ảo, AI giả có kịch bản)
 
 | Thứ | Kết quả |
 |---|---|
 | `npm run brain:test` | **126/126** (102 cũ + 17 nhóm thi + 7 test đồ trong nhà) |
-| `cd stage && npm test` | **121/121** (stage y như dev) |
+| `cd stage && npm test` | **123/123** (stage y như dev) |
 | `cd app && npm test` + `npm run build` | **37/37**, build OK (app y như dev, trừ việc bỏ sticker) |
 | `cd director && node --test test/*.test.js` | **33/33** (không đổi gì ở đây) |
 | Bộ thi `brain/test/decide-exam.test.js` | **35 tình huống, 17/17 nhóm đạt** (bảng dưới) |
@@ -68,7 +72,9 @@ Phạm vi: `brain/` (+ NOP). So với `dev`, `stage/` và `app/` chỉ **bỏ** 
 1. **AI đạo diễn** (`brain/src/bt/director.js`, `skills.js`): ở mỗi điểm quyết định (việc kế, lời nhờ lạ, khoảnh khắc, mưa/tuyết bắt đầu, khách, donate) AI nhận toàn cảnh (việc, chỗ, giờ, buổi, thời tiết, mùa, chỗ trong nhà + mô tả, danh sách kỹ năng: việc, khoảnh khắc, động tác, sticker, mặt; trí nhớ về người; chat gần đây; dự án; điều đã biết) và trả kế hoạch có cấu trúc (`DIRECT_SCHEMA`). Haiku cho đa số, Sonnet cho khoảnh khắc và donate.
 2. **Code kiểm mọi kế hoạch** (`checkPlan`): kỹ năng/động tác/chỗ phải có thật, ≤ 8 bước, ≤ 2 câu, ≤ 60 s, câu an toàn, không link, không dữ liệu riêng, không ngủ ban ngày, việc phải hợp giờ; không ghi nhớ tuổi/trường/địa chỉ/số điện thoại. Sai → đường cũ. ≤ 3 kế hoạch/phút, ≤ 40 lần gọi/giờ. Chờ: 6 s (12 s cho khoảnh khắc/donate), trễ thì bỏ. Trong lúc chờ việc đang làm vẫn chạy.
 3. **Phản xạ** trong code, trước AI: mặt, gật đầu, sticker ≤ 2 s.
-4. **Sticker = bong bóng cảm xúc của game** (`skills.js` STICKERS). Brain gửi lệnh `sticker {kind}` (op tùy chọn: thân cũ trả "unknown op", không hại), tối đa 1 lần / 3 s.
+4. **Sticker = bong bóng cảm xúc của game** (`skills.js` STICKERS), tối đa 1 lần / 3 s.
+   - Brain gửi act phủ `sticker_<kind>`: app đang có trong `act-map` (dev 742fa12). Act không làm cô ngừng việc đang làm.
+   - Lệnh `sticker {kind}` vẫn có trong protocol, bật bằng `cfg.bt.stickerVia: 'op'`.
    - `kind` là 12 tên của Nana: laugh, mischievous, startled, scared, holdbreath, smug, happy, sad, cross, sleepy, hungry, loving.
    - Thêm 6 tên chung: worried, puzzled, cry, sheepish, suspicious, breathless.
    - Map theo comment:
@@ -78,7 +84,7 @@ Phạm vi: `brain/` (+ NOP). So với `dev`, `stage/` và `app/` chỉ **bỏ** 
      - mưa ập tới → startled; buồn ngủ, chúc ngủ ngon → sleepy;
      - hỏi "ăn chưa" → hungry; chán → mischievous;
      - thô lỗ → cross (30%, cùng lượt với câu đổi chủ đề).
-   - AI cũng được dặn map này. `stage/` và `app/` không còn gì của việc này: phía app chép bong bóng của game.
+   - AI cũng được dặn map này.
 5. **Khoảnh khắc người xem** (`moments.js`): sinh nhật, thi đỗ, buồn, cảm ơn, donate. Không bắt "sinh nhật mẹ tui" hay "chúc mừng sinh nhật Nana". 1/người/ngày, ~3/giờ cả kênh, đông thì gom tên, ngủ thì thì thầm và làm vào sáng. Ghi nhớ (`Bin: sinh nhật 19/12`), hôm sau nhắc 1 lần, năm sau nhắc lại. Không hỏi tuổi hay chuyện riêng.
 6. **Tự học**: lời nhờ lạ AI đã xử được ghi lại; đêm (cùng lần gọi suy ngẫm) loại gặp ≥ 2 lần thành mẫu (dữ liệu, code kiểm, tên người thành `{who}`); thử, được 2 lần thì giữ, hỏng 2 lần thì bỏ. Danh sách cho chủ nhân: `data/bt/learned-plans.md` (cập nhật mỗi đêm).
 7. **Sửa §6**:
@@ -120,7 +126,7 @@ Sửa test cũ (ghi rõ để soát):
 2. **Độ trễ thật chưa đo.** Ask/việc kế chờ 6 s, khoảnh khắc 12 s; quá là đường cũ. Nếu Haiku thật hay > 6 s thì phần lớn lời nhờ lạ sẽ về câu cũ: cần số từ mục 1.
 3. **Chi phí thật chưa đo.** 0,12 USD/ngày là ước theo token giả định (vào ~3,2k, đọc cache ~4,3k, ra ~350). Prompt toàn cảnh khá dài; số thật xem `/health` costToday sau khi chạy.
 4. **Bản đồ trang giờ thật sự vào brain**: đổi hành vi đi lại trên trang thật (chỗ lạ được nắn về chỗ gần nhất thay vì body báo "unknown spot"). Chưa xem trên stream (không GPU). Nên xem vài phút đầu có lỗi goto không.
-5. **Sticker:** trang chưa nhận lệnh `sticker` (phía app sẽ chép bong bóng của game). Đến lúc đó thân bỏ qua lệnh, Nana vẫn đổi mặt như trước.
+5. **Sticker:** app đã có `sticker_<feeling>`, nhưng chưa xem trên stream (không GPU).
 6. "Kể chuyện": kế hoạch tối đa 2 câu, nên chưa kể chuyện dài.
 7. Mẫu tự học chỉ đổi tên người nhờ thành `{who}`; nếu AI suy ngẫm tự viết tên khác vào mẫu thì code chưa lọc.
 8. Donate: đã chuẩn bị (`event donate`), YouTube chưa nối. Danh sách kỹ năng học được chỉ nằm trong file, chưa gửi đi đâu.

@@ -46,7 +46,7 @@ for (let m = 0; m < hours * 60; m += 5) {
 const end = sim.now();
 const rows = L.history.rows;
 // longest gap between two body commands (act / goto / face / say), split: asleep (a sleep job) and awake
-const body = sim.cmds(start).filter((c) => ['act', 'goto', 'face', 'say'].includes(c.op));
+const body = sim.cmds(start).filter((c) => ['act', 'goto', 'face', 'say'].includes(c.op) && !(c.op === 'act' && /^sticker_/.test(c.name))); // (a sticker bubble is no motion)
 const asleepTree = (x) => /^sleep/.test(x || '');
 const sleeping = (t) => rows.some((r) => asleepTree(r.tree) && t >= r.at && t < r.end) || (asleepTree(L.job?.tree) && t >= L.job.startedAt);
 let worstDay = { s: 0, at: 0 }; let worstNight = { s: 0, at: 0 };

@@ -406,10 +406,12 @@ export class BtLayer {
 
   music(tag) { this.b.queueMusicTag(tag, this.lastAct || '', this.now()); }
 
-  // (brain-decide §3) a sticker over her head (1.5–3 s): the game's feeling bubble (skills.js STICKERS; the page shows
-  // it with the game's own drawings). The op sticker {kind}; an older body answers 'unknown op' (optional: no harm).
+  // (brain-decide §3) a sticker over her head (1.5–3 s): the game's feeling bubble (skills.js STICKERS). It goes as the
+  // overlay act sticker_<kind> (the page's act map: stage.nana.sticker -> the game's feel(); her act goes on; an older
+  // body: 'unknown act', no harm), or as the op sticker {kind} when bt.stickerVia is 'op'.
   sticker(kind) {
-    this.b.queue.push({ op: 'sticker', kind });
+    if (this.b.cfg.bt?.stickerVia === 'op') this.b.queue.push({ op: 'sticker', kind });
+    else this.light({ op: 'act', name: `sticker_${kind}`, sec: 2, overlay: true });
     this.stats.stickers = (this.stats.stickers || 0) + 1;
   }
   // a plan's tree (skills.js planTree): built for one play, gone after it

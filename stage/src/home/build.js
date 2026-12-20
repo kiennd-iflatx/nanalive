@@ -22,6 +22,9 @@ export function zooTone(list, k = 0.05) {
   const ch = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
   return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
 }
+const ZOO_ROOF = [0x7e4a29, 0x88532f, 0x74432a, 0x8e5b35];
+const shade = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+const ZOO_FLOOR = [0xc9a46e, 0xc19b66, 0xcfab76, 0xb8955f];
 const ROW = 0.3;
 function wallBoxes(len, H, T, openings, colours) {
   const out = [];
@@ -97,16 +100,45 @@ function houseParts(h) {
   const over = 0.5; const half = D / 2 + over; const rise = h.ridge - H;
   const slope = Math.atan2(rise, D / 2); const len = Math.hypot(D / 2 + over, rise * (D / 2 + over) / (D / 2));
   const roof = [];
+  // map-zoo (owner 20/12: the roof as the Zoo cabin's): a dark deck and rows of brown shingles, each its own length and tone
+  // (cabin.js: PAL.roof, rows 0.62 m, every other row a shade darker), a ridge cap of its own pieces
   for (const s of [1, -1]) {
     const zc = cz + s * (D / 2 + over) / 2; const yc = H + rise - rise * ((D / 2 + over) / 2) / (D / 2);
-    roof.push({ pos: [cx, yc, zc], rot: [s * slope, 0, 0], boxes: [box(W + 2 * over, 0.14, len, 'roof', 0, 0, 0), ...[-0.35, 0, 0.35].map((f) => box(W + 2 * over + 0.02, 0.05, 0.08, 'roofDark', 0, 0.08, f * len))] });
+    const boxes = [box(W + 2 * over, 0.14, len, 0x50301a, 0, 0, 0)];
+    const rows = Math.ceil(len / 0.62);
+    for (let i = 0; i < rows; i += 1) {
+      const zr = -len / 2 + 0.31 + i * 0.62; let x = -(W + 2 * over) / 2; const xEnd = (W + 2 * over) / 2;
+      while (x < xEnd - 0.01) {
+        const w = Math.min(xEnd - x, 0.62 + rnd() * 0.5); const base = ZOO_ROOF[Math.floor(rnd() * ZOO_ROOF.length)];
+        const tone = zooTone([i % 2 ? shade(base, 0.93) : base], 0.06);
+        boxes.push(box(w - 0.04, 0.07, 0.6, tone, x + w / 2, 0.095 + (i % 2) * 0.012, zr));
+        x += w;
+      }
+    }
+    roof.push({ pos: [cx, yc, zc], rot: [s * slope, 0, 0], boxes });
   }
-  roof.push(box(W + 2 * over + 0.1, 0.16, 0.2, 'roofDark', cx, h.ridge + 0.06, cz));
+  for (let x = cx - W / 2 - over; x < cx + W / 2 + over - 0.01; x += 0.9) roof.push(box(Math.min(0.85, cx + W / 2 + over - x), 0.1, 0.5, zooTone([ZOO_ROOF[1]], 0.06), x + 0.45, h.ridge + 0.17, cz));
+  roof.push(box(W + 2 * over + 0.1, 0.2, 0.34, 0x50301a, cx, h.ridge + 0.04, cz));
   void half;
   // chimney (the stove pipe comes out here)
-  const chim = h.chimney ? [box(0.5, 1.6, 0.5, 'brick', h.chimney[0], h.ridge - 0.1, h.chimney[1]), box(0.6, 0.12, 0.6, 'stoneDark', h.chimney[0], h.ridge + 0.75, h.chimney[1])] : [];
+  const chim = [];
+  if (h.chimney) { // a stack of brick rows (cabin.js: PAL.brick, a cap of stone)
+    const BR = [0xb8644a, 0xa85a42, 0xc07050, 0x9c523c];
+    for (let y = h.ridge - 1.0; y < h.ridge + 0.7; y += 0.2) chim.push(box(0.62, 0.19, 0.62, zooTone(BR, 0.06), h.chimney[0], y, h.chimney[1]));
+    chim.push(box(0.8, 0.12, 0.8, 0xd4d0c4, h.chimney[0], h.ridge + 0.82, h.chimney[1]), box(0.66, 0.1, 0.66, 0xb6b2a6, h.chimney[0], h.ridge + 0.93, h.chimney[1]), box(0.4, 0.05, 0.4, 0x2d2926, h.chimney[0], h.ridge + 0.99, h.chimney[1]));
+  }
   // floor and porch
-  const floor = [box(W, 0.04, D, 'floor', cx, 0.005, cz), ...Array.from({ length: Math.floor(W / 0.5) }, (_, i) => box(0.02, 0.042, D, 'floorDark', h.x0 + 0.5 * (i + 1), 0.006, cz))];
+  // the floor as the Zoo cabin's (cabin.js: boards of their own length and tone, a gap between, a darker core under), a shade
+  // darker than the walls so the room has a floor and walls, not one flat tone
+  const floor = [box(W - 0.1, 0.03, D - 0.1, 0x5b3a21, cx, -0.002, cz)];
+  for (let z = h.z0 + 0.08; z < h.z1 - 0.1; z += 0.4) {
+    let x = h.x0 + 0.08;
+    while (x < h.x1 - 0.1) {
+      const w = Math.min(h.x1 - 0.08 - x, 1.2 + rnd() * 1.6);
+      floor.push(box(w - 0.03, 0.04, 0.37, zooTone(ZOO_FLOOR, 0.035), x + w / 2, 0.005, z + 0.2));
+      x += w;
+    }
+  }
   const p = h.porch;
   const porch = p ? [box(p.x1 - p.x0, 0.06, p.z1 - p.z0, 'plank', (p.x0 + p.x1) / 2, 0.01, (p.z0 + p.z1) / 2),
     ...Array.from({ length: Math.floor((p.x1 - p.x0) / 0.3) }, (_, i) => box(0.02, 0.062, p.z1 - p.z0, 'plankDark', p.x0 + 0.3 * (i + 1), 0.011, (p.z0 + p.z1) / 2)),
@@ -114,7 +146,7 @@ function houseParts(h) {
     ...[p.x0 + 0.1, -1.3, 1.3, p.x1 - 0.1].map((x) => box(0.14, H - 0.1, 0.14, 'woodDark', x, (H - 0.1) / 2, p.z1 - 0.1)),
     box(p.x1 - p.x0 + 0.2, 0.1, 0.12, 'woodDark', (p.x0 + p.x1) / 2, H - 0.12, p.z1 - 0.1),
     ...[[p.x0 + 0.1, -1.6], [1.6, p.x1 - 0.1]].map(([a, b]) => box(b - a, 0.06, 0.06, 'woodLight', (a + b) / 2, 0.55, p.z1 - 0.1))] : [];
-  const porchRoof = p ? [{ pos: [(p.x0 + p.x1) / 2, H - 0.02, (p.z0 + p.z1) / 2 + 0.1], rot: [0.16, 0, 0], boxes: [box(p.x1 - p.x0 + 0.5, 0.1, p.z1 - p.z0 + 0.5, 'roof', 0, 0, 0)] }] : [];
+  const porchRoof = p ? [{ pos: [(p.x0 + p.x1) / 2, H - 0.02, (p.z0 + p.z1) / 2 + 0.1], rot: [0.16, 0, 0], boxes: [box(p.x1 - p.x0 + 0.5, 0.1, p.z1 - p.z0 + 0.5, 0x7e4a29, 0, 0, 0)] }] : [];
   return { walls: out, roof, chimney: chim, floor, porch, porchRoof };
 }
 

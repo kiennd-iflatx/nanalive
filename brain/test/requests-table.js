@@ -119,7 +119,7 @@ export async function runLine(sim, text, { who = 'Bin', secs = 40 } = {}) {
 /** Does a result meet the row in a state? -> [] or the faults. */
 export function faults(row, r, state) {
   const out = [];
-  const newActs = r.acts.filter((a) => !/^(home_tea|home_look|home_pick|sit_chair|life_read|home_stretch|life_yawn|sleep|home_sleep)$/.test(a.name));
+  const newActs = r.acts.filter((a) => !/^(home_tea|home_look|home_pick|sit_chair|life_read|home_stretch|life_yawn|sleep|home_sleep)$/.test(a.name) && !/^sticker_/.test(a.name)); // (brain-decide: a sticker bubble is no act of hers)
   if (state === 'asleep') { // (what the line itself brings: in its step, or an act starting within 2 s)
     if (r.says.some((x) => !/^\(thì thầm\)/.test(x))) out.push(`nói khi ngủ: ${r.says.find((x) => !/^\(thì thầm\)/.test(x))}`); // (brain-decide §4: a moment in the night gets a whisper, the moment in the morning)
     const woke = newActs.find((a) => a.s <= 2);

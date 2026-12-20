@@ -31,6 +31,7 @@ import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/pai
 import { app } from '../game-copy/client/src/game/player.js';
 import { createStage } from '../../stage/src/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
+import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smoke.js';
 import { buildZooYard } from './zoo-yard.js';
 import { zooHome, YARD, yardSolids, yardHeight } from './zoo-layout.js';
 import { createZooSnow } from './zoo-snow.js';
@@ -131,10 +132,14 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   stage.setState = (name, value) => { setState0(name, value); if (name === 'laundry') show('laundry_cloths', Number(value) > 0); if (name === 'eggs') show('eggs', Number(value) > 0); };
   show('laundry_cloths', 0); show('eggs', 0);
 
-  // the weather's falling rain and snow: the game's own on its clock; the stage's only for a fixed test hour or weather
+  // the weather's falling rain, snow and leaves, and the small life's fireflies and butterflies: the game's (ambience.js ->
+  // sky-life.js, on its clock or the test switch); the stage's own are off (its snow cover on the ground and the house stay)
   const stageFall = sscene.getObjectByName('weather');
-  const held = fixedHour != null || fixedWeather != null;
-  if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /rain|snow|flake|drop|streak/i.test(c.name)) c.visible = held;
+  if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /rain|snow|flake|drop|streak|leaves/i.test(c.name)) c.visible = false;
+  const stageSmall = [];
+  // the chimney's smoke: the game cabin's (chimney-smoke.js), over the new house's chimney; the stage's box puffs are off
+  const hs = stage.data.house, smoke = hs.chimney ? chimneySmoke(stage.home.root, { x: hs.chimney[0], y: hs.ridge + 1.1, z: hs.chimney[1] }) : null;
+  sscene.traverse((o) => { if (/^(firefly|butterfly|smoke)$/.test(o.name)) stageSmall.push(o); });
   let release = null;
   const hold = (h) => { if (fixedHour == null) return; if (release) release(); release = holdLook('nana-test', dayTOfHour(h)); };
   hold(fixedHour);
@@ -151,10 +156,12 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
+    for (const o of stageSmall) o.visible = false;
     // (the game's lantern over the player: 3 m over Nana it lit the house's roof and walls orange at night; the stage
     // has its own soft fill on her)
     if (!lantern) lantern = engine.scene.children.find((o) => o.isPointLight && o.distance === 8 && o.color.getHex() === 0xffd9a0) || null;
     if (lantern) lantern.intensity = 0;
+    if (smoke) smoke.update(now);
     runFrameHooks(now);
     updateFx(dt);
     animalsLook(dt);

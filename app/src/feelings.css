@@ -1,0 +1,13 @@
+/* Feeling bubbles (ui/feeling-bubbles.js): a sticker over a head, one atlas image, a spring in and out */
+.feelings { position: fixed; inset: 0; pointer-events: none; z-index: calc(20); overflow: hidden; }
+.feelings .feel { position: absolute; left: 0; top: 0; will-change: transform; }
+.feelings .feel i { display: block; width: var(--size, 78px); height: var(--size, 78px); margin: calc(var(--size, 78px) * -1) 0 0 calc(var(--size, 78px) * -0.5);
+  background: var(--feel-atlas) 0 0 no-repeat; background-size: calc(var(--size, 78px) * var(--feel-cols)) calc(var(--size, 78px) * var(--feel-rows));
+  background-position: calc(var(--size, 78px) * var(--col, 0) * -1) calc(var(--size, 78px) * var(--row, 0) * -1);
+  transform-origin: 50% 100%; filter: drop-shadow(0 2px 2px rgba(40,25,10,.35)); }
+.feelings .feel.in i { animation: feel-in 0.4s cubic-bezier(.3, 1.4, .5, 1) both; }
+.feelings .feel.out i { animation: feel-out 0.24s ease-in both; }
+.feelings.still .feel.in i, .feelings.still .feel.out i { animation: none; }
+.feelings.still .feel.out i { opacity: 0; }
+@keyframes feel-in { 0% { transform: scale(0) rotate(-12deg); } 55% { transform: scale(1.22) rotate(5deg); } 78% { transform: scale(.94) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes feel-out { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.1); } 100% { transform: scale(0) translateY(-8px); opacity: 0; } }

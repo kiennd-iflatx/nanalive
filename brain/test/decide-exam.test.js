@@ -40,13 +40,13 @@ async function setup(id = 'read', { start = /^read/.test(id) ? AFTERNOON : MORNI
   return { sim, L, mind: m, D: L.director };
 }
 
-const REFLEX = (c) => c.op === 'face' || c.op === 'sticker' || (c.op === 'act' && c.name === 'home_nod');
+const REFLEX = (c) => c.op === 'face' || c.op === 'sticker' || (c.op === 'act' && (c.name === 'home_nod' || /^sticker_/.test(c.name)));
 /** what a situation did: the reflex time, the lines, the acts, the longest still gap (s) */
 function look(sim, t0, t1 = sim.now()) {
   // (a sticker op is listed among the acts as sticker_<kind>, so the checks read the same)
   const c = sim.cmds(t0).filter((x) => x.at <= t1).map((x) => (x.op === 'sticker' ? { ...x, sticker: true, name: `sticker_${x.kind}` } : x));
   const r = c.find(REFLEX);
-  const body = c.filter((x) => x.op === 'act' || x.op === 'goto');
+  const body = c.filter((x) => (x.op === 'act' && !/^sticker_/.test(x.name)) || x.op === 'goto'); // (a sticker is no motion)
   let still = 0; let last = t0;
   for (const x of body) { still = Math.max(still, x.at - last); last = x.at; }
   still = Math.max(still, t1 - last > 16e3 && !body.length ? t1 - t0 : 0);

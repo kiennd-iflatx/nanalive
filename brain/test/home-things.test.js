@@ -103,7 +103,7 @@ test('"đi xích đu đi", "chơi vòng ngựa nha", "lên nhà cây đi": to th
     const c = sim.cmds(t0);
     assert.ok(c.some((x) => x.op === 'goto' && x.spot === spot) && c.some((x) => x.op === 'act' && x.name === act), `${text}: ${c.filter((x) => x.op !== 'say').map((x) => x.name || x.spot || x.kind).join(',')}`);
     assert.ok(c.some((x) => x.op === 'say' && /Bin/.test(x.text)), `${text}: a line with the name`);
-    assert.ok(c.find((x) => x.op === 'sticker' || x.op === 'face').at - t0 <= 2000, 'a reflex at once');
+    assert.ok(c.find((x) => x.op === 'sticker' || x.op === 'face' || /^sticker_/.test(x.name || '')).at - t0 <= 2000, 'a reflex at once');
     assert.equal(L.director.last?.source, 'code', 'the code\'s own skill (no model)');
     void n0;
   }
