@@ -88,7 +88,9 @@ Env knobs: `NANA_STREAM_MODE` (x11 default | whip), `NANA_PAGE=app` (app page, n
 cd /home/kiennd/Xhouse_proj/ZooOnline && git -C .claude/worktrees/ui-v2-kit checkout -q --detach ui-v2-kit
 cd .claude/worktrees/ui-v2-kit && npm run build > /home/kiennd/Xhouse_proj/nana-live/logs/build.log 2>&1
 P=$(ss -ltnp | awk '/:3600 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); kill $P
-(set -a; . /home/kiennd/Xhouse_proj/grok-work/the-viec/ui-v2/.env3600; set +a; nohup node server/src/index.js > /home/kiennd/Xhouse_proj/nana-live/logs/3600.log 2>&1 &)
+# NOTE 20/12: grok-work (and its .env3600) was deleted by the owner; 3600 is off. The owner recreates the env file
+# when 3600 is needed again — ask him for its path; never read or print it.
+(set -a; . <owner's new .env3600 path>; set +a; nohup node server/src/index.js > /home/kiennd/Xhouse_proj/nana-live/logs/3600.log 2>&1 &)
 ```
 Never print the env file. The game repo has its own rules (ZooOnline/CLAUDE.md): read them before editing there.
 After restarting 3600 the brain reconnects by itself; restart the stream so its Chrome reloads the camera page.
