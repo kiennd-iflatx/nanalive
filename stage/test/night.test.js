@@ -131,12 +131,12 @@ test('the curtains: at the window she turns to it and draws them; at a seat wind
   assert.ok(done);
 });
 
-test('the moon: at night a light through the bedroom window onto her pillow (and none by day); the moon in the sky', async () => {
+test('the moon: at night a light through the bedroom window onto her pillow (and none by day); the moon in the sky; no shaft in the air (the Zoo game has none)', async () => {
   const s = await stageP;
   s.setTimeOfDay(23.5, { instant: true }); s.setWeather({ kind: 'clear', instant: true }); s.update(0.1);
   const m = s.night.moon; const L = m.light.getWorldPosition(new THREE.Vector3()); const T = m.light.target.getWorldPosition(new THREE.Vector3());
   const bed = s.spots.bed; const pillow = new THREE.Vector3(bed.x - Math.sin(bed.facing) * 0.6, 0.5, bed.z - Math.cos(bed.facing) * 0.6);
-  assert.ok(m.light.intensity > 0.5 && m.light.castShadow && m.disc.visible && m.shaft.visible);
+  assert.ok(m.light.intensity > 0.5 && m.light.castShadow && m.disc.visible && !m.shaft.visible);
   const toP = pillow.clone().sub(L).normalize(); const axis = T.clone().sub(L).normalize();
   assert.ok(toP.dot(axis) > Math.cos(m.light.angle), 'the pillow in its cone');
   assert.ok(throughWindow(s.data.house, L.toArray(), pillow.toArray()), 'through the window\'s glass');
