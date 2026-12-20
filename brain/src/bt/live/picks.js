@@ -80,6 +80,7 @@ export class Picks {
           L.light({ op: 'face', name: k === 'right' ? 'happy' : 'sad', sec: 4 });
           delete this.mem()[who]; L.b.memory.save();
           L.journal(now, { kind: 'pick_follow', who, id: pk.id, how: k });
+          if (k === 'right' && pk.tree === 'pick-hens' && this.live.on('records')) this.live.records.inc('henPickCorrect'); // (the viewer says the hen guessed right: a record)
           return true;
         }
       }

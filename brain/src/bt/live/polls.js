@@ -209,7 +209,7 @@ export class Polls {
     const names = voters.length > 3 ? [...voters.slice(0, 2), `${voters.length - 2} bạn nữa`] : voters;
     const key = a.source === 'viewer' ? (best > 0 ? 'poll.viewer.result' : 'poll.viewer.none') : best > 0 ? (names.length ? 'poll.resultWho' : 'poll.result') : 'poll.none';
     L.say(L.pickLine(key, { vars: { label: win.label, who: nameList(names), for: a.forWho || '' }, kind: 'event' }), { kind: 'event', again: true });
-    L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size });
+    L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size, who: [...a.votes.keys()].slice(0, 12) }); // (who: the diary thanks the voters by name)
     try { a.onWin?.(win, best); } catch (err) { L.log(`poll winner error: ${err.message}`); }
     if (this.waiting.length) this.startViewer(this.waiting.shift(), now); // (a viewer's poll waiting: now)
   }

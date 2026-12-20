@@ -102,7 +102,9 @@ test('polls: the pace follows the chat; a winner acted out within a minute with 
   // a poll of hers, two votes: the winner's job starts within a minute of the end, the result names the voters
   await sim.advance(2 * 3600e3, () => P.isOn());
   assert.ok(P.isOn(), 'a poll started');
-  sim.chat('Bin', '1'); sim.chat('Mai', '1');
+  // (vote for an option whose job is not the one she is already doing: launch() refuses the job in hand, so a coincidence would fail this check)
+  const vote = String(Math.max(1, P.active.options.findIndex((o) => o.job !== L.job?.id) + 1));
+  sim.chat('Bin', vote); sim.chat('Mai', vote);
   await sim.advance(10 * 60e3, () => !P.isOn());
   const tEnd = sim.now();
   await sim.advance(90e3, () => L.job?.source === 'live' && L.job.startedAt >= tEnd - 1000);

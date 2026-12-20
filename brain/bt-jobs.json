@@ -703,6 +703,19 @@
       "minMin": 1
     },
     {
+      "id": "diary",
+      "tree": "diary",
+      "title": "Đọc nhật ký",
+      "hours": [
+        19.5,
+        22.5
+      ],
+      "w": 0,
+      "live": true,
+      "oncePerDay": true,
+      "minMin": 1
+    },
+    {
       "id": "story",
       "tree": "story",
       "title": "Kể chuyện trước khi ngủ",

@@ -117,7 +117,9 @@
     "schedule": true,
     "holidays": true,
     "viewers": true,
-    "progress": true
+    "progress": true,
+    "diary": true,
+    "records": true
   },
   "limits": {
     "maxCmdsPerCall": 6,

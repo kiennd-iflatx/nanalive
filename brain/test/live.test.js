@@ -189,7 +189,7 @@ test('polls on her own (interaction-first pace): nobody chats: rare (idleEveryMi
 });
 
 test('schedule: the animals alternate morning / evening by game day; the diary pin only after a memorable day; a story each game night (3-5 lines verbatim), never repeated within the bank', async () => {
-  const { sim, L } = mk();
+  const { sim, L } = mk({ diary: false }); // (the old quiet diary-writing pin; with the diary read aloud on, that one stands in for it: diary-records.test.js)
   await sim.start();
   L.live.S.polls = false; // (interaction-first: her own polls come with nobody chatting too; a poll makes the day memorable: off here)
   const nj = L.live.noteJournal.bind(L.live); L.live.noteJournal = (e) => { if (e?.kind === 'poll_end') nj(e); }; // (only the test's own memorable mark: a project step by chance must not decide)

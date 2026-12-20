@@ -1,0 +1,51 @@
+{
+  "_doc": "Nana's running records (owner 20/12): counters viewers follow day after day. Code: src/bt/live/records.js; counts kept in data/memory/records.json. kind: count (+n each time), distinct (how many different names, all time), streak (game days in a row; best kept; reset by its event). milestones = the values at which she says it (the lines of the record, else lines.milestone; a streak also says lines.streakBest when it beats its best). mention: now and then (every mentionEveryMin REAL minutes at most, with mentionChance, between game hours mentionHours, only in her own quiet job) she tells one record whose value is at least its mentionMin. Every line has vi + en; {n} = the value, {label} / {labelEn} = the record's words. Add a record = add an entry here (and, for a new kind of event, one hook call: records.inc(id) / add(id, name) / streakDay(id, hit) / reset(id)).",
+  "mentionEveryMin": 70,
+  "mentionChance": 0.5,
+  "mentionHours": [8, 20],
+  "lines": {
+    "milestone": [
+      { "vi": "Kỷ lục mới nè: {n} {label}!", "en": "New record: {n} {labelEn}!" },
+      { "vi": "Ui, vậy là {n} {label} rồi đó mọi người.", "en": "Wow, that makes {n} {labelEn}, everyone." },
+      { "vi": "Nana đếm rồi nha: {n} {label}, hihi.", "en": "I counted: {n} {labelEn}, hehe." },
+      { "vi": "Cột mốc mới: {n} {label}! Vỗ tay cái nào~", "en": "New milestone: {n} {labelEn}! A little round of applause~" }
+    ],
+    "streakBest": [
+      { "vi": "Kỷ lục mới: {n} {label}!", "en": "New record: {n} {labelEn}!" },
+      { "vi": "Phá kỷ lục cũ rồi: {n} {label}, hihi.", "en": "The old record is broken: {n} {labelEn}, oops." },
+      { "vi": "Chưa từng có luôn: {n} {label}!", "en": "Never happened before: {n} {labelEn}!" },
+      { "vi": "Kỷ lục mới toanh nè: {n} {label}.", "en": "A brand new record: {n} {labelEn}." }
+    ],
+    "mention": [
+      { "vi": "Bảng kỷ lục nhà Nana: {n} {label} rồi đó.", "en": "Nana's record board: {n} {labelEn} so far." },
+      { "vi": "Mọi người biết không, tới giờ là {n} {label} rồi.", "en": "Did you know? We are at {n} {labelEn} now." },
+      { "vi": "Nana ghi sổ nè: {n} {label}.", "en": "From my notebook: {n} {labelEn}." },
+      { "vi": "Kỷ lục tới giờ: {n} {label}, hihi.", "en": "The record so far: {n} {labelEn}, hehe." }
+    ],
+    "diary": [
+      { "vi": "Bảng kỷ lục: {n} {label}.", "en": "The record board says: {n} {labelEn}." },
+      { "vi": "Kỷ lục giờ là {n} {label} nha.", "en": "The record is now {n} {labelEn}." },
+      { "vi": "Sổ kỷ lục ghi thêm: {n} {label}.", "en": "One more for the record book: {n} {labelEn}." },
+      { "vi": "Nhắc nhẹ kỷ lục: {n} {label}, hihi.", "en": "A little record reminder: {n} {labelEn}, hehe." }
+    ]
+  },
+  "records": [
+    { "id": "polls", "kind": "count", "vi": "lần cả nhà bình chọn", "en": "chat polls", "milestones": [1, 5, 10, 25, 50, 100, 200, 500], "mentionMin": 5 },
+    { "id": "viewersGreeted", "kind": "distinct", "vi": "bạn được Nana chào", "en": "friends greeted", "milestones": [10, 25, 50, 100, 250, 500, 1000, 2000], "mentionMin": 10 },
+    { "id": "stories", "kind": "count", "vi": "câu chuyện Nana đã kể", "en": "stories told", "milestones": [1, 10, 25, 50, 100, 200], "mentionMin": 5 },
+    {
+      "id": "fishNoCatch", "kind": "streak", "vi": "ngày liền cần câu chưa câu được con cá nào", "en": "days in a row this rod has caught zero fish",
+      "milestones": [3, 5, 7, 10, 12, 15, 20, 30, 50], "mentionMin": 3,
+      "lines": {
+        "milestone": [
+          { "vi": "Kỷ lục mới: {n} ngày liền cần câu chưa câu được con cá nào!", "en": "New record: {n} days and this rod has caught zero fish!" },
+          { "vi": "{n} ngày rồi mà cá vẫn chưa thèm cắn câu, hihi.", "en": "{n} days now and the fish still will not bite, hehe." },
+          { "vi": "Cần câu nhà Nana: {n} ngày, 0 con cá. Bền bỉ ghê.", "en": "My fishing rod: {n} days, 0 fish. Very determined." },
+          { "vi": "Lại thêm một ngày không cá: {n} ngày liền rồi đó.", "en": "One more fishless day: {n} in a row now." }
+        ]
+      }
+    },
+    { "id": "catDogFights", "kind": "count", "vi": "lần chó mèo cãi nhau", "en": "cat-vs-dog squabbles", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 },
+    { "id": "henPickCorrect", "kind": "count", "vi": "lần đoán đúng gà chọn", "en": "correct hen-pick guesses", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 }
+  ]
+}
