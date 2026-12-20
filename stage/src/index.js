@@ -428,9 +428,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       zoo?.update(dt, { hour, rain: weather ? weather.state.rain : 0, nana: herNow() });
       if (steam?.visible) for (const b of steam.children) { const t = (nana.time * 0.6 + b.userData.k / 4) % 1; b.position.set(Math.sin(t * 9 + b.userData.k) * 0.03, t * 0.5, 0); b.scale.setScalar(0.6 + t * 1.4); }
     },
-    // (target: what the walls are cut for; none: the camera's own cutAt (the director's picture of the house from outside:
-    // no wall cut, the roof kept), else her head)
-    render(camera, target = cutTarget) { camAt = camera.position || camera; this.cutaway(camera, target ?? camera.userData?.cutAt ?? null); if (renderer) renderer.render(scene, camera); },
+    render(camera, target = cutTarget) { camAt = camera.position || camera; this.cutaway(camera, target); if (renderer) renderer.render(scene, camera); },
     dispose() { renderer?.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); }); },
   };
   return stage;

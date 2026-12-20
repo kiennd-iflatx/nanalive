@@ -15,7 +15,7 @@ export function takeCamera(engine) {
   engine.controls.enabled = false;
   return () => {
     const cam = engine.camera;
-    cam.near = was.near; cam.zoom = 1; cam.updateProjectionMatrix(); cam.userData.cutAt = null;
+    cam.near = was.near; cam.zoom = 1; cam.updateProjectionMatrix();
     engine.controls.enabled = was.enabled;
     if (engine.cameraKind !== was.kind) engine.setCameraType(was.kind);
     else engine.resetOrbit();
@@ -29,9 +29,6 @@ export function applyPose(engine, pose) {
   // (the near plane depends on the shot: 0.15 only for a lens within ~3.5 m of what it looks at; farther, 0.6 gives the depth buffer its precision)
   const near = Math.hypot(pose.pos.x - pose.target.x, pose.pos.y - pose.target.y, pose.pos.z - pose.target.z) < 3.5 ? NEAR : 0.6;
   if (cam.zoom !== 1 || cam.fov !== pose.fov || cam.near !== near) { cam.zoom = 1; cam.fov = pose.fov; cam.near = near; cam.updateProjectionMatrix(); }
-  // (a picture of the house from outside (the night home, the high farm view): the stage cuts no wall and keeps the roof:
-  // its cut-away looks from the lens to pose.cutAt instead of to her head; stage/src/index.js render)
-  cam.userData.cutAt = pose.cutAt || null;
   cam.position.set(pose.pos.x, pose.pos.y, pose.pos.z);
   engine.controls.target.set(pose.target.x, pose.target.y, pose.target.z); // (the haze, the shadow box and the far levels measure from it)
   cam.lookAt(pose.target.x, pose.target.y, pose.target.z);
