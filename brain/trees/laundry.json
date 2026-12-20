@@ -204,9 +204,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Đồ khô thơm nắng ghê."
-              ],
+              "key": "laundry.collect",
               "chance": 0.6
             },
             "input": [],
@@ -294,10 +292,7 @@
                 "name": "Say",
                 "desc": "câu mở việc",
                 "args": {
-                  "text": [
-                    "Nắng đẹp phơi đồ thích ghê.",
-                    "Giặt đồ thôi, nắng lên rồi."
-                  ],
+                  "key": "laundry.open",
                   "chance": 0.7
                 },
                 "input": [],
@@ -736,10 +731,7 @@
                 "name": "Say",
                 "desc": "câu kết việc",
                 "args": {
-                  "text": [
-                    "Phơi xong rồi, chiều thu nha.",
-                    "Khăn trắng bay đẹp ghê."
-                  ],
+                  "key": "laundry.close",
                   "chance": 0.6
                 },
                 "input": [],

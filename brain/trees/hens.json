@@ -132,11 +132,7 @@
                     "name": "Say",
                     "desc": "câu mở việc",
                     "args": {
-                      "text": [
-                        "Mấy bạn gà ơi, Nana tới nè!",
-                        "Tới giờ cho gà ăn rồi.",
-                        "Bông ơi, Mướp ơi, Đậu ơi, ăn sáng nè!"
-                      ],
+                      "key": "hens.open",
                       "chance": 0.7
                     },
                     "input": [],
@@ -432,11 +428,7 @@
                                 "name": "Say",
                                 "desc": "",
                                 "args": {
-                                  "text": [
-                                    "Bông ơi, ăn từ từ thôi.",
-                                    "Từ từ thôi mấy bạn ơi~",
-                                    "Đậu tranh ăn ghê á."
-                                  ],
+                                  "key": "hens.mid",
                                   "chance": 0.25
                                 },
                                 "input": [],
@@ -691,11 +683,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Có trứng nè!",
-                            "Hôm nay được ba quả nè.",
-                            "Trứng còn ấm luôn á."
-                          ],
+                          "key": "hens.egg",
                           "chance": 0.5
                         },
                         "input": [],
@@ -817,10 +805,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Mai Nana lại tới nha gà ơi.",
-                "Ăn no rồi nha mấy bạn."
-              ],
+              "key": "hens.close",
               "chance": 0.6
             },
             "input": [],

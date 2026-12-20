@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Ra chăm luống xíu nha.",
-                "Cỏ mọc nhiều quá, nhổ xíu nè."
-              ],
+              "key": "garden.open",
               "chance": 0.7
             },
             "input": [],
@@ -496,9 +493,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Bí lớn thêm chút xíu rồi á."
-                          ],
+                          "key": "garden.mid",
                           "chance": 0.25
                         },
                         "input": [],
@@ -656,10 +651,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Sạch cỏ rồi nè.",
-                "Luống rau gọn ghê."
-              ],
+              "key": "garden.close",
               "chance": 0.6
             },
             "input": [],

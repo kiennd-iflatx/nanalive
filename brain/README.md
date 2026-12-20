@@ -111,6 +111,7 @@ only runs the nightly reflection. Numbers and what the game should add: `SCENES-
 | What | File |
 |---|---|
 | Who Nana is, how she talks, examples | `persona/nana.md` |
+| Her lines in the trees and the shared tables (≥ 8 a key; tags `[xuân hạ thu đông nắng mưa tuyết sáng trưa chiều tối khuya]`; never the same line within 2 real hours, remembered in `data/memory/meta.json` `saidLines`) | `bt-lines.json` (+ the season lines in `bt-seasons.json`) |
 | Fixed rules (safety, fairness, honesty) | `persona/rules.md` |
 | Lore injected by keyword | `persona/lore/*.md` (`keys:` line, `priority:`, `---`, text) |
 | Starting project | `persona/seed-projects.json` (used until `data/memory/projects.json` exists) |

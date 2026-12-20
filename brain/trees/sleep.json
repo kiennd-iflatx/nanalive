@@ -483,10 +483,7 @@
                     "name": "Say",
                     "desc": "",
                     "args": {
-                      "text": [
-                        "…hihi",
-                        "…ưm, bánh flan…"
-                      ],
+                      "key": "sleep.talk",
                       "kind": "sleep"
                     },
                     "input": [],

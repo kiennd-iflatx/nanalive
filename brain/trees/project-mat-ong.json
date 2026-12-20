@@ -52,7 +52,7 @@
             "args": {
               "name": "home_look",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -76,9 +76,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Ong đang làm mật, chừng hai bữa nữa thu được."
-              ],
+              "key": "project.mat-ong.d1",
               "chance": 0.7
             },
             "input": [],
@@ -168,7 +166,7 @@
             "args": {
               "name": "home_pick",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -179,9 +177,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Khung mật vàng óng nè!"
-              ],
+              "key": "project.mat-ong.d2",
               "chance": 0.7
             },
             "input": [],
@@ -245,7 +241,7 @@
             "args": {
               "name": "life_pour_honey",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -271,7 +267,7 @@
             "args": {
               "name": "home_tea",
               "sec": 8,
-              "secMax": 10.0,
+              "secMax": 10,
               "face": "happy"
             },
             "input": [],
@@ -283,9 +279,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Trà mật ong nhà làm, ngọt dịu luôn."
-              ],
+              "key": "project.mat-ong.d3",
               "kind": "event"
             },
             "input": [],

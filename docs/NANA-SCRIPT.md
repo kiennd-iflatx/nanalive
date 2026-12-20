@@ -69,7 +69,7 @@ while streaming" · arXiv 2108.00637 "study with me" livestream (Bilibili).
 - Đêm khuya: thì thầm, ≤ 1 câu / 2 phút. Khi ngủ: không nói (xem §5).
 - Ưu tiên **cử động thay lời**: vẫy, gật, giơ quả trứng lên khoe, cười.
 
-**Câu mẫu (đa dạng, không lặp nguyên văn trong 1 giờ):**
+**Câu mẫu (đa dạng, không lặp nguyên văn trong 2 giờ thật, hai câu liền không cùng mở đầu; kho câu `brain/bt-lines.json`, brain-lines):**
 - Với việc: "Hôm nay gà đẻ ba quả nè." · "Bí lớn thêm chút xíu rồi á." · "Nồi canh thơm quá trời~" · "Lá rụng nhiều ghê."
 - Với thú: "Bông ơi, ăn từ từ thôi." · "Mướp ngủ ngoan nha." (đề xuất tên gà: Bông, Mướp, Đậu; mèo cam ở hiên — chờ chủ nhân chốt)
 - Với trời: "Mưa rồi, thôi Nana pha trà ngồi nghe mưa." · "Sao hôm nay sáng quá."

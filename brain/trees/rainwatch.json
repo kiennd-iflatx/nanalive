@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Mưa rồi, thôi Nana pha trà ngồi nghe mưa.",
-                "Mưa rơi lộp độp nghe thích ghê."
-              ],
+              "key": "rainwatch.open",
               "chance": 0.7
             },
             "input": [],
@@ -370,9 +367,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Hừm hừm hừm~ ♪"
-                          ],
+                          "key": "hum",
                           "chance": 0.15
                         },
                         "input": [],

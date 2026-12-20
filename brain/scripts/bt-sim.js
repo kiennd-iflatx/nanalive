@@ -96,6 +96,20 @@ const weatherLines = says.filter((c) => /mưa|tuyết|tạnh|nắng/i.test(c.tex
 console.log(`season now: ${L.season()} (game day ${L.gameDay}${season ? `, body says ${season}` : `, ${S?.daysPerSeason} game days a season`}); season lines: ${seasonLines.length} (${seasonLines.slice(0, 3).map((c) => `"${c.text}"`).join(', ')})`);
 console.log(`weather: lines ${weatherLines.length}; snow jobs ${rows.filter((r) => r.tree === 'snow').length}; laundry: wash ${rows.filter((r) => r.id === 'laundry').length}, collect ${rows.filter((r) => r.id === 'laundry-collect').length}, run in the rain ${rows.filter((r) => r.id === 'laundry-rain').length}`);
 console.log(`body commands: ${body.length} (${(body.length / hours).toFixed(0)}/h), lines said: ${says.length} (${(says.length / hours).toFixed(0)}/h), activity cards: ${sim.cmds(start).filter((c) => c.op === 'activity').length}, goto fixes: ${L.fixes.length}`);
+// (brain-lines) repeats: the same line again within 2 real hours, two lines in a row with the same opening, the 10 most said
+{
+  const norm = (t) => String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const opening = (t) => norm(t).split(' ').slice(0, 2).join(' ');
+  const lastAt = new Map(); const rep = []; let sameOpen = 0; const sameOpenEx = []; const count = new Map();
+  for (let i = 0; i < says.length; i += 1) {
+    const k = norm(says[i].text); const at = says[i].at;
+    if (lastAt.has(k) && at - lastAt.get(k) < 2 * 3600e3) rep.push(`${hhmm(at)} "${says[i].text}" (again after ${((at - lastAt.get(k)) / 60e3).toFixed(0)} min)`);
+    lastAt.set(k, at); count.set(says[i].text, (count.get(says[i].text) || 0) + 1);
+    if (i && opening(says[i].text) === opening(says[i - 1].text)) { sameOpen += 1; sameOpenEx.push(`"${says[i - 1].text}" / "${says[i].text}"`); }
+  }
+  console.log(`lines: ${says.length} said, ${count.size} different; the same line within 2 h: ${rep.length}${rep.length ? ` (${rep.slice(0, 6).join('; ')})` : ''}; same opening twice in a row: ${sameOpen}${sameOpen ? ` (${sameOpenEx.slice(0, 3).join('; ')})` : ''}`);
+  console.log(`most said: ${[...count].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([t, c]) => `${c}× "${t}"`).join(', ')}`);
+}
 console.log('the day:');
 for (const r of rows) console.log(`  ${hhmm(r.at)}-${hhmm(r.end)} game ${gameHourAt(r.at - start).toFixed(1)} ${r.title}${r.requestedBy ? ` (cho ${r.requestedBy})` : ''}${r.project ? ` +dự án ${r.project}` : ''} [${r.tree}, ${r.source}] ${r.result}`);
 void end;

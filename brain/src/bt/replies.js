@@ -107,12 +107,14 @@ const LINES = {
 
 /**
  * What she does for it: { face, faceSec, line (or null: a face only), wave (a wave if her hands are free) }.
- * ctx: { who, lang, hour, weather, doing, ate }
+ * ctx: { who, lang, hour, weather, doing, ate, choose? }
  */
 export function quickReply(u, ctx, rand = Math.random) {
   const en = ctx.lang === 'en';
   const v = { who: ctx.who, doing: ctx.doing || 'nghỉ ngơi', doingEn: ctx.doingEn || 'taking it easy', clock: clock(ctx.hour ?? 12), clockEn: clockEn(ctx.hour ?? 12), part: partOf(ctx.hour ?? 12), alt: u.alt || 'pha trà' };
-  const say = (key) => fill(pick(LINES[en && LINES[`${key}En`] ? `${key}En` : key], rand), v);
+  const k = (key) => (en && LINES[`${key}En`] ? `${key}En` : key);
+  // (brain-lines) ctx.choose(key, lines, fill): the layer's pick (its bank first, not said in the last 2 hours)
+  const say = (key) => (ctx.choose ? ctx.choose(k(key), LINES[k(key)], (x) => fill(x, v)) : fill(pick(LINES[k(key)], rand), v));
   switch (u.kind) {
     case 'laugh': return { face: u.emoji ? 'love' : 'happy', faceSec: 4, line: null };
     case 'thanks': return { face: 'happy', faceSec: 5, line: say('thanks') };

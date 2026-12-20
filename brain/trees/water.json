@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Mấy luống rau chờ Nana nãy giờ.",
-                "Ra giếng kéo nước tưới vườn nha."
-              ],
+              "key": "water.open",
               "chance": 0.7
             },
             "input": [],
@@ -380,10 +377,7 @@
                     "name": "Say",
                     "desc": "",
                     "args": {
-                      "text": [
-                        "Uống nước nè các bạn rau.",
-                        "Mát quá~"
-                      ],
+                      "key": "water.mid",
                       "chance": 0.25
                     },
                     "input": [],
@@ -680,10 +674,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Vườn uống no nước rồi nè.",
-                "Tưới xong rồi, mai rau lớn thêm xíu."
-              ],
+              "key": "water.close",
               "chance": 0.6
             },
             "input": [],

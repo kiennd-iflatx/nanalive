@@ -48,10 +48,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Tuyết dày rồi, xúc lối đi thôi.",
-                "Tuyết phủ trắng hiên rồi kìa."
-              ],
+              "key": "snow.shovel.open",
               "chance": 0.7
             },
             "input": [],
@@ -364,9 +361,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Sạch rồi, khỏi trượt chân nha."
-              ],
+              "key": "snow.shovel.close",
               "chance": 0.6
             },
             "input": [],
@@ -410,10 +405,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Tuyết nhiều quá, đắp người tuyết thôi!",
-                "Làm một bạn người tuyết nhỏ nha."
-              ],
+              "key": "snow.snowman.open",
               "chance": 0.8
             },
             "input": [],
@@ -518,7 +510,7 @@
                 "args": {
                   "name": "life_roll_snow",
                   "sec": 8,
-                  "secMax": 10.0
+                  "secMax": 10
                 },
                 "input": [],
                 "output": [],
@@ -663,7 +655,7 @@
                 "args": {
                   "name": "life_clap",
                   "sec": 4,
-                  "secMax": 5.0,
+                  "secMax": 5,
                   "face": "happy"
                 },
                 "input": [],
@@ -677,9 +669,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Người tuyết của Nana nè! Dễ thương hông?"
-              ],
+              "key": "snow.snowman.close",
               "kind": "event"
             },
             "input": [],

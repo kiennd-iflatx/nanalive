@@ -202,10 +202,7 @@
                 "name": "Say",
                 "desc": "",
                 "args": {
-                  "text": [
-                    "Xong rồi nè {who}, thích không?",
-                    "Hihi, tặng {who} đó!"
-                  ],
+                  "key": "perform.dance",
                   "chance": 0.5,
                   "kind": "reply"
                 },
@@ -266,10 +263,7 @@
                 "name": "Say",
                 "desc": "",
                 "args": {
-                  "text": [
-                    "Bài này tặng {who} nè~",
-                    "Hihi, hát dở mà {who} đừng cười nha."
-                  ],
+                  "key": "perform.song",
                   "chance": 0.6,
                   "kind": "reply"
                 },

@@ -50,9 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Trời quang ghê, lên đồi ngắm sao nha."
-              ],
+              "key": "stargaze.open",
               "chance": 0.7
             },
             "input": [],
@@ -284,9 +282,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Sao hôm nay sáng quá."
-                          ],
+                          "key": "stargaze.mid",
                           "chance": 0.3
                         },
                         "input": [],

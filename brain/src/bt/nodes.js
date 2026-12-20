@@ -100,12 +100,15 @@ export class Say extends Node {
     const lay = L(tree);
     if (lay.rand() >= num(this.args.chance, 1)) return S;
     const list = this.args.key ? lay.lines(this.args.key) : [].concat(this.args.text || []);
-    if (list.length) lay.say(lay.fill(list[Math.floor(lay.rand() * list.length)], tree.owner), { kind: this.args.kind || (this.args.reply ? 'reply' : 'own') });
+    const kind = this.args.kind || (this.args.reply ? 'reply' : 'own');
+    // (brain-lines) a line not said in the last 2 hours, not opening like the last one (none left: she stays quiet)
+    const text = list.length ? (lay.pickLine ? lay.pickLine(list, { fill: (x) => lay.fill(x, tree.owner), kind }) : lay.fill(list[Math.floor(lay.rand() * list.length)], tree.owner)) : null;
+    if (text) lay.say(text, { kind });
     return S;
   }
 
   static get descriptor() {
-    return def('Say', 'Action', 'Nói một câu trong text (chọn ngẫu nhiên; {topic} {title} {who}) hoặc một câu của bảng key. chance: chỉ thỉnh thoảng nói. Ngân sách câu nói ở layer (≤ 3 câu/phút, cách ≥ 10 s; câu tự nói ≤ 1 câu / 4 phút; ngủ: im). Không bao giờ thất bại.', { args: [arg('text', 'string[]?', 'các câu'), arg('key', 'string?', 'bảng câu: greet, rainOut, sleepyNo…'), arg('chance', 'float?', '0..1, mặc định 1'), arg('kind', 'string?', 'own (câu tự nói: ≤ 1 câu / 4 phút) | event (mưa, chúc ngủ ngon…) | reply (đáp người xem) | sleep (nói mớ)')], status: ['success'] });
+    return def('Say', 'Action', 'Nói một câu của bảng key (bt-lines.json: cook.open, hens.mid…) hoặc trong text; chọn câu chưa nói trong 2 giờ, không cùng mở đầu với câu trước ({topic} {title} {who}; thẻ [mùa thời tiết buổi]). chance: chỉ thỉnh thoảng nói. Ngân sách câu nói ở layer (≤ 3 câu/phút, cách ≥ 10 s; câu tự nói ≤ 1 câu / 4 phút; ngủ: im). Không bao giờ thất bại.', { args: [arg('text', 'string[]?', 'các câu'), arg('key', 'string?', 'bảng câu: greet, rainOut, sleepyNo…'), arg('chance', 'float?', '0..1, mặc định 1'), arg('kind', 'string?', 'own (câu tự nói: ≤ 1 câu / 4 phút) | event (mưa, chúc ngủ ngon…) | reply (đáp người xem) | sleep (nói mớ)')], status: ['success'] });
   }
 }
 

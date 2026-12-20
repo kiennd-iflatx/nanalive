@@ -514,9 +514,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Hừm hừm hừm~ ♪"
-                          ],
+                          "key": "hum",
                           "chance": 0.15
                         },
                         "input": [],

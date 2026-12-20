@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Đi hái quả nè, chắc chín rồi.",
-                "Xách giỏ đi hái rau nha."
-              ],
+              "key": "harvest.open",
               "chance": 0.7
             },
             "input": [],
@@ -342,9 +339,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Năm nay táo ngọt ghê."
-                          ],
+                          "key": "harvest.mid",
                           "chance": 0.25
                         },
                         "input": [],
@@ -657,10 +652,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Giỏ đầy rồi nè!",
-                "Hái nhiêu đây đủ ăn rồi."
-              ],
+              "key": "harvest.close",
               "chance": 0.6
             },
             "input": [],

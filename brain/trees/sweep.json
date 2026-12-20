@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Sân nhiều lá quá, quét xíu nha.",
-                "Lấy chổi ra quét sân thôi~"
-              ],
+              "key": "sweep.open",
               "chance": 0.7
             },
             "input": [],
@@ -283,9 +280,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Lá rụng nhiều ghê."
-                          ],
+                          "key": "sweep.mid",
                           "chance": 0.25
                         },
                         "input": [],
@@ -404,9 +399,7 @@
                         "name": "Say",
                         "desc": "",
                         "args": {
-                          "text": [
-                            "Gió ơi đừng phá mà~"
-                          ],
+                          "key": "sweep.wind",
                           "chance": 0.4
                         },
                         "input": [],
@@ -635,10 +628,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Sạch bong rồi nè!",
-                "Quét xong, sân thoáng ghê."
-              ],
+              "key": "sweep.close",
               "chance": 0.6
             },
             "input": [],

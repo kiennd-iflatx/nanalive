@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { makeSim } from '../src/scene/sim.js';
 import { understand } from '../src/bt/replies.js';
 import { ROWS, STATES, GAME6, runLine, faults } from './requests-table.js';
+import fs from 'node:fs';
+
+const BANK = JSON.parse(fs.readFileSync(new URL('../bt-lines.json', import.meta.url), 'utf8'));
 
 for (const state of ['free', 'busy', 'danced']) {
   test(`the table, ${state === 'free' ? 'her hands free' : state === 'busy' ? 'her hands busy (a knife, a pot)' : 'just after a dance'}: every line gets its right reaction in time`, async (t) => {
@@ -53,7 +56,8 @@ test('the whole table at once from many viewers (one line every 8 s): the slow r
   let perMin = 0; for (const l of lines) perMin = Math.max(perMin, lines.filter((x) => x.at >= l.at && x.at < l.at + 60e3).length);
   const gaps = lines.slice(1).map((l, i) => l.at - lines[i].at);
   const acts = sim.cmds(t0).filter((c) => c.op === 'act');
-  const dances = lines.filter((l) => /^Múa nè|hát nè/.test(l.text)); // (a dance she agrees to; her own humming dance in a cooking loop is not one)
+  const agreed = new RegExp(`^(${BANK.danceNow.map((x) => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{who}', '.*')).join('|')})$`);
+  const dances = lines.filter((l) => agreed.test(l.text)); // (a dance she agrees to (bt-lines.json danceNow; a song has its own limit); her own humming dance in a cooking loop is not one)
   t.diagnostic(`${lines.length} lines in ${((sim.now() - t0) / 60e3).toFixed(1)} min, at most ${perMin} a minute, shortest gap ${(Math.min(...gaps) / 1000).toFixed(0)} s; ${dances.length} dance(s)`);
   assert.ok(lines.length >= 12, `she does answer (${lines.length})`);
   assert.ok(perMin <= 3, `${perMin} lines in a minute`);
@@ -91,7 +95,7 @@ test('brain-requests2: "hát đi" is a song of her own (life_hum 8–12 s and a 
   assert.equal(hum.length, 1, `one song (${sim.cmds(t0).filter((c) => c.op === 'act').map((c) => c.name)})`);
   assert.ok(hum[0].sec >= 8 && hum[0].sec <= 12 && hum[0].at - t0 <= 5000, `8–12 s, within 5 s (${hum[0].sec} s at ${(hum[0].at - t0) / 1000} s)`);
   assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)), 'no dance for a song');
-  assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /hát|ngân/.test(c.text) && c.at - t0 <= 6000), 'a short line');
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /[Hh]át|ngân|la la/.test(c.text) && c.at - t0 <= 6000), 'a short line');
   await sim.advance(20_000);
   t0 = sim.now();
   sim.chat('Mia', 'hát nữa đi Nana');

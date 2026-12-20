@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Ra hồ câu cá chơi nha.",
-                "Chiều mát, đi câu cá thôi."
-              ],
+              "key": "fish.open",
               "chance": 0.7
             },
             "input": [],
@@ -578,9 +575,7 @@
                 "name": "Say",
                 "desc": "",
                 "args": {
-                  "text": [
-                    "Đi đi, lớn rồi quay lại nha."
-                  ],
+                  "key": "fish.release",
                   "chance": 0.5
                 },
                 "input": [],
