@@ -64,7 +64,7 @@ export function testPageHandler({ brain }) {
   return (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(TEST_PAGE); return;
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(brain.cfg?.donate?.enabled === true && brain.cfg?.donate?.fakeInput !== false ? TEST_PAGE : TEST_PAGE.replace(/<details id="dd"[\s\S]*?<\/details>\n?/, '')); return;
     }
     if (req.method === 'GET' && url.pathname === '/player.js') { // (interact) the low-latency player with its phone fallbacks
       try { res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' }); res.end(fs.readFileSync(new URL('../static/player.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
@@ -99,7 +99,7 @@ export function testPageHandler({ brain }) {
     }
     // (donate) a fake donation from the owner's page (dev only: config donate.fakeInput, default on; no money, src 'dev')
     if (req.method === 'POST' && url.pathname === '/donate') {
-      if (brain.cfg?.donate?.fakeInput === false) { res.writeHead(404); res.end(); return; }
+      if (brain.cfg?.donate?.enabled !== true || brain.cfg?.donate?.fakeInput === false) { res.writeHead(404); res.end(); return; }
       let body = '';
       req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
       req.on('end', () => {

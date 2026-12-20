@@ -132,7 +132,7 @@ export class Brain {
       case 'left': this.mood.apply('left', now); break;
       case 'weather': if (ev.to) this.state.weather = ev.to; this.mood.apply(/rain|storm|mua|mưa/i.test(ev.to || '') ? 'rain' : 'sun', now); this.memory.journal(now, { kind: 'weather', to: ev.to }); break;
       case 'khia': this.mood.apply(`khia_${ev.what}`, now); this.memory.journal(now, { kind: 'khia', what: ev.what }); break;
-      case 'donate': this.mood.apply('chat', now); this.feed.push('viewer', this.safety.hasBlocked(ev.from || '') ? '[tên ẩn]' : ev.from, `🎁 ủng hộ${ev.amount != null && ev.amount !== '' ? ` ${ev.amount}${ev.currency && typeof ev.amount === 'number' ? ` ${ev.currency}` : ''}` : ''}${ev.text ? `: ${this.safety.hasBlocked(ev.text) ? '[lời thô ẩn]' : ev.text}` : ''}`, now); this.memory.journal(now, { kind: 'donate', who: ev.from }); break; // (donate: the name and the words masked like a chat line)
+      case 'donate': if (this.cfg?.donate?.enabled !== true) break; this.mood.apply('chat', now); this.feed.push('viewer', this.safety.hasBlocked(ev.from || '') ? '[tên ẩn]' : ev.from, `🎁 ủng hộ${ev.amount != null && ev.amount !== '' ? ` ${ev.amount}${ev.currency && typeof ev.amount === 'number' ? ` ${ev.currency}` : ''}` : ''}${ev.text ? `: ${this.safety.hasBlocked(ev.text) ? '[lời thô ẩn]' : ev.text}` : ''}`, now); this.memory.journal(now, { kind: 'donate', who: ev.from }); break; // (donate: the name and the words masked like a chat line)
       default: break;
     }
     if (this.scenes) { this.scenes.onEvent(rec, now); this.inbox.ack([rec.seq]); return; }

@@ -28,6 +28,8 @@ export class Records {
     this.touched = new Map();    // id -> ms of the last change (the diary cites the freshest)
   }
 
+  /** (donate) a record of donations (def.donate) is silent while the master flag is off; its numbers stay */
+  hidden(id) { return !!this.def(id)?.donate && !!this.live?.donateOn && !this.live.donateOn(); }
   def(id) { return this.defs.get(id) || null; }
   rec(id) { return (this.v[id] ||= { n: 0, best: 0, said: [] }); }
   value(id) { const r = this.v[id]; const d = this.def(id); if (!r || !d) return 0; return d.kind === 'distinct' ? (r.names?.length || 0) : r.n || 0; }
@@ -94,7 +96,7 @@ export class Records {
     const d = this.def(id); const r = this.rec(id);
     this.touched.set(id, this.L ? this.L.now() : Date.now());
     const crossed = (d.milestones || []).filter((m) => before < m && now >= m && !(r.said || []).includes(m));
-    if (crossed.length) {
+    if (crossed.length && !this.hidden(id)) {
       r.said = [...(r.said || []), ...crossed].slice(-40);
       const key = d.kind === 'streak' && beat ? 'streakBest' : 'milestone';
       const own = d.lines?.milestone;
@@ -155,7 +157,7 @@ export class Records {
     if (L.asleep() || h < a || h >= b || !L.job || L.job.requestedBy || L.job.source === 'live' || this.queue.length) return;
     this.lastMentionAt = now;
     if (L.rand() >= (D.mentionChance ?? 0.5)) return;
-    const pool = [...this.defs.values()].filter((d) => this.value(d.id) >= (d.mentionMin || 1));
+    const pool = [...this.defs.values()].filter((d) => this.value(d.id) >= (d.mentionMin || 1) && !this.hidden(d.id));
     if (!pool.length) return;
     const d = pool[Math.floor(L.rand() * pool.length) % pool.length];
     const l = this.line(d.id, D.lines?.mention);
@@ -164,7 +166,7 @@ export class Records {
 
   /** the record for the diary: the freshest one changed since `since` (ms), else none */
   cite(since) {
-    const fresh = [...this.touched].filter(([id, t]) => t >= since && this.value(id) >= (this.def(id).mentionMin || 1)).sort((x, y) => y[1] - x[1]);
+    const fresh = [...this.touched].filter(([id, t]) => t >= since && !this.hidden(id) && this.value(id) >= (this.def(id).mentionMin || 1)).sort((x, y) => y[1] - x[1]);
     if (!fresh.length) return null;
     return this.line(fresh[0][0], this.D.lines?.diary);
   }

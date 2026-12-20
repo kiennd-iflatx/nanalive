@@ -110,7 +110,7 @@ test('10-13 other moments: an exam passed (stars, claps), a sad day (tea, a hear
     assert.ok(r.acts.includes(sticker) && r.acts.includes(act), `${text}: ${r.acts}`);
     assert.ok(r.says.some((x) => re.test(x) && /Mây/.test(x)), `${text}: ${r.says}`);
   }
-  const { sim, mind } = await setup('read');
+  const { sim, mind } = await setup('read', { cfgOverrides: { donate: { enabled: true } } });
   const t0 = sim.now();
   sim.send({ t: 'event', kind: 'donate', from: 'Bơ', amount: '20.000đ', text: 'mua bánh nha' });
   await sim.advance(40_000);

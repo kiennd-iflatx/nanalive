@@ -120,7 +120,7 @@ export class Diary {
     const chatters = Object.entries(liveSeen).filter(([, at]) => at >= t.startAt).sort((a, b) => a[1] - b[1]).map(([n]) => this.cleanName(n)).filter(Boolean);
     const weather = ['snow', 'rain', 'clear', 'other'].find((k) => t.weathers.includes(k)) || null;
     const record = this.live.records?.cite(t.startAt) || null;
-    const donors = (t.donors || []).map((n) => this.cleanName(n)).filter(Boolean);
+    const donors = (this.live.donateOn?.() === false ? [] : (t.donors || [])).map((n) => this.cleanName(n)).filter(Boolean);
     return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors };
   }
 

@@ -6,7 +6,7 @@ import { makeSim } from '../src/scene/sim.js';
 const args = process.argv.slice(2);
 const si = args.indexOf('--seed'); const seed = si >= 0 ? Number(args[si + 1]) : 7;
 const VN = (d, h, mi = 0) => Date.UTC(2027, 0, d, h - 7, mi);
-const sim = makeSim({ layer: 'bt', seed, start: VN(6, 15, 0), cfgOverrides: { live: { enabled: true } } });
+const sim = makeSim({ layer: 'bt', seed, start: VN(6, 15, 0), cfgOverrides: { live: { enabled: true }, donate: { enabled: true } } });
 const L = sim.brain.bt; const D = L.live.donate;
 await sim.start(); await sim.advance(60e3);
 const t0 = sim.now();

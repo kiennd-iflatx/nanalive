@@ -10,7 +10,7 @@ import { makeCmd, parseTabMessage, CMD_OPS, OPTIONAL_OPS } from '../src/protocol
 import { testPageHandler } from '../src/server.js';
 
 const VN = (d, h, mi = 0) => Date.UTC(2027, 0, d, h - 7, mi);
-const mk = async (h = 15, over = {}) => { const sim = makeSim({ layer: 'bt', seed: 5, start: VN(6, h), cfgOverrides: { live: { enabled: true }, ...over } }); await sim.start(); await sim.advance(30e3); return sim; };
+const mk = async (h = 15, over = {}) => { const sim = makeSim({ layer: 'bt', seed: 5, start: VN(6, h), cfgOverrides: { live: { enabled: true }, donate: { enabled: true }, ...over } }); await sim.start(); await sim.advance(30e3); return sim; };
 const donate = (sim, from, amount, currency = null, text = '') => sim.send({ t: 'event', kind: 'donate', from, amount, currency, text, src: 'dev' });
 const SHOW_OPS = ['fx', 'dance', 'wear', 'pet_slap'];
 
@@ -136,7 +136,7 @@ test('safety: a rude or private name is not said (she says "bạn"); a rude mess
   const it = D.onDonate({ from: 'Ba', amount: 300000, currency: 'VND', text: 'đéo #cook canh chua' }, sim.now());
   assert.deepEqual(it.tags, {}, 'a message with a rude word: no tag read');
   D.queue = [];
-  const night = makeSim({ layer: 'bt', seed: 5, start: VN(6, 23, 50), cfgOverrides: { live: { enabled: true } } });
+  const night = makeSim({ layer: 'bt', seed: 5, start: VN(6, 23, 50), cfgOverrides: { live: { enabled: true }, donate: { enabled: true } } });
   await night.start();
   await night.advance(20 * 60e3, () => night.brain.bt.asleep());
   assert.ok(night.brain.bt.asleep());
@@ -195,7 +195,53 @@ test('the fake donate box of the owner\'s page: POST /donate -> a donate event (
     assert.equal(D.queue.at(-1).src, 'dev');
     assert.equal((await post({ from: 'Bin', amount: -3 })).status, 400);
     assert.equal((await post({ from: 'Bin', amount: 'lots' })).status, 400);
-    sim.brain.cfg.donate = { fakeInput: false };
+    sim.brain.cfg.donate = { enabled: true, fakeInput: false };
     assert.equal((await post({ from: 'Bin', amount: 5 })).status, 404);
   } finally { srv.close(); }
+});
+
+// ---- the master flag: config donate.enabled (default false) ----
+const mkOff = async (h = 15) => { const sim = makeSim({ layer: 'bt', seed: 5, start: VN(6, h), cfgOverrides: { live: { enabled: true } } }); await sim.start(); await sim.advance(30e3); return sim; };
+test('master flag off (the default): a donate event is ignored (no show, no feed line, no record), logged once', async () => {
+  const sim = await mkOff();
+  assert.equal(sim.brain.cfg.donate.enabled, false, 'off by default');
+  const L = sim.brain.bt; const D = L.live.donate; const t0 = sim.now();
+  const n0 = L.live.records.value('donations'); const g0 = D.stats.got;
+  const logs = []; const log0 = L.log; L.log = (s) => { logs.push(s); log0(s); };
+  donate(sim, 'Bin', 500000, 'VND', '#dance hi'); donate(sim, 'Tom', 3, 'USD');
+  await sim.advance(60e3);
+  assert.equal(D.stats.got, g0); assert.equal(D.queue.length, 0);
+  assert.equal(L.live.records.value('donations'), n0);
+  assert.ok(!sim.cmds(t0).some((x) => ['fx', 'dance', 'pet_slap'].includes(x.op) || /Bin|Tom|ủng hộ/.test(x.text || '')), 'no show');
+  assert.ok(!sim.brain.feed.items.some((x) => /ủng hộ/.test(x.text)), 'not on the feed');
+  assert.equal(logs.filter((s) => /donate events ignored/.test(s)).length, 1, 'logged once');
+});
+test('master flag off: the page has no donate box and POST /donate is 404', async () => {
+  const sim = await mkOff();
+  const srv = http.createServer(testPageHandler({ brain: sim.brain }));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const page = await (await fetch(`${base}/`)).text();
+    assert.ok(!/id="df"|id="dd"|Thử donate/.test(page) && /id="f"/.test(page), 'no box, the chat form stays');
+    assert.equal((await fetch(`${base}/donate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: 'Bin', amount: 50000 }) })).status, 404);
+  } finally { srv.close(); }
+});
+test('master flag off: records stay but are never spoken; the diary has no donors; a 24 h sim says nothing of donating', async () => {
+  const sim = await mkOff(7);
+  const L = sim.brain.bt; const R = L.live.records;
+  R.inc('donations', 30); R.addTotal('topFan', 'Bin', 900000); // data from an earlier run
+  L.live.diary.onJournal({ kind: 'donate', who: 'Bin' });
+  const lines = L.live.diary.build(sim.now());
+  assert.ok(!lines.some((l) => /Bin|ủng hộ|quà|gift/i.test(l.vi + l.en)), 'diary without donors');
+  assert.equal(R.queue.length, 0, 'no milestone line queued'); assert.equal(R.cite(0), null);
+  const t0 = sim.now();
+  for (let i = 0; i < 24; i++) await sim.advance(3600e3);
+  const said = sim.cmds(t0).filter((x) => x.op === 'say').map((x) => `${x.text || ''} ${x.en || ''}`);
+  assert.ok(said.length > 10, 'she talked');
+  assert.ok(!said.some((s) => /donat|ủng hộ|top fan|fan cứng|Bin\b|quà tặng|gifts? from/i.test(s)), `no donate words: ${said.filter((s) => /donat|ủng hộ|fan|gift/i.test(s)).join(' | ')}`);
+  assert.equal(R.value('donations'), 30, 'the records stay');
+  // flag on: the same records are spoken again
+  sim.brain.cfg.donate.enabled = true;
+  assert.ok(L.live.donateOn()); assert.ok(R.cite(0) !== undefined && !R.hidden('donations'));
 });

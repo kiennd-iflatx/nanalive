@@ -53,6 +53,8 @@ export class Live {
     this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
   }
 
+  /** (donate) the MASTER flag (config.json donate.enabled, off by default): donations, their show, donors, Top fan, records */
+  donateOn() { return this.on('donate') && this.L.cfg.donate?.enabled === true; }
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
 
   send(cmd) { this.L.b.queue.push(cmd); }
@@ -149,6 +151,6 @@ export class Live {
     if (this.on('flavours')) this.flavours.step(now);
     if (this.on('outfit')) this.outfit.step(now);
     if (this.on('prompts')) this.prompts.step(now);
-    if (this.on('donate')) this.donate.step(now);
+    if (this.donateOn()) this.donate.step(now);
   }
 }

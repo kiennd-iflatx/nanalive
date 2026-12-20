@@ -47,7 +47,7 @@
     },
     { "id": "catDogFights", "kind": "count", "vi": "lần chó mèo cãi nhau", "en": "cat-vs-dog squabbles", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 },
     { "id": "henPickCorrect", "kind": "count", "vi": "lần đoán đúng gà chọn", "en": "correct hen-pick guesses", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 },
-    { "id": "donations", "kind": "count", "vi": "lần được cả nhà ủng hộ", "en": "gifts from you all", "milestones": [10, 25, 50, 100, 250, 500], "mentionMin": 5 },
-    { "id": "topFan", "kind": "total", "vi": "đồng ủng hộ", "en": "VND of gifts", "milestones": [], "mentionMin": 1e15 }
+    { "id": "donations", "donate": true, "kind": "count", "vi": "lần được cả nhà ủng hộ", "en": "gifts from you all", "milestones": [10, 25, 50, 100, 250, 500], "mentionMin": 5 },
+    { "id": "topFan", "donate": true, "kind": "total", "vi": "đồng ủng hộ", "en": "VND of gifts", "milestones": [], "mentionMin": 1e15 }
   ]
 }

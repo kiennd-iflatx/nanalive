@@ -953,6 +953,7 @@ export class BtLayer {
       return;
     }
     if (ev.kind === 'donate') { // (brain-decide §4: prepared; YouTube is not joined yet)
+      if (this.cfg.donate?.enabled !== true) { if (!this._donateOffLogged) { this._donateOffLogged = true; this.log?.('donate events ignored: config donate.enabled is false'); } return; } // (the master flag)
       if (this.live.on('donate')) { this.live.donate.onDonate(ev, now); return; } // (donate: the show by its tier, no model call)
       const who = ev.from || 'bạn';
       this.live.noteJournal({ kind: 'donate' });

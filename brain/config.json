@@ -238,7 +238,7 @@
     "sleepy"
   ],
   "spots": ["workbench", "sewing"],
-  "donate": { "_doc": "(donate) fakeInput: the owner's test page (:7790) has a fake donate box (POST /donate, src dev, no money); set false when real platforms are joined", "fakeInput": true },
+  "donate": { "_doc": "(donate) MASTER FLAG, off for the first live: enabled=false -> donate events are ignored (logged once), nothing donation-related is said (no thank-you shows, donors, Top fan, donation records, diary donors), the :7790 donate box is gone and POST /donate is 404; the records stay stored. enabled=true -> everything works. The perform ops fx/dance/wear and the outfits/dances/polls do NOT depend on this. fakeInput (only when enabled): the owner's test page (:7790) has a fake donate box (POST /donate, src dev, no money); set false when real platforms are joined", "enabled": false, "fakeInput": true },
   "safety": {
     "crisisWords": [
       "tự tử",
