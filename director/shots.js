@@ -55,6 +55,8 @@ export const IDIOMS = Object.freeze({
 export const MOODS = Object.freeze({
   calm: { w: { EST: 1.2, WIDE: 1.35, MED: 1.1, CLOSE: 0.7, INSERT: 0.8, OTS: 1, FOLLOW: 1 }, hold: 1.0, fade: 2.4 },
   happy: { w: { EST: 1, WIDE: 1.2, MED: 1, CLOSE: 0.9, INSERT: 1.15, OTS: 1.1, FOLLOW: 1.3 }, hold: 0.85, fade: 1.8 },
+  // study-with-me (the brain's study focus): calm desk frames, long holds, no close-ups or busy cuts
+  study: { w: { EST: 0.8, WIDE: 1.2, MED: 1.5, CLOSE: 0.3, INSERT: 1.1, OTS: 0.5, FOLLOW: 0.6 }, hold: 1.8, fade: 2.6 },
   emotional: { w: { EST: 0.6, WIDE: 0.75, MED: 1.25, CLOSE: 2.1, INSERT: 0.8, OTS: 1.2, FOLLOW: 0.9 }, hold: 1.1, fade: 2.5 },
 });
 

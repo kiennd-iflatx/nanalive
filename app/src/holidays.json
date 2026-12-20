@@ -1,0 +1,20 @@
+{
+ "_doc": "Holiday decor as data (holiday-decor.js builds it, only inside its date window, real date). To add a holiday: append an entry with from/to ('MM-DD', inclusive, may wrap the new year) and items. Frame: the stage's (house x -6..6, z -8.6..0, door at 0,0, porch z 0..2.3 and the yard toward +z), metres, y up. Kinds: tree {at:[x,z], h, gifts}, lights {pts:[[x,y,z]…] the swag runs through the points, sag, every (m between bulbs)}, wreath {at:[x,y,z], r}. Colours: palette of the bulbs. Test/QA: ?decor=christmas shows it any day, ?decor=0 never.",
+ "holidays": [
+  {
+   "id": "christmas",
+   "from": "12-20",
+   "to": "12-26",
+   "palette": ["#ff4a3d", "#ffd23f", "#4fd36a", "#4aa8ff"],
+   "items": [
+    { "kind": "tree", "at": [8.4, 3.2], "h": 2.9, "gifts": 4 },
+    { "kind": "lights", "pts": [[-4.6, 2.5, 2.38], [-1.3, 2.5, 2.38]], "sag": 0.22, "every": 0.32 },
+    { "kind": "lights", "pts": [[-1.3, 2.5, 2.38], [1.3, 2.5, 2.38]], "sag": 0.22, "every": 0.32 },
+    { "kind": "lights", "pts": [[1.3, 2.5, 2.38], [4.6, 2.5, 2.38]], "sag": 0.22, "every": 0.32 },
+    { "kind": "lights", "pts": [[-4.6, 2.5, 2.38], [-4.6, 0.6, 2.38]], "sag": 0, "every": 0.4 },
+    { "kind": "lights", "pts": [[4.6, 2.5, 2.38], [4.6, 0.6, 2.38]], "sag": 0, "every": 0.4 },
+    { "kind": "wreath", "at": [1.7, 1.6, 0.13], "r": 0.26 }
+   ]
+  }
+ ]
+}

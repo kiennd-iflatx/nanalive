@@ -1,0 +1,79 @@
+// The live page's overlays: each panel's checks and texts (pure), the holiday window, the decor in node (no GPU),
+// and the mount with a minimal fake DOM (the ops, the flags, the study mood).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { infoLines, clockText } from '../src/ui-info.js';
+import { checkStudy } from '../src/ui-study.js';
+import { checkPoll } from '../src/ui-poll.js';
+import { checkNames, animalIds } from '../src/ui-names.js';
+import { mmss, toMs, flagOn } from '../src/ui-kit.js';
+import { inWindow, activeHoliday, createHolidayDecor } from '../src/holiday-decor.js';
+import { mountLiveUi } from '../src/ui-live.js';
+import { SHOT_IDS, MOODS } from '../../director/shots.js';
+
+test('info strip: the game clock, the phase and weather icons, the lines clipped', () => {
+  assert.equal(clockText(14.5), '14:30'); assert.equal(clockText(23.999), '23:59'); assert.equal(clockText(-1), '23:00');
+  const L = infoLines({ hour: 21.25, phase: 'night', weather: 'clear', night: true, doing: 'Làm bánh '.repeat(20), music: 'Lofi' });
+  assert.equal(L.time, '21:15'); assert.equal(L.phaseIcon, 'moon'); assert.equal(L.weatherIcon, 'star'); assert.ok(L.doing.length <= 48);
+  assert.equal(infoLines({ phase: 'afternoon', weather: 'rain' }).weatherIcon, 'rain');
+});
+
+test('study: focus / break need a time, off needs nothing, junk refused', () => {
+  const t = Date.now() + 1500000;
+  assert.deepEqual(checkStudy({ phase: 'focus', endsAt: t, round: 2 }), { ok: true, phase: 'focus', endsAt: t, round: 2, rounds: 0 });
+  assert.equal(checkStudy({ phase: 'break', endsAt: Math.floor(t / 1000) }).endsAt, Math.floor(t / 1000) * 1000); // seconds accepted
+  assert.deepEqual(checkStudy({ phase: 'off' }), { ok: true, phase: 'off' });
+  for (const bad of [null, {}, { phase: 'nap', endsAt: t }, { phase: 'focus' }, { phase: 'focus', endsAt: 'x' }]) assert.equal(checkStudy(bad).ok, false);
+  assert.equal(mmss(61000), '01:01'); assert.equal(mmss(-5), '00:00'); assert.equal(toMs(0), null);
+});
+
+test('poll: 2-3 options, votes by option text, percentages, off', () => {
+  const c = checkPoll({ question: 'Nana nấu gì?', options: ['Phở', 'Bún', 'Cơm', 'Xôi'], votes: { Phở: 3, Bún: 1, Cơm: 'x' } });
+  assert.deepEqual(c.options.map((o) => [o.text, o.votes, o.pct]), [['Phở', 3, 75], ['Bún', 1, 25], ['Cơm', 0, 0]]); assert.equal(c.total, 4);
+  assert.equal(checkPoll({ question: 'q', options: ['a', 'b'] }).total, 0);
+  assert.deepEqual(checkPoll({ off: true }), { ok: true, off: true });
+  for (const bad of [{ question: '', options: ['a', 'b'] }, { question: 'q', options: ['a'] }, null]) assert.equal(checkPoll(bad).ok, false);
+});
+
+test('names: ids checked, names clipped, the pairs inline or under names; animal ids', () => {
+  assert.deepEqual(checkNames({ t: 'cmd', op: 'names', id: 5, cat: 'Mướp', dog: 'x'.repeat(40) }).names, { cat: 'Mướp', dog: 'x'.repeat(15) + '…' });
+  assert.deepEqual(checkNames({ names: { hen1: 'Cục Tác', 'Bad Id': 'no', cow1: '' } }).names, { hen1: 'Cục Tác', cow1: '' });
+  assert.equal(checkNames({ names: {} }).ok, false);
+  const o = (n) => ({ object3d: { n } });
+  const ids = animalIds({ stageAnimals: { cat: o('c'), dog: o('d'), hens: [o('h1'), o('h2')] }, yardList: [{ g: 1, type: 'cow' }, { g: 2, type: 'cow' }, { g: 3, type: 'sheep' }] }).map((a) => a.id);
+  assert.deepEqual(ids, ['cat', 'dog', 'hen1', 'hen2', 'cow1', 'cow2', 'sheep1']);
+});
+
+test('holiday window: inclusive, wraps the new year, flag overrides', () => {
+  const d = (m, day) => new Date(2026, m - 1, day);
+  assert.ok(inWindow('12-20', '12-26', d(12, 20)) && inWindow('12-20', '12-26', d(12, 26)));
+  assert.ok(!inWindow('12-20', '12-26', d(12, 19)) && !inWindow('12-20', '12-26', d(12, 27)));
+  assert.ok(inWindow('12-28', '01-02', d(12, 31)) && inWindow('12-28', '01-02', d(1, 1)) && !inWindow('12-28', '01-02', d(6, 1)));
+  assert.equal(activeHoliday(undefined, d(12, 24)).id, 'christmas');
+  assert.equal(activeHoliday(undefined, d(7, 1)), null);
+  assert.equal(activeHoliday(undefined, d(7, 1), 'christmas').id, 'christmas');
+  assert.equal(activeHoliday(undefined, d(12, 24), '0'), null);
+});
+
+test('decor: built only in the window, a tree, lights and a wreath, glow follows the night', () => {
+  const scene = new THREE.Scene();
+  assert.equal(createHolidayDecor({ scene, date: new Date(2026, 6, 1) }), null); assert.equal(scene.children.length, 0);
+  const decor = createHolidayDecor({ scene, date: new Date(2026, 11, 22) });
+  assert.ok(decor && scene.children.includes(decor.group));
+  const names = []; decor.group.traverse((o) => o.name && names.push(o.name));
+  assert.ok(names.includes('xmasTree') && names.includes('wreath'));
+  let sprites = 0; decor.group.traverse((o) => { if (o.isSprite) sprites++; });
+  assert.ok(sprites > 40, `bulbs ${sprites}`);
+  decor.tick(0.016, 1, 1); const lit = decor.group.children.find((o) => o.isPointLight).intensity; assert.ok(lit > 1);
+  decor.tick(0.016, 2, 0); assert.equal(decor.group.children.find((o) => o.isPointLight).intensity, 0);
+});
+
+test('mount: the ops follow the flags; the study mood exists for the director', () => {
+  assert.ok(SHOT_IDS.length && MOODS.study && MOODS.study.hold > 1);
+  const ui = mountLiveUi({ root: null, query: new URLSearchParams(''), log: () => {} });
+  assert.deepEqual([...ui.ops].sort(), ['names', 'poll', 'study']);
+  const off = mountLiveUi({ root: null, query: new URLSearchParams('study=0&poll=0&names=0&info=0'), log: () => {} });
+  assert.deepEqual(off.ops, []);
+  assert.equal(flagOn(new URLSearchParams('info=0'), 'info'), false); assert.equal(flagOn(new URLSearchParams(''), 'info'), true);
+});

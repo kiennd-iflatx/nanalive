@@ -38,6 +38,9 @@ import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
 import { createBoardV2 } from './board-v2.js'; // (interact) the recipe / project board
 import { startSound } from './sound-v2.js';
+import { mountLiveUi } from './ui-live.js'; // the overlays (info strip, study, poll, name tags, holiday decor): ui-live.js
+import { pixelIcon } from '../game-copy/client/src/ui/icons.js';
+import { animalIds } from './ui-names.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -210,6 +213,19 @@ function petSay(raw, done) {
   }
   return done(true);
 }
+/* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
+let studying = false;
+const liveUi = mountLiveUi({ root: stageEl, scene: engine.scene, icon: pixelIcon, query: Q, onStudy: (on) => { studying = on; if (ctl) ctl.hint({ mood: on ? 'study' : 'calm' }); } });
+let uiAnimals = null;
+const lampDark = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
+// a wall of the home between the lens and an animal's head: its name tag hides (ray on the home's meshes)
+const tagBlocked = (p, cam) => { const d = p.clone().sub(cam.position), len = d.length(); return len > 0.5 && hitsOn(cam.position, d.normalize(), len - 0.3).some((h) => !h.object.name.startsWith('nana')); };
+function uiTick(dt, now) {
+  const cur = ctl.director.current, h = hourNow();
+  uiAnimals ||= animalIds({ stageAnimals: stage.animals, yardList: zw.yard.animals });
+  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.activity, music: music.title,
+    animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
+}
 const limiter = makeLimiter();
 const seen = { activity: '' };
 function onCmd(raw) {
@@ -217,6 +233,7 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
@@ -236,7 +253,7 @@ function onCmd(raw) {
     case 'activity':
       seen.activity = a.text; body.state.activity = a.text;
       if (a.mood) body.state.mood = a.mood;
-      if (ctl && (a.cam || a.mood)) ctl.hint({ mood: a.mood || 'calm', cam: a.cam || null });
+      if (ctl && (a.cam || a.mood)) ctl.hint({ mood: studying ? 'study' : a.mood || 'calm', cam: a.cam || null });
       return done(true);
     case 'music': playMusic(a); return done(true);
     case 'chatEcho': if (ctl) ctl.event({ kind: 'chat', priority: 2 }); return done(true);
@@ -341,6 +358,7 @@ function frame(now) {
   sound?.update(dt);
   Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: Ambience.wind, covered: false });
   reactTick();
+  uiTick(dt, now);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
