@@ -136,7 +136,7 @@ function facingOf(X, Z, data) {
 
 /** The stage's home data for the merged world. */
 export function zooHome() {
-  const keepItem = (it) => it.at[0] > -6.5 && it.at[0] < 6.5 && it.at[1] > -8.9 && it.at[1] < 2.6 && !/^(fenceLoop|stepStone)$/.test(it.kind);
+  const keepItem = (it) => it.at[0] > -6.5 && it.at[0] < 6.5 && it.at[1] > -8.9 && it.at[1] < 2.6 && !/^(fenceLoop|distantHills|stepStone)$/.test(it.kind);
   const items = HOME.items.filter(keepItem).map((it) => ({ ...it }));
   const sm = toStage(...SNOWMAN_AT); const wh = toStage(...WHEAT_AT);
   const snowman = HOME.items.find((i) => i.id === 'snowman'); const wheat = HOME.items.find((i) => i.id === 'wheatField');

@@ -168,13 +168,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   }
   app.player = { g: stage.nana.object3d, name: 'Nana', id: 'nana' };
   snowify(world.staticRoot);
-  const farMats = new Set(); stage.home.items?.distant?.group.traverse((o) => { if (o.isMesh) farMats.add(o.material); });
-  { const far = stage.home.items?.distant?.group; if (far) snowify(far); } // the far hills and tree line: white tops in snow, like the yard
   const roofSnow = new Set(); // the stage's snow on the roofs and caps: one shared lambert, soft off-white by day, the old bright by night
   sscene.traverse((o) => { if (o.isMesh && (o.name === 'snowRoof' || o.name === 'snowCap')) roofSnow.add(o.material); });
-  // (the roof's snow copy sits only 0.06 m over the shingles: with the far hills the depth range is long and it z-fought = the snowy roof flickered;
-  // pulled toward the lens in depth, the copy always wins over the shingles under it)
-  for (const m of roofSnow) { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.needsUpdate = true; }
   const animalsLook = stage.animals ? gameLooks(stage.animals) : () => {};
 
   // the stage's states the Zoo yard shows: the washing on the Zoo line, the eggs in the Zoo coop's nest
@@ -238,7 +233,6 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     const nt = Math.min(1, Math.max(0, Ambience.night || 0)); snowNightU.value = nt;
     for (const m of roofSnow) { m.color.setRGB(0.86 + 0.1 * nt, 0.89 + 0.09 * nt, 0.93 + 0.06 * nt); m.emissive.setRGB(0.02 + 0.08 * nt, 0.025 + 0.09 * nt, 0.035 + 0.105 * nt); }
     snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
-    for (const m of farMats) { const k = snowU.value * (0.4 - 0.26 * nt); m.emissive.setRGB(0.86 * k, 0.9 * k, 1.0 * k); } // (the far hills frost over: their sides are what the eye-level shots see)
   }
   return { engine, world, stage, yard, yardLife, update };
 }
