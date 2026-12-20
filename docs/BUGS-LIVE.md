@@ -31,3 +31,5 @@
 - ĐÃ SỬA: Nana ngồi xuyên bàn ăn/bàn viết/bàn may: ghế + điểm ngồi lùi 0,2-0,26 m (home.json), có khoảng hở giữa ngực và mặt bàn.
 - ĐÃ SỬA (chưa xem trên live): bồn rửa, cảnh WIDE sau lưng khi đang rửa: director/core.js không còn miễn luật 'her back' cho master wide khi Nana đã có act.
 - CHƯA XÁC NHẬN: giếng Zoo INSERT:covered (không dựng lại được: ở bản thử Nana không tới giếng); T-pose 12:28 (không dựng lại: sau tải trang Nana đứng ở hiên tư thế bình thường, không clip nào giữ 2 tay ngang; chỉ dance/cheer/shovel_snow lướt qua 2 khung).
+- 20-12 13:36: cảnh trong nhà ngang tầm mắt bị khoét mất mái (thấy trời, cây, chòi cây phía trên tường) — giữ mái/trần khi máy ở trong nhà, chỉ ẩn phần chắn giữa máy và Nana (giao thợ máy quay).
+- 20-12: thanh thông tin hiện chữ bước nội bộ của cây (vd 'Quỳ xuống bên luống' — desc của bước trong trees/garden.json) → hiện TÊN VIỆC dễ hiểu (vd 'Chăm luống cà rốt'), bước chỉ là dòng phụ nếu tự nhiên.
