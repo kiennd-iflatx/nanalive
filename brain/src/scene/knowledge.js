@@ -10,7 +10,7 @@ export function slugify(s) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'viec';
 }
 
-export const KNOWLEDGE_KINDS = ['recipes', 'garden', 'stories', 'howto'];
+export const KNOWLEDGE_KINDS = ['recipes', 'garden', 'stories', 'howto', 'crafts', 'facts']; // (interact: crafts, facts)
 
 export class Knowledge {
   constructor(dir, seedDirs = []) {
@@ -25,6 +25,32 @@ export class Knowledge {
     for (const base of [this.dir, ...this.seedDirs]) {
       const f = this.file(kind, slug, base);
       if (fs.existsSync(f)) return readJson(f, null);
+    }
+    return null;
+  }
+
+  /** (interact) The slugs kept for a kind (the writable dir and the seed dirs). */
+  slugs(kind) {
+    const out = new Set();
+    for (const base of [this.dir, ...this.seedDirs]) {
+      try { for (const f of fs.readdirSync(path.join(base, kind))) if (f.endsWith('.json')) out.add(f.slice(0, -5)); } catch { /* none */ }
+    }
+    return [...out];
+  }
+
+  /** (interact) get(), or a kept entry of a near name: "cơm canh bí" -> canh-bi, "canh bí" -> canh-bi-do (one word
+   *  more), never "canh bí xanh" -> canh-bi (another dish). -> { slug, entry } or null */
+  find(kind, topic) {
+    const t = slugify(topic);
+    const exact = this.get(kind, topic);
+    if (exact) return { slug: t, entry: exact };
+    const n = t.split('-').length;
+    for (const s of this.slugs(kind)) {
+      if (s.length < 4) continue;
+      if (t.endsWith(`-${s}`) || (s.startsWith(`${t}-`) && s.split('-').length - n <= 1)) {
+        const e = this.get(kind, s);
+        if (e) return { slug: s, entry: e };
+      }
     }
     return null;
   }

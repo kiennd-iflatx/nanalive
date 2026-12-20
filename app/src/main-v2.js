@@ -29,6 +29,7 @@ import { createFilmLook, hourOfDayT } from '../../director/film/index.js';
 import { createBodyV2 } from './body-v2.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
+import { createBoardV2 } from './board-v2.js'; // (interact) the recipe / project board
 import { startSound } from './sound-v2.js';
 
 const Q = new URLSearchParams(location.search);
@@ -63,6 +64,7 @@ function applyWeather(instant = false) {
 }
 applyWeather(true);
 const world = createWorldV2({ stage, root: stageEl, fixedSeason: FIX_SEASON }); // the brain's world {season, project, state} and diary {text}
+const board = createBoardV2({ root: stageEl }); // (interact) op board: the recipe / project card at the left edge
 const camera = new PerspectiveCamera(45, 16 / 9, 0.15, 400);
 camera.position.set(6, 3, 9); camera.lookAt(0, 1, 0);
 /** The engine as the director and the film look know it (the game's engine/engine.js, the parts they use). */
@@ -144,6 +146,7 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
     const was = { ...world.seen.state };
     return world.run(raw, (ok, why) => { if (ok) worldBeat(was, world.seen.state); done(ok, why); });
@@ -342,4 +345,5 @@ window.__nana = {
   camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
 };
 window.__nana.world = world;
+window.__nana.board = board;
 window.__nana.sound = sound;

@@ -1,9 +1,10 @@
 {
-  "_doc": "Multi-day projects (docs/NANA-SCRIPT.md §4): one step a game day, inside a regular job (days[i].job = the job's tree; the job carries the step and plays its tree project-<id>.json at RunProject). Progress in memory (meta.btProjects), the card shows 'Ngày 2/5'. At most maxActive at once; rain on an outdoor step: tomorrow. result = what stays in the house (memory home notes). A finished project starts a new round a few game days later. seasons = the seasons it runs in (bt-seasons.json; none = all year); a project starts only in one of its seasons; one already started goes on to its end in any season; started ones come first, then the ones of fewer seasons (mat-ong, summer only, before luong-hoa of spring and summer).",
+  "_doc": "(interact: board = the look of its card on the video: garden | recipe | pattern | blueprint) Multi-day projects (docs/NANA-SCRIPT.md §4): one step a game day, inside a regular job (days[i].job = the job's tree; the job carries the step and plays its tree project-<id>.json at RunProject). Progress in memory (meta.btProjects), the card shows 'Ngày 2/5'. At most maxActive at once; rain on an outdoor step: tomorrow. result = what stays in the house (memory home notes). A finished project starts a new round a few game days later. seasons = the seasons it runs in (bt-seasons.json; none = all year); a project starts only in one of its seasons; one already started goes on to its end in any season; started ones come first, then the ones of fewer seasons (mat-ong, summer only, before luong-hoa of spring and summer).",
   "maxActive": 2,
   "projects": [
     {
       "id": "luong-hoa",
+      "board": "garden",
       "title": "Luống hoa",
       "result": "Bình hoa trên bàn nhật ký",
       "days": [
@@ -35,6 +36,7 @@
     },
     {
       "id": "bi-do",
+      "board": "garden",
       "title": "Bí đỏ",
       "result": "Bát canh bí mời người xem",
       "days": [
@@ -64,6 +66,7 @@
     },
     {
       "id": "lua-banh",
+      "board": "recipe",
       "title": "Lúa thành bánh",
       "seasons": [
         "autumn"
@@ -96,6 +99,7 @@
     },
     {
       "id": "khan-len",
+      "board": "pattern",
       "title": "Khăn len",
       "seasons": [
         "winter"
@@ -122,6 +126,7 @@
     },
     {
       "id": "mat-ong",
+      "board": "garden",
       "title": "Mật ong",
       "seasons": [
         "summer"

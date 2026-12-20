@@ -16,12 +16,15 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia'];
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
 // changes (bt/world.js), for the page (app v2) to show.
-export const OPTIONAL_OPS = ['diary', 'world'];
+// board {show, genre, title, forName?, materials:[{name, qty?}], steps:[{text}], current, done} | {show:false}
+// (interact, docs/CRAFT-DEV.md): the recipe / project card at the left edge of the video (app/src/board-v2.js).
+export const OPTIONAL_OPS = ['diary', 'world', 'board'];
+export const BOARD_GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
 const MAX_TEXT = 500;
 
 const str = (v, max = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, max) : null);
@@ -104,6 +107,18 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.season) c.season = String(fields.season);
       if (fields.project) c.project = { id: String(fields.project.id), day: fields.project.day, step: String(fields.project.step) };
       if (fields.state) c.state = { ...fields.state };
+      break;
+    case 'board':
+      c.show = !!fields.show;
+      if (c.show) {
+        c.genre = BOARD_GENRES.includes(fields.genre) ? fields.genre : 'recipe';
+        c.title = String(fields.title || '').slice(0, 40);
+        if (fields.forName) c.forName = String(fields.forName).slice(0, 40);
+        c.materials = (Array.isArray(fields.materials) ? fields.materials : []).slice(0, 10).map((m) => ({ name: String(m?.name || '').slice(0, 40), ...(m?.qty ? { qty: String(m.qty).slice(0, 20) } : {}) })).filter((m) => m.name);
+        c.steps = (Array.isArray(fields.steps) ? fields.steps : []).slice(0, 10).map((x) => ({ text: String(x?.text || '').slice(0, 90) })).filter((x) => x.text);
+        c.current = Math.max(0, Math.min(c.steps.length, Math.round(num(fields.current) ?? 0)));
+        c.done = !!fields.done;
+      }
       break;
     default: break;
   }

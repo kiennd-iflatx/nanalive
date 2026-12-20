@@ -52,7 +52,8 @@ test('the whole table at once from many viewers (one line every 8 s): the slow r
   const t0 = sim.now();
   for (const [i, row] of ROWS.entries()) { sim.chat(`Bạn${i % 12}`, row.text); await sim.advance(8000); }
   await sim.advance(60_000);
-  const lines = sim.cmds(t0).filter((c) => c.op === 'say');
+  // (interact) a crowd from the 4th viewer on (24 s): the slow rhythm from then; before, a quiet chat answers quickly
+  const lines = sim.cmds(t0 + 40e3).filter((c) => c.op === 'say');
   let perMin = 0; for (const l of lines) perMin = Math.max(perMin, lines.filter((x) => x.at >= l.at && x.at < l.at + 60e3).length);
   const gaps = lines.slice(1).map((l, i) => l.at - lines[i].at);
   const acts = sim.cmds(t0).filter((c) => c.op === 'act');
