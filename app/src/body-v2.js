@@ -57,6 +57,9 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   /* ── what a command does ── */
   function walkTo(target, near, done, { speed = 1.0 } = {}) {
     endWalk(false, 'replaced');
+    // (fix-routes) the act before may still be on its way in (out of bed, a turn to the window): it is dropped, or its
+    // next step would stop this walk (live: "goto sink failed (no route)" after the curtains in the morning)
+    nana.actor?.cancel?.(); nana.bedTok += 1;
     const token = ++S.token;
     S.walk = { done, until: now() + R().gotoMaxSec * 1000, token };
     const s = typeof target === 'string' ? spots[target] : target;

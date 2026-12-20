@@ -173,6 +173,7 @@ export function checkMap() {
 // The actor: plays brain acts on a Nana (nana.actor). nana.update(dt) calls actor.update(dt).
 //   actor.act(name, { mood, hold, variant })  -> Promise (one-shot: when it ends; loop: when the next act replaces it)
 //   actor.react('yes' | 'no' | 'wave' | 'point')  a small head / arm motion over what she is doing
+//   actor.cancel()                               the rest of the act's way in is dropped (a walk elsewhere takes over)
 //   actor.current   the act now running
 export function createActor(nana, { rand = Math.random } = {}) {
   let run = null; // { name, entry, clip, nextSprinkle }
@@ -240,6 +241,10 @@ export function createActor(nana, { rand = Math.random } = {}) {
       }
       return p.then(() => (run?.clip === clip ? nana.play(clip, { fade: steps.length ? 0.3 : 0.4 }) : false));
     },
+
+    // (fix-routes) the body walks her somewhere else: what is left of this act's way in (getting up out of bed, a
+    // turn to the window, the act's own clip at the end) must not play over the walk and stop it
+    cancel() { run = null; },
 
     react(kind) {
       const c = REACTIONS[kind] || (CLIPS[kind] ? kind : null);

@@ -156,3 +156,48 @@ test('brain-requests2: a nod (home_nod) over her act: done at once, her act and 
   assert.equal(body.state.hold.act, hold.act, 'the act still held');
   assert.equal(body.state.hold.until, hold.until);
 });
+
+// fix-routes (live 20/12: "goto sink failed (no route)" in the morning): the home's paths (stage/data/home.json through
+// the stage's walk grid, the one nana.walkTo follows) join every spot the brain uses to every other, and a goto right
+// after any act is never stopped by what is left of that act's way in (out of bed, the turn to the window, the act's
+// clip at the end): that was the live fault, not the grid.
+const BRAIN_CFG = read('../../brain/config.json');
+test('fix-routes: a way on the walk grid from every spot the brain uses to every other; each standing spot is by a free cell', async () => {
+  const stage = await createStage(null, { library: false, rand });
+  const all = [...new Set([...OLD, ...TREE_SPOTS])].filter((n) => stage.spots[n]);
+  const bad = [];
+  for (const a of all) {
+    const A = stage.spots[a];
+    if (!A.seat && !A.lie) { const f = stage.nav.nearestFree(A.x, A.z); if (!f || Math.hypot(f.x - A.x, f.z - A.z) > 0.3) bad.push(`${a}: no free cell within 0.3 m`); }
+    for (const b of all) {
+      if (a === b) continue;
+      const B = stage.spots[b];
+      const p = stage.nana.planner({ x: A.x, z: A.z }, { x: B.x, z: B.z });
+      if (!p) bad.push(`${a} -> ${b}: no way`);
+      else if (Math.hypot(p.at(-1).x - B.x, p.at(-1).z - B.z) > 1e-3) bad.push(`${a} -> ${b}: ends elsewhere`);
+    }
+  }
+  assert.deepEqual(bad, [], `${all.length} spots`);
+});
+
+test('fix-routes: a goto right after any act the brain may send (standing at the tea table, or just woken in bed) gets there', async () => {
+  const { step, cmd, body } = await rig();
+  body.spawn('porch');
+  await cmd('body', { on: false });
+  const go = async (op, args, max = 60) => { let r = null; cmd(op, args).then((x) => { r = x; }); let s = 0; while (!r && s < max) { step(1 / 30); s += 1 / 30; await Promise.resolve(); await Promise.resolve(); } return r || { ok: false, why: 'no answer' }; };
+  const acts = [...new Set([...RES.acts, ...RES.postures, ...(BRAIN_CFG.acts || []), ...(BRAIN_CFG.postures || [])])].filter((a) => ACT_MAP[a] || POSTURE_MAP[a]);
+  const bad = []; let n = 0;
+  for (const from of ['bed', 'table']) {
+    for (const a of acts) {
+      for (const wait of [0.4, 1.5]) {
+        if (from === 'bed') { await go('goto', { spot: 'bedSide' }); await go('act', { name: 'home_sleep', sec: 30 }); step(12); } else await go('goto', { spot: 'teaNorth' });
+        await go('act', { name: a, sec: 8 }); step(wait);
+        const to = from === 'bed' ? 'sink' : 'porch';
+        const r = await go('goto', { spot: to }); n += 1;
+        if (!r.ok) bad.push(`${from}, ${a}, ${wait} s later -> ${to}: ${r.why}`);
+      }
+    }
+  }
+  assert.ok(n >= 150, `${n} cases`);
+  assert.deepEqual(bad, []);
+});
