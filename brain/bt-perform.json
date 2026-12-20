@@ -1,0 +1,491 @@
+{
+  "_doc": "(owner 20/12, 'the brain must know the home') What a viewer asks of her wardrobe, her dances and her pets, routed by code (src/bt/perform.js, no model call). Phrases are PLAIN (no accents, lower case, whole words): viewers type both; only dance.words keep their accents ('mua' is also rain, 'nhay' a jump). The item / dance ids are the page's own (stage/data/perform.json). verbs: a wear ask needs one of them right before a slot word or an item; off: take a slot off; plain: back to her own clothes. pick: what a slot word alone picks (not the one she wears; rain_hat / raincoat only in the rain). dance.ids: a named dance. pets.verbs + (a little word) + an animal word; play = the existing job (farm-cat / farm-dog). farm: the existing jobs and acts. lines: the bank (layer.lines falls back here), {item} {dance} {who}. falseFriends: accented words taken out before the plain match (thấy is not thay, đợi is not đổi).",
+  "wear": {
+    "verbs": [
+      "doi",
+      "thay",
+      "mac",
+      "doi sang",
+      "deo",
+      "doi len",
+      "quang",
+      "choang",
+      "wear",
+      "put on",
+      "change",
+      "change your",
+      "try on",
+      "switch",
+      "mac thu",
+      "thu mac",
+      "doi qua"
+    ],
+    "off": [
+      "coi",
+      "bo",
+      "thao",
+      "take off",
+      "remove"
+    ],
+    "plain": [
+      "mac lai do cu",
+      "do cu",
+      "do thuong",
+      "do cua nana",
+      "do binh thuong",
+      "your own clothes",
+      "normal clothes",
+      "default outfit"
+    ],
+    "slots": {
+      "hat": [
+        "non",
+        "mu",
+        "cai non",
+        "cai mu",
+        "hat",
+        "cap",
+        "a hat",
+        "your hat"
+      ],
+      "neck": [
+        "khan",
+        "khan quang co",
+        "scarf",
+        "a scarf",
+        "your scarf"
+      ],
+      "outfit": [
+        "do",
+        "bo do",
+        "quan ao",
+        "ao",
+        "trang phuc",
+        "vay",
+        "outfit",
+        "clothes",
+        "dress",
+        "an outfit",
+        "your outfit",
+        "your clothes"
+      ]
+    },
+    "items": {
+      "straw_hat": [
+        "non rom",
+        "mu rom",
+        "straw hat"
+      ],
+      "wool_hat": [
+        "mu len",
+        "non len",
+        "wool hat",
+        "beanie"
+      ],
+      "santa_hat": [
+        "mu noel",
+        "non noel",
+        "mu ong gia noel",
+        "santa hat",
+        "christmas hat"
+      ],
+      "rain_hat": [
+        "mu di mua",
+        "non di mua",
+        "mu mua",
+        "rain hat"
+      ],
+      "flower_crown": [
+        "vong hoa",
+        "vuong mien hoa",
+        "flower crown"
+      ],
+      "party_hat": [
+        "mu tiec",
+        "non tiec",
+        "mu sinh nhat",
+        "party hat"
+      ],
+      "crown": [
+        "vuong mien",
+        "crown"
+      ],
+      "chef_hat": [
+        "mu dau bep",
+        "non dau bep",
+        "chef hat",
+        "chefs hat",
+        "chef s hat"
+      ],
+      "cat_ears": [
+        "tai meo",
+        "bang do tai meo",
+        "cat ears"
+      ],
+      "bunny_ears": [
+        "tai tho",
+        "bang do tai tho",
+        "bunny ears"
+      ],
+      "scarf_red": [
+        "khan do",
+        "khan len do",
+        "red scarf"
+      ],
+      "scarf_green": [
+        "khan xanh",
+        "khan len xanh",
+        "khan xanh la",
+        "green scarf",
+        "blue scarf"
+      ],
+      "raincoat": [
+        "ao mua",
+        "ao mua vang",
+        "raincoat",
+        "rain coat"
+      ],
+      "holiday_red": [
+        "do noel",
+        "bo do noel",
+        "ao noel",
+        "christmas outfit",
+        "holiday outfit",
+        "santa outfit"
+      ],
+      "winter_sweater": [
+        "ao len",
+        "ao len mua dong",
+        "sweater",
+        "winter sweater"
+      ],
+      "sailor": [
+        "do thuy thu",
+        "bo thuy thu",
+        "ao thuy thu",
+        "sailor",
+        "sailor outfit"
+      ],
+      "party_dress": [
+        "do tiec",
+        "vay tiec",
+        "vay hong",
+        "do hong",
+        "party dress",
+        "party outfit",
+        "pink dress"
+      ]
+    },
+    "pick": {
+      "hat": [
+        "straw_hat",
+        "wool_hat",
+        "flower_crown",
+        "party_hat",
+        "crown",
+        "chef_hat",
+        "cat_ears",
+        "bunny_ears",
+        "santa_hat"
+      ],
+      "neck": [
+        "scarf_red",
+        "scarf_green"
+      ],
+      "outfit": [
+        "sailor",
+        "party_dress",
+        "winter_sweater",
+        "holiday_red"
+      ]
+    }
+  },
+  "dance": {
+    "words": [
+      "múa",
+      "nhảy",
+      "quẩy",
+      "lắc lư",
+      "dance",
+      "dancing",
+      "boogie"
+    ],
+    "ids": {
+      "chicken": [
+        "dieu ga",
+        "ga con",
+        "dieu ga con",
+        "chicken",
+        "chicken dance"
+      ],
+      "twist": [
+        "twist"
+      ],
+      "disco": [
+        "disco"
+      ],
+      "bunny": [
+        "tho con",
+        "dieu tho",
+        "bunny",
+        "bunny hop"
+      ],
+      "swim": [
+        "boi tren can",
+        "dieu boi",
+        "swim",
+        "swimming"
+      ],
+      "twirl": [
+        "ba le",
+        "ballet",
+        "xoay",
+        "twirl"
+      ],
+      "heart": [
+        "trai tim",
+        "tay trai tim",
+        "heart",
+        "heart hands"
+      ],
+      "step_clap": [
+        "vo tay",
+        "nhun",
+        "step and clap",
+        "clap"
+      ],
+      "arms_wave": [
+        "vay tay tren cao",
+        "gio tay",
+        "hands in the air"
+      ],
+      "pets": [
+        "cung cho meo",
+        "voi cho meo",
+        "cung cun",
+        "cung meo",
+        "with the pets",
+        "with the dog",
+        "with the cat"
+      ]
+    }
+  },
+  "pets": {
+    "verbs": [
+      "vuot",
+      "vuot ve",
+      "om",
+      "be",
+      "nung",
+      "xoa",
+      "xoa dau",
+      "gai",
+      "gai bung",
+      "hon",
+      "cung",
+      "pet",
+      "hug",
+      "cuddle",
+      "pat",
+      "stroke",
+      "scratch",
+      "kiss"
+    ],
+    "play": [
+      "choi voi",
+      "choi cung",
+      "dua voi",
+      "play with"
+    ],
+    "little": [
+      "con",
+      "be",
+      "em",
+      "chu",
+      "co",
+      "cau",
+      "nang",
+      "the",
+      "your",
+      "a",
+      "that",
+      "little",
+      "cute"
+    ],
+    "cat": [
+      "meo",
+      "meo cam",
+      "mieu",
+      "cat",
+      "kitty",
+      "kitten",
+      "pussycat"
+    ],
+    "dog": [
+      "cho",
+      "cun",
+      "chu cho",
+      "shiba",
+      "dog",
+      "puppy",
+      "doggy",
+      "doggo",
+      "pup"
+    ]
+  },
+  "ride": [
+    "cuoi cho",
+    "cuoi cun",
+    "cuoi con cho",
+    "cuoi be cun",
+    "ride the dog",
+    "ride your dog",
+    "ride the puppy",
+    "dog ride"
+  ],
+  "farm": [
+    {
+      "words": [
+        "vat sua",
+        "vat sua bo",
+        "vat bo",
+        "milk the cow",
+        "milk cow",
+        "milking"
+      ],
+      "job": "farm-cow",
+      "animal": "cow"
+    },
+    {
+      "words": [
+        "cho cuu an",
+        "cho cuu",
+        "feed the sheep",
+        "feed sheep"
+      ],
+      "job": "farm-sheep",
+      "animal": "sheep"
+    },
+    {
+      "words": [
+        "vuot cuu",
+        "vuot long cuu",
+        "om cuu",
+        "xoa cuu",
+        "pat the sheep",
+        "pet the sheep",
+        "hug the sheep"
+      ],
+      "act": "life_pat_sheep",
+      "animal": "sheep"
+    }
+  ],
+  "lines": {
+    "wear.go": [
+      "Đợi xíu nha {who}, Nana đổi sang {item} liền nè~",
+      "{item} hả? Xoay một vòng là xong nè {who}!",
+      "Ok {who}, {item} lên đồ nè~ Đẹp không?",
+      "Hihi {who} chọn khéo ghê, {item} nè!"
+    ],
+    "wear.go.en": [
+      "One spin and it's {item}, {who}~",
+      "Okay {who}, {item} coming right up!",
+      "Good pick, {who}! {item} it is~"
+    ],
+    "wear.already": [
+      "Nana đang mặc {item} rồi nè {who}, đẹp không?",
+      "{item} đang trên người Nana nè {who}~"
+    ],
+    "wear.already.en": [
+      "I'm already wearing the {item}, {who}! Cute, right?"
+    ],
+    "wear.off": [
+      "Ok {who}, Nana bỏ {item} ra nè~",
+      "Cất {item} vô tủ nha {who}~"
+    ],
+    "wear.off.en": [
+      "Okay {who}, the {item} comes off~"
+    ],
+    "wear.plain": [
+      "Về lại đồ quen của Nana nè {who}~",
+      "Ok {who}, mặc lại đồ thường nha~"
+    ],
+    "wear.plain.en": [
+      "Back to my usual clothes, {who}~"
+    ],
+    "dance.named": [
+      "{dance} hả? Nana nhảy cho {who} coi nè!",
+      "Ok {who}, {dance} nè, nhìn nha~"
+    ],
+    "dance.named.en": [
+      "The {dance}? Watch this, {who}!"
+    ],
+    "dance.en": [
+      "A dance for you, {who}! Watch~",
+      "Okay {who}, music on, here I go!"
+    ],
+    "pet.cat": [
+      "Mèo ơi lại đây, {who} muốn Nana vuốt mèo nè~",
+      "Vuốt bé mèo cho {who} coi nè, mềm lắm á.",
+      "Mèo cam ơi, lại cho Nana ôm cái nào. Tặng {who} nè~"
+    ],
+    "pet.cat.en": [
+      "Here kitty! A cuddle for {who}~",
+      "Okay {who}, petting the cat, she's so soft!"
+    ],
+    "pet.dog": [
+      "Cún ơi lại đây! Nana xoa đầu cún cho {who} coi nè~",
+      "Ra hiên vuốt bé cún cho {who} nha, cún vẫy đuôi tít luôn.",
+      "Cún ngoan, lại cho Nana ôm cái nè. Của {who} đó~"
+    ],
+    "pet.dog.en": [
+      "Come here, doggo! A head pat for {who}~",
+      "Okay {who}, off to the porch to pet the dog!"
+    ],
+    "pet.play": [
+      "Đi chơi với bé {pet} nè {who}~",
+      "Ok {who}, Nana ra chơi với {pet} một lát nha!"
+    ],
+    "pet.play.en": [
+      "Playtime with the {petEn}, {who}!"
+    ],
+    "farm.ask.go": [
+      "Ok {who}, Nana ra {what} liền nha~",
+      "Đi {what} nè {who}, coi Nana nha!"
+    ],
+    "farm.ask.go.en": [
+      "Okay {who}, off to {whatEn}!"
+    ],
+    "farm.ask.pat": [
+      "Ra vườn táo vuốt lông cừu cho {who} coi nè~",
+      "Cừu ơi, lại đây Nana vuốt cái nào. Tặng {who} nè!"
+    ],
+    "farm.ask.pat.en": [
+      "Off to the orchard to pet the sheep, {who}!"
+    ],
+    "farm.ask.asleep": [
+      "Giờ này {animal} ngủ rồi {who} ơi, sáng mai Nana làm nha~",
+      "Suỵt, {animal} đang ngủ á {who}, để mai nha."
+    ],
+    "farm.ask.asleep.en": [
+      "The {animalEn} is asleep now, {who}. Tomorrow morning, okay?"
+    ],
+    "ride.go": [
+      "Cưỡi cún hả? Đợi Nana xíu nha {who}!"
+    ],
+    "perform.full": [
+      "Nana đang làm dở cho người khác nè {who}, xíu nữa nha~"
+    ]
+  },
+  "falseFriends": [
+    "thấy",
+    "thầy",
+    "đợi",
+    "đói",
+    "đôi",
+    "dỗi",
+    "mắc",
+    "quăng",
+    "vượt"
+  ]
+}

@@ -8,6 +8,7 @@ import { makeSim, CostedMind } from '../src/scene/sim.js';
 import { makeCmd, CMD_OPS, OPTIONAL_OPS } from '../src/protocol.js';
 import { Flavours, liveDate } from '../src/bt/live/flavour.js';
 import { HOME_THINGS, MAP } from './home-things-data.js';
+import { itemsOf } from '../src/bt/perform.js';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 const JOBS = read('bt-jobs.json').jobs;
@@ -16,11 +17,13 @@ const VN = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h - 7, mi);
 const mk = (start, extra = {}) => makeSim({ layer: 'bt', mind: (cfg) => new CostedMind(cfg, { seed: 3 }), seed: 3, stepMs: 250, start, cfgOverrides: { live: { enabled: true }, ...extra } });
 const things = (sim, weather = 'clear') => sim.send({ t: 'state', place: 'home', hour: sim.hour(), weather, spot: 'porch', people: [], spots: MAP(), things: HOME_THINGS });
 
-test('protocol: wear {hat, scarf, coat} and feed_react {animal, kind}, optional for an older page, values cleaned', () => {
+test('protocol: wear {item, slot} (the page\'s wardrobe, owner 20/12) and feed_react {animal, kind}, optional for an older page, values cleaned', () => {
   for (const op of ['wear', 'feed_react']) assert.ok(CMD_OPS.includes(op) && OPTIONAL_OPS.includes(op), op);
-  assert.deepEqual((({ hat, scarf, coat }) => ({ hat, scarf, coat }))(makeCmd('wear', { hat: 'wool', scarf: 'blue', coat: 'raincoat' })), { hat: 'wool', scarf: 'blue', coat: 'raincoat' });
-  const bad = makeCmd('wear', { hat: '<b>', scarf: 'neon', coat: 'cape' });
-  assert.deepEqual([bad.hat, bad.scarf, bad.coat], ['none', 'none', 'none']);
+  const w = makeCmd('wear', { item: 'wool_hat', slot: 'hat' });
+  assert.deepEqual([w.item, w.slot], ['wool_hat', 'hat']);
+  const bad = makeCmd('wear', { item: '<b>', slot: 'cape' });
+  assert.deepEqual([bad.item, bad.slot], [null, undefined]);
+  assert.deepEqual(itemsOf({ hat: 'wool', scarf: 'blue', coat: 'raincoat' }), { outfit: 'raincoat', hat: 'wool_hat', neck: 'scarf_green' });
   const f = makeCmd('feed_react', { animal: 'pig', kind: 'snap' });
   assert.deepEqual([f.animal, f.kind], ['pig', 'snap']);
   assert.equal(makeCmd('feed_react', { animal: 'dragon', kind: 'x' }).animal, 'hen');
@@ -55,29 +58,32 @@ test('her outfit: cold -> wool hat + scarf; the viewers\' scarf vote holds the d
   const L = sim.brain.bt;
   await sim.start(); things(sim);
   await sim.advance(30e3);
-  const wear = () => sim.cmds(0).filter((c) => c.op === 'wear').at(-1);
-  assert.deepEqual([wear().hat, wear().scarf, wear().coat], ['wool', 'red', 'none'], 'January: cold');
+  const wear = () => L.wear.current(); // (owner 20/12: the page's items, {outfit, hat, neck}; sent as wear {item, slot})
+  const sent = (item) => sim.cmds(0).some((c) => c.op === 'wear' && c.item === item);
+  assert.deepEqual([wear().hat, wear().neck, wear().outfit], ['wool_hat', 'scarf_red', null], 'January: cold');
+  assert.ok(sent('wool_hat') && sent('scarf_red'), 'sent to the page');
   L.live.outfit.vote({ scarf: 'blue' }, sim.now());
   await sim.advance(5e3);
-  assert.equal(wear().scarf, 'blue', 'the vote');
+  assert.equal(wear().neck, 'scarf_green', 'the vote (blue: the green scarf, the page has red and green)');
   sim.weather = 'rain';
   await sim.advance(10e3);
   L.endJob('test'); L.decision.ready = L.codeDecision([{ id: 'rain-round', tree: 'rainout', score: 1 }], null);
   await sim.advance(60e3, () => L.job?.id === 'rain-round');
   await sim.advance(5e3);
   assert.equal(L.job?.id, 'rain-round');
-  assert.equal(wear().coat, 'raincoat', 'the raincoat in the rain');
+  assert.equal(wear().outfit, 'raincoat', 'the raincoat in the rain');
+  assert.ok(sent('raincoat'), 'the raincoat sent');
   assert.ok(!L.rainOnJob(), 'the rain does not send her in');
   await sim.advance(40 * 60e3, () => L.job?.id !== 'rain-round');
   await sim.advance(5e3);
-  assert.equal(wear().coat, 'none', 'off after the job');
-  assert.equal(wear().scarf, 'blue', 'the vote still holds');
+  assert.equal(wear().outfit, null, 'off after the job');
+  assert.equal(wear().neck, 'scarf_green', 'the vote still holds');
   // a hat / scarf poll: its winner is worn, no job
   const hat = LIVE.polls.items.find((it) => it.id === 'hat');
   assert.ok(hat && hat.options.every((o) => o.wear));
   hat.options[0].wear && L.live.polls.launchWinner(hat.options[0], sim.now());
   await sim.advance(2e3);
-  assert.equal(wear().hat, hat.options[0].wear.hat);
+  assert.equal(wear().hat, itemsOf({ hat: hat.options[0].wear.hat }).hat);
   // feed_react: about one feed in four
   const before = sim.brain.queue.length;
   let n = 0;
@@ -128,7 +134,7 @@ test('a rainy live day (real clock): rainwatch ≤ 25 % of the rain, handwork in
   assert.ok(rw <= 0.27 * d.rainMin, `rainwatch ${rw.toFixed(0)} of ${d.rainMin} rain minutes`);
   assert.ok((d.byId['craft-bench'] || []).length + (d.byId['craft-sew'] || []).length + (d.byId['window-seat'] || []).length >= 2, 'handwork indoors');
   assert.ok((d.byId['rain-round'] || []).length + (d.byId['rain-garden'] || []).length >= 1, 'out in the raincoat a while');
-  assert.ok(d.sim.cmds(0).some((c) => c.op === 'wear' && c.coat === 'raincoat'), 'the raincoat sent');
+  assert.ok(d.sim.cmds(0).some((c) => c.op === 'wear' && c.item === 'raincoat'), 'the raincoat sent');
   for (const a of ['cow', 'sheep', 'pigs', 'ducks', 'rabbits', 'capy', 'dog', 'cat']) assert.ok(d.byId[`farm-${a}`]?.length >= 1, `farm-${a}`);
   assert.ok(d.byId.hens?.length >= 1, 'the hens');
   const lp = d.acts.filter((c) => /^home_(look|pick)$/.test(c.name)).length / d.acts.length;

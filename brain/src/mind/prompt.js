@@ -57,9 +57,9 @@ export const TURN_SCHEMA = slim({
 // (brain-decide) one step of a plan (the director's, a learned template's)
 const STEP = {
   type: 'object', additionalProperties: false,
-  required: ['kind', 'go', 'act', 'sec', 'face', 'sticker', 'moment', 'key', 'text', 'textEn'],
+  required: ['kind', 'go', 'act', 'sec', 'face', 'sticker', 'moment', 'key', 'text', 'textEn', 'item'],
   properties: {
-    kind: { type: 'string', enum: ['go', 'act', 'sticker', 'face', 'moment', 'say'] }, go: nullable('string'), act: nullable('string'), sec: nullable('number'),
+    kind: { type: 'string', enum: ['go', 'act', 'sticker', 'face', 'moment', 'say', 'wear', 'dance', 'fx'] }, go: nullable('string'), act: nullable('string'), sec: nullable('number'), item: nullable('string'),
     face: nullable('string'), sticker: nullable('string'), moment: nullable('string'), key: nullable('string'), text: nullable('string'), textEn: nullable('string'),
   },
 };
@@ -128,7 +128,7 @@ export function directMessage(input) {
     `<task>${ask}</task>`,
     'Stickers are the game\'s feeling bubbles (ids in <skills>): greeting or compliment -> happy or loving; a birthday -> laugh or loving; a hard question -> puzzled; a fright or surprise -> startled; sleepy -> sleepy; talk of food -> hungry; teased -> mischievous or smug; rude -> cross (rarely). At most one or two a plan.',
     'Things in the home: only those in <skills> things (and the spots); never invent furniture, toys or animals that are not there. A thing with acts can be used with those acts at its spot; one without acts can only be looked at or talked about.',
-    'Plan rules: steps ≤ 8 (kind go: go=spot id; act: act=name, sec 2-15, face optional; sticker: sticker=id; face: face=name; moment: moment=id; say: key or text; textEn = its English). All other fields null. At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; also give every line in English (say -> sayEn, a say step -> textEn; short, natural), so viewers abroad can follow; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or null.',
+    'Plan rules: steps ≤ 8 (kind go: go=spot id; act: act=name, sec 2-15, face optional; sticker: sticker=id; face: face=name; moment: moment=id; say: key or text; textEn = its English; wear: item=a <skills> wardrobe id or "none" (she HAS that wardrobe: she changes on camera, a spin and a puff); dance: item=a <skills> dances id or "random", sec 4-15; fx: item=hearts|confetti|sparkles|fireworks). All other fields null. At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; also give every line in English (say -> sayEn, a say step -> textEn; short, natural), so viewers abroad can follow; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or null.',
   ].filter(Boolean).join('\n');
 }
 

@@ -96,7 +96,7 @@ test('brain-requests2: "hát đi" is a song of her own (life_hum 8–12 s and a 
   const hum = sim.cmds(t0).filter((c) => c.op === 'act' && c.name === 'life_hum');
   assert.equal(hum.length, 1, `one song (${sim.cmds(t0).filter((c) => c.op === 'act').map((c) => c.name)})`);
   assert.ok(hum[0].sec >= 8 && hum[0].sec <= 12 && hum[0].at - t0 <= 5000, `8–12 s, within 5 s (${hum[0].sec} s at ${(hum[0].at - t0) / 1000} s)`);
-  assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)), 'no dance for a song');
+  assert.ok(!sim.cmds(t0).some((c) => ((c.op === 'act' && /dance/.test(c.name)) || c.op === 'dance')), 'no dance for a song');
   assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /[Hh]át|ngân|la la/.test(c.text) && c.at - t0 <= 6000), 'a short line');
   await sim.advance(20_000);
   t0 = sim.now();
@@ -107,7 +107,7 @@ test('brain-requests2: "hát đi" is a song of her own (life_hum 8–12 s and a 
   t0 = sim.now();
   sim.chat('Tú', 'Nana múa đi');
   await sim.advance(40_000);
-  assert.ok(sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)), 'a dance still (its own limit)');
+  assert.ok(sim.cmds(t0).some((c) => ((c.op === 'act' && /dance/.test(c.name)) || c.op === 'dance')), 'a dance still (its own limit)');
 });
 
 test('brain-requests2: busy chat with the speech budget spent: the ones who asked still get a smile and a nod toward the camera at once, over her act (not after it)', async () => {

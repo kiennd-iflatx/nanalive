@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Bridge protocol v1 (game side: shared/resident-bridge.ts): parse game -> brain messages,
 // build brain -> game commands. Everything from the game is untrusted data.
 
@@ -29,9 +30,9 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // (live content 20/12; src/bt/live/) study {phase:'focus'|'break'|'off', endsAt (ms), round, rounds}: the pomodoro timer;
 // poll {question, options:[label], endsAt, votes:{label: n}} | {off:true}: the chat vote; names {animalId: name}: the names
 // the viewers gave (cat dog cow …), always the whole table. Old bodies answer 'unknown op': harmless.
-// (lively-1, docs/LIVELY-1-NOP.md) wear {hat, scarf, coat}: her whole outfit, always the whole set (like names): hat = none | straw |
-// wool | holiday (red); scarf = none | a colour (WEAR_COLOURS); coat = none | raincoat. Sent when it changes (the weather, the
-// season, a holiday, a job in the rain with the raincoat, a viewers' vote) and again on hello. feed_react {animal, kind}: a
+// (lively-1 + owner 20/12) wear {item, slot}: the page's own form (PERFORM-OPS.md): an item of its wardrobe on, item null = that
+// slot off; bt/perform.js Wear sends the three slots (outfit, hat, neck) when what she wears changes (the weather, the season, a
+// holiday, a job in the rain with the raincoat, a viewers' vote, a viewer's ask) and again on hello. feed_react {animal, kind}: a
 // hint for the page, about 1 feed in 4: the fed animals jostle (push each other to the food) or snap (one leaps and
 // snaps the food from the air; app/game-copy feed-react.js); animal = hen | duck | pig | rabbit | sheep | cow | capybara | dog | cat.
 // (donate, docs/DONATE-NOP.md) fx {kind, sec}: a page effect over the picture (FX_KINDS); dance {id, sec, with?}: a dance of the
@@ -42,7 +43,10 @@ export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 's
 export const FX_KINDS = ['hearts', 'confetti', 'sparkles', 'fireworks'];
 export const PETS = ['cat', 'dog'];
 export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube'];
-export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday'];
+export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday']; // (the weather outfit's words: live/outfit.js maps them to items, bt/perform.js itemsOf)
+// (owner 20/12) wear {item, slot}: the page's wardrobe (stage/data/perform.json), item null = that slot off (no slot: all off)
+export const WEAR_ITEMS = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../stage/data/perform.json', import.meta.url), 'utf8')).wardrobe.map((w) => w.id); } catch { return []; } })();
+export const WEAR_SLOTS = ['hat', 'neck', 'outfit'];
 export const WEAR_COLOURS = ['red', 'yellow', 'blue', 'green', 'white', 'pink', 'brown'];
 export const WEAR_COATS = ['none', 'raincoat'];
 export const FEED_ANIMALS = ['hen', 'duck', 'pig', 'rabbit', 'sheep', 'cow', 'capybara', 'dog', 'cat'];
@@ -165,10 +169,9 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.questionEn) c.questionEn = String(fields.questionEn).slice(0, 200);
       if (Array.isArray(fields.optionsEn)) c.optionsEn = fields.optionsEn.slice(0, 4).map((o) => String(o || '').slice(0, 60));
       break;
-    case 'wear':
-      c.hat = WEAR_HATS.includes(fields.hat) ? fields.hat : 'none';
-      c.scarf = WEAR_COLOURS.includes(fields.scarf) ? fields.scarf : 'none';
-      c.coat = WEAR_COATS.includes(fields.coat) ? fields.coat : 'none';
+    case 'wear': // (the page's form, PERFORM-OPS.md: an item of stage/data/perform.json, or null = that slot off / all off)
+      c.item = typeof fields.item === 'string' && WEAR_ITEMS.includes(fields.item) ? fields.item : null;
+      if (WEAR_SLOTS.includes(fields.slot)) c.slot = fields.slot;
       break;
     case 'feed_react':
       c.animal = FEED_ANIMALS.includes(fields.animal) ? fields.animal : 'hen';
@@ -176,7 +179,8 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       break;
     case 'fx': c.kind = FX_KINDS.includes(fields.kind) ? fields.kind : 'hearts'; c.sec = Math.max(1, Math.min(10, num(fields.sec) ?? 3)); break;
     case 'dance':
-      c.id = String(fields.id || 'happy').replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'happy'; c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
+      { const id = String(fields.id || '').replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (id && id !== 'random') c.id = id; } // (none: the page picks one of hers)
+      c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
       if (Array.isArray(fields.with)) { const w = fields.with.filter((x) => PETS.includes(x)); if (w.length) c.with = w; }
       break;
     case 'pet_slap': c.target = 'nana'; c.by = (Array.isArray(fields.by) ? fields.by : PETS).filter((x) => PETS.includes(x)); if (!c.by.length) c.by = [...PETS]; break;

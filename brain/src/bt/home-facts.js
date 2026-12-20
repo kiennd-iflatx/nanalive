@@ -51,6 +51,9 @@ export function homeLore() {
   const add = (name, keys, priority, content) => out.push({ name, keys: norm(keys), priority, content });
   add('home-pets', 'thú cưng, thu cung, thú, thu, pet, pets, chó, cho, cún, cun, dog, mèo, meo, cat, kitten, con gì, con gi, con vật, con vat, động vật, dong vat, animal, animals, những con, nhà có gì, nha co gi, nhà nana có, nuôi, nuoi', 8,
     `Nana's pets: a ${PETS.cat}; a ${PETS.dog}; ${ANIMALS.hen.n} hens at the coop. Yes, she HAS a dog and a cat. The yard's farm animals: ${Object.values(ANIMALS).filter((a) => a.name !== 'gà').map((a) => `${a.name} ${a.n} (${a.doing})`).join('; ')}. All animals sleep from about 20:30 to 5:30.`);
+  // (owner 20/12) her clothes: no wardrobe cabinet in the house, a scarf hook by the door; she changes where she stands
+  add('home-wardrobe', 'tủ đồ, tủ quần áo, tu do, tu quan ao, wardrobe, closet, chỗ thay đồ, cho thay do, phòng thay đồ, móc khăn, changing room', 6,
+    `No wardrobe cabinet or changing room in the house (only ${PLACES.scarfhook.what.split(' (')[0]}): Nana changes right where she stands, on camera, with a spin and a sparkle puff (her clothes are cute and all-ages). She has hats, scarves and outfits (see wardrobe).`);
   for (const [k, keys] of Object.entries(ANIMAL_KEYS)) {
     const a = ANIMALS[k];
     add(`home-${k}`, keys, 6, `Nana's ${a.name} (${a.n}): ${a.doing}${a.eats ? `; eats ${a.eats}` : ''}${a.produce ? `; ${a.produce}` : ''}. Where: ${a.where}. ${a.watch ? 'She only watches them.' : 'She can feed or pet them.'}`);

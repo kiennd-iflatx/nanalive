@@ -29,6 +29,7 @@ import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
 import { Director, oddAsk } from './director.js';
 import { liveThings, thingAsk } from './things.js';
+import { Wear, performAsk, onPerformAsk, PERFORM_LINES, danceName, itemName } from './perform.js'; // (owner 20/12: her wardrobe, dances, pets as skills)
 import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
@@ -168,6 +169,7 @@ export class BtLayer {
     this.audience = new AudienceLang(brain.cfg?.i18n?.audience || {});
     this.trans = new TransCache({ dir: path.join(brain.dataDir, 'i18n-cache'), cfg: brain.cfg?.i18n?.translate || {}, cost: brain.cost, mind: () => brain.mind, now: () => brain.now(), log: (m) => this.log(m) }); // (lazy ja/ko/zh/ru/es lines)
     this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
+    this.wear = new Wear(this);   // (owner 20/12) what she wears: one state (the weather's picks, a viewer's choice), the page's items
     this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
     this.seasonTalkDay = null;   // the game day her morning season line was decided ({ day, want })
@@ -317,7 +319,7 @@ export class BtLayer {
     if (key === 'morningThanks') return this.morningThanks();
     const dyn = this.live?.dynamicLines(key); // (live: the story's next line)
     if (dyn) return dyn;
-    return this.bank[key] || BT_LINES[key] || LINES[key] || [];
+    return this.bank[key] || BT_LINES[key] || LINES[key] || PERFORM_LINES[key] || [];
   }
   // (brain-lines) what the tags of a line are checked against: the season, the weather, the part of the game day
   lineNow() {
@@ -365,6 +367,13 @@ export class BtLayer {
   }
 
   doneOf(id) { return this.done.get(id) || null; }
+
+  // (owner 20/12) a page perform op from a tree (nodes.js PageOp): wear through her one wear state (kept, sent again on hello)
+  pageOp(a, owner = {}) {
+    if (a.op === 'wear') { this.wear.choose({ item: a.item || null, plain: !a.item, who: owner.side?.who || null }); return; }
+    if (a.op === 'dance') { this.b.queue.push({ op: 'dance', ...(a.id ? { id: a.id } : {}), sec: a.sec || 12 }); this.bodyGen += 1; this.lastDanceOp = { id: a.id || null, at: this.now() }; return; }
+    if (a.op === 'fx') this.b.queue.push({ op: 'fx', kind: a.kind, sec: a.sec || 4 });
+  }
 
   light(c) {
     if (c.op === 'face') { const f = this.vocab.face(c.name); if (!f) return; this.b.queue.push({ op: 'face', name: f, sec: Math.max(1, Math.min(120, Math.round(c.sec || 6))) }); return; }
@@ -514,6 +523,7 @@ export class BtLayer {
 
   onHello() {
     this.live?.onHello(this.now());
+    this.wear.onHello(); // (a page reload starts in her own clothes: what she wears is sent again)
     this.worldSeason = null; this.worldFresh = true; // (the page started again: it shows the world as it stands)
     this.sent.clear();
     this.done.clear();
@@ -668,6 +678,9 @@ export class BtLayer {
     }
     // (live content) a vote, naming an animal, "học cùng Nana", a poll ask, a returning viewer, a busy study: taken there
     if (this.live.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; }
+    // (owner 20/12) her wardrobe, her dances, her pets, the farm animals: code routes them (no model), the line from the bank
+    const pa = !this.b.safety.hasPersonalData(text) && performAsk(text);
+    if (pa && onPerformAsk(this, rec, pa, now)) { this.b.inbox.ack([rec.seq]); return; }
     // (interact) a recipe, how to grow or make a thing, why a hen crows: what she knows at once (no model), else a
     // promise and she looks it up when she is idle
     // (brain-decide §4) an earlier moment of this person (a birthday yesterday, an exam): she remembers it, once
@@ -771,7 +784,10 @@ export class BtLayer {
     const mine = all.filter((x) => set.has(x.who));
     const take = (arr, n) => arr.slice(-n);
     const lines = [...take(mine.filter((x) => x.from === 'viewer'), T.viewerLines), ...take(mine.filter((x) => x.from === 'nana'), T.nanaLines)].sort((a, b) => a.at - b.at);
-    const room = take(all.filter((x) => x.from === 'viewer' && !set.has(x.who)), T.roomLines);
+    // (owner 20/12) a room line Nana already answered (a code route: "đổi nón đi" worn, "vuốt mèo" done) is marked, so the
+    // model does not answer or promise it again
+    const room = take(all.filter((x) => x.from === 'viewer' && !set.has(x.who)), T.roomLines)
+      .map((x) => (all.some((y) => y.from === 'nana' && y.who === x.who && y.at >= x.at) ? { ...x, text: `${x.text} (Nana answered already)` } : x));
     const key = (t) => normalize(t).replace(/[^\p{L}\p{N}]+/gu, '').replace(/(.)\1+/gu, '$1');
     const fmt = (arr) => {
       const out = [];
@@ -874,9 +890,11 @@ export class BtLayer {
       if (this.side.request.length >= 2) { this.say(this.pickLine('full', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
       if (dance) this.lastDanceAt = now;
       if (song) this.lastHumAt = now;
-      this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
+      // (owner 20/12) a dance is one of the page's 10 (by name, or one of hers): the dance op, the perform tree's PageOp
+      const dname = dance && req.dance ? danceName(req.dance) : '';
+      this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now, ...(dance ? { dance: req.dance || null } : {}) });
       if (!this.canCut()) this.say(this.pickLine(BT_LINES.handsBusy, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
-      else this.say(this.pickLine(song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      else this.say(this.pickLine(dname ? 'dance.named' : song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: { ...v, dance: dname }, kind: 'reply' }), { kind: 'reply', pri: 2 });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
@@ -1005,6 +1023,7 @@ export class BtLayer {
     this.talk.step(now);
     this.director.step(now);
     this.live.step(now);
+    this.wear.step(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     if (this.wake && now >= this.wake.at) this.wakeUp(now);
     this.quickBack(now);
@@ -1597,7 +1616,8 @@ export class BtLayer {
     if (kind === 'question') this.lastQuestionAt = now;
     const chat = b.cleanChat(take);
     const j = this.job;
-    const scene = j ? { title: j.title, doing: j.title, kind: j.tree, talkable: !this.asleep(), for: j.requestedBy } : null;
+    const worn = Object.values(this.wear.current(now)).filter(Boolean).map((id) => itemName(id)); // (owner 20/12: what she wears now, for "đang đội nón gì")
+    const scene = j ? { title: j.title, doing: j.title, kind: j.tree, talkable: !this.asleep(), for: j.requestedBy, ...(worn.length ? { wearing: worn.join(', ') } : {}) } : null;
     const lore = matchLore(b.lore, chat.map((c) => c.text).join(' '));
     // the model by need: a real question -> models.reply (Sonnet); chatter -> models.answerQuick (Haiku, short and cheap)
     const M = this.cfg.models;

@@ -124,7 +124,7 @@ export class MockMind {
   async direct(input) {
     const t0 = Date.now();
     const out = (data) => ({ data, usage: null, model: 'mock', ms: Date.now() - t0 });
-    const S = (o) => ({ kind: o.go ? 'go' : o.act ? 'act' : o.sticker ? 'sticker' : o.moment ? 'moment' : o.face ? 'face' : 'say', go: null, act: null, sec: null, face: null, sticker: null, moment: null, key: null, text: null, ...o });
+    const S = (o) => ({ kind: o.go ? 'go' : o.act ? 'act' : o.sticker ? 'sticker' : o.moment ? 'moment' : o.face ? 'face' : 'say', go: null, act: null, sec: null, face: null, sticker: null, moment: null, key: null, text: null, item: null, ...o });
     const plan = (o) => ({ can: true, why: '', instead: null, say: null, card: null, steps: [], job: null, topic: null, title: null, close: null, remember: [], type: null, ...o });
     const who = input.who || 'bạn';
     if (input.trigger === 'next') {

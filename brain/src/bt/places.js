@@ -32,6 +32,7 @@ export const PLACES = {
   sunflowers: { what: 'luống hướng dương và hoa dại cạnh ruộng', mood: 'watch', hours: [7, 18], best: [8, 16], outdoor: true, why: 'ngắm hoa ban ngày' },
   windmill: { what: 'cối xay gió cánh quay chậm phía tây, cạnh đồng cỏ', mood: 'watch', hours: DAY, best: [9, 17], outdoor: true, why: 'ngắm ban ngày, có gió càng đẹp' },
   lamp: { what: 'cột đèn đường: sáng lên khi tối, thành vệt sáng ấm trên đường', mood: 'watch', hours: [17, 24], best: [18, 22], outdoor: true, night: true, why: 'đèn chỉ sáng lúc chiều tối' },
+  scarfhook: { what: 'móc treo khăn len cạnh cửa (nhà không có tủ quần áo riêng: Nana thay đồ ngay chỗ đứng, xoay một vòng là xong)', mood: 'chill', hours: [0, 24], best: [6, 22], rain: true, snow: true, why: 'trong nhà' },
   // ---- work: she does it with her trees (jobs), the hours are the job's
   well: { what: 'giếng ở giữa sân gần cổng đông: kéo nước tưới luống, hứng gáo nước', mood: 'work', hours: [6, 18], best: [6, 10], outdoor: true, why: 'kéo nước tưới: sáng sớm và chiều mát; mưa thì khỏi tưới' },
   coop: { what: 'chuồng gà có ổ trứng: cho gà ăn sáng, nhặt trứng chiều', mood: 'work', hours: [5, 18.5], best: [5, 10], outdoor: true, why: 'gà ăn sáng, nhặt trứng chiều' },

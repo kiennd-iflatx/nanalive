@@ -63,7 +63,7 @@ test('§5.4 "múa đi" a second time within 10 minutes: a cheerful no, no dance'
   const t1 = sim.now();
   sim.chat('Mia', 'Nana múa đi');
   await sim.advance(30_000);
-  assert.ok(sim.cmds(t1).some((c) => c.op === 'act' && /dance/.test(c.name)), 'after 10 min: a dance');
+  assert.ok(sim.cmds(t1).some((c) => ((c.op === 'act' && /dance/.test(c.name)) || c.op === 'dance')), 'after 10 min: a dance');
 });
 
 test('§5.2 greetings (brain-requests2): the first one answered at once (a wave, its name, ≤ 6 s); the next four within 30 s in one line', async () => {

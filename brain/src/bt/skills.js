@@ -12,6 +12,7 @@ import { ACT_LABELS } from '../scene/vocab.js';
 import { topicIsFit } from '../scene/planner.js';
 import { liveThings, THING_ACTS } from './things.js';
 import { placeFit, placeLine, whyNot, nowOf, ANIMALS, animalAsleep } from './places.js';
+import { performSkills, ITEMS, DANCES, FX } from './perform.js';
 
 // stickers over her head: the game's own feeling bubbles (Sở Thú: ui/feeling-bubbles.js, game/feelings.js SHEETS.nana;
 // the page copies them). The first 12 are Nana's own drawings, the rest the game's shared faces. The brain sends
@@ -87,6 +88,8 @@ export function skillList(layer, { eligible = null } = {}) {
     acts: acts.filter((a) => !THING_ACTS.has(a.name) || have.has(a.name)), spots, things, animals,
     stickers: Object.entries(STICKERS).map(([id, desc]) => ({ id, desc })),
     faces: layer.cfg.faces,
+    // (owner 20/12) her wardrobe (what she wears now), her 10 dances, the page's effects: steps wear / dance / fx
+    ...performSkills(layer.wear ? layer.wear.current() : null),
   };
 }
 
@@ -116,7 +119,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
   const add = (s) => { out.push(s); return out.length <= PLAN_LIMITS.steps + 4; };
   for (const s of steps) {
     if (!s || typeof s !== 'object') return { ok: false, why: 'bad step' };
-    const kind = s.kind || (s.go ? 'go' : s.act ? 'act' : s.say ? 'say' : s.sticker ? 'sticker' : s.face ? 'face' : s.moment ? 'moment' : null);
+    const kind = s.kind || (s.go ? 'go' : s.act ? 'act' : s.say ? 'say' : s.sticker ? 'sticker' : s.face ? 'face' : s.moment ? 'moment' : 'wear' in s ? 'wear' : s.dance ? 'dance' : s.fx ? 'fx' : null);
     if (kind === 'moment') {
       const m = MOMENTS[s.moment || s.id || s.name];
       if (!m) return { ok: false, why: `no moment ${s.moment || s.id || s.name}` };
@@ -139,7 +142,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       add({ say: { text: t, ...(tEn ? { en: tEn } : {}) }, ...first });
       continue;
     }
-    const r = stepOf({ ...s, [kind]: s[kind] ?? s.name ?? s.spot ?? s.id });
+    const r = stepOf({ ...s, [kind]: s[kind] ?? s.item ?? s.name ?? s.spot ?? s.id });
     if (!r.ok) return r;
     if (r.pre) add(r.pre); if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
   }
@@ -195,6 +198,22 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       if (!STICKERS[x.sticker]) return { ok: false, why: `no sticker ${x.sticker}` };
       return { ok: true, step: { sticker: String(x.sticker) } };
     }
+    // (owner 20/12) the page's perform ops: an item of her wardrobe ("none" = her own clothes), one of her dances, an effect
+    if (x.wear !== undefined) {
+      const item = x.wear == null || x.wear === 'none' || x.wear === 'default' ? null : String(x.wear);
+      if (item && !ITEMS.has(item)) return { ok: false, why: `no item ${item}` };
+      return { ok: true, step: { op: { op: 'wear', item, ...(item ? {} : { plain: true }) }, sec: 1.5 } };
+    }
+    if (x.dance != null) {
+      const id = x.dance === 'random' || x.dance === '' ? null : String(x.dance).replace(/^dance_/, '');
+      if (id && !DANCES.has(id)) return { ok: false, why: `no dance ${id}` };
+      const sec = Math.max(4, Math.min(15, Number(x.sec) || DANCES.get(id)?.sec || 11));
+      return { ok: true, step: { op: { op: 'dance', ...(id ? { id } : {}), sec }, sec } };
+    }
+    if (x.fx != null) {
+      if (!FX.includes(String(x.fx))) return { ok: false, why: `no fx ${x.fx}` };
+      return { ok: true, step: { op: { op: 'fx', kind: String(x.fx), sec: Math.max(2, Math.min(10, Number(x.sec) || 4)) }, sec: 0 } };
+    }
     if (x.face != null) {
       const f = L.vocab.face(String(x.face));
       if (!f) return { ok: false, why: `no face ${x.face}` };
@@ -218,6 +237,7 @@ export function planTree(plan, { who = null, putDown = false, back = null } = {}
   for (const s of plan.steps) {
     if (s.go) kids.push(node('Goto', { spot: s.go }));
     else if (s.act) kids.push(node('Act', { name: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) }));
+    else if (s.op) kids.push(node('PageOp', { ...s.op, hold: s.op.op === 'dance' ? s.sec : s.op.op === 'wear' ? 1.5 : 0 }));
     else if (s.sticker) kids.push(node('Sticker', { kind: s.sticker }));
     else if (s.face) kids.push(node('Face', { name: s.face, sec: s.sec }));
     else if (s.say && !s.first) kids.push(node('Say', { ...(s.say.key ? { key: s.say.key } : { text: [s.say.text] }), kind: 'reply' }));
