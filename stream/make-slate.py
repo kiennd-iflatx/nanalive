@@ -28,6 +28,6 @@ f1 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 
 f2 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 38)
 def center(t, y, f, fill):
     w = d.textlength(t, font=f); d.text(((W - w) / 2, y), t, font=f, fill=fill)
-center('Nhà Nana mất điện chút xíu…', 640, f1, (255, 226, 176))
-center('Nana sẽ quay lại ngay, chờ Nana một lát nhé', 740, f2, (230, 190, 140))
+center("Oops, the power went out at Nana's house…", 640, f1, (255, 226, 176))
+center('She will be right back, hang on a moment!', 740, f2, (230, 190, 140))
 img.save('stream/slate.png')
