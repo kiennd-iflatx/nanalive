@@ -47,7 +47,7 @@ test('goto reaches every spot the brain uses (old yard names, the trees\', the n
     assert.equal(body.snapshot().spot, n, `state.spot names it as asked (${n})`);
     worst = Math.max(worst, sec);
   }
-  assert.ok(worst < 45, `slowest walk ${worst} s (gotoMaxSec 45)`);
+  assert.ok(worst < 60, `slowest walk ${worst} s (the hill to the kitchen is 36 m round the house: the walk's time limit follows the route)`);
 });
 
 test('an unknown spot and an op the body does not know fail with a reason; a new goto replaces the old one', async () => {

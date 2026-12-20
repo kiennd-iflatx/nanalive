@@ -58,6 +58,8 @@ export const YARD_DATA = {
 export const YARD = { data: YARD_DATA, ROT, POS, toStage, toYard, footprint: F, inFootprint: inF };
 
 const FENCE_HALF = 0.12;
+/** Half the bridge's walkable strip (m): her centre stays this close to the deck's centre line (rails 0.15 m in, her body 0.2 m, a margin). */
+export const BRIDGE_ROOM = (br) => br.w / 2 - 0.15 - 0.2 - 0.2;
 const rectOf = (x, z, w, d, rot = 0) => { const q = Math.round(rot / 90) % 2 !== 0; const hw = (q ? d : w) / 2; const hd = (q ? w : d) / 2; return [x - hw, z - hd, x + hw, z + hd]; };
 function cutZ(rect, gaps) {
   let parts = [rect];
@@ -85,6 +87,13 @@ export function yardSolids(data = YARD_DATA, noFords = false) {
     if (p.kind === 'water') { for (const r of p.rects) for (const c0 of cutZ(r, noFords ? [] : p.gaps || [])) for (const c of cutRects(c0, p.cuts || [])) out.push({ id: p.id, rect: c, water: true }); continue; }
     if (p.solid === 'round') out.push({ id: p.id, x: p.x, z: p.z, r: p.r });
     else if (p.solid === 'rect' || p.kind === 'block') out.push({ id: p.id, rect: rectOf(p.x, p.z, p.w, p.d, p.rot), seat: p.kind === 'bench' });
+    // (owner 20/12 "xuyên nhiều thứ") the pieces that stand up but the game left without a solid (a player walks through
+    // them there; Nana must not): the scarecrow, the telescope, the birdhouse, the sign, the loose logs, the laundry line's
+    // posts, the gate's posts
+    const R = { scarecrow: 0.3, telescope: 0.35, birdhouse: 0.2, sign: 0.25 }[p.kind] || (p.kind === 'logs' && !p.solid ? 0.55 : 0);
+    if (R) out.push({ id: p.id, x: p.x, z: p.z, r: R });
+    if (p.kind === 'laundry') for (const sg of [-1, 1]) out.push({ id: `${p.id}:${sg < 0 ? 'a' : 'b'}`, x: p.x, z: p.z + sg * p.len / 2, r: 0.12 });
+    if (p.kind === 'gate') for (const sg of [-1, 1]) out.push({ id: `${p.id}:${sg < 0 ? 'a' : 'b'}`, x: p.x, z: p.z + sg * (p.w / 2 + 0.1), r: 0.15 });
   }
   return out;
 }
@@ -185,14 +194,19 @@ export function zooHome() {
   const bounds = { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z) };
   // (her walk: the water has no fords (the game's stepping-stone gap is water she must not wade; only the bridge crosses) and
   // every solid gets a berth, she cuts a corner by up to half a metre: owner 20/12 "đi trên mặt nước, xuyên giếng")
-  const solids = yardSolids(YARD_DATA, true).filter((s) => !s.seat).map((s, i) => {
+  const solids = yardSolids(YARD_DATA, true).map((s, i) => { // (the yard's benches too: never her seats here, 'bench' is the porch steps)
     if (s.rect) { const [x1, z1, x2, z2] = s.rect; const c = toStage((x1 + x2) / 2, (z1 + z2) / 2); return { id: `yard:${s.id}#${i}`, kind: s.water ? 'water' : 'yard', x: c.x, z: c.z, w: z2 - z1, d: x2 - x1, rot: 0, pad: 0.25 }; }
-    const c = toStage(s.x, s.z); return { id: `yard:${s.id}#${i}`, kind: 'yard', x: c.x, z: c.z, w: 2 * s.r * 0.85, d: 2 * s.r * 0.85, rot: 0, pad: 0.2 };
+    const c = toStage(s.x, s.z); return { id: `yard:${s.id}#${i}`, kind: 'yard', x: c.x, z: c.z, w: 2 * s.r, d: 2 * s.r, rot: 0, pad: 0.15 };
   });
   // a holiday's tree (holidays.json) is a solid only while it is shown: registered off, main-v2.js switches it on with the decor (nav.setObstacle)
   for (const hd of HOLIDAYS.holidays || []) (hd.items || []).forEach((it, i) => { if (it.kind === 'tree') solids.push({ ...holidayTreeSolid(hd.id, i, it), toggle: true }); });
   const br = D0.pieces.find((p) => p.kind === 'bridge'); const bc = toStage(br.x, br.z);
-  const passes = [{ x: bc.x, z: bc.z, w: br.w, d: br.len, rot: 0 }];
+  // (owner 20/12 "đi lại còn xuyên cầu": the whole deck was walkable, rails and all, and the straight-pulled path ran along a
+  // rail) the deck is a walkable surface only inside its rails, her body clear of them: the pass clears a strip down the
+  // middle, the two side rails (pieces.js bridge: 0.08 m in from the edge, 0.14 m thick) stand as solids along the length
+  const railX = br.w / 2 - 0.08;
+  for (const sg of [-1, 1]) solids.push({ id: `yard:bridgeRail${sg < 0 ? 'L' : 'R'}`, kind: 'yard', x: bc.x + sg * railX, z: bc.z, w: 0.14, d: br.len - 0.3, rot: 0, pad: 0.12 });
+  const passes = [{ x: bc.x, z: bc.z, w: 2 * BRIDGE_ROOM(br), d: br.len, rot: 0, deck: true }];
   const yh = yardHeight();
   const house = HOME.house;
   const onHouse = (x, z) => x > house.x0 - 0.3 && x < house.x1 + 0.3 && z > house.z0 - 0.3 && z < 3.2;

@@ -67,7 +67,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const S = {
     loopOn: true, lastCmdAt: 0, walk: null, hold: null, step: null, micro: null, microGap: 0, loopAt: 0, lastMicro: null,
     faceUntil: 0, nextState: 0, ride: null, animal: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
-    snaps: 0, guardAt: 0, lastAct: null,
+    snaps: 0, guardAt: 0, lastAct: null, walkHits: 0, walkGuardAt: 0,
   };
   const pos = () => nana.position;
   const show = (act, posture) => { S.shown = { act: act || null, posture: posture || null }; };
@@ -96,7 +96,10 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     const goal = near ? { x: s.x + (near[0] || 0), z: s.z + (near[1] || 0), facing: s.facing } : target;
     // (bugs 20/12 evening) the time a walk may take grows with the way: across the Zoo yard (the jetty is ~50 m from the house)
     // the fixed 45 s ran out half way, she stopped where she was (on top of the arched bridge) and fished there
-    const gp = typeof goal === 'string' ? s : goal; const far = gp && Number.isFinite(gp.x) ? Math.hypot(gp.x - pos().x, gp.z - pos().z) : 0;
+    const gp = typeof goal === 'string' ? s : goal; let far = gp && Number.isFinite(gp.x) ? Math.hypot(gp.x - pos().x, gp.z - pos().z) : 0;
+    // (the way round the house to its door is much longer than the straight line: the hill to the counter is 9 m straight, 36 m walked)
+    const route = far > 2 && stage.nav?.path ? stage.nav.path(pos().x, pos().z, gp.x, gp.z) : null;
+    if (route && route.length) far = Math.max(far, route.reduce((a, q, i) => a + Math.hypot(q.x - (i ? route[i - 1].x : pos().x), q.z - (i ? route[i - 1].z : pos().z)), 0));
     S.walk = { done, until: now() + Math.max(R().gotoMaxSec, 12 + (far * 1.7) / Math.max(0.4, 0.8 * speed)) * 1000, token };
     // seated or lying: up first (the actor's stand_up, watched in tick), then the walk
     const start = () => nana.walkTo(goal, { speed }).then((ok) => {
@@ -134,7 +137,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     let best = null; let bd = Infinity;
     for (let r = 0.5; r <= 1.1 && !best; r += 0.1) for (let k = 0; k < 24; k += 1) {
       const a = (k / 24) * 2 * Math.PI; const x = s.x + Math.cos(a) * r; const z = s.z + Math.sin(a) * r;
-      if (stage.nav.blocked(x, z)) continue;
+      if (stage.nav.blocked(x, z) || inSolid(x, z, BODY_R + 0.05)) continue;
       const dd = Math.hypot(x - fx, z - fz); if (dd < bd) { bd = dd; best = { x, z, facing: Math.atan2(s.x - x, s.z - z) }; }
     }
     return best;
@@ -199,7 +202,23 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   }
   /** (QA, tests) the access rules. */
   const access = { standPoint: (name) => standPoint(spots[name]), inSolid, freeNear, behind, seatFront };
+  /** While she walks: her body in a solid is logged (never snapped: the walk goes on); the last steps into a seat are its own. */
+  function walkGuard(t) {
+    if (t < S.walkGuardAt) return; S.walkGuardAt = t + 250;
+    const w = nana.walk; const p = pos();
+    const sp = w && w.spotName && spots[w.spotName]; const g = w && w.goal;
+    if (sp && (sp.seat || sp.lie) && g && Math.hypot(g.x - p.x, g.z - p.z) < 0.8) return;
+    // (and the first steps out from a seat: her feet were under the table) -- where this walk started
+    if (S.walkFrom?.w !== w) S.walkFrom = { w, x: p.x, z: p.z };
+    if (Math.hypot(S.walkFrom.x - p.x, S.walkFrom.z - p.z) < 0.8) return;
+    for (const o of solids()) {
+      if (o.sit || edgeOf(p.x, p.z, o) >= BODY_R - 0.05) continue;
+      S.walkHits += 1; if (S.walkHits <= 20) warn(`[body] walk guard: through ${o.id} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) to ${w.spotName || S.asked || '?'}`);
+      return;
+    }
+  }
   function guard(t) {
+    if (nana.walk) { walkGuard(t); return; }
     if (t < S.guardAt) return; S.guardAt = t + 500;
     if (S.walk || S.ride || nana.walk || nana.bed || S.hold?.until === Infinity) return;
     const m = nana.motion || ''; const k = pose(m);

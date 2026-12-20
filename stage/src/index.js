@@ -148,7 +148,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     const L = h.door.w - 0.1; const hx = h.door.at - L / 2; const hz = h.z1 - 0.05; const lx = Math.cos(-1.2) * L; const lz = -Math.sin(-1.2) * L;
     const LL = L * 0.5; // (its hinge part: the tip would shut the spot outside the door)
     const leaf = { id: 'doorLeaf', x: hx + lx * 0.25, z: hz + lz * 0.25, w: 0.08, d: LL, rot: Math.PI / 2 - 1.2 };
-    nav = createNav({ bounds, walls, obstacles: [...built.obstacles, leaf, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
+    nav = createNav({ bounds, walls, obstacles: [...built.obstacles.map((o) => (o.sit && o.z > h.z1 ? { ...o, blockSit: true } : o)), leaf, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
     pen = built.fences.find((f) => f.id === 'coopFence') || home.pen || null;
     // things in the way only while they stand (stage-polish): as their states are now
     for (const it of Object.values(built.items)) for (const [st, fn] of Object.entries(it.def.toggle || {})) nav.setObstacle(it.id, fn(built.parts[st]?.value ?? 0));
@@ -398,7 +398,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
         const hp = at?.seat ? nana.hipPoint(_hp) : nana.position;
         const near = at?.lie ? Math.hypot(at.x - nana.position.x, at.z - nana.position.z) < 0.6 : at && Math.hypot(at.x - hp.x, at.z - hp.z) < (at.seat ? 0.08 : 0.2);
         const want = near ? at.y : built.heightAt(nana.position.x, nana.position.z);
-        nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 8));
+        nana.position.y += (want - nana.position.y) * (1 - Math.exp(-dt * 16)); // (16: the bridge's arch, the stairs: her feet keep to the planks)
       }
       placeFill();
       // the bed made again (stage-night): when she folds the blanket by the bed, or once she has been up and away from

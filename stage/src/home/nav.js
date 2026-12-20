@@ -24,9 +24,12 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
   const dyn = new Uint8Array(W * H);
   const toggles = new Map(); // id -> { cells, on }
   for (const o of obstacles) {
-    if (o.sit) continue; // (seats: she walks onto them to sit)
+    // (seats: she walks onto them to sit. Outside the house a seat is in the way too, owner 20/12 "xuyên nhiều thứ": she
+    // walked through the porch rocker; a path to it ends at its front itself (path(): the nearest free cell, the last step in).
+    // Inside, the chairs stay open: the kitchen's way between the table and the counter is narrow)
+    if (o.sit && !o.blockSit) continue;
     const c = Math.cos(o.rot || 0); const s = Math.sin(o.rot || 0);
-    const inside = (x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + radius + (o.pad || 0) && Math.abs(v) <= o.d / 2 + radius + (o.pad || 0); }; // (pad: a wider berth: she cuts a corner by up to half a metre)
+    const inside = (x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; const m = radius + (o.pad || 0) - (o.sit ? 0.08 : 0); return Math.abs(u) <= o.w / 2 + m && Math.abs(v) <= o.d / 2 + m; }; // (a seat: a narrower berth) // (pad: a wider berth: she cuts a corner by up to half a metre)
     if (o.toggle) {
       const cells = [];
       for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) if (inside(cx(i), cz(j))) cells.push(j * W + i);
