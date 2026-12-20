@@ -143,7 +143,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
     if (r.pre) add(r.pre); if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
   }
   if (out.length > PLAN_LIMITS.steps + 4) return { ok: false, why: 'too many steps' };
-  if (secs > PLAN_LIMITS.totalSec) return { ok: false, why: `too long (${secs} s)` };
+  if (secs > PLAN_LIMITS.totalSec && !asked) return { ok: false, why: `too long (${secs} s)` };
   for (const k of ['say', 'line']) if (typeof raw[k] === 'string' && raw[k].trim()) { const t = safeText(raw[k]); if (!t) return { ok: false, why: 'unsafe line' }; if (says >= PLAN_LIMITS.says) break; says += 1; out.unshift({ say: { text: t }, first: true }); }
   let job = null;
   if (raw.job) {
@@ -186,7 +186,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
         const lastGo = [...out].reverse().find((y) => y.go)?.go;
         if (lastGo !== spot && !(lastGo == null && L.isAt(spot))) pre = { go: spot };
       }
-      const sec = Math.max(PLAN_LIMITS.actSec[0], Math.min(PLAN_LIMITS.actSec[1], Number(x.sec) || 4));
+      const sec = Math.max(PLAN_LIMITS.actSec[0], Math.min(asked ? (L.cfg.bt?.thingStay?.max || PLAN_LIMITS.actSec[1]) : PLAN_LIMITS.actSec[1], Number(x.sec) || 4));
       const face = x.face ? L.vocab.face(String(x.face)) : null;
       return { ok: true, pre, step: { act: name, sec, ...(face ? { face } : {}) } };
     }

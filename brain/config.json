@@ -86,6 +86,7 @@
     "projectsFile": "bt-projects.json",
     "answerMaxSec": 4.5,
     "director": { "planMaxSec": 8 },
+    "thingStay": { "sit": [90, 180], "sitBad": [45, 90], "toy": [45, 90], "toyBad": [45, 90], "toys": ["seesaw", "carousel", "merrygoround", "treehouse"], "sitting": ["swing", "rocker", "rockingchair", "rockchair", "bench", "telescope", "pond", "windowseat", "windowbench"], "max": 180 },
     "chatterBatchSec": 20,
     "requestsPerHour": 3,
     "crisisStillSec": 60,

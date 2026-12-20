@@ -187,9 +187,13 @@ export class Director {
     this.reflex(now, { sticker: t ? 'happy' : 'puzzled' });
     if (t) {
       const w = nowOf(L); const bad = t.fit === 0;
+      const C = L.cfg.bt?.thingStay; const k = String(t.kind).toLowerCase();
+      const grp = C ? (C.sitting.includes(k) ? 'sit' : C.toys.includes(k) ? 'toy' : null) : null;
+      const [lo, hi] = grp ? C[grp + (bad || w.rain || w.snow ? 'Bad' : '')] : [12, 12];
+      const stay = Math.round(lo + L.rand() * (hi - lo)); // (a viewer's ask: she stays and enjoys it; data/config thingStay)
       const key = soon ? 'thing.later.cook' : morning ? 'thing.later.morning' : !bad ? 'thing.go' : w.snow ? 'thing.go.snow' : w.rain ? 'thing.go.rain' : w.night ? 'thing.go.night' : 'thing.go.hour';
       const line = L.pickLine(key, { vars: { who, thing: t.name }, kind: 'reply' });
-      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.act, sec: bad ? 6 : 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false, asked: true });
+      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, ...(stay > 20 ? [{ say: { key: 'thing.at' } }] : []), { act: t.act, sec: stay }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false, asked: true });
       if (r.ok) {
         const mark = L.side.request.length;
         this.run(r.plan, { who, source: 'code', trigger: 'thing' });

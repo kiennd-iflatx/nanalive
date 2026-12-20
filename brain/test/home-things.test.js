@@ -202,7 +202,7 @@ test('asked for the swing at 07:30 in snow: she goes, with a snow line, shorter;
   await sim.advance(60_000, () => sim.cmds(t0).some((x) => x.op === 'act' && x.name === 'life_swing'));
   const c = sim.cmds(t0);
   assert.ok(c.some((x) => x.op === 'goto') && c.some((x) => x.op === 'act' && x.name === 'life_swing'), `to the swing: ${c.map((x) => x.name || x.spot).join(',')}`);
-  assert.ok(c.find((x) => x.op === 'act' && x.name === 'life_swing').sec <= 6.5, 'shorter');
+  const sw = c.find((x) => x.op === 'act' && x.name === 'life_swing').sec; assert.ok(sw >= 45 && sw <= 90, `snow: 45-90 s, got ${sw}`);
 });
 test('asked for the swing at 02:00 while asleep: the cat answers, the ask waits for the morning and then she goes', async () => {
   const { sim, L } = await setup({ job: 'sleep', start: new Date(2026, 11, 20, 2, 0, 0).getTime(), mind: false });
