@@ -18,8 +18,8 @@ SCOPE: touch only …; do NOT touch … (other work in flight: …).
 VERIFY: the tests of what you touched (`npm run brain:test`, the folder's node tests), then ONE look at the real output
   (a frame from the stream, a lab screenshot) — small images, max 4.
 LIMITS: stop and report when stuck after 2 tries or past ~80 tool calls; kill only your own pids; leave nothing running
-  Lab Chrome ALWAYS with --mute-audio (or a null sink when measuring sound): never play out of the owner's speakers.
   except what the card says must run.
+  Lab Chrome ALWAYS with --mute-audio (or a null sink when measuring sound): never play out of the owner's speakers.
 STATUS: none in the project. Test pictures, sheets, recordings, temp servers' files go ONLY to the session scratchpad
   (/tmp/claude-1000/...), never to logs/ or any project folder (owner 20/12: "rác"). logs/ holds only the live's
   app.log, brain.log, stream.log, build.log, app-last-music.json.
