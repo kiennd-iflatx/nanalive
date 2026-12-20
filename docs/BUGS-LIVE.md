@@ -9,3 +9,4 @@
 - 20-12: chat 12:24 từ tên thô 'con c…' ('tên mình đẹp ko') không được trả lời và KHÔNG có dòng nào trong brain.log → tìm vì sao chat không tới/không xử lý; thêm lọc TÊN (safety.hasBlocked(name)): vẫn trả lời nhưng không gọi tên, nhắc nhẹ đặt tên dễ thương.
 - 20-12 (máy quay, c7c0608 đã lên live): cảnh rộng phòng ngủ không thấy Nana (chăn trùm kín, stage/src/home/night.js từ 76d3d18); cảnh chuồng gà đêm bị hàng rào che; cảnh "sky" phần lớn trời trống; ở giếng Zoo (-7.4,19.3) máy quay cắt 'covered' mỗi 4 s; bồn rửa: WIDE sau lưng 4 s; đom đóm bay trong phòng ngủ.
 - 20-12: trời xa — đồi khối phẳng (64b7906) đã gỡ; làm lại theo đúng cái game Zoo nhìn thấy từ nhà riêng (phần còn lại của bản đồ?). Mái tuyết nhấp nháy cạnh mái: bản sửa polygonOffset nằm trong 64b7906 đã gỡ → làm lại.
+- 20-12: mái tuyết nhấp nháy ở CẠNH HÔNG mái (mép hồi chạy theo đầu hồi tam giác, nơi bản sao tuyết snowRoof chồng lên mép ván mái) — ảnh chủ nhân 12:4x.
