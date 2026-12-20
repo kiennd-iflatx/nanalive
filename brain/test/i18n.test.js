@@ -34,7 +34,7 @@ test('the translator fills a template: values are translated when known (a job t
 });
 
 test('language guess: scripts and stopwords', () => {
-  const cases = { 'chào Nana': 'vi', 'hello nana': 'en', 'こんにちは': 'ja', '안녕하세요': 'ko', '你好呀': 'zh', 'สวัสดีค่ะ': 'th', 'Привет!': 'ru', 'Hola Nana, qué linda!': 'es', 'Bonjour Nana, ça va ?': 'fr', 'Hallo, wie geht es dir': 'de', 'Olá, tudo bem?': 'pt', 'Halo apa kabar': 'id', 'nana oiii': 'vi', 'ok': 'en' };
+  const cases = { 'chào Nana': 'vi', 'hello nana': 'en', 'こんにちは': 'ja', '안녕하세요': 'ko', '你好呀': 'zh', 'สวัสดีค่ะ': 'th', 'Привет!': 'ru', 'Hola Nana, qué linda!': 'es', 'Bonjour Nana, ça va ?': 'fr', 'Hallo, wie geht es dir': 'de', 'Olá, tudo bem?': 'pt', 'Halo apa kabar': 'id', 'nana oiii': 'vi', 'ok': 'en', 'What\'s the best thing about living on a farm?': 'en', 'the food is good': 'en', 'an com chua': 'vi', 'nana di dau the': 'vi', 'ban la ai vay': 'vi' };
   for (const [t, l] of Object.entries(cases)) assert.equal(guessLang(t), l, t);
 });
 

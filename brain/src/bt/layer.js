@@ -33,7 +33,7 @@ import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
 import { Live } from './live/index.js';
-import { en as toEn, inLang } from '../i18n.js';
+import { en as toEn, inLang, hasVi } from '../i18n.js';
 import { AudienceLang } from '../audience.js';
 import { TransCache } from '../i18n-cache.js';
 
@@ -1451,6 +1451,8 @@ export class BtLayer {
       // (interact) more than one person in the chat: the answer names who it is for (the subtitle shows it)
       const named = (crowded || this.talk.people(now) >= 2) && !says.some((c) => normalize(c.text).includes(normalize(a.who)));
       let said = 0;
+      // (owner 20/12) an English viewer always gets English: the model's Vietnamese line is swapped for its own English (en)
+      if (chat[0].lang === 'en') says = says.map((c) => (hasVi(c.text) && c.en && !hasVi(c.en) ? { ...c, text: c.en } : c));
       for (const [i, c] of says.entries()) {
         const vi = !chat[0].lang || chat[0].lang === 'vi'; const nm = i === 0 && named;
         if (this.say(nm ? (vi ? `${a.who} ơi, ${lower(c.text)}` : `${a.who}, ${lower(c.text)}`) : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1, lang: chat[0].lang || null })) said += 1;

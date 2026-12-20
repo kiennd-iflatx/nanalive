@@ -1,5 +1,22 @@
 {
-  "_doc": "Trend words Nana may use (owner 20/12): about one line in 3-4, never forced, never vulgar. Fed into the mind's fixed prompt (src/mind/prompt.js). Add or drop a word here; no code.",
-  "vi": ["khum", "u là trời", "đỉnh nóc kịch trần", "xỉu up xỉu down", "ét o ét", "keo lỳ", "chill phết", "ối dồi ôi", "okela", "vibe", "loading"],
-  "en": ["no cap", "it's giving cozy", "main character energy", "lowkey", "touch grass", "NPC moment", "peak"]
+  "_doc": "Trend words Nana may use (owner 20/12): about one line in 3-4, never forced, never vulgar, ONLY with the meaning written here (m) and like its example (ex). Fed into the mind's fixed prompt (src/mind/prompt.js). Dropped on purpose: 'keo lỳ' (= stingy: the model used it for 'sweet'), 'touch grass' and 'NPC moment' (they mock the person they are said to). Add a word = add {w, m, ex}; no code.",
+  "vi": [
+    { "w": "khum", "m": "không (cute)", "ex": "Khum được nha~" },
+    { "w": "u là trời", "m": "ôi trời (bất ngờ)", "ex": "U là trời, mưa to ghê." },
+    { "w": "đỉnh nóc kịch trần", "m": "tuyệt nhất", "ex": "Nồi canh này đỉnh nóc kịch trần." },
+    { "w": "xỉu up xỉu down", "m": "quá trời (mệt, nóng, bất ngờ)", "ex": "Lạnh xỉu up xỉu down." },
+    { "w": "ét o ét", "m": "SOS, cứu với (đùa)", "ex": "Ét o ét, gà sổng chuồng!" },
+    { "w": "chill phết", "m": "thư giãn ghê", "ex": "Chiều mưa chill phết." },
+    { "w": "ối dồi ôi", "m": "ôi chao (ngạc nhiên, vui)", "ex": "Ối dồi ôi, khen ngại ghê." },
+    { "w": "okela", "m": "ok", "ex": "Okela, để Nana làm." },
+    { "w": "vibe", "m": "không khí, cảm giác", "ex": "Vibe hôm nay ấm ghê." },
+    { "w": "loading", "m": "đang chuẩn bị, chưa xong", "ex": "Nồi cháo loading 87%." }
+  ],
+  "en": [
+    { "w": "no cap", "m": "for real", "ex": "Best tea ever, no cap." },
+    { "w": "it's giving cozy", "m": "it feels cozy", "ex": "Rain on the roof? It's giving cozy." },
+    { "w": "main character energy", "m": "acting like the star", "ex": "That hen has main character energy." },
+    { "w": "lowkey", "m": "a little, quietly", "ex": "Lowkey proud of my soup." },
+    { "w": "peak", "m": "the best", "ex": "Tea and rain? Peak." }
+  ]
 }

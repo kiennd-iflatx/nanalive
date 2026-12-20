@@ -130,7 +130,23 @@ test('the prompt: the voice, the maker and the trend words are in the fixed part
   const cfg = loadConfig();
   const sys = fixedSystem(cfg, []);
   assert.match(sys, /kiennd/);
-  assert.match(sys, /<slang[^>]*>vi: khum/);
+  assert.match(sys, /<slang[^>]*>vi: khum \(không/);
+  assert.ok(!/keo lỳ|touch grass|NPC moment/.test(sys), 'the words that get misused are out');
+  const sl = JSON.parse(fs.readFileSync(new URL('../persona/slang.json', import.meta.url), 'utf8'));
+  for (const x of [...sl.vi, ...sl.en]) assert.ok(x.w && x.m && x.ex && x.ex.toLowerCase().includes(x.w.toLowerCase()), JSON.stringify(x));
   assert.match(sys, /NEVER the viewer/);
   assert.ok(sys.length < 12000, `fixed prompt without tracks: ${sys.length} chars`);
+});
+
+test('an English viewer always gets English: a Vietnamese line of the mind is swapped for its own English', async () => {
+  const { sim, L } = mk();
+  await sim.start();
+  await daytime(sim, L);
+  L.mockAnswer = async () => ({ commands: [{ op: 'say', text: 'Câu hỏi hay nè! Nana thích nhất là đàn gà họp mặt mỗi sáng.', en: 'Great question! My favorite part is the hens\' morning meeting.' }], model: 'mock', usage: null });
+  const t0 = sim.now();
+  sim.chat('Amy', 'What\'s the best thing about living on a farm?');
+  await sim.advance(30e3);
+  const s = says(sim, t0).map((c) => c.text);
+  assert.ok(s.some((x) => /Great question! My favorite part/.test(x)), s.join(' | '));
+  assert.ok(!s.some((x) => /Câu hỏi hay nè/.test(x)), 'no Vietnamese answer');
 });
