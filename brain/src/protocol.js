@@ -115,7 +115,13 @@ export function parseTabMessage(raw) {
   if (kind === 'chat') {
     const text = str(m.text);
     if (!text || !text.trim()) return { ok: false, why: 'empty chat' };
-    return { ok: true, msg: { t: 'event', kind, from: str(m.from, 40) || 'ai đó', text: text.trim(), src: m.src === 'youtube' ? 'youtube' : 'dev' } };
+    const msg = { t: 'event', kind, from: str(m.from, 40) || 'ai đó', text: text.trim(), src: m.src === 'youtube' ? 'youtube' : 'dev' };
+    if (msg.src === 'youtube') { // (youtube-chat) the viewer's stable id (hashed), the guessed language, who they are in the chat
+      if (typeof m.uid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(m.uid)) msg.uid = m.uid;
+      const lang = str(m.lang, 8); if (lang && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(lang)) msg.lang = lang;
+      if (m.isOwner) msg.isOwner = true; if (m.isModerator) msg.isModerator = true;
+    }
+    return { ok: true, msg };
   }
   if (kind === 'near' || kind === 'visitor' || kind === 'left') {
     const w = who(m.who);

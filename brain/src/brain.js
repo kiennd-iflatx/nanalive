@@ -119,7 +119,7 @@ export class Brain {
     switch (ev.kind) {
       case 'chat':
         this.mood.apply('chat', now);
-        this.feed.push('viewer', ev.from, ev.text, now);
+        this.feed.push('viewer', ev.from, ev.text, now, { src: ev.src });
         if (this.safety.isCrisis(ev.text)) { this.onCrisis(rec, now); return; }
         this.memory.seePerson(ev.from, now);
         if (this.scenes) { this.scenes.onChat(rec, now); return; }
