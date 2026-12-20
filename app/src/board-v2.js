@@ -9,6 +9,7 @@
  * middle of the picture. Every text of the brain goes in as text (escaped), clipped. Plain CSS (no flex, no var, no
  * min()), so an old engine (wkhtmltoimage: the CPU pictures of docs/review/interact/) draws it the same.
  *   const board = createBoardV2({ root }); board.run(raw, done)     boardHtml(data, { px }) / checkBoard(raw) */
+import { pair, T, tx } from './ui-kit.js';
 export const BOARD_OPS = ['board'];
 export const GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
 
@@ -19,16 +20,18 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function checkBoard(raw) {
   if (!raw || typeof raw !== 'object') return { ok: false, why: 'no board' };
   if (!raw.show) return { ok: true, show: false };
-  const steps = (Array.isArray(raw.steps) ? raw.steps : []).map((x) => clip(x && x.text, 80)).filter(Boolean).slice(0, 8);
+  // (i18n) the English lines the brain sends: titleEn, forNameEn, materials[].nameEn / qtyEn, steps[].en (or textEn); none -> Vietnamese only
+  const stepsIn = (Array.isArray(raw.steps) ? raw.steps : []).map((x) => ({ t: clip(x && x.text, 80), en: clip(x && (x.en ?? x.textEn), 110) })).filter((x) => x.t).slice(0, 8);
+  const steps = stepsIn.map((x) => x.t); const stepsEn = stepsIn.map((x) => x.en);
   if (!steps.length) return { ok: false, why: 'no steps' };
-  const materials = (Array.isArray(raw.materials) ? raw.materials : []).map((m) => ({ name: clip(m && m.name, 36), qty: clip(m && m.qty, 18) })).filter((m) => m.name).slice(0, 8);
+  const materials = (Array.isArray(raw.materials) ? raw.materials : []).map((m) => ({ name: clip(m && m.name, 36), qty: clip(m && m.qty, 18), nameEn: clip(m && (m.nameEn ?? m.en), 50), qtyEn: clip(m && m.qtyEn, 24) })).filter((m) => m.name).slice(0, 8);
   const cur = Number(raw.current);
   return {
     ok: true, show: true,
     genre: GENRES.includes(raw.genre) ? raw.genre : 'recipe',
     title: clip(raw.title, 36) || 'Công thức',
-    forName: clip(raw.forName, 24),
-    materials, steps,
+    titleEn: clip(raw.titleEn, 60), forName: clip(raw.forName, 24), forNameEn: clip(raw.forNameEn, 30),
+    materials, steps, stepsEn,
     current: Number.isFinite(cur) ? Math.max(0, Math.min(steps.length, Math.round(cur))) : 0,
     done: !!raw.done,
   };
@@ -51,23 +54,25 @@ export function boardHtml(d, { px = 20 } = {}) {
   const f = (k) => `${Math.round(px * k * 10) / 10}px`;
   const grid = L.grid ? `background-image:-webkit-linear-gradient(${L.grid} 1px, transparent 1px),-webkit-linear-gradient(left, ${L.grid} 1px, transparent 1px);background-image:linear-gradient(${L.grid} 1px, transparent 1px),linear-gradient(90deg, ${L.grid} 1px, transparent 1px);background-size:${f(1.1)} ${f(1.1)};` : '';
   const inner = d.genre === 'pattern' ? `border:${f(0.1)} dashed ${L.rule};` : d.genre === 'blueprint' ? `border:${f(0.08)} solid ${L.rule};` : '';
-  const label = d.genre === 'recipe' ? 'Nguyên liệu:' : 'Vật liệu:';
-  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${m.qty ? `${esc(m.qty)} ` : ''}${esc(m.name)}</div>`).join('');
+  // (i18n) a Vietnamese text with its English line under it (smaller), as the other panels; the mode ?lang=vi|en is the page's (ui-kit pair)
+  const bi = (vi, en, k = 0.78) => pair(vi, en).map((l) => (l.en ? `<span style="display:block;font-size:${Math.round(k * 100)}%;font-weight:600;opacity:.82;">${esc(l.text)}</span>` : esc(l.text))).join('');
+  const lb = tx(d.genre === 'recipe' ? T.board.ingredients : T.board.materials); const label = bi(lb.vi, lb.en);
+  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${bi(`${m.qty ? `${m.qty} ` : ''}${m.name}`, m.nameEn ? `${m.qtyEn || m.qty || ''} ${m.nameEn}`.trim() : '')}</div>`).join('');
   const steps = d.steps.map((t, i) => {
     const lit = !d.done && i === cur;
     const ticked = i < cur;
     const mark = ticked ? `<span style="display:inline-block;text-indent:0;width:${f(1.15)};color:${L.tick};font-weight:800;">✓</span>` : lit ? `<span style="display:inline-block;text-indent:0;width:${f(1.15)};color:${L.litInk};">▶</span>` : `<span style="display:inline-block;text-indent:0;width:${f(1.15)};"></span>`;
     const box = lit ? `background:${L.lit};color:${L.litInk};border-radius:${f(0.35)};font-weight:700;${d.genre === 'pattern' ? `border:${f(0.08)} dashed ${L.bar};` : ''}` : ticked ? 'opacity:.78;' : '';
-    return `<div class="board-step${lit ? ' lit' : ''}${ticked ? ' done' : ''}" style="padding:${f(0.18)} ${f(0.35)} ${f(0.18)} ${f(1.5)};text-indent:-${f(1.15)};margin:0 0 ${f(0.1)} 0;${box}">${mark}${i + 1}. ${esc(t)}</div>`;
+    return `<div class="board-step${lit ? ' lit' : ''}${ticked ? ' done' : ''}" style="padding:${f(0.18)} ${f(0.35)} ${f(0.18)} ${f(1.5)};text-indent:-${f(1.15)};margin:0 0 ${f(0.1)} 0;${box}">${mark}${i + 1}. ${bi(t, (d.stepsEn || [])[i])}</div>`;
   }).join('');
-  return `<div class="board board-${d.genre}" style="box-sizing:border-box;padding:${f(0.45)};background:${L.frame};border-radius:${f(0.7)};box-shadow:0 ${f(0.25)} ${f(0.9)} rgba(0,0,0,.35);font-family:Nunito,'Segoe UI',Arial,sans-serif;font-size:${f(1)};line-height:1.32;">`
+  return `<div class="board board-${d.genre}" style="box-sizing:border-box;padding:${f(0.45)};background:${L.frame};border-radius:${f(0.7)};box-shadow:0 ${f(0.25)} ${f(0.9)} rgba(0,0,0,.35);font-family:Nunito,'Segoe UI',Arial,'Noto Sans CJK JP','Noto Sans CJK KR','Noto Sans CJK SC',sans-serif;font-size:${f(1)};line-height:1.32;">`
     + `<div style="box-sizing:border-box;padding:${f(0.9)} ${f(1)} ${f(0.8)};background-color:${L.paper};${grid}border-radius:${f(0.35)};color:${L.ink};">`
     + `<div style="${inner}padding:${f(0.4)} ${f(0.5)};">`
-    + `<div style="text-align:center;color:${L.head};font-weight:800;font-size:${f(1.35)};letter-spacing:.02em;text-transform:uppercase;">${esc(d.title)}</div>`
-    + (d.forName ? `<div style="text-align:center;color:${L.sub};font-size:${f(1.05)};">Cho ${esc(d.forName)}</div>` : '')
+    + `<div style="text-align:center;color:${L.head};font-weight:800;font-size:${f(1.35)};letter-spacing:.02em;text-transform:uppercase;">${bi(d.title, d.titleEn, 0.7)}</div>`
+    + (d.forName ? `<div style="text-align:center;color:${L.sub};font-size:${f(1.05)};">${(() => { const a = tx(T.board.for, { name: d.forName }), b = tx(T.board.for, { name: d.forNameEn || d.forName }); return bi(a.vi, b.en, 0.85); })()}</div>` : '')
     + `<div style="border-top:${f(0.08)} solid ${L.rule};margin:${f(0.5)} ${f(0.6)} ${f(0.55)};"></div>`
     + (mats ? `<div style="font-weight:700;margin-bottom:${f(0.15)};">${label}</div>${mats}` : '')
-    + `<div style="font-weight:700;margin:${f(0.55)} 0 ${f(0.25)};">Tiến độ: ${cur}/${n}</div>`
+    + `<div style="font-weight:700;margin:${f(0.55)} 0 ${f(0.25)};">${(() => { const a = tx(T.board.progress, { a: cur, b: n }); return bi(a.vi, a.en, 0.85); })()}</div>`
     + `<div style="height:${f(0.62)};background:${L.bar0};border-radius:${f(0.4)};overflow:hidden;"><div class="board-bar" style="height:100%;width:${pct}%;background:${L.bar};border-radius:${f(0.4)};"></div></div>`
     + `<div style="border-top:${f(0.08)} solid ${L.rule};margin:${f(0.7)} 0 ${f(0.45)};"></div>`
     + steps

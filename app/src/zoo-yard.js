@@ -54,6 +54,7 @@ function bakeRegions(root, size, [minX, minZ]) {
  * swing.js, toys.js). toys.seat(kind, i) -> { x, y, z, facing, top } now (top: the seat's top, her hips go 0.24 m under it:
  * her sit pose's seat), toys.ride(kind, i, on) sets the seat taken (the toy then moves), toys.count(kind), toys.has(kind).
  */
+const SWING_TMP = new THREE.Vector3();
 function makeToys(swingSeat, rigs) {
   const rig = { seesaw: rigs.find((r) => r.kind === 'tilt'), carousel: rigs.find((r) => r.kind === 'spin') };
   const seats = (kind) => (kind === 'swing' ? (swingSeat ? [swingSeat] : []) : rig[kind] ? rig[kind].seats : []);
@@ -63,7 +64,10 @@ function makeToys(swingSeat, rigs) {
     count: (kind) => seats(kind).length,
     seat(kind, i) {
       const L = seats(kind); const s = L[i % Math.max(1, L.length)]; if (!s) return null;
-      if (kind === 'swing') return { x: s.x, z: s.z, y: 0, top: 0.5 + s.bar * (1 - Math.cos(s.arm.rotation.x)), facing: face(s.x, s.z, s.ax, s.az) };
+      if (kind === 'swing') { // the seat's real place now (the ropes' group turns about the bar: the game's rider hangs 2 m down, she sits ON the 1.55 m seat)
+        const q = SWING_TMP.set(0, -1.55 + 0.05, 0); s.arm.updateWorldMatrix(true, false); s.arm.localToWorld(q);
+        return { x: q.x, z: q.z, y: 0, top: q.y, facing: face(s.cx, s.cz, s.ax, s.az) };
+      }
       if (kind === 'seesaw') { const o = s.pair; return { x: s.x, z: s.z, y: 0, top: s.y + 0.49, facing: face(s.x, s.z, o.x, o.z) }; }
       const r = rig.carousel; // (the horse's way: the tangent of the turn, three's +y rotation takes (x, z) to (z, -x))
       return { x: s.x, z: s.z, y: 0, top: s.y + 0.42, facing: face(0, 0, s.z - r.z, -(s.x - r.x)) };

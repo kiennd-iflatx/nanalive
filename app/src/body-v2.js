@@ -47,6 +47,7 @@ export const ANIMAL_THINGS = [
 Object.assign(KIND_ACTS, { windmill: ['home_look'], jetty: ['fishing'], hutch: ['life_hug_pet'], laundry: ['life_hang_laundry'], lamp: ['home_look'], bridge: ['home_look'] });
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
 
+const RIDE_FWD = 0.05;
 export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null }) {
   const R = () => data;
   const nana = stage.nana;
@@ -143,7 +144,9 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     const r = S.ride; if (!r) return;
     const s = toys.seat(r.kind, r.i); const u = Math.min(1, (now() - r.t0) / 800); const k = u * u * (3 - 2 * u);
     const dh = Math.atan2(Math.sin(s.facing - r.from.h), Math.cos(s.facing - r.from.h));
-    nana.position.set(r.from.x + (s.x - r.from.x) * k, r.from.y + (s.top - 0.24 - r.from.y) * k, r.from.z + (s.z - r.from.z) * k);
+    // (her place is her hips' place less the sit root's 0.05 m back; the toy has moved this frame (the game's frame hooks), so this runs after them too: main-v2 calls followRide() again after zw.update)
+    const sx = s.x + Math.sin(s.facing) * RIDE_FWD, sz = s.z + Math.cos(s.facing) * RIDE_FWD;
+    nana.position.set(r.from.x + (sx - r.from.x) * k, r.from.y + (s.top - 0.24 - r.from.y) * k, r.from.z + (sz - r.from.z) * k);
     nana.heading = r.from.h + dh * k;
   }
   /** Off the toy: back to its spot (standing in front of it); standUp = the way up is played here (else the walk or act that follows plays it). */
@@ -260,7 +263,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   function snapshot() {
     const p = pos(); const s = nearestSpot();
     return {
-      at: now(), hour: Math.round(clock.hour() * 100) / 100, night: !!clock.night(), weather: clock.weather(), place: 'home', room: 'nana-live', visitors: 0, present: true, body: S.loopOn,
+      at: now(), hour: Math.round(clock.hour() * 100) / 100, night: !!clock.night(), weather: clock.weather(), ...(clock.ground ? (() => { const g = clock.ground(); return { cover: Math.round(g.cover * 100) / 100, wet: Math.round(g.wet * 100) / 100 }; })() : {}), place: 'home', room: 'nana-live', visitors: 0, present: true, body: S.loopOn,
       spot: s ? nameOf(s) : null, x: r1(p.x), z: r1(p.z), act: S.shown.act || S.shown.posture || null, moving: !!S.walk,
       doing: S.walk ? 'walk' : kindOf(nana.motion) !== 'stand' ? 'sit' : S.hold ? 'act' : S.step ? 'idle' : 'stand', activity: S.activity || '', people: [],
     };
@@ -307,5 +310,5 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     show(null, null);
   }
 
-  return { run, tick, snapshot, describe, spawn, state: S, get shown() { return S.shown; } };
+  return { run, tick, followRide, snapshot, describe, spawn, state: S, get shown() { return S.shown; } };
 }

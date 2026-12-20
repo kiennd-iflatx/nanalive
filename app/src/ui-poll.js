@@ -15,8 +15,10 @@ export function checkPoll(raw) {
   if (raw.off) return { ok: true, off: true };
   const question = clip(raw.question, 70);
   if (!question) return { ok: false, why: 'no question' };
-  const questionEn = clip(raw.questionEn, 100);
   const optsEn = Array.isArray(raw.optionsEn) ? raw.optionsEn.map((o) => clip(o, 40)) : [];
+  // the English question carries the options' English names (the template once left the Vietnamese ones in it: "trà gừng, trà hoa cúc or peach tea")
+  let questionEn = clip(raw.questionEn, 100);
+  (Array.isArray(raw.options) ? raw.options : []).forEach((o, i) => { const vi = clip(typeof o === 'object' && o ? o.text : o, 32); if (vi && optsEn[i] && optsEn[i] !== vi) questionEn = questionEn.split(vi).join(optsEn[i]); });
   const texts = (Array.isArray(raw.options) ? raw.options : []).map((o) => clip(typeof o === 'object' && o ? o.text : o, 32)).filter(Boolean).slice(0, 3);
   if (texts.length < 2) return { ok: false, why: 'need 2 options' };
   const v = raw.votes && typeof raw.votes === 'object' && !Array.isArray(raw.votes) ? raw.votes : {};
@@ -30,18 +32,18 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
   if (!root) return { run: () => ({ ok: false, why: 'no root' }), tick() {}, hide() {} };
   const doc = root.ownerDocument;
   useUnit(root);
-  const el = div(doc, 'ui-poll', { ...CARD, position: 'absolute', right: '1.2%', top: '24%', zIndex: '5', width: '17%', padding: 'calc(var(--u) * 0.7) calc(var(--u) * 0.9)', opacity: '0', transition: 'opacity .8s ease' }, root);
-  const q = div(doc, 'ui-poll-q', { color: '#6b3a17', fontSize: 'calc(var(--u) * 1.1)', marginBottom: 'calc(var(--u) * 0.5)' }, el);
+  const el = div(doc, 'ui-poll', { ...CARD, position: 'absolute', right: '1.2%', top: '1.8%', zIndex: '5', width: '12.5%', padding: 'calc(var(--u) * 0.5) calc(var(--u) * 0.6)', fontSize: 'calc(var(--u) * 0.72)', opacity: '0', transition: 'opacity .8s ease' }, root);
+  const q = div(doc, 'ui-poll-q', { color: '#6b3a17', fontSize: 'calc(var(--u) * 0.75)', marginBottom: 'calc(var(--u) * 0.35)', lineHeight: '1.15' }, el);
   const list = div(doc, 'ui-poll-list', {}, el);
-  const foot = div(doc, 'ui-poll-foot', { color: '#7a5636', fontWeight: '700', fontSize: 'calc(var(--u) * 0.9)', marginTop: 'calc(var(--u) * 0.3)' }, el);
+  const foot = div(doc, 'ui-poll-foot', { color: '#7a5636', fontWeight: '700', fontSize: 'calc(var(--u) * 0.62)', marginTop: 'calc(var(--u) * 0.2)' }, el);
   function draw() {
-    setPair(q, `🗳️ ${cur.question}`, cur.questionEn, { enSize: '85%' });
+    setPair(q, `🗳️ ${cur.question}`, cur.questionEn ? `🗳️ ${cur.questionEn}` : '', { enSize: '85%' });
     list.textContent = '';
     cur.options.forEach((o, i) => {
-      const r = div(doc, 'ui-poll-opt', { position: 'relative', minHeight: 'calc(var(--u) * 2.4)', marginBottom: 'calc(var(--u) * 0.4)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.5)', overflow: 'hidden' }, list);
+      const r = div(doc, 'ui-poll-opt', { position: 'relative', minHeight: 'calc(var(--u) * 1.6)', marginBottom: 'calc(var(--u) * 0.3)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.5)', overflow: 'hidden' }, list);
       div(doc, '', { position: 'absolute', left: '0', top: '0', bottom: '0', width: `${o.pct}%`, background: ['#f2b232', '#6f9a3a', '#e07a5f'][i], transition: 'width .6s ease' }, r);
-      const t = div(doc, '', { position: 'absolute', left: 'calc(var(--u) * 0.6)', right: 'calc(var(--u) * 0.6)', top: '0', bottom: '0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', whiteSpace: 'nowrap' }, r);
-      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en && o.en !== o.text ? `(${o.en})` : '', { enSize: '75%' }); a.style.overflow = 'hidden'; a.style.textOverflow = 'ellipsis'; a.style.lineHeight = '1.05';
+      const t = div(doc, '', { position: 'absolute', left: 'calc(var(--u) * 0.4)', right: 'calc(var(--u) * 0.4)', top: '0', bottom: '0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', whiteSpace: 'nowrap' }, r);
+      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en && o.en !== o.text ? `${'ABC'[i]}. ${o.en}` : '', { enSize: '75%' }); a.style.overflow = 'hidden'; a.style.textOverflow = 'ellipsis'; a.style.lineHeight = '1.05';
       const b = doc.createElement('span'); b.textContent = `${o.votes}`; b.style.fontVariantNumeric = 'tabular-nums';
       t.append(a, b);
     });

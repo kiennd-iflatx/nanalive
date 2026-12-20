@@ -18,7 +18,7 @@ import { Raycaster, Vector3 } from 'three';
 import gameData from '@shared/game-data';
 import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
-import { timeOfDay, weatherAt, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
+import { timeOfDay, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
 import { ACT_MAP } from '../../stage/src/index.js';
 import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
@@ -27,6 +27,7 @@ import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
 import { hourOfDayT } from '../../director/film/index.js'; // (no film look: the game has none)
+import { liveWeatherAt } from './live-weather.js'; // the live's own weather: long calm spells (the game's clock is left as it is)
 import { Sound } from '../game-copy/client/src/audio/sound.js'; // the game's own sound: ambience by hour and weather, animals
 import { feel } from '../game-copy/client/src/ui/feeling-bubbles.js'; // the game's stickers over a head
 import { app as gameApp } from '../game-copy/client/src/game/player.js';
@@ -41,7 +42,7 @@ import { startSound } from './sound-v2.js';
 import { mountLiveUi } from './ui-live.js'; // the overlays (info strip, study, poll, name tags, holiday decor): ui-live.js
 import { pixelIcon } from '../game-copy/client/src/ui/icons.js';
 import { animalIds } from './ui-names.js';
-import { langMode, setLangMode, setPair, T, tx } from './ui-kit.js'; // (i18n) both languages: the English line under the Vietnamese
+import { langMode, setLangMode, setSubLang, subLang, setPair, T, tx } from './ui-kit.js'; // (i18n) both languages: the English line under the Vietnamese
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -54,7 +55,7 @@ const hourNow = () => (FIX_HOUR != null ? FIX_HOUR : hourOfDayT(timeOfDay(worldN
 const phaseNow = () => (FIX_HOUR != null ? phaseOfHour(FIX_HOUR) : timeOfDay(worldNow()).phase);
 const weatherNow = () => {
   if (FIX_WEATHER) return { kind: FIX_WEATHER, intensity: FIX_WEATHER === 'clear' ? 0 : 0.8, wind: FIX_WEATHER === 'clear' ? 0.1 : 0.4 };
-  const now = worldNow(), w = weatherAt(now);
+  const now = worldNow(), w = liveWeatherAt(now);
   return { kind: w.kind, intensity: w.intensity || 0, wind: windAt(now) || 0 };
 };
 
@@ -102,8 +103,16 @@ const sightWrap = () => {
 const subEl = document.getElementById('sub');
 let subTimer = 0, talkingUntil = 0;
 setLangMode(langMode(Q)); // ?lang=vi | en: one language only
-function subtitle(text, talk = true, en = '') {
-  setPair(subEl, text, en, { enSize: '80%' }); // (i18n) her line, the English one smaller and softer under it
+/** A line answering a viewer (the brain marks it `reply: true`, with the viewer's `lang`): that viewer's language only, no small English line
+ *  (owner 20/12). English -> the English text; any other language -> the line as sent. Unmarked (her own lines): both, as before. */
+function replyLines(raw, text, en) {
+  if (!raw || raw.reply !== true) return { text, en };
+  if (raw.lang === 'en' && en) return { text: en, en: '' };
+  return { text, en: '' };
+}
+function subtitle(text, talk = true, en = '', plain = false) {
+  if (plain) subEl.textContent = '', subEl.append(Object.assign(document.createElement('div'), { textContent: text }));
+  else setPair(subEl, text, en, { enSize: '80%' }); // (i18n) her line, the English one smaller and softer under it
   const ms = Math.min(12000, 3000 + Math.max(text.length, (en || '').length * 0.8) * 70);
   if (talk) talkingUntil = performance.now() + ms;
   clearTimeout(subTimer);
@@ -144,7 +153,7 @@ const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: 
 
 /* ── Body + the brain's link ── */
 let link = null, ctl = null;
-const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind };
+const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind, ground: () => { const w = stage.weather || {}; return { cover: w.cover || 0, wet: w.wet || 0 }; } };
 const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys });
 body.spawn();
 
@@ -205,7 +214,9 @@ function petSay(raw, done) {
   const text = String(raw.text || '').slice(0, 200);
   if (!cat || !text) return done(false, 'no cat');
   const catName = tx(T.cat), enText = String(raw.en || '').slice(0, 300);
-  subtitle(`🐱 ${catName.vi}: ${text}`, false, enText ? `🐱 ${catName.en}: ${enText}` : '');
+  const subText = typeof raw.sub === 'string' && raw.sub ? raw.sub.slice(0, 200) : (subLang() === 'vi' || !enText ? text : '');
+  if (raw.reply === true || typeof raw.lang === 'string') { const r = replyLines({ ...raw, reply: true }, (subText ? `🐱 ${catName.vi}: ${subText}` : ''), enText ? `🐱 ${catName.en}: ${enText}` : ''); subtitle(r.text, false, '', true); } else
+  subtitle((subText ? `🐱 ${catName.vi}: ${subText}` : ''), false, enText ? `🐱 ${catName.en}: ${enText}` : '');
   perkCat(5);
   feel(animalAgent(cat), /^[a-z]+$/.test(raw.feeling || '') ? raw.feeling : 'happy', 3200);
   const p = cat.object3d.position;
@@ -244,6 +255,7 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
@@ -270,7 +282,14 @@ function onCmd(raw) {
     case 'music': playMusic(a); return done(true);
     case 'chatEcho': if (ctl) ctl.event({ kind: 'chat', priority: 2 }); return done(true);
     case 'presence': return done(true);
-    case 'say': subtitle(a.text, true, typeof raw.en === 'string' ? raw.en.slice(0, 300) : ''); return body.run('say', a, done);
+    case 'say': {
+      // (owner 20/12) the big line is English (raw.en), the small one the audience's language (raw.sub when the brain sent it, else the Vietnamese text);
+      // a reply to a viewer: only their language. No English sent -> today's: the Vietnamese line, big.
+      const en = typeof raw.en === 'string' ? raw.en.slice(0, 300) : '';
+      const sub = typeof raw.sub === 'string' && raw.sub ? raw.sub.slice(0, 300) : (subLang() === 'vi' || !en ? a.text : ''); // (another language with no `sub` yet: only the English)
+      if (raw.reply === true) { const r = replyLines(raw, sub, en); subtitle(r.text, true, '', true); } else subtitle(sub, true, en);
+      return body.run('say', a, done);
+    }
     default: return body.run(raw.op, a, done);
   }
 }
@@ -367,6 +386,7 @@ function frame(now) {
   camera = engine.camera;
   stickerFit();
   zw.update(dt, now);
+  body.followRide(); // (the toys move in the game's frame hooks inside zw.update: she is set on the seat as it is NOW, not as it was a frame ago)
   ctl.step(dt);
   sound?.update(dt);
   Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: Ambience.wind, covered: false });

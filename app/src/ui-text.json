@@ -1,14 +1,32 @@
 {
- "_doc": "Every fixed word of the live page's panels, in both languages, in ONE place (owner 20/12: viewers abroad must understand). { vi, en }; the brain's own texts (her lines, job titles, poll questions) come with their English from brain/i18n. Flag ?lang=vi shows Vietnamese only, ?lang=en English only (default: both, the English line smaller under the Vietnamese).",
- "phase": { "morning": { "vi": "Sáng", "en": "Morning" }, "afternoon": { "vi": "Chiều", "en": "Afternoon" }, "evening": { "vi": "Hoàng hôn", "en": "Dusk" }, "night": { "vi": "Đêm", "en": "Night" } },
- "weather": { "clear": { "vi": "Trời quang", "en": "Clear" }, "rain": { "vi": "Mưa", "en": "Rain" }, "snow": { "vi": "Tuyết", "en": "Snow" } },
- "hint": { "vi": "Chat để nói chuyện với Nana", "en": "Chat to talk to Nana" },
- "study": {
-  "focus": { "vi": "📚 Học cùng Nana", "en": "Study with Nana" },
-  "break": { "vi": "☕ Nghỉ giải lao", "en": "Break time" },
-  "focusSub": { "vi": "Tập trung · vòng {round}{of}", "en": "Focus · round {round}{of}" },
-  "breakSub": { "vi": "Xong vòng {round} · nghỉ 5 phút", "en": "Round {round} done · 5 min break" }
+ "_doc": "Every fixed word of the live page's panels, in ONE place. { vi, en, ja, ko, zh, ru, es }: the BIG line is English, the small one is the audience language the brain sends (subLang, default vi; a language missing here shows vi). Brain texts (her lines, job titles, poll questions) come with their English. ?lang=vi | en shows one language only.",
+ "phase": {
+  "morning": {"vi": "Sáng", "en": "Morning", "ja": "朝", "ko": "아침", "zh": "早晨", "ru": "Утро", "es": "Mañana"},
+  "afternoon": {"vi": "Chiều", "en": "Afternoon", "ja": "午後", "ko": "오후", "zh": "下午", "ru": "День", "es": "Tarde"},
+  "evening": {"vi": "Hoàng hôn", "en": "Dusk", "ja": "夕暮れ", "ko": "해질녘", "zh": "黄昏", "ru": "Закат", "es": "Atardecer"},
+  "night": {"vi": "Đêm", "en": "Night", "ja": "夜", "ko": "밤", "zh": "夜晚", "ru": "Ночь", "es": "Noche"}
  },
- "poll": { "votes": { "vi": "{n} phiếu", "en": "{n} votes" }, "left": { "vi": "còn {t}", "en": "{t} left" } },
- "cat": { "vi": "Mèo", "en": "Cat" }
+ "weather": {
+  "clear": {"vi": "Trời quang", "en": "Clear", "ja": "晴れ", "ko": "맑음", "zh": "晴", "ru": "Ясно", "es": "Despejado"},
+  "rain": {"vi": "Mưa", "en": "Rain", "ja": "雨", "ko": "비", "zh": "雨", "ru": "Дождь", "es": "Lluvia"},
+  "snow": {"vi": "Tuyết", "en": "Snow", "ja": "雪", "ko": "눈", "zh": "雪", "ru": "Снег", "es": "Nieve"}
+ },
+ "hint": {"vi": "Chat để nói chuyện với Nana", "en": "Chat to talk to Nana", "ja": "チャットでナナとお話ししよう", "ko": "채팅으로 나나와 이야기해요", "zh": "聊天和娜娜说话吧", "ru": "Пишите в чат, чтобы поболтать с Наной", "es": "Escribe en el chat para hablar con Nana"},
+ "study": {
+  "focus": {"vi": "📚 Học cùng Nana", "en": "📚 Study with Nana", "ja": "📚 ナナと一緒に勉強", "ko": "📚 나나와 함께 공부", "zh": "📚 和娜娜一起学习", "ru": "📚 Учимся с Наной", "es": "📚 Estudia con Nana"},
+  "break": {"vi": "☕ Nghỉ giải lao", "en": "☕ Break time", "ja": "☕ 休憩タイム", "ko": "☕ 쉬는 시간", "zh": "☕ 休息时间", "ru": "☕ Перерыв", "es": "☕ Descanso"},
+  "focusSub": {"vi": "Tập trung · vòng {round}{of}", "en": "Focus · round {round}{of}", "ja": "集中 · {round}{of}回目", "ko": "집중 · {round}{of}라운드", "zh": "专注 · 第{round}{of}轮", "ru": "Фокус · раунд {round}{of}", "es": "Concentración · ronda {round}{of}"},
+  "breakSub": {"vi": "Xong vòng {round} · nghỉ 5 phút", "en": "Round {round} done · 5 min break", "ja": "{round}回目終了 · 5分休憩", "ko": "{round}라운드 완료 · 5분 휴식", "zh": "第{round}轮完成 · 休息5分钟", "ru": "Раунд {round} завершён · перерыв 5 мин", "es": "Ronda {round} lista · descanso de 5 min"}
+ },
+ "poll": {
+  "votes": {"vi": "{n} phiếu", "en": "{n} votes", "ja": "{n}票", "ko": "{n}표", "zh": "{n}票", "ru": "{n} голосов", "es": "{n} votos"},
+  "left": {"vi": "còn {t}", "en": "{t} left", "ja": "残り{t}", "ko": "{t} 남음", "zh": "还剩{t}", "ru": "осталось {t}", "es": "quedan {t}"}
+ },
+ "cat": {"vi": "Mèo", "en": "Cat", "ja": "ねこ", "ko": "고양이", "zh": "猫咪", "ru": "Кот", "es": "Gato"},
+ "board": {
+  "ingredients": {"vi": "Nguyên liệu:", "en": "Ingredients:", "ja": "材料:", "ko": "재료:", "zh": "材料:", "ru": "Ингредиенты:", "es": "Ingredientes:"},
+  "materials": {"vi": "Vật liệu:", "en": "Materials:", "ja": "素材:", "ko": "재료:", "zh": "材料:", "ru": "Материалы:", "es": "Materiales:"},
+  "progress": {"vi": "Tiến độ: {a}/{b}", "en": "Progress: {a}/{b}", "ja": "進行: {a}/{b}", "ko": "진행: {a}/{b}", "zh": "进度: {a}/{b}", "ru": "Прогресс: {a}/{b}", "es": "Progreso: {a}/{b}"},
+  "for": {"vi": "Cho {name}", "en": "For {name}", "ja": "{name}さんへ", "ko": "{name}님께", "zh": "给{name}", "ru": "Для {name}", "es": "Para {name}"}
+ }
 }

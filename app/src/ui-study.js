@@ -27,12 +27,12 @@ export function createStudyPanel({ root, now = () => Date.now() } = {}) {
   if (!root) return { run: () => ({ ok: false, why: 'no root' }), tick() {}, hide() {}, get active() { return null; } };
   const doc = root.ownerDocument;
   useUnit(root);
-  const el = div(doc, 'ui-study', { ...CARD, position: 'absolute', right: '1.2%', top: '1.8%', zIndex: '5', width: '15%', padding: 'calc(var(--u) * 0.7) calc(var(--u) * 0.9)', opacity: '0', transition: 'opacity .8s ease', textAlign: 'center' }, root);
-  const title = div(doc, 'ui-study-title', { color: '#6b3a17', fontSize: 'calc(var(--u) * 1.05)' }, el);
-  const time = div(doc, 'ui-study-time', { fontSize: 'calc(var(--u) * 3.3)', lineHeight: '1.1', fontVariantNumeric: 'tabular-nums', margin: 'calc(var(--u) * 0.15) 0' }, el);
-  const barBox = div(doc, 'ui-study-bar', { height: 'calc(var(--u) * 0.6)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.4)', overflow: 'hidden' }, el);
+  const el = div(doc, 'ui-study', { ...CARD, position: 'absolute', right: '1.2%', top: '1.8%', zIndex: '5', width: '10.5%', padding: 'calc(var(--u) * 0.5) calc(var(--u) * 0.6)', opacity: '0', transition: 'opacity .8s ease', textAlign: 'center' }, root);
+  const title = div(doc, 'ui-study-title', { color: '#6b3a17', fontSize: 'calc(var(--u) * 0.72)' }, el);
+  const time = div(doc, 'ui-study-time', { fontSize: 'calc(var(--u) * 2.2)', lineHeight: '1.1', fontVariantNumeric: 'tabular-nums', margin: 'calc(var(--u) * 0.1) 0' }, el);
+  const barBox = div(doc, 'ui-study-bar', { height: 'calc(var(--u) * 0.4)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.3)', overflow: 'hidden' }, el);
   const bar = div(doc, '', { height: '100%', width: '0%', borderRadius: 'calc(var(--u) * 0.4)' }, barBox);
-  const sub = div(doc, 'ui-study-sub', { color: '#7a5636', fontWeight: '700', fontSize: 'calc(var(--u) * 0.95)', marginTop: 'calc(var(--u) * 0.35)' }, el);
+  const sub = div(doc, 'ui-study-sub', { color: '#7a5636', fontWeight: '700', fontSize: 'calc(var(--u) * 0.64)', marginTop: 'calc(var(--u) * 0.25)' }, el);
   function paint() {
     if (!cur) return;
     const total = cur.phase === 'focus' ? FOCUS_MS : BREAK_MS, left = cur.endsAt - now();

@@ -24,8 +24,8 @@ export const clockText = (h) => { const m = Math.floor((((Number(h) || 0) % 24) 
 export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', night = false, doing = '', doingEn = '', music = '' } = {}) {
   const wKey = weather === 'rain' ? 'rain' : weather === 'snow' ? 'snow' : night ? 'star' : 'sun';
   return {
-    time: clockText(hour), phase: PHASE_NAME[phase] || '', phaseIcon: PHASE_ICON[phase] || 'sun',
-    weather: WEATHER_NAME[weather] || WEATHER_NAME.clear, weatherIcon: wKey,
+    time: clockText(hour), phase: T.phase[phase] ? tx(T.phase[phase]).vi : '', phaseIcon: PHASE_ICON[phase] || 'sun',
+    weather: tx(T.weather[weather] || T.weather.clear).vi, weatherIcon: wKey,
     phaseEn: PHASE_EN[phase] || '', weatherEn: WEATHER_EN[weather] || WEATHER_EN.clear,
     doing: clip(doing, 48), doingEn: clip(doingEn, 64), music: clip(music, 44),
   };
@@ -42,7 +42,7 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
   const set = (name, key, build) => { if (last[name] === key) return; last[name] = key; rows[name].textContent = ''; build(rows[name]); };
   row('clock'); row('clockEn', { fontSize: '80%', fontWeight: '700', opacity: '0.82', paddingLeft: 'calc(var(--u) * 0.2)' }); row('doing', { color: '#6b3a17' }); row('music', { color: '#7a5636', fontWeight: '700' });
   const hint = div(doc, 'ui-info-hint', { ...CARD, position: 'absolute', left: '1.2%', bottom: '2.2%', zIndex: '5', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.8)', fontSize: 'calc(var(--u) * 0.95)', background: 'rgba(255,248,231,.88)', transition: 'opacity .6s ease' }, root);
-  const hintT = tx(T.hint); setPair(hint, `💬 ${hintT.vi}`, hintT.en, { enSize: '85%' });
+  const hintT = tx(T.hint); setPair(hint, `💬 ${hintT.vi}`, `💬 ${hintT.en}`, { enSize: '85%' });
   const text = (t) => { const s = doc.createElement('span'); s.textContent = t; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; return s; };
   return {
     el, hint,
@@ -50,17 +50,17 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
       const L = infoLines(data);
       set('clock', `${L.time}|${L.phase}|${L.phaseIcon}|${L.weather}|${L.weatherIcon}`, (r) => {
         const a = ico(L.phaseIcon); if (a) r.append(a);
-        const t = text(L.time); t.style.fontSize = '125%'; t.style.fontVariantNumeric = 'tabular-nums'; r.append(t, text(`· ${L.phase}`));
+        const t = text(L.time); t.style.fontSize = '125%'; t.style.fontVariantNumeric = 'tabular-nums'; r.append(t, text(`· ${L.phaseEn || L.phase}`)); // (the big line is English, the small row under it the audience's language)
         const b = ico(L.weatherIcon); if (b) r.append(b);
-        r.append(text(L.weather));
+        r.append(text(L.weatherEn || L.weather));
       });
-      set('clockEn', `${L.phaseEn}|${L.weatherEn}`, (r) => { r.append(text(`${L.phaseEn} · ${L.weatherEn}`)); });
+      set('clockEn', `${L.phase}|${L.weather}|${L.phaseEn}`, (r) => { if (L.phaseEn && L.phase !== L.phaseEn) r.append(text(`${L.phase} · ${L.weather}`)); });
       rows.doing.style.display = L.doing ? 'flex' : 'none';
       set('doing', `${L.doing}|${L.doingEn}`, (r) => { // (i18n) the job title in plain words, the English one smaller under it
         if (!L.doing) return;
         r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0';
-        r.append(text(`🌿 ${L.doing}`));
-        if (L.doingEn) { const e = text(L.doingEn); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; e.style.maxWidth = '100%'; r.append(e); }
+        r.append(text(`🌿 ${L.doingEn || L.doing}`)); // (English big when the brain sent it, else today's: the Vietnamese title)
+        if (L.doingEn && L.doingEn !== L.doing) { const e = text(L.doing); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; e.style.maxWidth = '100%'; r.append(e); }
       });
       rows.music.style.display = L.music ? 'flex' : 'none';
       set('music', L.music, (r) => { if (L.music) { const i = ico('music'); if (i) r.append(i); r.append(text(L.music)); } });

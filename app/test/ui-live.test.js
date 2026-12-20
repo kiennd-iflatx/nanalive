@@ -84,8 +84,13 @@ test('i18n: the info strip and the poll carry the English lines; the fixed words
   const c = checkPoll({ question: 'q', questionEn: 'Q', options: ['cá kho', 'trứng chiên'], optionsEn: ['braised fish', 'fried eggs'] });
   assert.equal(c.questionEn, 'Q'); assert.deepEqual(c.options.map((o) => o.en), ['braised fish', 'fried eggs']);
   const { pair, setLangMode, T } = await import('../src/ui-kit.js');
-  setLangMode('both'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Chào', 'Hi']);
+  setLangMode('both'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Hi', 'Chào']); // (the big line is English, the small one the audience's language)
   assert.deepEqual(pair('Chào', '').map((x) => x.text), ['Chào']);
+  assert.deepEqual(pair('', 'Hi').map((x) => x.text), ['Hi']);
+  const { setSubLang, tx } = await import('../src/ui-kit.js');
+  setSubLang('ja'); assert.equal(tx(T.cat).vi, 'ねこ'); setSubLang('xx-'); assert.equal(tx(T.cat).vi, 'Mèo');
+  const c2 = checkPoll({ question: 'Nana pha trà gừng, trà hoa cúc hay trà đào?', questionEn: 'Which tea: trà gừng, trà hoa cúc or peach tea?', options: ['trà gừng', 'trà hoa cúc', 'trà đào'], optionsEn: ['ginger tea', 'chamomile tea', 'peach tea'] });
+  assert.equal(c2.questionEn, 'Which tea: ginger tea, chamomile tea or peach tea?');
   setLangMode('en'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Hi']);
   setLangMode('both');
   for (const k of ['phase', 'weather']) for (const v of Object.values(T[k])) assert.ok(v.vi && v.en);

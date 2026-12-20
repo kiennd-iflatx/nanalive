@@ -11,7 +11,7 @@ export const UNIT = 'calc(min(100vw, 100vh * 16 / 9) / 100)';
 export const CARD = {
   background: 'var(--paper, #fff8e7)', color: 'var(--ink, #4a3320)', border: 'calc(var(--u) * 0.18) solid var(--edge, #4a3320)',
   borderRadius: 'calc(var(--u) * 0.7)', boxShadow: '0 calc(var(--u) * 0.25) 0 rgba(74,51,32,.35)', boxSizing: 'border-box',
-  font: '800 calc(var(--u) * 1.05)/1.3 var(--font, Nunito, sans-serif)', pointerEvents: 'none',
+  font: "800 calc(var(--u) * 1.05)/1.3 var(--font, Nunito, 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans CJK SC', sans-serif)", pointerEvents: 'none',
 };
 
 /** Make a div (class name, inline style) under `parent` (or loose). */
@@ -55,17 +55,23 @@ export const T = TEXT;
 export const langMode = (query) => { const v = query && query.get ? query.get('lang') : null; return v === 'vi' || v === 'en' ? v : 'both'; };
 let MODE = 'both';
 export const setLangMode = (m) => { MODE = m === 'vi' || m === 'en' ? m : 'both'; };
-/** { vi, en } with {n}-style placeholders filled. */
+/** The small line's language (owner 20/12: the big line is English; the small one is the audience's language the brain sends: `subLang`,
+ *  default Vietnamese; ja, ko, zh, ru, es, ...). Fixed words come from ui-text.json ({ vi, en, ja, ... }); a language an entry lacks shows Vietnamese. */
+let SUB = 'vi';
+export const setSubLang = (l) => { SUB = /^[a-z]{2,3}(-[A-Za-z]+)?$/.test(String(l || '')) ? String(l) : 'vi'; };
+export const subLang = () => SUB;
+/** { vi, en } with {n}-style placeholders filled; `vi` is the small line's text (the audience language when the entry has it). */
 export const tx = (entry, vars = {}) => {
   const fill = (s) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
-  return { vi: fill(entry.vi), en: fill(entry.en) };
+  return { vi: fill(entry[SUB] ?? entry.vi), en: fill(entry.en) };
 };
-/** The lines to show for a bilingual pair under the mode: [{ text, en:boolean }] (the English one is small). */
-export function pair(vi, en) {
-  const v = clip(vi, 400), e = clip(en, 400);
+/** The lines to show for a bilingual pair under the mode: [{ text, en:boolean }]: the BIG line is English (en:false), the small one
+ *  (en:true: "the second line", smaller) is the audience language `sub`; no English -> the other one alone, big (today's way). */
+export function pair(sub, en) {
+  const v = clip(sub, 400), e = clip(en, 400);
   if (MODE === 'vi' || !e) return v ? [{ text: v, en: false }] : [];
-  if (MODE === 'en') return [{ text: e, en: true }];
-  return [...(v ? [{ text: v, en: false }] : []), ...(e && e !== v ? [{ text: e, en: true }] : [])];
+  if (MODE === 'en' || !v) return [{ text: e, en: false }];
+  return v !== e ? [{ text: e, en: false }, { text: v, en: true }] : [{ text: e, en: false }];
 }
 /** Writes a pair into an element: the Vietnamese line, the English one under it, smaller and softer. */
 export function setPair(el, vi, en, { enSize = '80%', enColor = null } = {}) {

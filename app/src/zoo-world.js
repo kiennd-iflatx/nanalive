@@ -31,6 +31,7 @@ import { runFrameHooks } from '../game-copy/client/src/game/frame-hooks.js';
 import { updateFx } from '../game-copy/client/src/game/fx.js';
 import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/paint.js';
 import { app } from '../game-copy/client/src/game/player.js';
+import gameData from '@shared/game-data';
 import { createStage } from '../../stage/src/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
 import { updateFpvSky } from '../game-copy/client/src/game/fpv-sky.js';
@@ -48,6 +49,11 @@ setPersonAI(PersonAI);
 /** The stage's cat, dog and hens in the game's models (species.js cat, dog, chicken); stage-life moves them. */
 // (night cat) the cat lifts its head and flicks its tail for a few seconds when it answers a viewer (pet_say)
 let catPerkUntil = 0;
+/** The live's snowfall (video look only; the game's own numbers are the 2.4-3.6 px / 150-220 flakes of rules.json sky.snow):
+ *  px: flake size at 1440p-ish by day; screen: flakes per screen by day; night*K: how the night scales that back (as it looked before). */
+export const LIVE_SNOW = { minPx: 6, maxPx: 10, screen: 900, dayOpacityK: 1.12, colour: '#f8fbff', nightSizeK: 0.55, nightCountK: 0.2 };
+Object.assign(gameData.sky.snow, { minPx: LIVE_SNOW.minPx, maxPx: LIVE_SNOW.maxPx, colour: LIVE_SNOW.colour, screen: { low: LIVE_SNOW.screen, medium: LIVE_SNOW.screen, high: LIVE_SNOW.screen } });
+
 export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; }
 function gameLooks(zoo) {
   const links = [];
@@ -294,8 +300,18 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
       // no blowing leaves while it snows (the game's leaves: one vertex-coloured instanced mesh straight in the scene)
       for (const o of engine.scene.children) if (o.isInstancedMesh && o.material.isMeshBasicMaterial && o.material.vertexColors) o.visible = false;
     }
-    // the game's flakes are 2.4-3.6 px of a game window; the video is scaled down and compressed, so they are drawn a half bigger (video look only)
-    for (const o of engine.scene.children) if (o.isPoints && o.material.map && o.material.sizeAttenuation === false) o.material.size *= 1.5;
+    // the game's flakes are 2.4-3.6 px of a game window and ~220 of them; the video is scaled down and compressed (owner 20/12: by day
+    // they are almost invisible). LIVE_SNOW (one place): by day many, big, white; at night as before (the game's size x1.5, ~220)
+    for (const o of engine.scene.children) {
+      if (!(o.isPoints && o.material.map && o.material.sizeAttenuation === false)) continue;
+      const nk = Math.min(1, Math.max(0, Ambience.night || 0));
+      o.material.size *= 1 + (LIVE_SNOW.nightSizeK - 1) * nk;
+      const dr = o.geometry.drawRange; // (the game sets the count only when it changes: keep its own number apart from ours)
+      if (dr.count !== o.userData.liveCount) o.userData.liveBase = dr.count;
+      const base = o.userData.liveBase;
+      if (Number.isFinite(base) && base > 0) { o.userData.liveCount = Math.max(1, Math.round(base * (1 + (LIVE_SNOW.nightCountK - 1) * nk))); o.geometry.setDrawRange(0, o.userData.liveCount); }
+      o.material.opacity = Math.min(1, o.material.opacity * (1 + (LIVE_SNOW.dayOpacityK - 1) * (1 - nk)));
+    }
     for (const o of stageSmall) o.visible = false;
     // (the game's lantern over the player: 3 m over Nana it lit the house's roof and walls orange at night; the stage
     // has its own soft fill on her)

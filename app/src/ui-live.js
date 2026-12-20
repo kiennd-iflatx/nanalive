@@ -29,6 +29,12 @@ export function mountLiveUi({ root, scene = null, icon = () => null, query = new
   try { if (scene) decor = createHolidayDecor({ scene, flag: query.get('decor') }); } catch (e) { log(`decor: ${e.message}`); }
   const table = { study, poll, names };
   const ops = [...STUDY_OPS, ...POLL_OPS, ...NAME_OPS].filter((op) => table[op]);
+  // study and poll share the top-right corner: the poll goes under the study card while that shows
+  function stackPanels() {
+    if (!study || !poll) return;
+    const under = study.active && study.el.offsetHeight > 0;
+    poll.el.style.top = under ? `${study.el.offsetTop + study.el.offsetHeight + Math.round(study.el.offsetHeight * 0.1)}px` : '1.8%';
+  }
   let lastInfo = 0, lastPanels = 0, studyOn = false;
   return {
     ops, info, study, poll, names, decor,
@@ -46,7 +52,7 @@ export function mountLiveUi({ root, scene = null, icon = () => null, query = new
     tick(c = {}) {
       const now = performance.now();
       if (info && now - lastInfo > 1000) { lastInfo = now; info.update(c); }
-      if (now - lastPanels > 250) { lastPanels = now; if (study) study.tick(); if (poll) poll.tick(); }
+      if (now - lastPanels > 250) { lastPanels = now; if (study) study.tick(); if (poll) poll.tick(); stackPanels(); }
       if (names) names.tick({ animals: c.animals, camera: c.camera, wide: c.wide, blocked: c.blocked });
       if (decor) decor.tick(c.dt || 0, c.t || 0, c.night01 || 0);
     },
