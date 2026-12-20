@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createDirector } from '../core.js';
+import { createDirector, houseShareOf } from '../core.js';
 import { STREAM_STYLE_V2 } from '../shots.js';
 import { nightFrames, farmHigh } from '../live-v2.js';
 
@@ -28,7 +28,7 @@ test('asleep: ≥ 60 % of the cuts are the night home (outside), no MED / INSERT
     const shots = []; let last = null, moved = 0;
     for (let i = 0; i < 30 * 60 * 25; i++) {
       const o = d.tick(st, DT);
-      if (o.cut && o.shot) { shots.push({ t: o.t, type: o.shot.type, world: o.entry && o.entry.world, cutAt: !!o.pose.cutAt }); last = o.pose.pos; }
+      if (o.cut && o.shot) { shots.push({ t: o.t, type: o.shot.type, world: o.entry && o.entry.world, cutAt: !!o.pose.cutAt, pose: o.pose }); last = o.pose.pos; }
       else if (last && o.pose && shots.length && shots[shots.length - 1].world) { if (Math.hypot(o.pose.pos.x - last.x, o.pose.pos.z - last.z) > 0.5) moved++; }
     }
     const cuts = shots.slice(1);
@@ -44,6 +44,7 @@ test('asleep: ≥ 60 % of the cuts are the night home (outside), no MED / INSERT
     for (let i = 1; i < closes.length; i++) assert.ok(closes[i].t - closes[i - 1].t >= 240, 'closes minutes apart');
     assert.ok(moved > 0, 'the night pictures glide');
     assert.ok(cuts.some(s => s.world === 'farmHigh'), `seed ${seed}: the high farm view among them`);
+    for (const s of shots.filter(s => s.world === 'farmHigh')) assert.ok(houseShareOf(s.pose, HOUSE, 16 / 9) <= 0.2, 'the night high view: the house small');
   }
 });
 
@@ -65,7 +66,7 @@ test('the cat\'s beat in the house (a frame at the cat on her bed): the lens in 
   assert.ok(!got.pose.cutAt, 'the walls cut for it as for her');
 });
 
-test('day: a job opens on the high farm view (lens ≥ 12 m up, she in it); never while she works with her hands', () => {
+test('day: a job opens on the high wide round her (lens ≥ 6 m up, the house ≤ 20 % of the picture); never while she works with her hands', () => {
   const hi = farmHigh(DATA);
   const run = (act) => {
     const d = createDirector({ seed: 5, sight, ...STREAM_STYLE_V2 });
@@ -78,7 +79,8 @@ test('day: a job opens on the high farm view (lens ≥ 12 m up, she in it); neve
     return null;
   };
   const o = run('life_sit_porch');
-  assert.ok(o && o.entry.world === 'farmHigh' && o.pose.pos.y >= 12, `opened on ${o && o.shot.type} ${o && o.entry.world}`);
+  assert.ok(o && o.entry.world === 'high' && o.pose.pos.y >= 6, `opened on ${o && o.shot.type} ${o && o.entry.world}`);
+  assert.ok(houseShareOf(o.pose, HOUSE, 16 / 9) <= 0.2, 'the house small');
   const h = run('home_crank');
   assert.ok(!h || h.entry.world !== 'farmHigh', 'hand work: not the high view');
 });

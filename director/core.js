@@ -35,7 +35,7 @@
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
-import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, leadSign } from './frame.js';
+import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, leadSign, rayDir } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
 export function seeded(seed) {
@@ -51,6 +51,33 @@ export function seeded(seed) {
 
 const LOG_MAX = 200;
 const copy = p => ({ x: p.x, y: p.y, z: p.z });
+/** The day's high wide (the game's angle) round HER outside: 9–13 m off, 6–9 m up, she ≥ herMin of the picture's height, the house ≤ houseMax. */
+function highOnHer(n) {
+  const me = { x: n.x, y: (n.y || 0) + 0.6, z: n.z }, E = n.moving && Array.isArray(n.path) && n.path.length ? n.path[n.path.length - 1] : null;
+  // (on a walk: aimed between her and her goal (≤ 6 m on), both in the picture)
+  const k = E ? Math.min(1, 6 / (Math.hypot(E.x - n.x, E.z - n.z) || 1)) / 2 : 0, end = E ? { x: n.x + (E.x - n.x) * 2 * k, y: me.y, z: n.z + (E.z - n.z) * 2 * k } : null;
+  const at = E ? { x: (me.x + end.x) / 2, y: me.y, z: (me.z + end.z) / 2 } : me;
+  return { key: 'high', high: true, at, look: at, pts: E ? [me, end] : [me], dist: [9, 13], heights: [6, 9], fov: 40, hold: [15, 25], free: true, drift: 1, houseMax: 0.2, herMin: 0.11 };
+}
+/** The house as boxes (its body up to the ridge, the porch roof): the pictures that keep it whole see all of it. */
+const houseBoxes = h => !h ? [] : [{ x0: h.x0, x1: h.x1, y0: 0, y1: h.ridge || (h.wallH || 2.7) + 1.7, z0: h.z0, z1: h.z1 }, ...(h.porch ? [{ x0: h.porch.x0, x1: h.porch.x1, y0: 0, y1: (h.wallH || 2.7), z0: h.porch.z0, z1: h.porch.z1 }] : [])];
+/** Where a ray (p + t·d) enters a box, or Infinity. */
+function rayBox(p, d, b) {
+  let t0 = 0, t1 = Infinity;
+  for (const [a, lo, hi] of [['x', b.x0, b.x1], ['y', b.y0, b.y1], ['z', b.z0, b.z1]]) {
+    if (Math.abs(d[a]) < 1e-9) { if (p[a] < lo || p[a] > hi) return Infinity; continue; }
+    let u = (lo - p[a]) / d[a], w = (hi - p[a]) / d[a]; if (u > w) [u, w] = [w, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) return Infinity;
+  }
+  return t0;
+}
+/** The share of the picture the house (whole: roof and walls) fills. */
+export function houseShareOf(pose, h, aspect) {
+  const B = houseBoxes(h); if (!B.length) return 0;
+  let hit = 0; const C = 10, Rw = 6;
+  for (let i = 0; i < C; i++) for (let j = 0; j < Rw; j++) { const d = rayDir(pose, -1 + (2 * i + 1) / C, -1 + (2 * j + 1) / Rw, aspect); if (B.some(b => rayBox(pose.pos, d, b) < Infinity)) hit++; }
+  return hit / (C * Rw);
+}
 const lerp3 = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
 const easeK = (rate, dt) => 1 - Math.exp(-rate * dt);
 const r2 = v => Math.round(v * 100) / 100;
@@ -199,8 +226,16 @@ export function createDirector(o = {}) {
       const pose = { pos, target: aimAt(pos, look, 0, fr.sy || 0, fov, aspect), fov };
       if (pts.some(p => { const q = project(pose, p, aspect); return q.behind || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85; })) { no('out of frame'); continue; }
       if (sight && ((!fr.free && pts.some(p => sight(pos, p))) || (typeof sight.near === 'function' && sight.near(pos, 0.3)))) { no('sight'); continue; }
-      // (the high farm view: the lens over the trees' tops; a trunk or crown within 6 m of it is no picture)
+      // (the high farm view: the lens over the trees' tops; a trunk or crown within 2.5 m of it is no picture)
       if (fr.high && sight && typeof sight.near === 'function' && sight.near(pos, 2.5)) { no('near'); continue; }
+      // (the house whole in the picture: never its roof over the frame)
+      if (fr.houseMax != null && h && houseShareOf(pose, h, aspect) > fr.houseMax) { no('house share'); continue; }
+      // (her readable in it: big enough, and not behind the house, a roof or a tree)
+      if (fr.herMin) {
+        if (shareOf(pose, n, aspect) < fr.herMin) { no('her small'); continue; }
+        const hd = n.head || { x: n.x, y: (n.y || 0) + 1, z: n.z }, v = { x: hd.x - pos.x, y: hd.y - pos.y, z: hd.z - pos.z }, L = Math.hypot(v.x, v.y, v.z) || 1, u = { x: v.x / L, y: v.y / L, z: v.z / L };
+        if (houseBoxes(h).some(b => rayBox(pos, u, b) < L - 0.3) || (sight && sight(pos, hd))) { no('her hidden'); continue; }
+      }
       const fg = foreground(pose, sight, Math.min(R.fgReach || 10, 0.5 * d), aspect);
       if (fg >= 0.3) { no('foreground'); continue; }
       const cv = sight && !fr.free ? coverShare(pose, sight, 0.5 * d, aspect, 8, 5, gy) : 0;
@@ -1082,9 +1117,9 @@ export function createDirector(o = {}) {
     const n = st.nana, fr = st.highFrame;
     if (!SCRIPT || !fr || n.talking || n.lying || (!n.moving && HAND_ACTS.includes(n.act))) return null;
     if (!force && T - lastHighT < (R.highEvery || 150)) return null;
-    // (she outside: she must be in it (small, on her way); inside the house: the farm itself opens the scene)
-    const pts = st.indoor ? fr.pts : fr.pts.concat([{ x: n.x, y: (n.y || 0) + 0.8, z: n.z }], n.moving && Array.isArray(n.path) && n.path.length ? [{ ...n.path[n.path.length - 1], y: 0.5 }] : []);
-    const c = frameShot(st, { ...fr, pts, hold: fr.hold || [15, 25] });
+    // (by day only round her outside: she readable in it, the yard round her; never the house's roof over the frame)
+    if (st.indoor) return null;
+    const c = frameShot(st, highOnHer(n));
     if (c) lastHighT = T;
     return c;
   }

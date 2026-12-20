@@ -107,12 +107,13 @@ export function nightFrames(data, weather = 'clear', spots = null) {
  */
 export function farmHigh(data) {
   const h = data && data.house; if (!h) return null;
-  const cx = (h.x0 + h.x1) / 2, r = h.ridge || 4.4;
-  return { key: 'farmHigh', high: true, at: { x: cx, y: 0, z: h.z1 + 3 }, look: { x: cx, y: 0.5, z: h.z1 + 2 },
-    pts: [{ x: h.x0, y: r * 0.6, z: (h.z0 + h.z1) / 2 }, { x: h.x1, y: r * 0.6, z: (h.z0 + h.z1) / 2 }, { x: cx, y: 0, z: h.z1 + 9 }],
-    dist: [24, 32], heights: [14, 19], fov: 42, side: 0, sideK: 60, hold: [15, 25], free: true, drift: 1 };
+  const cx = (h.x0 + h.x1) / 2;
+  // (the yard before the house, from high over it: the house at most houseMax of the picture (its roof never over half
+  // the frame: the owner's check of 37a9748), small at the top or out of it)
+  return { key: 'farmHigh', high: true, at: { x: cx, y: 0, z: h.z1 + 7 }, look: { x: cx, y: 0, z: h.z1 + 7 },
+    pts: [{ x: cx - 6, y: 0, z: h.z1 + 4 }, { x: cx + 6, y: 0, z: h.z1 + 4 }, { x: cx, y: 0, z: h.z1 + 11 }],
+    dist: [11, 17], heights: [8, 12], fov: 44, hold: [15, 25], free: true, drift: 1, houseMax: 0.2 };
 }
-
 export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
   const n = stage.nana; const p = n.position;
   const motion = n.motion || '';
@@ -134,7 +135,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
   return {
     set: indoor ? setOf(stage, p, n.walk && Array.isArray(n.walk.points) && n.walk.points.length ? n.walk.points[n.walk.points.length - 1] : null) : null,
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
-    house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH } : null, // (indoors the camera stays near it: core.js indoorOut)
+    house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH, ridge: house.ridge, porch: house.porch || null } : null, // (indoors the camera stays near it: core.js indoorOut)
     nightFrames: lying ? nightFrames(stage.data, weather, stage.spots) : null, // (asleep: the director films the night home, not her face)
     highFrame: farmHigh(stage.data), weather, // (the game's high wide of the farm; a weather change opens on it)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
