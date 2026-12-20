@@ -122,7 +122,7 @@ test('catalog table: a new row is picked up (columns by header), a missing mp3 i
 test('24 h simulated run (game clock: 90 real minutes a game day, rain / snow days, meals, a swing hour, one study session, sleep at night, December)', (t) => {
   const pl = new MusicPlayer({ cfg, rand: seededRandom(11) });
   const counts = new Map(tracks.map((x) => [x.file, 0])); const secs = new Map(tracks.map((x) => [x.file, 0]));
-  let now = DEC, last = null, silence = 0, plays = 0, lastAt = now;
+  let now = DEC, last = null, silence = 0, silenceAsleep = 0, asleepSec = 0, plays = 0, lastAt = now;
   const END = DEC + 24 * 3600e3;
   const situation = (ms) => {
     const gd = (ms - DEC) / (90 * 60e3), day = Math.floor(gd), hour = (gd - day) * 24;
@@ -136,7 +136,8 @@ test('24 h simulated run (game clock: 90 real minutes a game day, rain / snow da
   for (; now < END; now += 1000) {
     const sit = situation(now);
     const a = pl.tick(tracks, sit, now);
-    if (playing) secs.set(last, secs.get(last) + 1); else silence++;
+    if (sit.asleep) asleepSec++;
+    if (playing) secs.set(last, secs.get(last) + 1); else { silence++; if (sit.asleep) silenceAsleep++; }
     if (a?.op === 'play') { counts.set(a.track.file, counts.get(a.track.file) + 1); last = a.track.file; playing = true; plays++; log.push({ at: now, file: a.track.file, set: a.track.set, vol: a.volume, why: a.why, sit }); }
     if (a?.op === 'stop') playing = false;
   }
@@ -147,8 +148,22 @@ test('24 h simulated run (game clock: 90 real minutes a game day, rain / snow da
   assert.ok(rows.filter((r) => r.plays).length >= 20, 'variety');
   assert.ok(silence / 60 >= 100 && silence / 60 <= 450, `silence ${silence / 60} min`);
   for (let i = 1; i < log.length; i++) { if (!/strong|asked/.test(log[i].why)) assert.notEqual(log[i].set, log[i - 1].set); }
-  const repeats = log.filter((l, i) => log.slice(0, i).some((p) => p.file === l.file && l.at - p.at < M.noRepeatHours * 3600e3 && !/strong/.test(l.why)));
-  assert.ok(repeats.length <= 2, `${repeats.length} repeats within ${M.noRepeatHours} h`);
+  const repeats = log.filter((l, i) => log.slice(0, i).some((p) => p.file === l.file && l.at - p.at < M.noRepeatHours * 3600e3 && !/strong/.test(l.why)) && !l.sit.asleep);
+  assert.ok(repeats.length <= 2, `${repeats.length} repeats within ${M.noRepeatHours} h (asleep excluded: relaxed)`);
+  assert.ok(asleepSec > 3600, 'the sim has sleeping hours');
+  assert.ok(silenceAsleep <= 3, `silence while asleep: ${silenceAsleep} s (no breaks at night)`);
   const night = log.filter((l) => l.sit.asleep && /strong|song-end/.test(l.why));
   assert.ok(night.length && night.every((l) => tracks.find((x) => x.file === l.file).scenes.some((s) => ['sleep', 'night'].includes(s))), 'sleeping hours: sleep / night songs');
+});
+
+test('asleep: no silence break, tracks follow each other; a break running when she falls asleep is cut', () => {
+  const pl = new MusicPlayer({ cfg, rand: seededRandom(5) });
+  let now = DEC; const sit = { hour: 2, weather: 'clear', asleep: true };
+  const acts = []; const end = now + 8 * 3600e3;
+  for (; now < end; now += 1000) { const a = pl.tick(tracks, sit, now); if (a) acts.push(a); }
+  assert.ok(acts.length >= 3 && acts.every((a) => a.op === 'play'), 'only plays, never a stop: ' + acts.map((a) => a.op).join());
+  const pl2 = new MusicPlayer({ cfg, rand: seededRandom(6) });
+  pl2.tick(tracks, { hour: 12, weather: 'clear' }, DEC); pl2.startBreak(DEC + 1000, 'test');
+  const a = pl2.tick(tracks, { hour: 23, weather: 'clear', asleep: true }, DEC + 5000);
+  assert.ok(a && a.op === 'play', 'sleep ends the break at once');
 });

@@ -98,7 +98,7 @@ export function selectTrack(tracks, sit, M, { recent = [], now = sit.now ?? Date
   if (!tracks.length) return null;
   const ranked = scoreTracks(tracks, sit, M, { lastSet });
   if (!ranked.length) return null;
-  const since = now - M.noRepeatHours * 3600e3;
+  const since = now - (sit.asleep ? Math.min(M.noRepeatHours, M.noRepeatAsleepHours ?? 0.5) : M.noRepeatHours) * 3600e3; // (asleep: the no-repeat window is short, the sleep + night tracks must last all night)
   const playedAt = new Map();
   for (const r of recent) playedAt.set(r.file, Math.max(playedAt.get(r.file) || 0, r.at));
   let fresh = ranked.filter((r) => r.track.file !== curFile && !((playedAt.get(r.track.file) || -Infinity) >= since));
@@ -184,14 +184,14 @@ export class MusicPlayer {
       if (a) { this.handled = strong; return a; }
     }
     if (this.breakUntil) {
-      if (now < this.breakUntil) return null;
+      if (now < this.breakUntil && !sit.asleep) return null; // (asleep: no silence, the music comes back at once)
       return this.start(tracks, sit, now, this.M.crossfadeSec, 'after-break');
     }
     if (!this.cur) return this.start(tracks, sit, now, this.M.crossfadeSec, 'first');
     if (now >= this.cur.endsAt - this.M.endLeadSec * 1000) {
       this.sinceBreak++;
       this.playedSec += this.cur.track.durSec || 0;
-      if (this.sinceBreak >= this.breakAfter && this.playedSec >= this.M.minMusicMin * 60) return this.startBreak(now, 'silence');
+      if (!sit.asleep && this.sinceBreak >= this.breakAfter && this.playedSec >= this.M.minMusicMin * 60) return this.startBreak(now, 'silence');
       return this.start(tracks, sit, now, this.M.crossfadeSec, 'song-end');
     }
     return null;

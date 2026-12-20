@@ -411,7 +411,7 @@ function frame(now) {
   body.followRide(); // (the toys move in the game's frame hooks inside zw.update: she is set on the seat as it is NOW, not as it was a frame ago)
   ctl.step(dt);
   sound?.update(dt);
-  Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: Ambience.wind, covered: false });
+  Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: /^(sleep|nap)/.test(stage.nana?.motion || '') ? 0 : Ambience.wind, covered: false });
   reactTick();
   uiTick(dt, now);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }

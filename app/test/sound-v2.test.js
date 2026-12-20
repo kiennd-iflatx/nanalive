@@ -36,7 +36,7 @@ test('the hour, the season and the weather: birds in the morning, insects and fr
   assert.ok(night.beds.insects.g > 0.9, `insects on a summer night: ${night.beds.insects.g.toFixed(2)}`);
   assert.ok(night.rate.frog > 0.3, `frogs by the pond: ${night.rate.frog?.toFixed(2)}/s`);
   const winter = runPlan(scene({ hour: 23, season: 'winter', cam: { x: 9, y: 1.5, z: 11 } }));
-  assert.ok(winter.beds.insects.g === 0 && !winter.rate.frog, 'none in winter');
+  assert.ok(Math.abs(winter.beds.insects.g - 0.5) < 0.01 && !winter.rate.frog, 'winter: the crickets sing on (half), no frogs');
   const rainOut = runPlan(scene({ hour: 7, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
   const rainIn = runPlan(scene({ hour: 7, camIn: true, cam: { x: 0, y: 1.5, z: -4 }, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
   assert.ok(rainOut.beds.rainLeaves.g > 0.7 && rainOut.beds.rainRoof.g === 0, 'outside: on the leaves');
@@ -223,7 +223,7 @@ test('the voices: every sound plays without a fault, nothing louder than its lev
   const events = []; for (const k of kinds) events.push({ kind: k, t: 1, g: 1.5, pan: 0.4, m: 0, song: 1, seed: 0.3, f: 500, n: 3, surface: 'wood', roof: true });
   for (const s of ['grass', 'stone', 'snow']) events.push({ kind: 'step', t: 1, g: 1, pan: 0, m: 1, surface: s, seed: 0.5 });
   events.push({ kind: 'humNote', t: 1, g: 1, f: 294, d: 0.7 }, { kind: 'humNote', t: 1.7, g: 1, f: 0, d: 0.7, rest: true });
-  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, breeze: { g: 1, m: 0, f: 400 }, pond: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5, hum: { g: 1, m: 0, pan: 0.2, mouth: true } }, 1);
+  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, pond: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5, hum: { g: 1, m: 0, pan: 0.2, mouth: true } }, 1);
   v.apply({ beds: {}, events: [], soft: 0.5, hum: { g: 0.5, m: 1, pan: 0, mouth: false } }, 1.1);
   assert.ok(ctx.made.osc > 10 && ctx.made.src > 10 && ctx.made.limiter === 1, JSON.stringify(ctx.made));
   const loudest = Math.max(...Object.values(LEVEL));
@@ -251,17 +251,53 @@ test('a real render (node-web-audio-api, when installed): 3 s of a kitchen, soft
   assert.ok(rms > -60 && rms < -22, `rms ${rms.toFixed(1)} dBFS`);
 });
 
-test('live ambience: breeze by day, faint at night, ducked under music; farm calls few; winter rain share', async () => {
-  const { createPlanner, AMBIENCE } = await import('../src/sound-v2.js');
+test('live ambience: no breeze bed; wind only with real wind; crickets at night in every season; farm calls few; winter rain share', async () => {
+  const { createPlanner } = await import('../src/sound-v2.js');
   const { liveWeatherAt } = await import('../src/live-weather.js');
   const scene = (hour, beat, kind = 'clear') => ({ hour, season: 'summer', weather: { kind, rain: 0, snow: 0, wind: 0, cover: 0 }, cam: { x: 0, y: 1, z: 0 }, right: { x: 1, z: 0 }, camIn: false, house: null, porch: null, nana: { x: 5, y: 0, z: 5, motion: '', walking: false, talking: false }, beat, plant: null, feet: {}, hand: { x: 5, y: 1, z: 5 }, hens: [], cat: null, stones: [] });
   const p = createPlanner({ rand: mulberry(3) }); let farm = 0;
-  const day = p.step(scene(13, null), 0, 0.05).beds.breeze.g; const night = createPlanner({ rand: mulberry(3) }).step(scene(1, null), 0, 0.05).beds.breeze.g;
-  const ducked = createPlanner({ rand: mulberry(3) }).step(scene(13, { pos: 0, bpm: 80 }), 0, 0.05).beds.breeze.g;
-  assert.ok(day > 0.7 && night < 0.35 * day && Math.abs(ducked / day - dB(AMBIENCE.duckDb)) < 0.02, `${day} ${night} ${ducked}`);
+  assert.equal(p.step(scene(13, null), 0, 0.05).beds.breeze, undefined, 'the synthetic breeze is gone');
+  assert.equal(p.step(scene(13, null), 0.05, 0.05).beds.wind.g, 0, 'a calm day: no wind bed');
+  const windy = { ...scene(13, null), weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.6, cover: 0 } };
+  assert.ok(createPlanner({ rand: mulberry(3) }).step(windy, 0, 0.05).beds.wind.g > 0.2, 'a windy day: the wind is heard');
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) assert.ok(createPlanner({ rand: mulberry(3) }).step({ ...scene(1, null), season }, 0, 0.05).beds.insects.g > 0.4, `crickets at night in ${season}`);
+  const asleep = { ...windy, hour: 1, season: 'winter', camIn: true, house: HOUSE, nana: { ...windy.nana, motion: 'sleep' } };
+  const pa = createPlanner({ rand: mulberry(3) }); let ev = 0; let plan;
+  for (let i = 0; i < 6000; i += 1) { plan = pa.step(asleep, i / 30, 1 / 30); ev += plan.events.length; }
+  assert.equal(ev, 0, 'asleep: no events');
+  assert.ok(plan.beds.insects.g > 0.05 && plan.beds.room.g === 1, 'asleep: the crickets and the room tone');
+  assert.deepEqual(Object.entries(plan.beds).filter(([k, b]) => k !== 'insects' && k !== 'room' && b.g !== 0).map(([k]) => k), [], 'asleep: no other bed');
   for (let t = 0; t < 600; t += 0.1) farm += p.step(scene(13, null), t, 0.1).events.filter((e) => e.kind === 'farm').length;
   assert.ok(farm > 5 && farm < 40, `farm calls in 10 min: ${farm}`);
   let rain = 0, snow = 0, prev = 'clear';
   for (let d = 0; d < 90; d += 1) for (let m = 0; m < 1440; m += 5) { const k = liveWeatherAt(Date.UTC(2026, 11, 1) + d * 864e5 + m * 6e4).kind; if (k !== prev && k !== 'clear') (k === 'rain' ? rain++ : snow++); prev = k; }
   assert.ok(rain / (rain + snow) > 0.3 && rain / (rain + snow) < 0.5, `winter rain share ${rain}/${snow}`);
+});
+
+test('a real render: the four states (winter night awake, asleep, windy day, calm day) in RMS', async (t) => {
+  let WA; try { WA = await import('node-web-audio-api'); } catch { t.skip('node-web-audio-api is not installed'); return; }
+  const SR = 48000; const SEC = 8;
+  const base = scene({ nana: { x: 2, y: 0, z: 5, in: false, motion: 'idle', walking: false }, season: 'winter', stove: null, pond: null, basin: null, bridge: null, stones: [] }); // (only the place's beds)
+  const states = {
+    'winter night awake': { ...base, hour: 1, weather: { kind: 'clear', rain: 0, snow: 0, wind: 0, cover: 0 } },
+    'winter night asleep': { ...base, hour: 1, weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.5, cover: 0 }, nana: { ...base.nana, motion: 'sleep' } },
+    'windy day': { ...base, hour: 13, season: 'summer', weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.6, cover: 0 } },
+    'calm day': { ...base, hour: 13, season: 'summer', weather: { kind: 'clear', rain: 0, snow: 0, wind: 0, cover: 0 } },
+  };
+  const out = {};
+  for (const [name, sc0] of Object.entries(states)) {
+    const ctx = new WA.OfflineAudioContext({ numberOfChannels: 2, length: SR * SEC, sampleRate: SR });
+    const v = createVoices(ctx, ctx.destination, { rand: mulberry(4) }); const p = createPlanner({ rand: mulberry(9) });
+    const sc = sc0;
+    // the page's own filter (startSound): the game's engine owns wind/hush/insects/rain beds there; here our planner alone is rendered
+    for (let i = 0; i < SEC * 30; i += 1) { const plan = p.step(sc, i / 30, 1 / 30); plan.events = plan.events.filter((e) => e.kind !== 'bird' && e.kind !== 'farm'); v.apply(plan, i / 30); }
+    const L = (await ctx.startRendering()).getChannelData(0);
+    let ms = 0; for (let i = SR; i < L.length; i += 1) ms += L[i] * L[i];
+    out[name] = 10 * Math.log10(ms / (L.length - SR) + 1e-20);
+  }
+  t.diagnostic('RMS dBFS ' + Object.entries(out).map(([k, x]) => `${k}: ${x.toFixed(1)}`).join(' | '));
+  assert.ok(out['calm day'] < -90, `calm day: no bed (${out['calm day']})`);
+  assert.ok(out['windy day'] > out['calm day'] + 20, 'windy day: the wind is there');
+  assert.ok(out['winter night awake'] > -70 && out['winter night asleep'] > -70, 'the crickets sing awake and asleep');
+  assert.ok(out['winter night asleep'] < out['winter night awake'] + 1, 'asleep: no wind added to the crickets');
 });
