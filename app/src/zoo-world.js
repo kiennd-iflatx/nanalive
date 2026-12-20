@@ -87,7 +87,9 @@ function gameLooks(zoo) {
 const SNOW_DAY = [0.9, 0.93, 0.97], SNOW_DAY_EMIT = 0.02;
 const snowU = { value: 0 }, snowNightU = { value: 0 };
 const SNOW_SKY_C = new THREE.Color(0xe4eaf2), SNOW_NIGHT_C = new THREE.Color(0x3a4864);
-const indoorU = { value: new THREE.Vector4(1, 1, 0, 0) }, indoorTopU = { value: 0 }; // (x0, z0, x1, z1 of the interior; the wall height under which it is "indoor")
+const indoorU = { value: new THREE.Vector4(1, 1, 0, 0) }, indoorTopU = { value: 0 };
+const porchU = { value: new THREE.Vector4(1, 1, 0, 0) }; // (porch-snow: the floor under the porch roof: x0, z0, x1, z1; same top as the house) -- PORCH_NO_SNOW switches it off
+const PORCH_NO_SNOW = true; // (x0, z0, x1, z1 of the interior; the wall height under which it is "indoor")
 function snowify(root) {
   const seen = new Set();
   root.traverse((o) => {
@@ -96,13 +98,14 @@ function snowify(root) {
       if (!m || seen.has(m) || !m.isMeshToonMaterial || m.transparent) continue;
       seen.add(m);
       m.onBeforeCompile = (sh) => {
-        sh.uniforms.uSnow = snowU; sh.uniforms.uSnowNight = snowNightU; sh.uniforms.uIndoor = indoorU; sh.uniforms.uIndoorTop = indoorTopU;
-        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSnow;\nuniform float uSnowNight;\nuniform vec4 uIndoor;\nuniform float uIndoorTop;\nvoid main() {')
+        sh.uniforms.uSnow = snowU; sh.uniforms.uSnowNight = snowNightU; sh.uniforms.uIndoor = indoorU; sh.uniforms.uIndoorTop = indoorTopU; sh.uniforms.uPorch = porchU;
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSnow;\nuniform float uSnowNight;\nuniform vec4 uIndoor;\nuniform vec4 uPorch;\nuniform float uIndoorTop;\nvoid main() {')
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   float snowUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
   float snowWater = step(1.25 * max(diffuseColor.r, 0.02), diffuseColor.b) * step(diffuseColor.g, diffuseColor.b); // (blue faces: the water stays)
   vec3 snowWp = (inverse(viewMatrix) * vec4(-vViewPosition, 1.0)).xyz;
   float snowIn = step(uIndoor.x, snowWp.x) * step(snowWp.x, uIndoor.z) * step(uIndoor.y, snowWp.z) * step(snowWp.z, uIndoor.w) * step(snowWp.y, uIndoorTop); // (under the house's roof: never snow)
+  snowIn = max(snowIn, step(uPorch.x, snowWp.x) * step(snowWp.x, uPorch.z) * step(uPorch.y, snowWp.z) * step(snowWp.z, uPorch.w) * step(snowWp.y, uIndoorTop)); // (and under the porch roof)
   float snowK = uSnow * smoothstep(0.55, 0.9, snowUp) * (1.0 - snowWater) * (1.0 - snowIn);
   float snowLum = dot(diffuseColor.rgb, vec3(0.33));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(${SNOW_DAY.map((v) => v.toFixed(3)).join(', ')}), vec3(0.985, 0.995, 1.0), uSnowNight) * (0.93 + 0.07 * snowLum), snowK);`)
@@ -177,6 +180,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // low triangle inside the house is taken out of the yard's meshes; the snow shader below also skips the indoors.
   stripIndoor(world.staticRoot, stage.data.house);
   indoorU.value.set(stage.data.house.x0 + 0.05, stage.data.house.z0 + 0.05, stage.data.house.x1 - 0.05, stage.data.house.z1 - 0.05); indoorTopU.value = stage.data.house.wallH - 0.15;
+  { const pc = stage.data.house.porch; if (PORCH_NO_SNOW && pc) porchU.value.set(pc.x0 + 0.05, pc.z0 + 0.02, pc.x1 - 0.05, pc.z1 - 0.05); }
   snowify(world.staticRoot);
   const roofSnow = new Set(); // the stage's snow on the roofs and caps: one shared lambert, soft off-white by day, the old bright by night
   sscene.traverse((o) => { if (o.isMesh && (o.name === 'snowRoof' || o.name === 'snowCap')) { roofSnow.add(o.material); if (o.name === 'snowRoof') o.receiveShadow = false; } }); // (the roof's snow copy takes no shadow map: its stair-stepped shadow edge shimmered along the gable edges)

@@ -15,7 +15,7 @@ import { Schedule } from './schedule.js';
 import { Holidays } from './holiday.js';
 import { Viewers } from './viewers.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', study: true, names: true, polls: true, schedule: true, holidays: true, viewers: true, progress: true };
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|bedtime|sleep)$/;

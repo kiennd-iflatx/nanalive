@@ -9,7 +9,7 @@ import { en as toEn } from '../../i18n.js';
 const LETTERS = ['a', 'b', 'c', 'd'];
 
 export class Polls {
-  constructor(live) { this.live = live; this.L = live.L; this.S = live.data.polls; this.active = null; this.lastAskAt = -Infinity; this.lastStartAt = -Infinity; this.dirty = false; this.sentAt = -Infinity; }
+  constructor(live) { this.live = live; this.L = live.L; this.S = live.data.polls; this.active = null; this.lastAskAt = -Infinity; this.lastStartAt = -Infinity; this.dirty = false; this.sentAt = -Infinity; this.pending = null; }
 
   isOn() { return !!this.active; }
 
@@ -57,7 +57,6 @@ export class Polls {
     this.sentAt = now; this.dirty = false;
     const a = this.active;
     const qEn = toEn(a.question); const oEn = a.options.map((o) => o.labelEn || toEn(o.label) || '');
-    this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}),
     this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}), ...(oEn.some(Boolean) ? { optionsEn: oEn } : {}) });
   }
 
@@ -75,7 +74,26 @@ export class Polls {
     const labels = it.options.map((o) => o.label);
     const joined = labels.length === 2 ? `${labels[0]} hay ${labels[1]}` : `${labels.slice(0, -1).join(', ')} hay ${labels[labels.length - 1]}`;
     const q = it.q.replace(/\{A\} hay \{B\}/, joined).replace('{A}', labels[0]).replace('{B}', labels[1] || '');
-    return this.start({ question: q, options: it.options, source: it.id, onWin: (o) => this.live.launch(o.job, { topic: o.topic || null, title: o.title || null, why: 'bình chọn' }) }, now);
+    return this.start({ question: q, options: it.options, source: it.id, onWin: (o) => this.launchWinner(o, now) }, now);
+  }
+
+  /** the winner's job now; when she is in a fixed job (cooking, sleeping, a viewer's request) it waits for her next job (poll-queue) */
+  launchWinner(o, now) {
+    const ok = this.live.launch(o.job, { topic: o.topic || null, title: o.title || null, why: 'bình chọn' });
+    if (!ok && this.live.S.pollQueue !== false && !this.L.asleep() && !this.L.bedTime() && this.L.job?.id !== o.job) {
+      this.pending = { job: o.job, topic: o.topic || null, title: o.title || null, label: o.label, at: now };
+      this.L.say(this.S.queuedLine || 'Xong việc này Nana làm liền nha!', { kind: 'event', again: true });
+      this.L.log(`poll winner queued: ${o.job}`);
+    }
+    return ok;
+  }
+
+  /** a queued winner: tried every step until her current job is done (or it is too late: 40 min, she sleeps) */
+  stepPending(now) {
+    const p = this.pending; if (!p) return;
+    const L = this.L;
+    if (now - p.at > (this.S.queueMaxMin || 40) * 60e3 || L.asleep() || L.bedTime() || L.job?.id === p.job) { this.pending = null; L.log(`poll winner dropped: ${p.job}`); return; }
+    if (this.live.launch(p.job, { topic: p.topic, title: p.title, why: 'bình chọn (xếp hàng)' })) this.pending = null;
   }
 
   // "bình chọn đi" -> true when it was an ask
@@ -107,6 +125,7 @@ export class Polls {
 
   step(now) {
     const L = this.L;
+    if (this.pending) this.stepPending(now);
     if (this.active) {
       if (this.dirty) this.push(now, false);
       if (now >= this.active.endsAt || L.asleep()) this.end(now);

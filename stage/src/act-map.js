@@ -101,6 +101,11 @@ export const ACT_MAP = {
 
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  // (fishing-rod-pose) the fishing tree's steps, each with its own rod pose: waiting / baiting (rod low) / reeling
+  life_fish_wait: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  life_fish_bait: { clip: 'fish_bait', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  life_fish_cast: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
+  life_fish_reel: { clip: 'fish_reel', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
 
 // (brain-decide §3) stickers: sticker_<kind> shows a little bubble over her head (nana.sticker); her act goes on (no

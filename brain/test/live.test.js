@@ -271,3 +271,25 @@ test('returning viewers: greeted by name after goneMin, not before; a lone hello
   off.sim.chat('Bin', 'Nana xinh quá'); await off.sim.advance(50 * 60e3); const t3 = off.sim.now(); off.sim.chat('Bin', 'ăn gì chưa'); await off.sim.advance(20e3);
   assert.ok(!says(off.sim, t3).some((t) => matches(t, 'greet.back')));
 });
+
+test('polls (poll-queue): a winner that cannot start in her fixed job is queued ("xong việc này Nana làm liền"), started right after, dropped when she sleeps or it is too late; flag pollQueue:false = as before', async () => {
+  const { Polls } = await import('../src/bt/live/polls.js');
+  const mkP = (flag = true) => {
+    const said = []; const started = []; const st = { busy: true, asleep: false };
+    const L = { job: { id: 'cook' }, asleep: () => st.asleep, bedTime: () => false, say: (t) => said.push(t), log() {} };
+    const live = { L, data: { polls: { queueMaxMin: 40 } }, S: { pollQueue: flag }, launch: (id, o) => { if (st.busy) return false; started.push([id, o.topic]); return true; } };
+    return { p: new Polls(live), said, started, st, L };
+  };
+  let { p, said, started, st } = mkP();
+  assert.equal(p.launchWinner({ job: 'tea', topic: 'trà đào', label: 'trà đào' }, 0), false);
+  assert.ok(p.pending && p.pending.job === 'tea' && said.some((t) => /Xong việc này Nana làm liền/.test(t)), said.join('|'));
+  p.stepPending(60e3); assert.ok(p.pending && !started.length); // still cooking
+  st.busy = false; p.stepPending(120e3);
+  assert.deepEqual(started, [['tea', 'trà đào']]); assert.equal(p.pending, null);
+  ({ p, said, started, st } = mkP()); p.launchWinner({ job: 'tea', label: 'x' }, 0); st.asleep = true; st.busy = false; p.stepPending(1e3);
+  assert.equal(p.pending, null); assert.equal(started.length, 0);
+  ({ p, said, started, st } = mkP()); p.launchWinner({ job: 'tea', label: 'x' }, 0); st.busy = false; p.stepPending(41 * 60e3);
+  assert.equal(p.pending, null); assert.equal(started.length, 0);
+  ({ p, said } = mkP(false)); p.launchWinner({ job: 'tea', label: 'x' }, 0);
+  assert.equal(p.pending, null); assert.equal(said.length, 0);
+});

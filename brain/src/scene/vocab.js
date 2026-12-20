@@ -119,7 +119,7 @@ export const ACT_LABELS = {
   life_reap: 'Nana gặt lúa', life_bundle_wheat: 'Nana bó lúa',
   life_chop: 'Nana thái rau', life_peel: 'Nana gọt vỏ', life_rinse: 'Nana vo gạo, rửa rau', life_wash_dishes: 'Nana rửa bát', life_taste: 'Nana nếm canh',
   life_serve: 'Nana múc canh ra bát', life_carry_tray: 'Nana bưng khay', life_wipe: 'Nana lau bàn', life_water_dipper: 'Nana múc nước', life_fold: 'Nana gấp đồ',
-  life_hang_laundry: 'Nana phơi đồ', life_stoke: 'Nana thêm củi vào bếp', life_blow_fire: 'Nana thổi lửa',
+  life_hang_laundry: 'Nana phơi đồ', life_stoke: 'Nana thêm củi vào bếp', life_blow_fire: 'Nana thổi lửa', life_fish_wait: 'Nana ngồi câu cá', life_fish_bait: 'Nana mắc mồi câu', life_fish_reel: 'Nana kéo cần câu', life_fish_cast: 'Nana quăng cần câu',
   life_swing: 'Nana chơi xích đu', life_carousel: 'Nana cưỡi vòng ngựa gỗ', life_seesaw: 'Nana chơi bập bênh', life_rock_chair: 'Nana đung đưa ghế bập bênh', sit_window: 'Nana ngồi bên cửa sổ', life_telescope: 'Nana ngắm qua kính thiên văn', life_treehouse: 'Nana lên nhà cây',
   home_wake: 'Nana thức dậy', home_curtains_open: 'Nana kéo rèm ra', home_curtains_close: 'Nana kéo rèm lại', sit_chair: 'Nana ngồi nghỉ',
 };
@@ -131,7 +131,7 @@ export const ACT_PROPS = {
   life_cook: 'pan', life_read: 'book', life_write: 'diary_pen', life_feed_hens: 'feed_scoop', home_tea: 'teacup',
   life_knit: 'knitting', life_shovel_snow: 'shovel', life_roll_snow: 'snowball', life_pour_honey: 'honey_pot', life_reap: 'sickle', life_bundle_wheat: 'sheaf',
   life_chop: 'knife', life_peel: 'knife', life_wash_dishes: 'plate', life_taste: 'spoon', life_serve: 'ladle', life_carry_tray: 'tray',
-  life_wipe: 'rag', life_water_dipper: 'dipper', life_sweep_in: 'small_broom', life_fold: 'cloth', life_hang_laundry: 'cloth', life_stoke: 'firewood',
+  life_wipe: 'rag', life_water_dipper: 'dipper', life_sweep_in: 'small_broom', life_fold: 'cloth', life_hang_laundry: 'cloth', life_stoke: 'firewood', life_fish_wait: 'rod', life_fish_bait: 'rod', life_fish_reel: 'rod', life_fish_cast: 'rod',
 };
 const PROP_ALIAS = { can: 'watering_can', 'bình tưới': 'watering_can', 'chổi': 'broom', 'muôi': 'ladle', spoon: 'ladle', pen: 'diary_pen', diary: 'diary_pen', 'sách': 'book', cup: 'teacup', 'tách': 'teacup' };
 

@@ -414,8 +414,18 @@ clip('fish', 'ngồi câu cá', 'work', 4, cycle(4, [
   sitting(merge(both({ LeftArm: [-36, 0, -20], LeftForeArm: [-74, 0, -30] }), { Head: [8, 0, 0] })),
   sitting(merge(both({ LeftArm: [-40, 0, -20], LeftForeArm: [-76, 0, -30] }), { Head: [10, 4, 0] })),
 ]), { loop: true, root: SIT_ROOT, prop: { name: 'rod' }, face: 'focus' });
+// (fishing-rod-pose) the rod per step: baiting = the rod laid low out over the water, head down on the hook; reeling = a pull, the tip
+// up at 45 degrees; none points up the camera's line (the rod follows the forearm: arm + forearm bend = its angle above the floor)
+clip('fish_bait', 'mắc mồi (cần nằm thấp, chĩa ra nước)', 'work', 3, cycle(3, [
+  sitting(merge(both({ LeftArm: [-22, 0, -14], LeftForeArm: [-54, 0, -26] }), { Head: [24, 0, 0] })),
+  sitting(merge(both({ LeftArm: [-24, 0, -14], LeftForeArm: [-58, 0, -30] }), { Head: [28, 6, 0] })),
+]), { loop: true, root: SIT_ROOT, prop: { name: 'rod' }, face: 'focus' });
+clip('fish_reel', 'kéo cần (đầu cần chếch lên ngoài nước)', 'work', 1.2, cycle(1.2, [
+  sitting(merge(both({ LeftArm: [-48, 0, -16], LeftForeArm: [-62, 0, -26] }), { Spine: [-6, 0, 0], Head: [4, 0, 0] })),
+  sitting(merge(both({ LeftArm: [-40, 0, -16], LeftForeArm: [-70, 0, -26] }), { Spine: [4, 0, 0], Head: [8, 0, 0] })),
+]), { loop: true, root: SIT_ROOT, prop: { name: 'rod' }, face: 'focus' });
 clip('fish_cast', 'quăng cần câu', 'work', 1.6, [[0, sitting(both({ LeftArm: [-36, 0, -20], LeftForeArm: [-74, 0, -30] }))],
-  [0.6, sitting(merge(both({ LeftArm: [-150, 0, -20], LeftForeArm: [-20, 0, -20] }), { Spine: [-10, 0, 0] }))],
+  [0.6, sitting(merge(both({ LeftArm: [-104, 0, -20], LeftForeArm: [-26, 0, -20] }), { Spine: [-8, 0, 0] }))],
   [1.0, sitting(merge(both({ LeftArm: [-70, 0, -20], LeftForeArm: [-10, 0, -20] }), { Spine: [8, 0, 0] }))], [1.6, sitting(both({ LeftArm: [-36, 0, -20], LeftForeArm: [-74, 0, -30] }))]],
 { root: SIT_ROOT, prop: { name: 'rod' }, then: 'hold', next: 'fish' });
 // --- stage-polish: the brain's new jobs (BRAIN-CONTENT: snow, P3 lúa thành bánh, P4 khăn len, P5 mật ong)

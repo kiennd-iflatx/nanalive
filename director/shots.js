@@ -181,6 +181,10 @@ export const STREAM_STYLE_V2 = Object.freeze({
     ...STREAM_STYLE.rules,
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },
     medHands: true,     // a medium shot shows both her hands
+    headFrameMax: 0.4,  // (seated-acts-view) her head's size over the picture's height at most this when the lens is more than headFrameOff degrees off her face (null = off)
+    headFrameOff: 65,
+    propOccluder: true, // (fishing-rod-pose) a long thing in her hands (rod, broom) across her head, or a pole nearer than propNear m: that lens is refused
+    propNear: 1.6,
     coverMax: 0.15,     // something between the lens and her covers at most this share of the picture …
     coverPick: 0.1,     // … (a new shot at most this: a margin as she moves)
     coverReach: 0.6,    // … (things in the near 60 % of the way: what is near her is the scene, not a cover)

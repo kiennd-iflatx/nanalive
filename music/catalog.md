@@ -34,10 +34,10 @@ Suno: tải 19–20/12 từ suno.com/me. YouTube Audio Library: không cần ghi
 | yt-rest-your-head-ease-your-mind-nathan-moore.mp3 | Rest Your Head, Ease Your Mind | Nathan Moore | YouTube Audio Library (không cần ghi nguồn) | chill evening night sleep | 1 | -13.5 | 2:06 |  | ru nhẹ |
 | yt-sleep-music-no-1-chris-haugen.mp3 | Sleep Music No. 1 | Chris Haugen | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -14.1 | 3:14 |  | ngủ |
 | yt-snowfall-asher-fulero.mp3 | Snowfall | Asher Fulero | YouTube Audio Library (không cần ghi nguồn) | snow chill evening | 1 | -12.6 | 3:29 |  | piano, tuyết |
-| yt-somnia-variation-1-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 1 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -26.1 | 2:50 |  | rất êm và nhỏ (-26 LUFS) |
-| yt-somnia-variation-3-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 3 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -24.1 | 2:31 |  | rất êm và nhỏ |
-| yt-somnia-variation-5-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 5 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -22.8 | 2:37 |  | rất êm và nhỏ |
-| yt-somnia-variation-8-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 8 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.6 | 2:50 |  | êm, hơi to hơn các bản kia |
+| yt-somnia-variation-1-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 1 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.5 | 2:50 |  | êm; đã chuẩn hóa loudnorm -20 LUFS (gốc -26.2) |
+| yt-somnia-variation-3-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 3 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.3 | 2:31 |  | êm; đã chuẩn hóa loudnorm -20 LUFS (gốc -24.2) |
+| yt-somnia-variation-5-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 5 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.3 | 2:37 |  | êm; đã chuẩn hóa loudnorm -20 LUFS (gốc -22.9) |
+| yt-somnia-variation-8-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 8 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.3 | 2:50 |  | êm; đã chuẩn hóa loudnorm -20 LUFS (gốc -20.7) |
 | yt-starlight-on-the-water-chris-haugen.mp3 | Starlight on the Water | Chris Haugen | YouTube Audio Library (không cần ghi nguồn) | night evening chill | 1 | -13.6 | 2:23 |  | sao, mặt nước |
 | yt-still-still-still-the-westerlies.mp3 | Still, Still, Still | The Westerlies | YouTube Audio Library (không cần ghi nguồn) | christmas evening | 1 | -16.0 | 2:28 |  | brass quartet, Giáng sinh |
 | yt-swaying-silhouettes-nathan-moore.mp3 | Swaying Silhouettes | Nathan Moore | YouTube Audio Library (không cần ghi nguồn) | sunset evening chill day | 1 | -13.0 | 2:14 |  | đung đưa, hợp xích đu |

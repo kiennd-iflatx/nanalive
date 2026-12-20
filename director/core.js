@@ -35,7 +35,7 @@
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
-import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, leadSign, rayDir } from './frame.js';
+import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, propHides, leadSign, rayDir } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
 export function seeded(seed) {
@@ -446,6 +446,8 @@ export function createDirector(o = {}) {
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
         if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work, R.insertPickK || null)) return no('hands not seen');
         if (type === 'MED' && R.medHands && !medSees(pose, subj, R.medHideK || R.headHideK, st)) return no('face only');
+        // (seated-acts-view) her head from behind / the side filling the picture (the dining chair's lens right behind her cap): her face and hands are the picture
+        if (R.headFrameMax != null && subj.head && !n.moving && !n.lying && type !== 'FOLLOW' && angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0)) > (R.headFrameOff || 65)) { const hp = project(pose, subj.head, aspect); if (!hp.behind && 2 * (subj.head.r || 0.35) / (2 * hp.depth * Math.tan(deg(pose.fov) / 2)) > R.headFrameMax) return no('her head fills'); }
         if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
         if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
         if (behindHead(pose.pos, subj)) return no('behind her head'); // (the live sheet: a close shot from right behind her head)
@@ -498,6 +500,8 @@ export function createDirector(o = {}) {
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
       const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
+      // (fishing-rod-pose) the thing in her hands (a rod, a broom) across her head or a pole before the lens: not this lens
+      if (SCRIPT && !relax && R.propOccluder && subj.prop && subj.prop.length && !extra.ots && subj.prop.some((sg) => propHides(pose, sg, subj.head, aspect, R.propNear || 1.6))) return no('held thing in the way');
       // the stream: the lens itself in a thing (a box, a coop wall: the sight rays start a little off the lens and miss it)
       if (SCRIPT && R.lensClear && useSight && !lensClear(pose)) return no('lens in a thing');
       // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture

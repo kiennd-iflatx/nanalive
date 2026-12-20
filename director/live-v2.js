@@ -57,7 +57,18 @@ export function stageShape(nana) {
     else if (Math.hypot(f.x, f.z) > 0.2) { const hh = Math.atan2(-f.z, f.x); heading = Math.abs(Math.atan2(Math.sin(hh - body), Math.cos(hh - body))) < HALF_PI ? hh : body; }
     var faceDir = { x: f.x, y: f.y, z: f.z }; // (bent over her work her face looks down: the camera sees her face from in front of it, not her cap)
   }
-  return { ...(box ? { box } : {}), hands, ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
+  // the long thing in her hands (a rod, a broom, a shovel) as segments: the camera keeps it off her face (core.js propHides)
+  const prop = [];
+  for (const hand of ['Right', 'Left']) {
+    const mesh = m.props && m.props.mesh ? m.props.mesh(hand) : null;
+    if (!mesh || !mesh.visible || !mesh.geometry) continue;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const b = mesh.geometry.boundingBox; const ext = ['x', 'y', 'z'].map((a) => b.max[a] - b.min[a]); const ax = ext.indexOf(Math.max(...ext));
+    const A = ['x', 'y', 'z'].map((a, i) => (i === ax ? b.min[a] : (b.min[a] + b.max[a]) / 2)); const B = ['x', 'y', 'z'].map((a, i) => (i === ax ? b.max[a] : (b.min[a] + b.max[a]) / 2));
+    const a = pt(v.set(...A).applyMatrix4(mesh.matrixWorld)); const e = pt(c.set(...B).applyMatrix4(mesh.matrixWorld));
+    if (Math.hypot(a.x - e.x, a.y - e.y, a.z - e.z) >= 0.8) prop.push({ a, b: e });
+  }
+  return { ...(box ? { box } : {}), hands, ...(prop.length ? { prop } : {}), ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
 }
 
 /**

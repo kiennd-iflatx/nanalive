@@ -162,6 +162,25 @@ export function headHides(pos, p, head, k = 0.85) {
 }
 
 /**
+ * The thing she holds as a segment { a, b } (a rod, a broom: the app's `subj.prop`): does it hide her head or stand huge before
+ * the lens? True when a sample of it that is nearer than her head lands on the head's disc in the picture, or when any part of
+ * it inside the frame is nearer than `near` metres (a pole through the picture). `margin`: the disc's size k.
+ */
+export function propHides(pose, seg, head, aspect = 16 / 9, near = 1.6, margin = 1.15) {
+  if (!seg || !seg.a || !seg.b) return false;
+  const h = head ? project(pose, head, aspect) : null;
+  const hr = head && h && !h.behind ? (head.r || 0.3) * margin / (h.depth * Math.tan(pose.fov * DEG / 2)) : 0;
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12, p = { x: seg.a.x + (seg.b.x - seg.a.x) * t, y: seg.a.y + (seg.b.y - seg.a.y) * t, z: seg.a.z + (seg.b.z - seg.a.z) * t };
+    const s = project(pose, p, aspect);
+    if (s.behind) continue;
+    if (Math.abs(s.x) <= 1 && Math.abs(s.y) <= 1 && s.depth < near) return true;
+    if (h && !h.behind && s.depth < h.depth - 0.05 && Math.hypot((s.x - h.x) * aspect, s.y - h.y) < hr) return true;
+  }
+  return false;
+}
+
+/**
  * Lead room: the screen side (x sign) her focus point goes to. Facing (or walking) to screen right → she sits on the
  * left third, and the other way round; facing the lens or away from it → `fallback`.
  */
