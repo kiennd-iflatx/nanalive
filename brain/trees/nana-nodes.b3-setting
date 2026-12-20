@@ -1232,6 +1232,18 @@
     ]
   },
   {
+    "name": "DiaryLeft",
+    "type": "Condition",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Còn dòng nhật ký tối nay để đọc (bt-diary.json, diary.js). Hết: thất bại (bỏ qua nhịp đọc).",
+    "status": [
+      "success",
+      "failure"
+    ]
+  },
+  {
     "name": "EndJob",
     "type": "Action",
     "group": [

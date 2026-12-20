@@ -15,11 +15,13 @@ import { Schedule } from './schedule.js';
 import { Holidays } from './holiday.js';
 import { Viewers } from './viewers.js';
 import { Picks } from './picks.js';
+import { Diary } from './diary.js';
+import { Records } from './records.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', picks: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const NOT_BUSY = /^(wake|wake-night|bedtime|sleep)$/;
+const NOT_BUSY = /^(wake|wake-night|bedtime|sleep|diary)$/; // (diary: the story waits for the diary's last line)
 
 export class Live {
   constructor(layer) {
@@ -37,6 +39,8 @@ export class Live {
     this.holidays = new Holidays(this);
     this.viewers = new Viewers(this);
     this.picks = new Picks(this);
+    this.records = new Records(this); // (owner 20/12: the running records; other features call live.records.inc(id))
+    this.diary = new Diary(this);     // (owner 20/12: the diary read aloud before the bedtime story)
   }
 
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
@@ -61,6 +65,8 @@ export class Live {
 
   // what made the game day memorable (the diary pin waits for one): a naming, a poll, a moment of a viewer, a donation, a project step
   noteJournal(e) {
+    if (this.on('records')) this.records.onJournal(e);
+    if (this.on('diary')) this.diary.onJournal(e);
     if (!['animal_named', 'poll_end', 'project_step', 'project_done', 'chat_moment', 'donate'].includes(e?.kind)) return;
     const m = this.L.b.memory.meta;
     if (m.liveMemorable?.day !== this.L.gameDay) m.liveMemorable = { day: this.L.gameDay, what: [] };
@@ -73,6 +79,7 @@ export class Live {
 
   /** a bank key whose lines are made now (the story's next line); null = the bank's own lines */
   dynamicLines(key) {
+    if (key === 'diary.line') return this.diary.nextLine();
     if (key.startsWith('pick.')) return this.picks.dynamicLines(key);
     return key === 'story.line' && this.on('schedule') ? this.schedule.storyLine() : null;
   }
@@ -115,5 +122,7 @@ export class Live {
     if (this.on('schedule')) this.schedule.step(now);
     else if (this.on('progress')) this.schedule.morningProgress(now);
     if (this.on('holidays')) this.holidays.step(now);
+    if (this.on('diary')) this.diary.step(now);
+    if (this.on('records')) this.records.step(now);
   }
 }

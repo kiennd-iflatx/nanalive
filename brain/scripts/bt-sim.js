@@ -15,7 +15,8 @@ const seed = si >= 0 ? Number(args[si + 1]) : 7;
 const sea = args.indexOf('--season');
 const season = sea >= 0 ? args[sea + 1] : null;
 const start = new Date(2026, 11, 19, 6, 0, 0).getTime();
-const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start, season });
+// --live: the live content on (study, polls, schedule, the diary read aloud, the records): off in the sims by default
+const sim = makeSim({ layer: 'bt', gameClock: true, mind: (cfg) => new CostedMind(cfg, { seed }), seed, stepMs: 250, start, season, ...(args.includes('--live') ? { cfgOverrides: { live: { enabled: true } } } : {}) });
 let rainUntil = 0;
 const L = sim.brain.bt;
 if (args.includes('--log')) sim.brain.log = (s) => console.error(`${new Date(sim.now()).toTimeString().slice(0, 8)} game ${sim.hour().toFixed(2)} ${s}`);
@@ -112,6 +113,16 @@ console.log(`body commands: ${body.length} (${(body.length / hours).toFixed(0)}/
   }
   console.log(`lines: ${says.length} said, ${count.size} different; the same line within 2 h: ${rep.length}${rep.length ? ` (${rep.slice(0, 6).join('; ')})` : ''}; same opening twice in a row: ${sameOpen}${sameOpen ? ` (${sameOpenEx.slice(0, 3).join('; ')})` : ''}`);
   console.log(`most said: ${[...count].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([t, c]) => `${c}× "${t}"`).join(', ')}`);
+}
+if (args.includes('--live')) { // (diary-records) the diary read aloud each game day, before the bedtime story, with its lines; the records
+  const cmds = sim.cmds(start);
+  for (const r of rows.filter((x) => x.id === 'diary')) {
+    const story = rows.find((x) => x.id === 'story' && x.gameDay === r.gameDay);
+    const said = cmds.filter((c) => c.op === 'say' && c.at >= r.at && c.at <= r.end).map((c) => `${c.text} [${c.en || '-'}]`);
+    console.log(`diary game day ${r.gameDay}: ${gameHourAt(r.at - start).toFixed(2)}-${gameHourAt(r.end - start).toFixed(2)}, story ${story ? gameHourAt(story.at - start).toFixed(2) : '-'}; ${said.length} lines: ${said.join(' / ')}`);
+  }
+  const days = new Set(rows.map((x) => x.gameDay)).size;
+  console.log(`diary: ${rows.filter((x) => x.id === 'diary').length} reads in ${days} game days (twice a day: ${[...rows.filter((x) => x.id === 'diary').reduce((m, x) => m.set(x.gameDay, (m.get(x.gameDay) || 0) + 1), new Map()).values()].filter((n) => n > 1).length}); records: ${JSON.stringify(Object.fromEntries([...L.live.records.defs.keys()].map((id) => [id, L.live.records.value(id)])))}; record lines said ${sim.brain.memory ? cmds.filter((c) => c.op === 'say' && /kỷ lục|Kỷ lục|cột mốc|Cột mốc|đếm rồi/i.test(c.text)).length : 0}`);
 }
 console.log('the day:');
 for (const r of rows) console.log(`  ${hhmm(r.at)}-${hhmm(r.end)} game ${gameHourAt(r.at - start).toFixed(1)} ${r.title}${r.requestedBy ? ` (cho ${r.requestedBy})` : ''}${r.project ? ` +dự án ${r.project}` : ''} [${r.tree}, ${r.source}] ${r.result}`);
