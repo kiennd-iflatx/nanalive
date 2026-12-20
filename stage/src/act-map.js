@@ -217,7 +217,10 @@ export function createActor(nana, { rand = Math.random } = {}) {
   // up from a seat and on to a standing act there: one step out, clear of the seat (stage-motion2)
   const stepOut = () => {
     const h = nana.heading; const p = nana.hipPoint ? nana.hipPoint() : nana.position;
-    return nana.walkTo({ x: p.x + Math.sin(h) * STEP_OUT, z: p.z + Math.cos(h) * STEP_OUT, facing: h }, { speed: 0.35 });
+    const x = p.x + Math.sin(h) * STEP_OUT; const z = p.z + Math.cos(h) * STEP_OUT;
+    // (owner 20/12: up from the dining chair the step went into the table) a seat with a table before it: no step forward
+    if (nana.blocked && nana.blocked(x, z)) return Promise.resolve(true);
+    return nana.walkTo({ x, z, facing: h }, { speed: 0.35 });
   };
   const actor = {
     get current() { return run?.name || null; },

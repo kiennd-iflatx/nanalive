@@ -13,6 +13,10 @@
 import { seatReach } from '../../stage/src/nana/nana.js';
 import { pose, actEntry, ACT_SPOT } from '../../stage/src/act-map.js';
 
+/** Her body round her hips (m): never inside a piece of furniture, a wall's solid or a yard solid while she stands (owner 20/12). */
+export const BODY_R = 0.2;
+const SEAT_MOVES = /^(sit_down|stand_up|sit_floor_down|stand_up_floor|ual_sit_enter|ual_sit_exit|sit_up_bed|bed_out|lie_down)/;
+
 const between = ([lo, hi], u = Math.random()) => lo + (hi - lo) * u;
 const r1 = (n) => Math.round(n * 10) / 10;
 
@@ -48,7 +52,7 @@ Object.assign(KIND_ACTS, { windmill: ['home_look'], jetty: ['fishing'], hutch: [
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
 
 const RIDE_FWD = 0.05;
-export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null }) {
+export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null, warn = (m) => console.warn(m) }) {
   const R = () => data;
   const nana = stage.nana;
   const spots = stage.spots;
@@ -63,6 +67,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const S = {
     loopOn: true, lastCmdAt: 0, walk: null, hold: null, step: null, micro: null, microGap: 0, loopAt: 0, lastMicro: null,
     faceUntil: 0, nextState: 0, ride: null, animal: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
+    snaps: 0, guardAt: 0, lastAct: null,
   };
   const pos = () => nana.position;
   const show = (act, posture) => { S.shown = { act: act || null, posture: posture || null }; };
@@ -134,6 +139,78 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     }
     return best;
   }
+  /* ── Furniture access (owner 20/12, "đứng xuyên bàn ăn", the 5th-7th time): a spot that names a piece of furniture is an
+   * ACCESS point. A sitting act sits on its seat; a standing act stands at a free point in front of an edge, facing the piece,
+   * never in its footprint (the root: up from the dining chair the actor stepped forward, into the table: tea job, home_look).
+   * The guard in tick() snaps her out of any solid she still ends up in and says where (a data mistake can never show). ── */
+  let solidList = null;
+  // (the seats too: standing, she is never inside a chair either; seated, the guard does not look)
+  const solids = () => (solidList ||= [...(stage.home?.obstacles || []).filter((o) => !o.toggle), ...((stage.data && stage.data.solids) || []).filter((o) => o.kind === 'yard' && !o.toggle)]);
+  const edgeOf = (x, z, o) => { const c = Math.cos(o.rot || 0); const si = Math.sin(o.rot || 0); const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * si; const v = dx * si + dz * c; return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v) - o.d / 2)); };
+  /** The solid her body (r round (x, z)) is in, or null. */
+  /** The front of the seat she is at (where her feet go to sit down onto it), or null. */
+  function seatFront() {
+    const s = nana.atSpot && spots[nana.atSpot]; if (!s || !(s.seat || s.lie)) return null;
+    const e = s.lie && s.sitAt && spots[s.sitAt] ? spots[s.sitAt] : s;
+    const d = seatReach(e.floor ? 'sit_floor_down' : 'sit_down');
+    return { x: e.x + Math.sin(e.facing || 0) * d, z: e.z + Math.cos(e.facing || 0) * d };
+  }
+  function inSolid(x, z, r = BODY_R, heading = null) {
+    const f = heading != null ? seatFront() : null; const atFront = f && Math.hypot(f.x - x, f.z - z) < 0.12;
+    for (const o of solids()) {
+      const e = edgeOf(x, z, o); if (e >= r) continue;
+      if (o.sit && atFront) continue; // (at a seat's front, about to sit down onto it: its own seat is where she goes)
+      // (a seat's or the bed's front, her back to the piece: she is about to sit down onto it, not in it)
+      if (heading != null && e > 0.03 && behind(x, z, o, heading)) continue;
+      return o;
+    }
+    return null;
+  }
+  /** Is the piece's nearest point behind her (facing `heading`)? */
+  function behind(x, z, o, heading) {
+    const c = Math.cos(o.rot || 0); const si = Math.sin(o.rot || 0); const dx = x - o.x; const dz = z - o.z;
+    const u = Math.max(-o.w / 2, Math.min(o.w / 2, dx * c - dz * si)); const v = Math.max(-o.d / 2, Math.min(o.d / 2, dx * si + dz * c));
+    const px = o.x + u * c + v * si; const pz = o.z - u * si + v * c; // (the nearest point back in the world)
+    return (px - x) * Math.sin(heading) + (pz - z) * Math.cos(heading) < 0;
+  }
+  /** A free standing point near (x, z) (clear of every solid by more than her body, walkable), nearest to `prefer`; facing `look`. */
+  function freeNear(x, z, prefer = { x, z }, look = null) {
+    for (let r = 0.15; r <= 2.0; r += 0.1) {
+      let best = null; let bd = Infinity;
+      for (let k = 0; k < 32; k += 1) {
+        const a = (k / 32) * 2 * Math.PI; const px = x + Math.cos(a) * r; const pz = z + Math.sin(a) * r;
+        if (inSolid(px, pz, BODY_R + 0.05) || stage.nav?.blocked?.(px, pz)) continue;
+        const d = Math.hypot(px - prefer.x, pz - prefer.z); if (d < bd) { bd = d; best = { x: px, z: pz }; }
+      }
+      if (best) { const L = look || { x, z }; return { ...best, facing: Math.atan2(L.x - best.x, L.z - best.z) }; }
+    }
+    return null;
+  }
+  /** Where she stands for a STANDING act at spot s: its stand point (a seat's or a bed edge's front) when that is clear of
+   *  every solid, else the free point beside it nearest the seat, facing the piece. null = the spot's own point is fine. */
+  function standPoint(s) {
+    if (!s) return null;
+    const e = s.lie && s.sitAt && spots[s.sitAt] ? spots[s.sitAt] : s;
+    const d = s.seat || s.lie ? seatReach(e.floor ? 'sit_floor_down' : 'sit_down') : 0;
+    const fx = e.x + Math.sin(e.facing || 0) * d; const fz = e.z + Math.cos(e.facing || 0) * d;
+    const o = inSolid(fx, fz);
+    if (!o) return null;
+    return freeNear(fx, fz, e, { x: o.x, z: o.z });
+  }
+  /** (QA, tests) the access rules. */
+  const access = { standPoint: (name) => standPoint(spots[name]), inSolid, freeNear, behind, seatFront };
+  function guard(t) {
+    if (t < S.guardAt) return; S.guardAt = t + 500;
+    if (S.walk || S.ride || nana.walk || nana.bed || S.hold?.until === Infinity) return;
+    const m = nana.motion || ''; const k = pose(m);
+    if ((k !== 'stand' && k !== 'low') || SEAT_MOVES.test(m)) return;
+    const h = nana.hipPoint ? nana.hipPoint() : pos(); const o = inSolid(h.x, h.z, BODY_R, nana.heading);
+    if (!o) return;
+    const f = freeNear(h.x, h.z, h, { x: o.x, z: o.z }); if (!f) return;
+    S.snaps += 1;
+    warn(`[body] guard: in ${o.id} at spot ${nana.atSpot || S.asked || '?'} act ${S.lastAct || m} (${h.x.toFixed(2)}, ${h.z.toFixed(2)}) -> (${f.x.toFixed(2)}, ${f.z.toFixed(2)})`);
+    nana.hipShift?.set(0, 0, 0); nana.position.x = f.x; nana.position.z = f.z; nana.heading = f.facing;
+  }
   /* ── the yard's toys (the game's rigs: swing, seesaw, carousel): she sits on the seat, it moves her ── */
   function startRide(kind, name, sec) {
     const p = pos(); let best = 0; let bd = Infinity;
@@ -204,8 +281,9 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     }
     return runAct(name, sec);
   }
+  const k0 = () => pose(nana.motion || 'idle');
   function runAct(name, sec) {
-    const k = kindOf(name);
+    const k = kindOf(name); S.lastAct = name;
     endWalk(false, 'replaced'); dismount(false);
     S.step = null; S.micro = null;
     const isPosture = R().postures.includes(name);
@@ -229,6 +307,16 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
       }
       const instead = R().sitPostures.includes(name) ? R().sitFallback : STAND_INSTEAD[name] || R().sitFallback;
       play(instead); hold(); S.hold.act = name; return { ok: true };
+    }
+    // a standing act at a seat (up from the chair at the table) or where her body would be in a piece: its access point first
+    const here = nana.atSpot && spots[nana.atSpot];
+    const seated = k0() === 'sit' || k0() === 'floor';
+    const hip = nana.hipPoint ? nana.hipPoint() : pos();
+    const sp = seated && here && (here.seat || here.lie) ? standPoint(here) : (!seated && k0() !== 'lie' && inSolid(hip.x, hip.z) ? (standPoint(here) || freeNear(hip.x, hip.z)) : null);
+    if (sp) {
+      const key = nana.atSpot; S.hold = { until: Infinity, act: null, posture: null };
+      walkTo(sp, null, (ok) => { if (ok && key) { nana.atSpot = key; S.side = here && here.seat ? key : null; } play(name); hold(); });
+      return { ok: true };
     }
     play(name); hold();
     return { ok: true };
@@ -278,6 +366,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   function tick() {
     const t = now();
     if (S.ride) { if (!S.hold && !S.walk) dismount(true); else followRide(); }
+    guard(t);
     if (S.faceUntil && t >= S.faceUntil) { S.faceUntil = 0; nana.face(null); }
     if (S.talkUntil && t >= S.talkUntil) { S.talkUntil = 0; nana.talk(false); }
     if (S.walk) { if (t >= S.walk.until) endWalk(false, 'timeout'); }
@@ -344,5 +433,5 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     show(null, null);
   }
 
-  return { run, tick, followRide, snapshot, describe, spawn, state: S, get shown() { return S.shown; } };
+  return { run, tick, followRide, snapshot, describe, spawn, access, state: S, get shown() { return S.shown; } };
 }

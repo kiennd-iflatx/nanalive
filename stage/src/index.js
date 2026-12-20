@@ -157,6 +157,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const obstacles = built ? [] : [...(home?.obstacles || [])]; // (the house uses paths, not steering)
   const nana = createNana({ look, spots, obstacles, rand });
   if (nav) nana.planner = (from, to) => nav.path(from.x, from.z, to.x, to.z);
+  if (nav) nana.blocked = (x, z) => nav.blocked(x, z); // (the actor's step out of a seat never goes into the table: act-map.js stepOut)
   // hooks a hand can reach for (nana.reach): the home's ('stove.pot', 'pot', 'door.handle'…) + the caller's
   const hooks = { ...(built?.hooks || {}), ...(home?.hooks || {}) };
   if (built) for (const [k, o] of Object.entries(built.hooks)) { const short = k.split('.').slice(1).join('.'); if (short && !hooks[short]) hooks[short] = o; }
