@@ -1,1 +1,2 @@
 copied from ZooOnline 728a645e (branch ui-v2-kit) on 2026-12-19
+fpv-sky.js, fpv-horizon.js copied 20/12 (far view: dome, sun/moon, clouds, stars, painted forest/hills/mountains ring)

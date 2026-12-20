@@ -82,6 +82,8 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   wetGround.rotation.x = -Math.PI / 2; wetGround.position.y = 0.004; wetGround.name = 'wetGround'; wetGround.receiveShadow = true; wetGround.visible = false;
   group.add(wetGround);
   const snowWhite = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x1a1e26 });
+  // (the roof's snow copy lies 0.06 over the roof and the barge boards at the gable edges: pulled toward the camera in depth so the two never z-fight)
+  snowWhite.polygonOffset = true; snowWhite.polygonOffsetFactor = -4; snowWhite.polygonOffsetUnits = -4;
   const coverMat = new THREE.MeshLambertMaterial({ color: 0xf6f8fc, emissive: 0x1a1e26 }); // (the ground's: its colour goes from grass to white)
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), coverMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.007; ground.name = 'snowCover'; ground.receiveShadow = true; ground.visible = false;

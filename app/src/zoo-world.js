@@ -33,6 +33,7 @@ import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/pai
 import { app } from '../game-copy/client/src/game/player.js';
 import { createStage } from '../../stage/src/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
+import { updateFpvSky } from '../game-copy/client/src/game/fpv-sky.js';
 import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smoke.js';
 import { buildZooYard } from './zoo-yard.js';
 import { startYardAnimals } from './zoo-animals.js';
@@ -169,7 +170,26 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   app.player = { g: stage.nana.object3d, name: 'Nana', id: 'nana' };
   snowify(world.staticRoot);
   const roofSnow = new Set(); // the stage's snow on the roofs and caps: one shared lambert, soft off-white by day, the old bright by night
-  sscene.traverse((o) => { if (o.isMesh && (o.name === 'snowRoof' || o.name === 'snowCap')) roofSnow.add(o.material); });
+  sscene.traverse((o) => { if (o.isMesh && (o.name === 'snowRoof' || o.name === 'snowCap')) { roofSnow.add(o.material); if (o.name === 'snowRoof') o.receiveShadow = false; } }); // (the roof's snow copy takes no shadow map: its stair-stepped shadow edge shimmered along the gable edges)
+  // the far view is the game's own (its eye-level view): the faceted sky dome, the sun / moon block, clouds, stars and the painted ring of
+  // forest, hills and far mountains (game/fpv-sky.js + fpv-horizon.js, as the game's 3rd-person view draws them); the far plane covers it
+  engine.setFarLimit(230);
+  let farSnow = null; // the land ring's own shader (a picture): in snow it whitens by the same cover
+  const farSnowU = { value: 0 };
+  function snowFar() {
+    const root = engine.scene.getObjectByName('fpvSky'); if (!root || farSnow === root) return;
+    farSnow = root;
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.haze) return;
+      const m = o.material, was = m.onBeforeCompile;
+      m.onBeforeCompile = (sh) => {
+        was(sh); sh.uniforms.uSnowFar = farSnowU;
+        sh.fragmentShader = 'uniform float uSnowFar;\n' + sh.fragmentShader.replace('gl_FragColor.rgb = mix(gl_FragColor.rgb, uHorizon',
+          'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 0.99) * diffuse, uSnowFar * 0.8);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHorizon');
+      };
+      m.customProgramCacheKey = () => 'fpvHorizonSnow'; m.needsUpdate = true;
+    });
+  }
   const animalsLook = stage.animals ? gameLooks(stage.animals) : () => {};
 
   // the stage's states the Zoo yard shows: the washing on the Zoo line, the eggs in the Zoo coop's nest
@@ -233,6 +253,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     const nt = Math.min(1, Math.max(0, Ambience.night || 0)); snowNightU.value = nt;
     for (const m of roofSnow) { m.color.setRGB(0.86 + 0.1 * nt, 0.89 + 0.09 * nt, 0.93 + 0.06 * nt); m.emissive.setRGB(0.02 + 0.08 * nt, 0.025 + 0.09 * nt, 0.035 + 0.105 * nt); }
     snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
+    updateFpvSky(dt, engine.camera, engine); snowFar(); farSnowU.value = snowU.value;
   }
   return { engine, world, stage, yard, yardLife, update };
 }
