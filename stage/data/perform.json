@@ -1,0 +1,220 @@
+{
+ "_doc": "Donation ops the live page runs (app/src/perform-v2.js). fx {op:\"fx\", kind, sec?}; dance {op:\"dance\", id? (none or \"random\": one not danced last, never \"pets\" by chance), sec? (default: one round)}; wear {op:\"wear\", item (null | \"default\": all off), slot? (with item null: only that slot off)}. An outfit brings its hat / scarf (\"with\").",
+ "fx": [
+  {
+   "kind": "hearts",
+   "sec": 6
+  },
+  {
+   "kind": "confetti",
+   "sec": 5
+  },
+  {
+   "kind": "sparkles",
+   "sec": 6
+  },
+  {
+   "kind": "fireworks",
+   "sec": 12
+  }
+ ],
+ "fxSec": [
+  2,
+  30
+ ],
+ "dances": [
+  {
+   "id": "step_clap",
+   "vi": "Bước nhún vỗ tay",
+   "en": "Step and clap",
+   "sec": 12,
+   "cam": "full"
+  },
+  {
+   "id": "arms_wave",
+   "vi": "Vẫy tay trên cao",
+   "en": "Hands in the air",
+   "sec": 10.2,
+   "cam": "full"
+  },
+  {
+   "id": "chicken",
+   "vi": "Điệu gà con",
+   "en": "Chicken dance",
+   "sec": 10.35,
+   "cam": "full"
+  },
+  {
+   "id": "twist",
+   "vi": "Điệu twist",
+   "en": "The twist",
+   "sec": 11.2,
+   "cam": "full"
+  },
+  {
+   "id": "disco",
+   "vi": "Disco chỉ tay",
+   "en": "Disco point",
+   "sec": 10.5,
+   "cam": "full"
+  },
+  {
+   "id": "bunny",
+   "vi": "Thỏ con nhảy",
+   "en": "Bunny hop",
+   "sec": 11.7,
+   "cam": "wide"
+  },
+  {
+   "id": "swim",
+   "vi": "Bơi trên cạn",
+   "en": "Swimming on land",
+   "sec": 11,
+   "cam": "full"
+  },
+  {
+   "id": "twirl",
+   "vi": "Xoay múa ba lê",
+   "en": "Ballet twirl",
+   "sec": 11,
+   "cam": "full"
+  },
+  {
+   "id": "heart",
+   "vi": "Tay trái tim",
+   "en": "Heart hands",
+   "sec": 10.8,
+   "cam": "full"
+  },
+  {
+   "id": "pets",
+   "vi": "Nhảy cùng chó mèo",
+   "en": "Dance with the pets",
+   "sec": 11.5,
+   "cam": "wide",
+   "pets": true
+  }
+ ],
+ "danceSec": [
+  4,
+  45
+ ],
+ "wardrobe": [
+  {
+   "id": "straw_hat",
+   "slot": "hat",
+   "vi": "Mũ rơm",
+   "en": "Straw hat"
+  },
+  {
+   "id": "wool_hat",
+   "slot": "hat",
+   "vi": "Mũ len",
+   "en": "Wool hat"
+  },
+  {
+   "id": "santa_hat",
+   "slot": "hat",
+   "vi": "Mũ Noel",
+   "en": "Santa hat"
+  },
+  {
+   "id": "rain_hat",
+   "slot": "hat",
+   "vi": "Mũ đi mưa",
+   "en": "Rain hat"
+  },
+  {
+   "id": "flower_crown",
+   "slot": "hat",
+   "vi": "Vòng hoa",
+   "en": "Flower crown"
+  },
+  {
+   "id": "party_hat",
+   "slot": "hat",
+   "vi": "Mũ tiệc",
+   "en": "Party hat"
+  },
+  {
+   "id": "crown",
+   "slot": "hat",
+   "vi": "Vương miện",
+   "en": "Crown"
+  },
+  {
+   "id": "chef_hat",
+   "slot": "hat",
+   "vi": "Mũ đầu bếp",
+   "en": "Chef's hat"
+  },
+  {
+   "id": "cat_ears",
+   "slot": "hat",
+   "vi": "Băng đô tai mèo",
+   "en": "Cat ears"
+  },
+  {
+   "id": "bunny_ears",
+   "slot": "hat",
+   "vi": "Băng đô tai thỏ",
+   "en": "Bunny ears"
+  },
+  {
+   "id": "scarf_red",
+   "slot": "neck",
+   "vi": "Khăn len đỏ",
+   "en": "Red scarf"
+  },
+  {
+   "id": "scarf_green",
+   "slot": "neck",
+   "vi": "Khăn len xanh",
+   "en": "Green scarf"
+  },
+  {
+   "id": "raincoat",
+   "slot": "outfit",
+   "vi": "Áo mưa vàng",
+   "en": "Yellow raincoat",
+   "with": [
+    "rain_hat"
+   ]
+  },
+  {
+   "id": "holiday_red",
+   "slot": "outfit",
+   "vi": "Đồ Noel đỏ",
+   "en": "Red holiday outfit",
+   "with": [
+    "santa_hat"
+   ]
+  },
+  {
+   "id": "winter_sweater",
+   "slot": "outfit",
+   "vi": "Áo len mùa đông",
+   "en": "Winter sweater",
+   "with": [
+    "wool_hat",
+    "scarf_green"
+   ]
+  },
+  {
+   "id": "sailor",
+   "slot": "outfit",
+   "vi": "Đồ thủy thủ",
+   "en": "Sailor outfit",
+   "with": []
+  },
+  {
+   "id": "party_dress",
+   "slot": "outfit",
+   "vi": "Đồ tiệc hồng",
+   "en": "Pink party outfit",
+   "with": [
+    "party_hat"
+   ]
+  }
+ ]
+}
