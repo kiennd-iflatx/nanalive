@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { infoLines, clockText } from '../src/ui-info.js';
 import { checkStudy } from '../src/ui-study.js';
-import { checkPoll } from '../src/ui-poll.js';
+import { checkPoll, createPollPanel, POLL_GRACE_MS } from '../src/ui-poll.js';
 import { checkNames, animalIds } from '../src/ui-names.js';
 import { mmss, toMs, flagOn } from '../src/ui-kit.js';
 import { inWindow, activeHoliday, createHolidayDecor } from '../src/holiday-decor.js';
@@ -112,4 +112,22 @@ test('i18n: the info strip and the poll carry the English lines; the fixed words
   setLangMode('en'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Hi']);
   setLangMode('both');
   for (const k of ['phase', 'weather']) for (const v of Object.values(T[k])) assert.ok(v.vi && v.en);
+});
+
+// (owner live test 20/12: the brain restarted mid-poll; the panel stayed at 00:00 for ever)
+function fakeDoc() {
+  const mk = () => { const e = { style: { setProperty() {} }, children: [], textContent: '', className: '', append(...k) { this.children.push(...k); } }; e.ownerDocument = doc; return e; };
+  const doc = { createElement: mk };
+  return doc;
+}
+test('poll panel: hides itself after endsAt + grace when no end came; an "off" (brain hello) clears it at once', () => {
+  let t = 1_797_000_000_000;
+  const doc = fakeDoc(); const root = doc.createElement('div');
+  const panel = createPollPanel({ root, now: () => t });
+  const poll = { op: 'poll', question: 'Trà gừng hay trà hoa cúc?', options: ['trà gừng', 'trà hoa cúc'], endsAt: t + 90_000, votes: {} };
+  assert.equal(panel.run(poll).ok, true); assert.equal(panel.el.style.opacity, '1');
+  t += 90_000 + POLL_GRACE_MS - 1; panel.tick(); assert.equal(panel.el.style.opacity, '1', 'still inside the grace');
+  t += 2; panel.tick(); assert.equal(panel.el.style.opacity, '0', 'dead panel gone');
+  panel.run({ ...poll, endsAt: t + 60_000 }); assert.equal(panel.el.style.opacity, '1');
+  panel.run({ op: 'poll', off: true }); assert.equal(panel.el.style.opacity, '0', 'the clear sent on (re)connect');
 });

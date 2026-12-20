@@ -99,7 +99,8 @@ export class Polls {
     this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}), ...(oEn.some(Boolean) ? { optionsEn: oEn } : {}) });
   }
 
-  onHello(now) { if (this.active) this.push(now, true); }
+  // (live 20/12: the brain restarted mid-poll, the page kept a dead panel at 00:00) a page that connects hears the poll as it stands, or a clear
+  onHello(now) { if (this.active) this.push(now, true); else this.live.send({ op: 'poll', off: true }); }
 
   // a question of the data that fits now (hour of the game, its job can run now), or null
   pickItem(now) {

@@ -25,7 +25,9 @@ export function parsePerform(raw) {
     return { ok: true, args: { kind: raw.kind, sec: fxSec(raw.kind, raw.sec) } };
   }
   if (op === 'dance') {
-    const id = raw.id == null || raw.id === '' || raw.id === 'random' ? null : String(raw.id).replace(/^dance_/, '');
+    // the brain's wire: {t:'cmd', id: <the command's own id>, op:'dance', dance?: <dance id>}; the lab / older form {op, id: <dance id>} still works
+    const want = raw.t === 'cmd' ? raw.dance : (raw.dance ?? raw.id);
+    const id = want == null || want === '' || want === 'random' ? null : String(want).replace(/^dance_/, '');
     if (id && !DANCE_IDS.includes(id)) return { ok: false, why: `dance id: ${DANCE_IDS.join('|')}` };
     const s = Number(raw.sec);
     return { ok: true, args: { id, sec: Number.isFinite(s) && s > 0 ? Math.min(DANCE_SEC_MAX, Math.max(DANCE_SEC_MIN, s)) : null } };

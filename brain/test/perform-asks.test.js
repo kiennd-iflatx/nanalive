@@ -73,7 +73,7 @@ test('on the brain (no model): "đổi nón đi" wears another hat on camera (sp
   const hat = L.wear.current().hat;
   assert.ok(/_hat$|crown|_ears$/.test(hat || ''), `a hat on: ${hat}`);
   assert.ok(c.some((x) => x.op === 'wear' && x.item === hat && x.slot === 'hat'), 'the wear op');
-  assert.ok(c.some((x) => x.op === 'dance' && x.id === 'twirl'), 'a spin');
+  assert.ok(c.some((x) => x.op === 'dance' && x.dance === 'twirl'), 'a spin');
   assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'confetti'), 'confetti');
   assert.ok(c.some((x) => x.op === 'say' && /Bin/.test(x.text) && !/mỗi cái nón/.test(x.text)), 'a line');
   assert.equal(L.director.stats.calls, calls, 'no model call (the director asked nothing)');
@@ -249,4 +249,25 @@ test('promises: "xong ly trà là Nana thay đồ" is a real queued wear that ru
   assert.equal(L.promised.length, 0);
   const worn = Object.values(L.wear.current()).filter(Boolean);
   for (const id of worn) assert.ok(ITEMS.has(id), id);
+});
+
+// (owner live test 20/12 23:38: "dance please" -> the page refused: the dance id field was the command's own id)
+test('the dance op keeps the command id and carries the dance id as `dance`; the page reads it (after a hello too), never takes the command id for a dance', async () => {
+  const { makeCmd } = await import('../src/protocol.js');
+  const { parsePerform } = await import('../../app/src/perform-ops.js');
+  const plain = makeCmd('dance', { sec: 12 }, 'abc123xyz');
+  assert.equal(plain.id, 'abc123xyz'); assert.equal(plain.dance, undefined);
+  assert.deepEqual(parsePerform(plain).args, { id: null, sec: 12 }, 'no dance named: one of hers');
+  const named = makeCmd('dance', { id: 'chicken', sec: 10 }, 'q9');
+  assert.equal(named.id, 'q9'); assert.equal(named.dance, 'chicken');
+  assert.deepEqual(parsePerform(named).args, { id: 'chicken', sec: 10 });
+  const sim = await onJob('read');
+  sim.send({ t: 'hello', who: 'nana' });
+  await sim.advance(2e3);
+  const t0 = sim.now();
+  sim.chat('Tom', 'dance please');
+  await sim.advance(30e3);
+  const d = sim.cmds(t0).filter((x) => x.op === 'dance');
+  assert.ok(d.length, 'a dance after a reconnect');
+  for (const c of d) assert.ok(parsePerform(c).ok, JSON.stringify(c));
 });

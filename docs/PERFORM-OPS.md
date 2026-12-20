@@ -6,7 +6,7 @@ The brain sends these as page commands (`{t:"cmd", id, op, ...}`); the page answ
 
 ## Ops
 - `{op:"fx", kind, sec?}`: sec 2–30 (default per kind below). Asked again while it runs: it lasts longer. Fireworks also take the camera (a low shot with her and the sky; brighter and more rockets at night).
-- `{op:"dance", id?, sec?}`: no id or `"random"`: one not danced last time (never `pets` by chance). sec 4–45 (default: one round = the sec below; longer loops it). She stops what she does (it is her act for sec, then her life goes on); the camera takes her whole body.
+- `{op:"dance", dance? (the dance id; `id` is the command id on the wire), sec?}`: no id or `"random"`: one not danced last time (never `pets` by chance). sec 4–45 (default: one round = the sec below; longer loops it). She stops what she does (it is her act for sec, then her life goes on); the camera takes her whole body.
 - `{op:"wear", item, slot?}`: puts an item on (its slot's old item off); an outfit brings its hat / scarf ("with"). `item:null` or `"default"`: everything off (her own cap and clothes); `{item:null, slot:"hat"}`: only that slot off. A puff and glints hide the change; a hat pops in. Stays on until changed; a page reload starts in her own clothes (the brain sends it again if it wants).
 
 ## fx kinds

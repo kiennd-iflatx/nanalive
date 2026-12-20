@@ -66,7 +66,7 @@ export const ROWS = [
   { text: 'thay đồ', what: 'thay đồ (không "đi")', say: 'now', face: true, act: null, op: { op: 'wear', item: /^(sailor|party_dress|winter_sweater|holiday_red)$/ }, line: /Bin/ },
   { text: 'mặc áo mưa đi', what: 'mặc áo mưa', say: 'now', face: true, act: null, op: { op: 'wear', item: /^raincoat$/ }, line: /áo mưa/ },
   { text: 'dance please', what: 'nhờ múa (Anh)', say: 'now', face: true, act: null, op: { op: 'dance' }, line: /Bin|Đợi|bận/ },
-  { text: 'nhảy điệu gà đi', what: 'nhảy điệu gà con', say: 'now', face: true, act: null, op: { op: 'dance', id: /^chicken$/ }, line: /[Đđ]iệu gà|Bin|Đợi|bận/ },
+  { text: 'nhảy điệu gà đi', what: 'nhảy điệu gà con', say: 'now', face: true, act: null, op: { op: 'dance', dance: /^chicken$/ }, line: /[Đđ]iệu gà|Bin|Đợi|bận/ },
   { text: 'vuốt mèo', what: 'vuốt mèo (không "đi")', say: 'now', face: true, act: /life_hug_pet/, line: /mèo|Bin/, noLine: /hỏi khó/ },
   { text: 'ôm chó đi', what: 'ôm chó (ra hiên)', say: 'now', face: true, act: /life_hug_pet/, line: /[Cc]ún|Bin/ },
   { text: 'pet the cat', what: 'vuốt mèo (Anh)', say: 'now', face: true, act: /life_hug_pet/, line: /cat|kitty|Bin/ },

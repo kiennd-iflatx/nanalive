@@ -310,3 +310,30 @@ test('poll votes (live 20/12: "A đi" and "Singing a song" counted nothing): par
   const got = Object.fromEntries(Object.keys(want).map((t) => [t, P.parseVote(t)]));
   assert.deepEqual(got, want);
 });
+
+// (owner live test 20/12: a brain restart left the page's poll panel at 00:00; "A" typed after it counted nothing)
+test('polls: a page that connects while no poll runs is told {off:true} (a stale panel vanishes); with a poll it gets the poll as it stands', async () => {
+  const { sim, L } = mk();
+  await sim.start();
+  const t0 = sim.now();
+  sim.send({ t: 'hello', who: 'nana' });
+  await sim.advance(2000);
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'poll' && c.off), 'a clear after the hello');
+  L.live.polls.start({ question: 'Trà gừng hay trà hoa cúc?', options: [{ label: 'trà gừng' }, { label: 'trà hoa cúc' }], onWin: () => true }, sim.now());
+  const t1 = sim.now();
+  sim.send({ t: 'hello', who: 'nana' });
+  await sim.advance(2000);
+  const got = sim.cmds(t1).filter((c) => c.op === 'poll');
+  assert.ok(got.length && !got.at(-1).off && got.at(-1).options.length === 2, 'the poll again');
+});
+
+test('polls: with no poll running a lone "A" is not a vote (parseVote -1, onVote false) and is answered as plain chat, never silently eaten as a vote', async () => {
+  const { sim, L } = mk();
+  await sim.start();
+  assert.equal(L.live.polls.parseVote('A'), -1);
+  assert.equal(L.live.polls.onVote('Bin', 'A', sim.now()), false);
+  const t0 = sim.now();
+  sim.chat('Bin', 'A');
+  await sim.advance(20e3);
+  assert.ok(!sim.cmds(t0).some((c) => c.op === 'poll' && !c.off), 'no poll started by a stray vote');
+});

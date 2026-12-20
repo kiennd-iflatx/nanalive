@@ -8,6 +8,8 @@
 import { CARD, div, useUnit, clip, mmss, toMs, T, tx, setPair } from './ui-kit.js';
 
 export const POLL_OPS = ['poll'];
+/** (live 20/12: a brain restart left a panel at 00:00 for ever) the panel hides itself this long after endsAt when no end / result came */
+export const POLL_GRACE_MS = 6000;
 
 /** -> { ok:true, off:true } | { ok:true, question, options:[{text, votes, pct}], endsAt|null, total } | { ok:false, why } */
 export function checkPoll(raw) {
@@ -71,7 +73,10 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
       cur = c; draw(); el.style.opacity = '1';
       return c;
     },
-    tick() { paintFoot(); },
+    tick() {
+      if (cur && cur.endsAt && now() > cur.endsAt + POLL_GRACE_MS) { cur = null; el.style.opacity = '0'; return; }
+      paintFoot();
+    },
     hide() { cur = null; el.style.opacity = '0'; },
   };
 }

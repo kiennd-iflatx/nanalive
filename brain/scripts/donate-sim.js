@@ -38,6 +38,6 @@ for (const c of sim.cmds(t0)) {
   else if (c.op === 'act') console.log(`${s}  act  ${c.name}${c.sec ? ` ${c.sec}s` : ''}`);
   else if (c.op === 'activity') console.log(`${s}  card "${c.text}" cam ${c.cam}`);
   else if (c.op === 'face') console.log(`${s}  face ${c.name}`);
-  else { const { t, id, at: _a, op, ...f } = c; void t; void _a; console.log(`${s}  ${op.padEnd(8)} ${JSON.stringify(op === 'dance' ? { id, ...f } : f)}`); }
+  else { const { t, id, at: _a, op, ...f } = c; void t; void id; void _a; console.log(`${s}  ${op.padEnd(8)} ${JSON.stringify(op === 'dance' ? { dance: c.dance, ...f } : f)}`); }
 }
 console.log(`stats ${JSON.stringify(D.stats)}; records: donations ${L.live.records.value('donations')}, top fan ${JSON.stringify(L.live.records.top('topFan'))}; next job: ${L.decision.ready?.entry?.id || L.job?.id} ${L.job?.title || ''}`);

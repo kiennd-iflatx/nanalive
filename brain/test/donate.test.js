@@ -154,7 +154,7 @@ test('the page ops: fx / dance / wear / pet_slap (optional for an old page, valu
   assert.deepEqual((({ kind, sec }) => ({ kind, sec }))(makeCmd('fx', { kind: 'fireworks', sec: 99 })), { kind: 'fireworks', sec: 10 });
   assert.equal(makeCmd('fx', { kind: 'bomb' }).kind, 'hearts');
   const d = makeCmd('dance', { id: 'party<script>', sec: 12, with: ['dog', 'cat', 'tiger'] });
-  assert.deepEqual([d.id, d.sec, d.with], ['partyscript', 12, ['dog', 'cat']]);
+  assert.deepEqual([d.dance, d.sec, d.with], ['partyscript', 12, ['dog', 'cat']]);
   assert.deepEqual(makeCmd('pet_slap', { by: ['tiger'] }).by, ['cat', 'dog']);
   const sim = await mk();
   const L = sim.brain.bt; const D = L.live.donate;
@@ -164,7 +164,7 @@ test('the page ops: fx / dance / wear / pet_slap (optional for an old page, valu
   await sim.advance(2 * 60e3, () => !D.queue.length && !D.cur);
   let c = sim.cmds(t0);
   assert.ok(c.some((x) => x.op === 'wear' && x.item === 'scarf_blue'), 'the blue scarf (the same wear op as the weather outfit; one scarf a colour)');
-  assert.ok(c.some((x) => x.op === 'dance' && x.id === 'disco'), 'the robot dance is the page\'s disco');
+  assert.ok(c.some((x) => x.op === 'dance' && x.dance === 'disco'), 'the robot dance is the page\'s disco');
   assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'sparkles'));
   assert.ok(L.job?.requestedBy === 'Mai' || L.decision.ready?.requestedBy === 'Mai' || L.history.rows.some((r) => r.requestedBy === 'Mai'), 'the dish to cook next');
   const t1 = sim.now();

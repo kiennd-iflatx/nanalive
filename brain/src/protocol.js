@@ -214,7 +214,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       break;
     case 'fx': c.kind = FX_KINDS.includes(fields.kind) ? fields.kind : 'hearts'; c.sec = Math.max(1, Math.min(10, num(fields.sec) ?? 3)); break;
     case 'dance':
-      { const id = String(fields.id || '').replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (id && id !== 'random') c.id = id; } // (none: the page picks one of hers)
+      { const id = String(fields.id || '').replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (id && id !== 'random') c.dance = id; } // (none: the page picks one of hers; NOT c.id: that is the command's own id, done answers it)
       c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
       if (Array.isArray(fields.with)) { const w = fields.with.filter((x) => PETS.includes(x)); if (w.length) c.with = w; }
       break;
