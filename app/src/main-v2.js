@@ -129,7 +129,7 @@ if (STREAM) {
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch (e) { console.warn('[nana] silent tone:', e.message); }
 }
-const sound = startSound({ stage, camera }); // the place's own sound under the music (app-sound, WebAudio; ?sound=0: none)
+const sound = startSound({ stage, camera, beat: () => beatNow() }); // the place's own sound under the music (app-sound, WebAudio; ?sound=0: none; her hum on the music's beat)
 const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: audio.currentTime * music.bpm / 60, bpm: music.bpm, playing: true } : null);
 
 /* ── Body + the brain's link ── */
