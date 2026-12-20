@@ -135,7 +135,8 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       if (key) { if (!L.lines(key).length) return { ok: false, why: `no lines ${key}` }; add({ say: { key }, ...first }); continue; }
       const t = safeText(s.text ?? (typeof s.say === 'string' ? s.say : s.say?.text));
       if (!t) return { ok: false, why: 'unsafe or empty line' };
-      add({ say: { text: t }, ...first });
+      const tEn = safeText(s.textEn ?? s.en); // (i18n) the English line, same call
+      add({ say: { text: t, ...(tEn ? { en: tEn } : {}) }, ...first });
       continue;
     }
     const r = stepOf({ ...s, [kind]: s[kind] ?? s.name ?? s.spot ?? s.id });
@@ -144,7 +145,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
   }
   if (out.length > PLAN_LIMITS.steps + 4) return { ok: false, why: 'too many steps' };
   if (secs > PLAN_LIMITS.totalSec && !asked) return { ok: false, why: `too long (${secs} s)` };
-  for (const k of ['say', 'line']) if (typeof raw[k] === 'string' && raw[k].trim()) { const t = safeText(raw[k]); if (!t) return { ok: false, why: 'unsafe line' }; if (says >= PLAN_LIMITS.says) break; says += 1; out.unshift({ say: { text: t }, first: true }); }
+  for (const k of ['say', 'line']) if (typeof raw[k] === 'string' && raw[k].trim()) { const t = safeText(raw[k]); if (!t) return { ok: false, why: 'unsafe line' }; if (says >= PLAN_LIMITS.says) break; says += 1; const tEn = k === 'say' ? safeText(raw.sayEn) : null; out.unshift({ say: { text: t, ...(tEn ? { en: tEn } : {}) }, first: true }); }
   let job = null;
   if (raw.job) {
     if (!allowJob) return { ok: false, why: 'no job here' };

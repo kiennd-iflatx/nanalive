@@ -47,3 +47,33 @@ export function toMs(v) {
   if (!Number.isFinite(n) || n <= 0) return null;
   return n < 4e10 ? n * 1000 : n;
 }
+
+// ---- two languages (owner 20/12): fixed words in ui-text.json ({vi, en}); the English line is smaller, under the Vietnamese ----
+import TEXT from './ui-text.json' with { type: 'json' };
+export const T = TEXT;
+/** ?lang=vi | en shows one language; anything else (default) both. */
+export const langMode = (query) => { const v = query && query.get ? query.get('lang') : null; return v === 'vi' || v === 'en' ? v : 'both'; };
+let MODE = 'both';
+export const setLangMode = (m) => { MODE = m === 'vi' || m === 'en' ? m : 'both'; };
+/** { vi, en } with {n}-style placeholders filled. */
+export const tx = (entry, vars = {}) => {
+  const fill = (s) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  return { vi: fill(entry.vi), en: fill(entry.en) };
+};
+/** The lines to show for a bilingual pair under the mode: [{ text, en:boolean }] (the English one is small). */
+export function pair(vi, en) {
+  const v = clip(vi, 400), e = clip(en, 400);
+  if (MODE === 'vi' || !e) return v ? [{ text: v, en: false }] : [];
+  if (MODE === 'en') return [{ text: e, en: true }];
+  return [...(v ? [{ text: v, en: false }] : []), ...(e && e !== v ? [{ text: e, en: true }] : [])];
+}
+/** Writes a pair into an element: the Vietnamese line, the English one under it, smaller and softer. */
+export function setPair(el, vi, en, { enSize = '80%', enColor = null } = {}) {
+  const doc = el.ownerDocument;
+  el.textContent = '';
+  for (const l of pair(vi, en)) {
+    const d = doc.createElement('div'); d.textContent = l.text;
+    if (l.en) { d.style.fontSize = enSize; d.style.fontWeight = '700'; d.style.opacity = '0.82'; if (enColor) d.style.color = enColor; }
+    el.append(d);
+  }
+}

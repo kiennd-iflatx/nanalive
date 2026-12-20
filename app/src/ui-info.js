@@ -6,24 +6,28 @@
  *   info.update({ hour, phase, weather, night, doing, music })   (every second is enough: DOM is written only when a text changes)
  *   info.show() / info.hide()       infoLines(data) -> the strings (pure, tested)
  */
-import { CARD, div, useUnit, clip } from './ui-kit.js';
+import { CARD, div, useUnit, clip, T, setPair, tx } from './ui-kit.js';
 
-export const PHASE_NAME = { morning: 'Sáng', afternoon: 'Chiều', evening: 'Hoàng hôn', night: 'Đêm' };
+// (i18n) the fixed words are in ui-text.json, both languages; the job title (vi + en) comes from the brain's activity card
+export const PHASE_NAME = Object.fromEntries(Object.entries(T.phase).map(([k, v]) => [k, v.vi]));
+export const PHASE_EN = Object.fromEntries(Object.entries(T.phase).map(([k, v]) => [k, v.en]));
 export const PHASE_ICON = { morning: 'dawn', afternoon: 'sun', evening: 'dusk', night: 'moon' };
-export const WEATHER_NAME = { clear: 'Trời quang', rain: 'Mưa', snow: 'Tuyết' };
-export const HINT = 'Chat để nói chuyện với Nana · chat to talk to Nana';
+export const WEATHER_NAME = Object.fromEntries(Object.entries(T.weather).map(([k, v]) => [k, v.vi]));
+export const WEATHER_EN = Object.fromEntries(Object.entries(T.weather).map(([k, v]) => [k, v.en]));
+export const HINT = `${T.hint.vi} · ${T.hint.en.toLowerCase()}`;
 
 const pad = (n) => String(n).padStart(2, '0');
 /** The hour (0..24 fractional) as "HH:MM". */
 export const clockText = (h) => { const m = Math.floor((((Number(h) || 0) % 24) + 24) % 24 * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 
 /** The lines and icon keys of the strip, from plain data (pure). */
-export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', night = false, doing = '', music = '' } = {}) {
+export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', night = false, doing = '', doingEn = '', music = '' } = {}) {
   const wKey = weather === 'rain' ? 'rain' : weather === 'snow' ? 'snow' : night ? 'star' : 'sun';
   return {
     time: clockText(hour), phase: PHASE_NAME[phase] || '', phaseIcon: PHASE_ICON[phase] || 'sun',
     weather: WEATHER_NAME[weather] || WEATHER_NAME.clear, weatherIcon: wKey,
-    doing: clip(doing, 48), music: clip(music, 44),
+    phaseEn: PHASE_EN[phase] || '', weatherEn: WEATHER_EN[weather] || WEATHER_EN.clear,
+    doing: clip(doing, 48), doingEn: clip(doingEn, 64), music: clip(music, 44),
   };
 }
 
@@ -36,9 +40,9 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
   const row = (name, style = {}) => { const r = div(doc, `ui-info-${name}`, { display: 'flex', alignItems: 'center', gap: 'calc(var(--u) * 0.45)', whiteSpace: 'nowrap', overflow: 'hidden', ...style }, el); rows[name] = r; return r; };
   const ico = (key) => { const i = icon(key); if (i) { i.style.width = 'calc(var(--u) * 1.5)'; i.style.height = 'calc(var(--u) * 1.5)'; i.style.flex = 'none'; } return i; };
   const set = (name, key, build) => { if (last[name] === key) return; last[name] = key; rows[name].textContent = ''; build(rows[name]); };
-  row('clock'); row('doing', { color: '#6b3a17' }); row('music', { color: '#7a5636', fontWeight: '700' });
+  row('clock'); row('clockEn', { fontSize: '80%', fontWeight: '700', opacity: '0.82', paddingLeft: 'calc(var(--u) * 0.2)' }); row('doing', { color: '#6b3a17' }); row('music', { color: '#7a5636', fontWeight: '700' });
   const hint = div(doc, 'ui-info-hint', { ...CARD, position: 'absolute', left: '1.2%', bottom: '2.2%', zIndex: '5', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.8)', fontSize: 'calc(var(--u) * 0.95)', background: 'rgba(255,248,231,.88)', transition: 'opacity .6s ease' }, root);
-  hint.textContent = `💬 ${HINT}`;
+  const hintT = tx(T.hint); setPair(hint, `💬 ${hintT.vi}`, hintT.en, { enSize: '85%' });
   const text = (t) => { const s = doc.createElement('span'); s.textContent = t; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; return s; };
   return {
     el, hint,
@@ -50,8 +54,14 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
         const b = ico(L.weatherIcon); if (b) r.append(b);
         r.append(text(L.weather));
       });
+      set('clockEn', `${L.phaseEn}|${L.weatherEn}`, (r) => { r.append(text(`${L.phaseEn} · ${L.weatherEn}`)); });
       rows.doing.style.display = L.doing ? 'flex' : 'none';
-      set('doing', L.doing, (r) => { if (L.doing) r.append(text(`🌿 ${L.doing}`)); });
+      set('doing', `${L.doing}|${L.doingEn}`, (r) => { // (i18n) the job title in plain words, the English one smaller under it
+        if (!L.doing) return;
+        r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0';
+        r.append(text(`🌿 ${L.doing}`));
+        if (L.doingEn) { const e = text(L.doingEn); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; e.style.maxWidth = '100%'; r.append(e); }
+      });
       rows.music.style.display = L.music ? 'flex' : 'none';
       set('music', L.music, (r) => { if (L.music) { const i = ico('music'); if (i) r.append(i); r.append(text(L.music)); } });
     },

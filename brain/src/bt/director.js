@@ -136,7 +136,7 @@ export class Director {
     this.planAt.push(now); this.stats.plans += 1;
     this.last = { plan, source, who, trigger };
     const vars = { who: who || 'bạn' };
-    for (const s of plan.steps.filter((x) => x.say && x.first)) L.say(s.say.key ? L.pickLine(s.say.key, { vars, kind: 'reply' }) : s.say.text, { kind: 'reply', pri: 2, who });
+    for (const s of plan.steps.filter((x) => x.say && x.first)) L.say(s.say.key ? L.pickLine(s.say.key, { vars, kind: 'reply' }) : s.say.text, { kind: 'reply', pri: 2, who, en: s.say.en ? s.say.en.split('{who}').join(vars.who) : null });
     for (const r of plan.remember || []) if (r.who === who || !who) L.b.memory.note(r.who, r.text, now);
     const body = plan.steps.filter((x) => !(x.say && x.first));
     if (body.length) {

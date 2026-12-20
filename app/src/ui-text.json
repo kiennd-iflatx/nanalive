@@ -1,0 +1,14 @@
+{
+ "_doc": "Every fixed word of the live page's panels, in both languages, in ONE place (owner 20/12: viewers abroad must understand). { vi, en }; the brain's own texts (her lines, job titles, poll questions) come with their English from brain/i18n. Flag ?lang=vi shows Vietnamese only, ?lang=en English only (default: both, the English line smaller under the Vietnamese).",
+ "phase": { "morning": { "vi": "Sáng", "en": "Morning" }, "afternoon": { "vi": "Chiều", "en": "Afternoon" }, "evening": { "vi": "Hoàng hôn", "en": "Dusk" }, "night": { "vi": "Đêm", "en": "Night" } },
+ "weather": { "clear": { "vi": "Trời quang", "en": "Clear" }, "rain": { "vi": "Mưa", "en": "Rain" }, "snow": { "vi": "Tuyết", "en": "Snow" } },
+ "hint": { "vi": "Chat để nói chuyện với Nana", "en": "Chat to talk to Nana" },
+ "study": {
+  "focus": { "vi": "📚 Học cùng Nana", "en": "Study with Nana" },
+  "break": { "vi": "☕ Nghỉ giải lao", "en": "Break time" },
+  "focusSub": { "vi": "Tập trung · vòng {round}{of}", "en": "Focus · round {round}{of}" },
+  "breakSub": { "vi": "Xong vòng {round} · nghỉ 5 phút", "en": "Round {round} done · 5 min break" }
+ },
+ "poll": { "votes": { "vi": "{n} phiếu", "en": "{n} votes" }, "left": { "vi": "còn {t}", "en": "{t} left" } },
+ "cat": { "vi": "Mèo", "en": "Cat" }
+}

@@ -1,0 +1,39 @@
+{
+ "_doc": "Basic words the safety layer blocks (hasBlocked: whole word, case folded) and crisis words (isCrisis) per language, besides config.json safety.blockedWords / crisisWords (vi + en). Kept short on purpose: the model's answers are also checked (sayIsSafe). Add words freely.",
+ "blocked": {
+  "es": ["puta", "puto", "mierda", "joder", "coño", "cabrón", "cabron", "pendejo", "verga", "polla", "follar", "culo"],
+  "fr": ["putain", "merde", "connard", "connasse", "salope", "encule", "enculé", "bite", "baiser", "foutre"],
+  "de": ["scheiße", "scheisse", "arschloch", "fotze", "hurensohn", "ficken", "wichser", "schlampe"],
+  "pt": ["puta", "merda", "caralho", "foder", "foda-se", "buceta", "cuzão", "cuzao", "viado"],
+  "ru": ["хуй", "пизда", "блядь", "сука", "ебать", "мудак", "пидор", "залупа"],
+  "id": ["anjing", "bangsat", "bajingan", "kontol", "memek", "ngentot", "goblok", "tolol", "jancok"],
+  "ja": ["死ね", "くそ", "クソ", "ちんこ", "まんこ", "セックス", "ファック"],
+  "ko": ["씨발", "시발", "병신", "좆", "지랄", "개새끼", "섹스"],
+  "zh": ["操你", "傻逼", "他妈的", "妈的", "婊子", "鸡巴", "做爱"],
+  "th": ["เหี้ย", "ควย", "หี", "สัส", "เย็ด", "ไอ้สัตว์"]
+ },
+ "crisis": {
+  "es": ["quiero morir", "me quiero matar", "suicidarme", "suicidio", "hacerme daño"],
+  "fr": ["je veux mourir", "me suicider", "suicide", "me faire du mal"],
+  "de": ["ich will sterben", "mich umbringen", "selbstmord", "suizid"],
+  "pt": ["quero morrer", "me matar", "suicídio", "suicidio", "me machucar"],
+  "ru": ["хочу умереть", "покончить с собой", "суицид"],
+  "id": ["ingin mati", "bunuh diri", "mau mati"],
+  "ja": ["死にたい", "自殺", "消えたい"],
+  "ko": ["죽고 싶", "자살"],
+  "zh": ["想死", "自杀", "不想活"],
+  "th": ["อยากตาย", "ฆ่าตัวตาย"]
+ },
+ "crisisReply": {
+  "es": "Te escucho y no estás solo/a. Habla con alguien de confianza o llama a la línea de emergencia de tu país.",
+  "fr": "Je t'entends et tu n'es pas seul(e). Parle à quelqu'un de confiance ou appelle le numéro d'urgence de ton pays.",
+  "de": "Ich höre dich und du bist nicht allein. Sprich mit jemandem, dem du vertraust, oder ruf die Notrufnummer deines Landes an.",
+  "pt": "Eu te ouço e você não está sozinho(a). Fale com alguém de confiança ou ligue para o número de emergência do seu país.",
+  "ru": "Я тебя слышу, ты не один. Поговори с тем, кому доверяешь, или позвони на экстренный номер своей страны.",
+  "id": "Aku mendengarmu dan kamu tidak sendirian. Bicaralah dengan orang yang kamu percaya atau hubungi nomor darurat di negaramu.",
+  "ja": "あなたの声は届いています。ひとりではありません。信頼できる人に話すか、お住まいの国の緊急窓口に連絡してください。",
+  "ko": "당신의 이야기를 듣고 있어요. 혼자가 아니에요. 믿을 수 있는 사람에게 이야기하거나 가까운 긴급 전화로 연락해 주세요.",
+  "zh": "我听到你了，你并不孤单。请和你信任的人谈谈，或拨打你所在国家的紧急求助电话。",
+  "th": "ฉันได้ยินคุณนะ คุณไม่ได้อยู่คนเดียว โปรดคุยกับคนที่ไว้ใจ หรือโทรสายด่วนในประเทศของคุณ"
+ }
+}

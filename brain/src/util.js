@@ -44,9 +44,28 @@ export function hourStamp(ms) {
 
 const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 const VI_WORDS = /\b(chao|ban|nha+|khong|la|gi|di|oi+|ui+|toi|minh|em|anh|ko|dc|vay|the|nhe|roi|chua|ne|hong)\b/i; // (brain-requests: teencode 'nana oiii', 'an com chua')
+// (i18n) scripts decide ja ko th ru ar zh; Latin text is scored by the stopwords of brain/i18n/langs.json (es fr de pt id), else en.
+const SCRIPTS = [['ja', /[\u3040-\u30ff]/], ['ko', /[\uac00-\ud7af\u1100-\u11ff]/], ['th', /[\u0e00-\u0e7f]/], ['ru', /[\u0400-\u04ff]/], ['ar', /[\u0600-\u06ff]/], ['zh', /[\u4e00-\u9fff]/]];
+let STOP = null;
+function stopwords() {
+  if (STOP) return STOP;
+  STOP = {};
+  try {
+    const d = JSON.parse(fs.readFileSync(new URL('../i18n/langs.json', import.meta.url), 'utf8'));
+    for (const [l, ws] of Object.entries(d.stopwords || {})) STOP[l] = new Set(ws.map((w) => w.toLowerCase()));
+  } catch { /* no table: vi / en only */ }
+  return STOP;
+}
 export function guessLang(text) {
   if (!text) return 'vi';
-  if (VI_CHARS.test(text) || VI_WORDS.test(text)) return 'vi';
+  for (const [l, re] of SCRIPTS) if (re.test(text)) return l;
+  if (VI_CHARS.test(text) && /[ạảẩẫậắằẳẵặẹẻẽếềểễệịỉĩọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđư]/i.test(text)) return 'vi'; // marks only Vietnamese has
+  const words = text.toLowerCase().match(/[\p{L}]+/gu) || [];
+  const sc = {};
+  for (const [l, set] of Object.entries(stopwords())) sc[l] = words.filter((w) => set.has(w)).length;
+  const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+  if (VI_CHARS.test(text) || VI_WORDS.test(text)) { if (!best || best[1] < 2) return 'vi'; return best[0]; }
+  if (best && best[1] >= 1 && (best[1] >= 2 || words.length <= 3)) return best[0];
   return /[a-z]/i.test(text) ? 'en' : 'vi';
 }
 

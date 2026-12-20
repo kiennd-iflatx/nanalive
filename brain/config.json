@@ -98,6 +98,7 @@
     "greetBatchSec": 30,
     "danceGapMin": 10
   },
+  "i18n": { "enabled": true, "chatLangs": ["vi", "en", "ja", "ko", "zh", "th", "es", "fr", "de", "pt", "ru", "id"], "aiReplyMaxPerMin": 4, "aiReplyMaxPerPersonPer10Min": 2, "aiReplyMaxTokens": 300 },
   "live": {
     "enabled": true,
     "study": true,

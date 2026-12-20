@@ -41,6 +41,7 @@ import { startSound } from './sound-v2.js';
 import { mountLiveUi } from './ui-live.js'; // the overlays (info strip, study, poll, name tags, holiday decor): ui-live.js
 import { pixelIcon } from '../game-copy/client/src/ui/icons.js';
 import { animalIds } from './ui-names.js';
+import { langMode, setLangMode, setPair, T, tx } from './ui-kit.js'; // (i18n) both languages: the English line under the Vietnamese
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -100,9 +101,10 @@ const sightWrap = () => {
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
 let subTimer = 0, talkingUntil = 0;
-function subtitle(text, talk = true) {
-  subEl.textContent = text;
-  const ms = Math.min(12000, 3000 + text.length * 70);
+setLangMode(langMode(Q)); // ?lang=vi | en: one language only
+function subtitle(text, talk = true, en = '') {
+  setPair(subEl, text, en, { enSize: '80%' }); // (i18n) her line, the English one smaller and softer under it
+  const ms = Math.min(12000, 3000 + Math.max(text.length, (en || '').length * 0.8) * 70);
   if (talk) talkingUntil = performance.now() + ms;
   clearTimeout(subTimer);
   subTimer = setTimeout(() => { subEl.textContent = ''; }, ms);
@@ -202,7 +204,8 @@ function petSay(raw, done) {
   const cat = stage.animals && stage.animals.cat;
   const text = String(raw.text || '').slice(0, 200);
   if (!cat || !text) return done(false, 'no cat');
-  subtitle(`🐱 Mèo: ${text}`, false);
+  const catName = tx(T.cat), enText = String(raw.en || '').slice(0, 300);
+  subtitle(`🐱 ${catName.vi}: ${text}`, false, enText ? `🐱 ${catName.en}: ${enText}` : '');
   perkCat(5);
   feel(animalAgent(cat), /^[a-z]+$/.test(raw.feeling || '') ? raw.feeling : 'happy', 3200);
   const p = cat.object3d.position;
@@ -231,11 +234,11 @@ const tagBlocked = (p, cam) => { const d = p.clone().sub(cam.position), len = d.
 function uiTick(dt, now) {
   const cur = ctl.director.current, h = hourNow();
   uiAnimals ||= animalIds({ stageAnimals: stage.animals, yardList: zw.yard.animals });
-  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.activity, music: music.title,
+  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.job ? seen.jobEn : '', music: music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
 }
 const limiter = makeLimiter();
-const seen = { activity: '' };
+const seen = { activity: '', job: '', jobEn: '' };
 function onCmd(raw) {
   if (!raw || raw.t !== 'cmd') return;
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
@@ -260,13 +263,14 @@ function onCmd(raw) {
   switch (raw.op) {
     case 'activity':
       seen.activity = a.text; body.state.activity = a.text;
+      seen.job = typeof raw.job === 'string' ? raw.job.slice(0, 80) : ''; seen.jobEn = typeof raw.jobEn === 'string' ? raw.jobEn.slice(0, 100) : ''; // (i18n) the info strip shows the job title in plain words
       if (a.mood) body.state.mood = a.mood;
       if (ctl && (a.cam || a.mood)) ctl.hint({ mood: studying ? 'study' : a.mood || 'calm', cam: a.cam || null });
       return done(true);
     case 'music': playMusic(a); return done(true);
     case 'chatEcho': if (ctl) ctl.event({ kind: 'chat', priority: 2 }); return done(true);
     case 'presence': return done(true);
-    case 'say': subtitle(a.text); return body.run('say', a, done);
+    case 'say': subtitle(a.text, true, typeof raw.en === 'string' ? raw.en.slice(0, 300) : ''); return body.run('say', a, done);
     default: return body.run(raw.op, a, done);
   }
 }

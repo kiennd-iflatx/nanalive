@@ -1003,5 +1003,15 @@
   "holiday.tree": ["Treo quả châu lên cây thông nè, đẹp ghê.", "Cây thông nhà Nana sáng lên rồi, vui quá.", "Thêm ngôi sao lên đỉnh cây nữa là xong.", "Giáng sinh sắp tới rồi, trang trí cho đẹp nha.", "Quấn dây đèn quanh cây thông nè.", "Cây thông lung linh quá trời luôn.", "Mỗi quả châu một màu, nhìn vui mắt ghê.", "Nana treo cái nơ đỏ này lên cho ấm nha."],
   "holiday.gifts": ["Gói quà Giáng sinh nè, thắt nơ thật xinh.", "Quà này Nana gói cho mọi người nè.", "Giấy gói đỏ với nơ vàng, đẹp ghê.", "Gói xong rồi, đặt dưới gốc cây thông nha.", "Hộp quà nhỏ xinh, giấu bất ngờ bên trong nè.", "Cắt giấy, gấp góc, thắt nơ, xong một món.", "Quà Giáng sinh năm nay Nana tự tay gói đó.", "Mọi người đoán xem trong hộp có gì nào."],
   "holiday.cocoa": ["Pha cacao nóng cho mùa Giáng sinh nè.", "Cacao nóng thơm lừng cả nhà luôn.", "Khuấy cacao cho tan hết nè.", "Thêm xíu kẹo dẻo lên trên cho ngọt nha.", "Trời lạnh uống cacao nóng là nhất.", "Cacao xong rồi, ôm cốc ấm tay ghê.", "Mùi cacao với quế thơm quá trời.", "Mời mọi người cốc cacao Giáng sinh nha."],
-  "holiday.sing": ["La la la, hát mừng Giáng sinh nè~", "Nana hát bài Giáng sinh cho mọi người nghe nha.", "Jingle bells, jingle bells, la la la~", "Đêm Giáng sinh yên bình, hát nho nhỏ thôi nha.", "Hát cùng Nana nào, la la la~", "Giáng sinh vui quá, Nana muốn hát hoài.", "Chuông ngân vang, ting ting ting~", "Bài hát này Nana thích nhất mùa lễ đó."]
+  "holiday.sing": ["La la la, hát mừng Giáng sinh nè~", "Nana hát bài Giáng sinh cho mọi người nghe nha.", "Jingle bells, jingle bells, la la la~", "Đêm Giáng sinh yên bình, hát nho nhỏ thôi nha.", "Hát cùng Nana nào, la la la~", "Giáng sinh vui quá, Nana muốn hát hoài.", "Chuông ngân vang, ting ting ting~", "Bài hát này Nana thích nhất mùa lễ đó."],
+  "langBusy": [
+    "{who} ơi, Nana đang trả lời nhiều bạn quá, đợi Nana xíu rồi nhắn lại nha~",
+    "Hihi {who}, Nana đọc rồi nè, đợi Nana một lát nha.",
+    "{who} ơi, mình chờ chút xíu nha, Nana đang nói chuyện với mọi người.",
+    "Nana thấy {who} rồi, lát nữa Nana trả lời nha~",
+    "Cảm ơn {who} nha, Nana trả lời hơi chậm xíu, đợi Nana nhé.",
+    "{who} ơi, nhiều bạn quá, Nana trả lời từ từ nha~",
+    "Nana nghe {who} nè, cho Nana xíu thời gian nha.",
+    "Hihi, {who} đợi Nana chút nhé, Nana sẽ trả lời sớm thôi."
+  ]
 }

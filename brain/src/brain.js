@@ -314,12 +314,12 @@ export class Brain {
       let fallback = false;
       if (!Array.isArray(res.commands)) {
         fallback = true;
-        res = { ...res, commands: chat.length ? [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.vi }] : [] };
+        res = { ...res, commands: chat.length ? [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.en }] : [] };
       }
       const { ok, dropped } = validateCommands(res.commands, { cfg: this.cfg, safety: this.safety, tracks: this.tracks, seenSpots: this.seenSpots });
       if (!ok.length && chat.length && res.commands.length) {
         fallback = true;
-        ok.push({ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.vi });
+        ok.push({ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.en });
       }
       this.apply(ok, wake, now);
       appendJsonl(path.join(this.dataDir, 'calls.jsonl'), {

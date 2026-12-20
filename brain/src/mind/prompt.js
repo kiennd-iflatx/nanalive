@@ -17,10 +17,11 @@ export const TURN_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['op', 'text', 'name', 'sec', 'spot'],
+        required: ['op', 'text', 'en', 'name', 'sec', 'spot'],
         properties: {
           op: { type: 'string', enum: ['say', 'act', 'goto', 'face', 'activity', 'music', 'wish', 'note', 'project'] },
           text: nullable('string'),
+          en: nullable('string'), // (i18n) for a say: the same line in English (null when text is English already)
           name: nullable('string'),
           sec: nullable('integer'),
           spot: nullable('string'),
@@ -33,10 +34,10 @@ export const TURN_SCHEMA = {
 // (brain-decide) one step of a plan (the director's, a learned template's)
 const STEP = {
   type: 'object', additionalProperties: false,
-  required: ['kind', 'go', 'act', 'sec', 'face', 'sticker', 'moment', 'key', 'text'],
+  required: ['kind', 'go', 'act', 'sec', 'face', 'sticker', 'moment', 'key', 'text', 'textEn'],
   properties: {
     kind: { type: 'string', enum: ['go', 'act', 'sticker', 'face', 'moment', 'say'] }, go: nullable('string'), act: nullable('string'), sec: nullable('number'),
-    face: nullable('string'), sticker: nullable('string'), moment: nullable('string'), key: nullable('string'), text: nullable('string'),
+    face: nullable('string'), sticker: nullable('string'), moment: nullable('string'), key: nullable('string'), text: nullable('string'), textEn: nullable('string'),
   },
 };
 
@@ -47,7 +48,7 @@ export const REFLECT_SCHEMA = {
   properties: {
     summary: { type: 'string' },
     // (brain-decide §5) the odd asks seen ≥ 2 times -> plan templates (data; code checks them)
-    plans: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'title', 'match', 'can', 'say', 'card', 'steps'], properties: { type: { type: 'string' }, title: { type: 'string' }, match: { type: 'array', items: { type: 'string' } }, can: { type: 'boolean' }, say: nullable('string'), card: nullable('string'), steps: { type: 'array', items: STEP } } } },
+    plans: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'title', 'match', 'can', 'say', 'sayEn', 'card', 'steps'], properties: { type: { type: 'string' }, title: { type: 'string' }, match: { type: 'array', items: { type: 'string' } }, can: { type: 'boolean' }, say: nullable('string'), sayEn: nullable('string'), card: nullable('string'), steps: { type: 'array', items: STEP } } } },
     people: {
       type: 'array',
       items: { type: 'object', additionalProperties: false, required: ['name', 'facts'], properties: { name: { type: 'string' }, facts: { type: 'array', items: { type: 'string' } } } },
@@ -71,7 +72,7 @@ export const DIRECT_SCHEMA = {
   type: 'object', additionalProperties: false,
   required: ['can', 'why', 'instead', 'say', 'card', 'steps', 'job', 'topic', 'title', 'close', 'remember', 'type'],
   properties: {
-    can: { type: 'boolean' }, why: { type: 'string' }, instead: nullable('string'), say: nullable('string'), card: nullable('string'),
+    can: { type: 'boolean' }, why: { type: 'string' }, instead: nullable('string'), say: nullable('string'), sayEn: nullable('string'), card: nullable('string'),
     steps: { type: 'array', items: STEP }, job: nullable('string'), topic: nullable('string'), title: nullable('string'), close: nullable('string'),
     remember: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['who', 'text'], properties: { who: { type: 'string' }, text: { type: 'string' } } } },
     type: nullable('string'),
@@ -104,7 +105,7 @@ export function directMessage(input) {
     `<task>${ask}</task>`,
     'Stickers are the game\'s feeling bubbles (ids in <skills>): greeting or compliment -> happy or loving; a birthday -> laugh or loving; a hard question -> puzzled; a fright or surprise -> startled; sleepy -> sleepy; talk of food -> hungry; teased -> mischievous or smug; rude -> cross (rarely). At most one or two a plan.',
     'Things in the home: only those in <skills> things (and the spots); never invent furniture, toys or animals that are not there. A thing with acts can be used with those acts at its spot; one without acts can only be looked at or talked about.',
-    'Plan rules: steps ≤ 8 (kind go: go=spot id; act: act=name, sec 2-15, face optional; sticker: sticker=id; face: face=name; moment: moment=id; say: key or text). All other fields null. At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or null.',
+    'Plan rules: steps ≤ 8 (kind go: go=spot id; act: act=name, sec 2-15, face optional; sticker: sticker=id; face: face=name; moment: moment=id; say: key or text; textEn = its English). All other fields null. At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; also give every line in English (say -> sayEn, a say step -> textEn; short, natural), so viewers abroad can follow; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or null.',
   ].filter(Boolean).join('\n');
 }
 
@@ -160,10 +161,10 @@ export function planMessage(input) {
 // which job (from the candidates the code scored) and words the opening line (and a closing line for the job ending).
 export const DECIDE_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['pick', 'topic', 'title', 'open', 'close', 'why'],
+  required: ['pick', 'topic', 'title', 'titleEn', 'open', 'openEn', 'close', 'closeEn', 'why'],
   properties: {
-    pick: { type: 'string' }, topic: nullable('string'), title: nullable('string'),
-    open: nullable('string'), close: nullable('string'), why: { type: 'string' },
+    pick: { type: 'string' }, topic: nullable('string'), title: nullable('string'), titleEn: nullable('string'),
+    open: nullable('string'), openEn: nullable('string'), close: nullable('string'), closeEn: nullable('string'), why: { type: 'string' },
   },
 };
 
@@ -176,8 +177,8 @@ export function decideMessage(input) {
     `<candidates note="scored by hour, weather, mood, novelty; pick one id">${JSON.stringify(input.candidates)}</candidates>`,
     input.ending ? `<ending note="the job she is finishing now">${JSON.stringify(input.ending)}</ending>` : '',
     input.recent?.length ? `<recent_jobs>${JSON.stringify(input.recent)}</recent_jobs>` : '',
-    'Answer: pick = one candidate id; topic = what exactly (a dish, a book, a plant, a craft; may come from her multi-day projects in memory) or null; title = the "Nana đang…" card (≤50 chars, Vietnamese) or null;',
-    'open = one line she says when she starts (≤120 chars, warm, short, Vietnamese) or null; close = one line to end the job she is finishing (≤120 chars) or null; why = a few words.',
+    'Answer: pick = one candidate id; topic = what exactly (a dish, a book, a plant, a craft; may come from her multi-day projects in memory) or null; title = the "Nana đang…" card (≤50 chars, Vietnamese) or null (titleEn = the same in English);',
+    'open = one line she says when she starts (≤120 chars, warm, short, Vietnamese) or null (openEn = the same in English); close = one line to end the job she is finishing (≤120 chars) or null (closeEn = English); why = a few words.',
     'Never alcohol, smoking, weapons or anything not fit for all ages; no personal data; no links. Do not reuse lines from recent jobs.',
   ].filter(Boolean).join('\n');
 }
@@ -209,7 +210,7 @@ export function skillsText(cfg, tracks) {
   return [
     '# Skills (the ONLY things Nana can do; output them as a JSON list "commands")',
     'Every command object has all fields op, text, name, sec, spot; unused fields are null.',
-    '- say: text = what Nana says in the game chat (≤140 chars). At most 2 per turn.',
+    '- say: text = what Nana says in the game chat (≤140 chars); en = the same line in English (short, natural; null if text is English already). If a viewer wrote in another language than Vietnamese or English, answer in THEIR language (text) and give the English in en. At most 2 per turn.',
     `- act: name = one act, sec = seconds (2-60). Acts: ${cfg.acts.join(', ')}; also home_* acts if one is mentioned in the situation.`,
     `- face: name = one of ${cfg.faces.join(', ')}; optional sec.`,
     '- activity: text = the short "Nana đang…" card (≤60 chars, Vietnamese), e.g. "cho gà ăn sáng".',

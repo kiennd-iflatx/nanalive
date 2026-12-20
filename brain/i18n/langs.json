@@ -1,0 +1,11 @@
+{
+ "_doc": "Language guess for chat lines (util.js guessLang): scripts decide ja ko th ru ar zh at once; Latin text is scored by these stopwords (distinctive words only; Vietnamese is decided first by its marks and words, English is the default). Add a language = add a key here and its name below. profanity / crisis words of each language are in profanity.json.",
+ "names": { "vi": "Vietnamese", "en": "English", "ja": "Japanese", "ko": "Korean", "zh": "Chinese", "th": "Thai", "es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese", "ru": "Russian", "id": "Indonesian", "ar": "Arabic" },
+ "stopwords": {
+  "es": ["hola", "gracias", "que", "qué", "por", "para", "como", "cómo", "estás", "estoy", "buenos", "buenas", "días", "noches", "tardes", "muy", "bonito", "bonita", "te", "quiero", "eres", "una", "los", "las", "pero", "hermosa", "saludos", "amiga", "amigo"],
+  "fr": ["bonjour", "salut", "merci", "je", "tu", "vous", "est", "suis", "très", "pour", "avec", "comment", "ça", "va", "bonsoir", "oui", "non", "les", "des", "une", "belle", "bisous", "ma", "mon"],
+  "de": ["hallo", "danke", "bitte", "ich", "du", "bist", "ist", "und", "nicht", "wie", "geht", "guten", "morgen", "abend", "schön", "sehr", "mit", "das", "der", "die", "ein", "eine", "hübsch", "grüße"],
+  "pt": ["olá", "obrigado", "obrigada", "você", "voce", "está", "estou", "bom", "boa", "dia", "noite", "tarde", "muito", "bonita", "bonito", "não", "nao", "uma", "para", "com", "tudo", "bem", "saudações"],
+  "id": ["halo", "terima", "kasih", "apa", "kabar", "selamat", "pagi", "malam", "siang", "sore", "saya", "kamu", "anda", "yang", "dan", "tidak", "bagus", "cantik", "sangat", "baik", "salam", "dari"]
+ }
+}

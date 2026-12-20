@@ -4,6 +4,7 @@
 // last one counts). The page is told by `poll` {question, options, endsAt, votes} (every change, ≥ 2 s apart) and
 // {off:true}. Also used by the animal names (several names for one animal). No model call.
 import { plain } from '../replies.js';
+import { en as toEn } from '../../i18n.js';
 
 const LETTERS = ['a', 'b', 'c', 'd'];
 
@@ -21,7 +22,8 @@ export class Polls {
     this.live.L.b.memory.meta.livePollAt = now;
     const hint = opts.length === 2 ? ' Gõ 1 hoặc 2 nha!' : ` Gõ ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} hay ${opts.length} nha!`;
     const text = (question + hint).length <= this.L.cfg.limits.sayMaxChars ? question + hint : question;
-    this.L.say(text, { kind: 'event', again: true });
+    const qEn = toEn(question); const hintEn = opts.length === 2 ? ' Type 1 or 2!' : ` Type ${opts.map((_, i) => i + 1).slice(0, -1).join(', ')} or ${opts.length}!`; // (i18n)
+    this.L.say(text, { kind: 'event', again: true, en: qEn ? (text === question ? qEn : qEn + hintEn) : null });
     this.push(now, true);
     this.L.journal(now, { kind: 'poll_start', q: question, options: opts.map((o) => o.label), source });
     return true;
@@ -54,7 +56,9 @@ export class Polls {
     if (!force && now - this.sentAt < 2000) { this.dirty = true; return; }
     this.sentAt = now; this.dirty = false;
     const a = this.active;
-    this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()) });
+    const qEn = toEn(a.question); const oEn = a.options.map((o) => o.labelEn || toEn(o.label) || '');
+    this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}),
+    this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}), ...(oEn.some(Boolean) ? { optionsEn: oEn } : {}) });
   }
 
   onHello(now) { if (this.active) this.push(now, true); }

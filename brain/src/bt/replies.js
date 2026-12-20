@@ -73,7 +73,7 @@ const fill = (s, v) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${
 const partOf = (h) => (h >= 5 && h < 11 ? 'sáng' : h >= 11 && h < 13.5 ? 'trưa' : h >= 13.5 && h < 18 ? 'chiều' : h >= 18 && h < 22 ? 'tối' : 'khuya');
 const clock = (h) => { const H = Math.floor(h); const m = Math.round((h - H) * 60 / 5) * 5; const hh = ((H + (m === 60 ? 1 : 0)) % 24); const h12 = hh % 12 === 0 ? 12 : hh % 12; return `${h12} giờ${m && m !== 60 ? ` ${m}` : ''} ${partOf(hh + 0.01)}`; };
 
-const LINES = {
+export const LINES = {
   thanks: ['Hihi không có gì nè {who}~', 'Dạ, Nana cảm ơn {who} ghé chơi nha~'],
   thanksEn: ['You\'re welcome, {who}~'],
   bye: ['Tạm biệt {who} nha, mai ghé Nana chơi nữa nè~', 'Bye {who}, đi đường cẩn thận nha~'],

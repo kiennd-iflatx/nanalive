@@ -116,11 +116,11 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
   if (!CMD_OPS.includes(op)) throw new Error(`unknown op ${op}`);
   const c = { t: 'cmd', id, op };
   switch (op) {
-    case 'say': c.text = String(fields.text); break;
+    case 'say': c.text = String(fields.text); if (fields.en) c.en = String(fields.en).slice(0, 300); break;
     case 'act': c.name = String(fields.name); c.sec = fields.sec; break;
     case 'goto': c.spot = String(fields.spot); break;
     case 'face': c.name = String(fields.name); if (fields.sec != null) c.sec = fields.sec; break;
-    case 'activity': c.text = String(fields.text); if (fields.cam) c.cam = String(fields.cam); if (fields.mood) c.mood = String(fields.mood); break;
+    case 'activity': c.text = String(fields.text); if (fields.job) c.job = String(fields.job).slice(0, 80); if (fields.jobEn) c.jobEn = String(fields.jobEn).slice(0, 100); if (fields.cam) c.cam = String(fields.cam); if (fields.mood) c.mood = String(fields.mood); break;
     case 'music': c.url = fields.url ?? null; c.title = fields.title ?? null; c.volume = fields.volume ?? null; if (fields.fade != null) c.fade = fields.fade; break;
     case 'body': c.on = !!fields.on; break;
     case 'chatEcho': c.name = String(fields.name); c.text = String(fields.text); break;
@@ -131,7 +131,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.state) c.state = { ...fields.state };
       break;
     case 'sticker': c.kind = String(fields.kind || '').replace(/[^a-z]/g, '').slice(0, 20); break;
-    case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
+    case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); if (fields.en) c.en = String(fields.en).slice(0, 300); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
     case 'study': {
       c.phase = STUDY_PHASES.includes(fields.phase) ? fields.phase : 'off';
       if (c.phase !== 'off') { c.endsAt = num(fields.endsAt) ?? 0; c.round = Math.max(1, Math.round(num(fields.round) ?? 1)); c.rounds = Math.max(c.round, Math.round(num(fields.rounds) ?? c.round)); }
@@ -143,6 +143,8 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       c.options = (Array.isArray(fields.options) ? fields.options : []).slice(0, 4).map((o) => String(o).slice(0, 30));
       c.endsAt = num(fields.endsAt) ?? 0;
       c.votes = Object.fromEntries(c.options.map((o) => [o, Math.max(0, Math.round(num(fields.votes?.[o]) ?? 0))]));
+      if (fields.questionEn) c.questionEn = String(fields.questionEn).slice(0, 200);
+      if (Array.isArray(fields.optionsEn)) c.optionsEn = fields.optionsEn.slice(0, 4).map((o) => String(o || '').slice(0, 60));
       break;
     case 'names':
       c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));

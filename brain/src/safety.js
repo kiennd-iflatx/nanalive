@@ -1,5 +1,9 @@
 // Safety layer outside the model: crisis words, blocked words, personal data, fair chat queue.
+import fs from 'node:fs';
 import { normalize, guessLang } from './util.js';
+
+// (i18n) profanity / crisis words of the other languages: brain/i18n/profanity.json (data); a missing file = vi + en only
+function loadProfanity() { try { return JSON.parse(fs.readFileSync(new URL('../i18n/profanity.json', import.meta.url), 'utf8')); } catch { return {}; } }
 
 const stripMarks = (s) => normalize(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
@@ -7,8 +11,10 @@ export class Safety {
   constructor(cfg) {
     this.cfg = cfg;
     const s = cfg.safety;
-    this.crisis = s.crisisWords.map((w) => [normalize(w), stripMarks(w)]);
-    this.blocked = s.blockedWords.map(normalize);
+    const P = cfg.i18n?.enabled === false ? {} : loadProfanity();
+    this.crisisReplies = { ...(P.crisisReply || {}), ...s.crisisReply };
+    this.crisis = [...s.crisisWords, ...Object.values(P.crisis || {}).flat()].map((w) => [normalize(w), stripMarks(w)]);
+    this.blocked = [...s.blockedWords, ...Object.values(P.blocked || {}).flat()].map(normalize);
     this.personal = s.personalDataPatterns.map((p) => new RegExp(p, 'i'));
     this.perPerson = new Map(); // name -> [ms of lines answered]
   }
@@ -21,12 +27,13 @@ export class Safety {
 
   crisisReply(text) {
     const lang = guessLang(text);
-    return this.cfg.safety.crisisReply[lang] || this.cfg.safety.crisisReply.vi;
+    return this.crisisReplies[lang] || this.cfg.safety.crisisReply.en || this.cfg.safety.crisisReply.vi;
   }
 
   hasBlocked(text) {
     const n = normalize(text);
-    return this.blocked.some((w) => new RegExp(`(^|[^\\p{L}])${escapeRe(w)}([^\\p{L}]|$)`, 'u').test(n));
+    // (i18n) scripts without spaces between words (ja zh th): the word is looked for inside the text
+    return this.blocked.some((w) => (/[\u3040-\u30ff\u4e00-\u9fff\u0e00-\u0e7f]/.test(w) ? n.includes(w) : new RegExp(`(^|[^\\p{L}])${escapeRe(w)}([^\\p{L}]|$)`, 'u').test(n)));
   }
 
   hasPersonalData(text) { return this.personal.some((r) => r.test(text)); }

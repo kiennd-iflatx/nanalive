@@ -1,0 +1,111 @@
+// i18n: the English line under every Vietnamese text shown on the stream (owner 20/12: viewers from other countries must
+// understand the live). The words are DATA: brain/i18n/*.en.json, each { "<Vietnamese text>": "<English>" } (the key is the
+// text as the bank holds it, tags in brackets taken off, {placeholders} kept: "Giờ Nana {title} nha." -> "Time for Nana to {title}.").
+// Translated ONCE, offline (by hand / by a model while writing the data), never per frame and never per line at run time.
+//   en(text)   the English of a text the code just filled: exact key, or a template key whose {placeholders} match the
+//              text (the values are translated too when they are known texts: a job title, a dish); null when unknown.
+//   shownStrings()   every Vietnamese string of the data banks the stream can show (the test checks each has English).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseLine } from './bt/lines.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const I18N_DIR = path.join(HERE, '..', 'i18n');
+export const BRAIN_DIR = path.join(HERE, '..');
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function loadDict(dir = I18N_DIR) {
+  const out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.en.json')).sort()) Object.assign(out, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+  return out;
+}
+
+export class Translator {
+  constructor(dict = loadDict()) {
+    this.exact = new Map(); this.templates = [];
+    for (const [k, v] of Object.entries(dict)) {
+      if (k.startsWith('_') || typeof v !== 'string' || !v) continue;
+      if (/\{\w+\}/.test(k)) {
+        const names = []; const lits = k.split(/\{(\w+)\}/);
+        const re = lits.map((p, i) => (i % 2 ? (names.push(p), '(.+?)') : esc(p))).join('');
+        this.templates.push({ re: new RegExp(`^${re}$`, 'su'), names, en: v, weight: k.replace(/\{\w+\}/g, '').length });
+      } else this.exact.set(k, v);
+    }
+    this.templates.sort((a, b) => b.weight - a.weight);
+  }
+  /** A known text (exact; or its first letter in the other case: lower-cased job titles) -> English, else null. */
+  known(t) {
+    const s = String(t ?? '').trim();
+    if (this.exact.has(s)) return this.exact.get(s);
+    const c = cap(s); if (c !== s && this.exact.has(c)) return low(this.exact.get(c));
+    const l = low(s); if (l !== s && this.exact.has(l)) return cap(this.exact.get(l));
+    return null;
+  }
+  /** The English of a filled text, or null. */
+  en(text, depth = 0) {
+    const s = parseLine(text).text.replace(/^\s+|\s+$/g, '');
+    if (!s) return null;
+    const k = this.known(s); if (k) return k;
+    // templates; a lower-case start ("nấu canh bí": a job title in a sentence) also matches the capitalized template
+    for (const [str, back] of [[s, false], [cap(s), true]]) {
+      if (back && str === s) continue;
+      for (const t of this.templates) {
+        const m = t.re.exec(str); if (!m) continue;
+        let en = t.en;
+        t.names.forEach((n, i) => { const val = m[i + 1]; const v = this.known(val) ?? (depth < 2 ? this.en(val, depth + 1) : null) ?? this.en2(val) ?? val; en = en.replaceAll(`{${n}}`, v); });
+        return back ? low(en) : en;
+      }
+    }
+    return null;
+  }
+  /** A value that is not a known text but has a regular shape: a clock ("3 giờ 30 chiều" -> "3:30 pm"), names joined by "với". */
+  en2(v) {
+    const c = /^(\d{1,2}) giờ(?: (\d{1,2}))?(?: (sáng|trưa|chiều|tối|khuya))?$/.exec(v);
+    if (c) { let h = Number(c[1]); const m = String(Number(c[2] || 0)).padStart(2, '0'); const pm = c[3] ? c[3] !== 'sáng' && c[3] !== 'khuya' : h >= 12; if (c[3] && pm && h < 12) h += 12; const h12 = h % 12 === 0 ? 12 : h % 12; return `${h12}:${m} ${(h % 24) >= 12 ? 'pm' : 'am'}`; }
+    if (/ với /.test(v)) return v.replace(/ với /g, ' and ');
+    return null;
+  }
+}
+
+let shared = null;
+export const translator = () => (shared ||= new Translator());
+export const en = (text) => translator().en(text);
+export const resetTranslator = () => { shared = null; };
+
+// ---------------- what the data banks hold (for the extractor and the test) ----------------
+const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+export const hasVi = (s) => typeof s === 'string' && VI.test(s);
+const rj = (f) => JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, f), 'utf8'));
+
+function bankStrings(bank) { const o = []; for (const [k, v] of Object.entries(bank)) if (!k.startsWith('_') && Array.isArray(v)) for (const l of v) o.push(parseLine(l).text); return o; }
+
+/** { group: [vi texts] } of the JSON data banks (code banks are added by the callers that own them, see extra). */
+export function dataStrings() {
+  const g = {};
+  g.lines = bankStrings(rj('bt-lines.json'));
+  g['live-lines'] = bankStrings(rj('bt-live-lines.json'));
+  const jobs = rj('bt-jobs.json').jobs;
+  g.jobs = jobs.flatMap((j) => [j.title, j.titleWithTopic, ...(j.topics || [])]).filter(Boolean);
+  const se = rj('bt-seasons.json').seasons;
+  g.seasons = Object.values(se).flatMap((s) => [...(s.morning || []), ...(s.change || []), ...Object.values(s.topics || {}).flat()].map((x) => parseLine(x).text));
+  const pr = rj('bt-projects.json').projects;
+  g.projects = pr.flatMap((p) => [p.title, p.result, ...p.days.map((d) => d.text)]);
+  const st = rj('bt-stories.json').stories;
+  g.stories = st.flatMap((s) => [s.title, ...s.lines]);
+  const lv = rj('bt-live.json');
+  g.live = [...(lv.study?.beats?.focus || []), ...(lv.study?.beats?.break || [])].map((b) => b.text)
+    .concat(Object.values(lv.names?.label || {}), (lv.polls?.items || []).flatMap((i) => [i.q, ...i.options.flatMap((o) => [o.label, o.topic, o.title])]));
+  const cfg = rj('config.json');
+  g.config = [cfg.fallbackLine.vi, cfg.safety.crisisReply.vi];
+  return g;
+}
+/** Texts with their own English already beside them (config): { vi: en }. */
+export function builtinPairs() {
+  const cfg = rj('config.json');
+  return { [cfg.fallbackLine.vi]: cfg.fallbackLine.en, [cfg.safety.crisisReply.vi]: cfg.safety.crisisReply.en };
+}
+export const uniqueVi = (groups) => [...new Set(Object.values(groups).flat().filter((s) => typeof s === 'string' && hasVi(s)))];

@@ -77,3 +77,16 @@ test('mount: the ops follow the flags; the study mood exists for the director', 
   assert.deepEqual(off.ops, []);
   assert.equal(flagOn(new URLSearchParams('info=0'), 'info'), false); assert.equal(flagOn(new URLSearchParams(''), 'info'), true);
 });
+
+test('i18n: the info strip and the poll carry the English lines; the fixed words are in ui-text.json', async () => {
+  const L = infoLines({ phase: 'afternoon', weather: 'rain', doing: 'Chăm luống: nhổ cỏ, bắt sâu', doingEn: 'Tending the beds: weeding, picking off bugs' });
+  assert.equal(L.phaseEn, 'Afternoon'); assert.equal(L.weatherEn, 'Rain'); assert.equal(L.doingEn, 'Tending the beds: weeding, picking off bugs');
+  const c = checkPoll({ question: 'q', questionEn: 'Q', options: ['cá kho', 'trứng chiên'], optionsEn: ['braised fish', 'fried eggs'] });
+  assert.equal(c.questionEn, 'Q'); assert.deepEqual(c.options.map((o) => o.en), ['braised fish', 'fried eggs']);
+  const { pair, setLangMode, T } = await import('../src/ui-kit.js');
+  setLangMode('both'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Chào', 'Hi']);
+  assert.deepEqual(pair('Chào', '').map((x) => x.text), ['Chào']);
+  setLangMode('en'); assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Hi']);
+  setLangMode('both');
+  for (const k of ['phase', 'weather']) for (const v of Object.values(T[k])) assert.ok(v.vi && v.en);
+});

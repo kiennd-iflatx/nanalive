@@ -37,6 +37,7 @@ export function validateCommands(list, ctx) {
         if (says >= 2) { why('too many says'); continue; }
         c.text = clip(raw.text, L.sayMaxChars);
         if (!safety.sayIsSafe(c.text)) { why('unsafe say'); continue; }
+        if (typeof raw.en === 'string' && raw.en.trim() && safety.sayIsSafe(raw.en)) c.en = clip(raw.en, L.sayMaxChars * 2); // (i18n: the English line, same call)
         says += 1;
         break;
       }

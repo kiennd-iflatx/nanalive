@@ -33,6 +33,7 @@ import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
 import { Live } from './live/index.js';
+import { en as toEn } from '../i18n.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -327,13 +328,15 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1, who = null } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
     if (!this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
     const line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: kind === 'reply' || kind === 'crisis' };
+    const eng = this.cfg.i18n?.enabled === false ? null : (enText || toEn(text)); // (i18n: the English line under the subtitle)
+    if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
     if (!again && (this.lineMem.recent(line.text, now) || this.sayQueue.some((x) => x.line.text === line.text))) {
       this.stats.repeatsHeld = (this.stats.repeatsHeld || 0) + 1;
@@ -406,8 +409,9 @@ export class BtLayer {
     const t = clip(text, this.cfg.limits.activityMaxChars);
     if (!t || !this.b.safety.sayIsSafe(t)) return;
     const c = { op: 'activity', text: t, cam: normCam(cam), mood: ['calm', 'happy', 'emotional'].includes(mood) ? mood : 'calm' };
+    if (this.job?.title && this.cfg.i18n?.enabled !== false) { c.job = clip(this.job.title, 80); const je = this.job.titleEn || toEn(this.job.title); if (je) c.jobEn = clip(je, 100); } // (i18n: the info strip shows the job title in plain words, both languages)
     this.cardUsed = false; this.cardMood = c.mood; // (a fresh card: the next act is the one it tells; nodes.js Act)
-    const key = `${c.text}|${c.cam}|${c.mood}`;
+    const key = `${c.text}|${c.cam}|${c.mood}|${c.job || ''}`;
     if (key === this.lastActivity) return; // the same card again: nothing new for the page or the camera
     this.worldMid(t);
     this.lastActivity = key;
@@ -507,7 +511,7 @@ export class BtLayer {
     const r = catReply(rec.ev.text || '', { who, names: names.length > 1 ? names : null, hour: this.hour(), weather: this.b.state.weather, isRequest: isReq }, this.rand);
     if (!r || !this.b.safety.sayIsSafe(r.text)) return false;
     this.catAt.push(now);
-    this.b.queue.push({ op: 'pet_say', who: 'cat', text: clip(r.text, this.cfg.limits.sayMaxChars), feeling: r.feeling });
+    this.b.queue.push({ op: 'pet_say', who: 'cat', text: clip(r.text, this.cfg.limits.sayMaxChars), feeling: r.feeling, ...(toEn(r.text) ? { en: toEn(r.text) } : {}) });
     this.journal(now, { kind: 'cat_say', who, what: r.kind });
     return true;
   }
@@ -592,9 +596,28 @@ export class BtLayer {
     this.routeChat(rec, now);
   }
 
+  // (i18n) a viewer writing in a language the code cannot answer (not vi / en): the model answers in that language, so it is
+  // rate-limited (config i18n.aiReplyMaxPerMin globally, aiReplyMaxPerPersonPer10Min each); over the limit: one short line
+  // (bank langBusy, both languages) instead of a call. Vietnamese and English never pass here (the code answers them).
+  langBudgetOk(rec, now) {
+    const lang = guessLangOf(rec.ev.text || '');
+    const I = this.cfg.i18n;
+    if (!I || I.enabled === false || lang === 'vi' || lang === 'en') return true;
+    this.langCalls = (this.langCalls || []).filter((x) => now - x.at < 10 * 60e3);
+    const who = rec.ev.from;
+    const globalN = this.langCalls.filter((x) => now - x.at < 60e3).length;
+    const personN = this.langCalls.filter((x) => x.who === who).length;
+    if (globalN < (I.aiReplyMaxPerMin ?? 4) && personN < (I.aiReplyMaxPerPersonPer10Min ?? 2)) { this.langCalls.push({ at: now, who }); return true; }
+    this.stats.langHeld = (this.stats.langHeld || 0) + 1;
+    this.say(this.pickLine('langBusy', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 1, who });
+    this.b.inbox.ack([rec.seq]);
+    return false;
+  }
+
   // the old way of a line: a request (the code's), a question or chatter (the model's answer, or the mock's)
   routeChat(rec, now) {
     const kind = classify(rec.ev.text || '');
+    if (!this.langBudgetOk(rec, now)) return;
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
     this.heard(now); // (§5.1 ≤ 1 s: she heard it; the words come with the answer)
     if (kind === 'question') this.questions.push(rec);
@@ -1073,7 +1096,7 @@ export class BtLayer {
     if (!c) return null;
     const safe = (s, n) => (typeof s === 'string' && s.trim() && this.b.safety.sayIsSafe(s) && topicIsFit(s) ? clip(s.trim(), n) : null);
     const entry = this.jobs.find((j) => j.id === c.id);
-    return { entry, topic: c.project ? c.topic : safe(data.topic, 40) || c.topic, title: safe(data.title, 50) || null, open: safe(data.open, 140), close: ending ? safe(data.close, 140) : null, why: clip(String(data.why || ''), 80), source: 'ai', project: c.project || null };
+    return { entry, topic: c.project ? c.topic : safe(data.topic, 40) || c.topic, title: safe(data.title, 50) || null, titleEn: safe(data.titleEn, 100), open: safe(data.open, 140), openEn: safe(data.openEn, 280), close: ending ? safe(data.close, 140) : null, closeEn: ending ? safe(data.closeEn, 280) : null, why: clip(String(data.why || ''), 80), source: 'ai', project: c.project || null };
   }
 
   // (brain-decide) the director's plan for the next job -> a decision (the job one of the candidates; its first line
@@ -1106,16 +1129,16 @@ export class BtLayer {
   startJob(d) {
     const now = this.now();
     const e = d.entry;
-    if (d.close) this.say(d.close);
+    if (d.close) this.say(d.close, { en: d.closeEn || null });
     const title = d.title || (d.topic && e.titleWithTopic ? fillLine(e.titleWithTopic, { topic: d.topic }) : e.title);
-    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
+    const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, titleEn: (d.title && d.titleEn) || null, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: false };
     if (e.urgent) { job.rainHandled = true; if (this.urgent === e.id) this.urgent = null; } // it is the answer to the rain
     if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
     job.inst = this.instance(e.tree, { job });
     this.job = job;
     this.worldJob(job, 'start');
     this.talk.jobStart(job); // (interact: a dish she knows or a project's day on the board)
-    if (d.open) this.say(d.open);
+    if (d.open) this.say(d.open, { en: d.openEn || null });
     for (const k of d.stickers || []) this.director.sticker(k, now);
     this.stats.jobs += 1;
     this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why, project: job.project ? `${job.project.id} ${job.project.day}` : undefined });
@@ -1378,11 +1401,15 @@ export class BtLayer {
       if (a.held || this.now() - a.at > this.S.answerMaxSec * 1000) { this.log('answer too late: dropped (a canned line went out)'); b.inbox.ack(take.map((r) => r.seq)); return; }
       const { ok } = validateCommands(res.commands || [], { cfg: this.cfg, safety: b.safety, tracks: b.tracks, seenSpots: b.seenSpots });
       let says = ok.filter((c) => c.op === 'say').slice(0, 2);
-      if (!says.length) says = [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.vi }];
+      if (!says.length) says = [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.en }];
       // (interact) more than one person in the chat: the answer names who it is for (the subtitle shows it)
       const named = (crowded || this.talk.people(now) >= 2) && !says.some((c) => normalize(c.text).includes(normalize(a.who)));
       let said = 0;
-      for (const [i, c] of says.entries()) if (this.say(i === 0 && named ? `${a.who} ơi, ${lower(c.text)}` : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1 })) said += 1;
+      for (const [i, c] of says.entries()) {
+        const vi = !chat[0].lang || chat[0].lang === 'vi'; const nm = i === 0 && named;
+        const enText = c.en || (c.text && toEn(c.text)) || null; // (i18n) the model's English (same call), or a bank line's
+        if (this.say(nm ? (vi ? `${a.who} ơi, ${lower(c.text)}` : `${a.who}, ${lower(c.text)}`) : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1, en: enText && nm ? `${a.who}, ${lower(enText)}` : enText })) said += 1;
+      }
       // (interact) the model's words were said a moment ago (the same words within 2 h are never said): a fresh line
       // of the bank instead, so the line is not left without words
       if (!said) this.say(this.pickLine(kind === 'question' ? 'canned' : 'chatAck', { vars: { who: a.who }, kind: 'reply' }), { kind: 'reply', pri: kind === 'question' ? 3 : 1 });

@@ -5,7 +5,7 @@
  *   const study = createStudyPanel({ root });  study.run(raw) -> { ok, why? }   study.tick(nowMs)   study.hide()
  *   checkStudy(raw) (pure, tested)   study.active -> 'focus'|'break'|null
  */
-import { CARD, div, useUnit, mmss, toMs } from './ui-kit.js';
+import { CARD, div, useUnit, mmss, toMs, T, tx, setPair } from './ui-kit.js';
 
 export const STUDY_OPS = ['study'];
 export const FOCUS_MS = 25 * 60000, BREAK_MS = 5 * 60000;
@@ -39,9 +39,11 @@ export function createStudyPanel({ root, now = () => Date.now() } = {}) {
     const key = `${cur.phase}|${cur.round}|${cur.rounds}`;
     if (key !== shownKey) {
       shownKey = key;
-      title.textContent = cur.phase === 'focus' ? '📚 Học cùng Nana' : '☕ Nghỉ giải lao';
-      bar.style.background = cur.phase === 'focus' ? '#f2b232' : '#6f9a3a';
-      sub.textContent = cur.phase === 'focus' ? `Tập trung · vòng ${cur.round}${cur.rounds ? `/${cur.rounds}` : ''}` : `Xong vòng ${cur.round} · nghỉ 5 phút`;
+      const focus = cur.phase === 'focus', ofs = cur.rounds ? `/${cur.rounds}` : '';
+      const ti = tx(focus ? T.study.focus : T.study.break), su = tx(focus ? T.study.focusSub : T.study.breakSub, { round: cur.round, of: ofs });
+      setPair(title, ti.vi, ti.en, { enSize: '85%' });
+      bar.style.background = focus ? '#f2b232' : '#6f9a3a';
+      setPair(sub, su.vi, su.en, { enSize: '90%' });
     }
     time.textContent = mmss(left);
     bar.style.width = `${Math.round(Math.max(0, Math.min(1, left / total)) * 100)}%`;
