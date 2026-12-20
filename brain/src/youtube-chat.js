@@ -16,8 +16,7 @@
 //   4. Errors: exponential backoff; quotaExceeded pauses until midnight Pacific; the live ending (offlineAt, chatEndedEvent,
 //      liveChatEnded / liveChatNotFound) goes back to finding. The key is sent in the x-goog-api-key header, never in a
 //      URL, and every log line is scrubbed of it.
-import crypto from 'node:crypto';
-import { parseTabMessage } from './protocol.js';
+import { platformUid, NameBook, chatEvent, donateEvent } from './platform-chat.js';
 import { guessLang } from './util.js';
 
 export const YT_DEFAULTS = {
@@ -35,7 +34,7 @@ export function ptDay(t) { const p = ptParts(t); return `${p.year}-${String(p.mo
 export function msToPtMidnight(t) { const p = ptParts(t); return 864e5 - (((p.hour * 60 + p.minute) * 60 + p.second) * 1000 + (t % 1000)); }
 
 /** A viewer's stable id from the author's channel id: short, not the channel id itself */
-export const hashUid = (id) => (id ? `yt-${crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 16)}` : null);
+export const hashUid = (id) => platformUid('yt', id);
 
 /** An incremental reader of streamed JSON objects: a JSON array streamed bit by bit ("[{...},\n{...}]"), newline-delimited
  *  JSON, or server-sent events ("data: {...}"). push(text) -> the whole top-level objects completed so far. */
@@ -76,7 +75,7 @@ export class YouTubeChat {
     this.running = false; this.state = 'off'; this.liveChatId = null; this.videoId = null; this.pageToken = null;
     this.connected = false; this.lastError = null; this.pausedUntil = 0; this.fails = 0;
     this.seen = new Set(); this.seenOrder = [];
-    this.names = new Map(); // display name -> uid (two people with one name: the second gets a mark)
+    this.names = new NameBook(); // (two people with one name: the second gets a mark)
     this.day = null; this.q = { day: null, used: 0, chat: 0, find: 0, searches: 0 };
     this.msgsToday = 0; this.donations = 0; this.dropped = 0; this.lastFindAt = -Infinity; this.lastSearchAt = -Infinity;
     this.minWaitMs = 0; this.startedAt = null; this.abort = null; this.loop = null;
@@ -283,15 +282,6 @@ export class YouTubeChat {
 
   remember(id) { this.seen.add(id); this.seenOrder.push(id); if (this.seenOrder.length > 5000) this.seen.delete(this.seenOrder.shift()); }
 
-  /** a stable display name: two different people with the same name are told apart by a short mark */
-  nameFor(display, uid) {
-    const base = String(display || 'Khách').replace(/\s+/g, ' ').trim().slice(0, 30) || 'Khách';
-    const owner = this.names.get(base.toLowerCase());
-    if (!owner || !uid) { if (uid && !owner) this.names.set(base.toLowerCase(), uid); return base; }
-    if (owner === uid) return base;
-    return `${base} ·${uid.slice(3, 5)}`;
-  }
-
   onMessage(m) {
     const s = m.snippet || {}; const a = m.authorDetails || {};
     const type = s.type || 'textMessageEvent';
@@ -300,14 +290,14 @@ export class YouTubeChat {
     // (the backlog from before the brain started, and lines too old to answer now: skipped)
     if (Number.isFinite(at) && ((this.startedAt != null && at < this.startedAt - this.Y.backlogSec * 1000) || at < this.now() - this.Y.staleSec * 1000)) return;
     const uid = hashUid(a.channelId || s.authorChannelId);
-    const from = this.nameFor(a.displayName, uid);
+    const from = this.names.nameFor(a.displayName, uid);
     const flags = { uid, isOwner: !!a.isChatOwner, isModerator: !!a.isChatModerator };
     if (type === 'textMessageEvent') {
       const text = String(s.textMessageDetails?.messageText ?? s.displayMessage ?? '').replace(/\s+/g, ' ').trim().slice(0, this.Y.maxText);
       if (!text) return;
-      const p = parseTabMessage({ t: 'event', kind: 'chat', from, text, src: 'youtube', lang: guessLang(text), ...flags });
-      if (!p.ok) return;
-      this.held.push({ id: m.id, msg: p.msg, at: this.now() });
+      const msg = chatEvent({ from, text, src: 'youtube', lang: guessLang(text), ...flags });
+      if (!msg) return;
+      this.held.push({ id: m.id, msg, at: this.now() });
       return;
     }
     const money = { superChatEvent: s.superChatDetails, superStickerEvent: s.superStickerDetails }[type];
@@ -316,9 +306,9 @@ export class YouTubeChat {
     const text = String(money?.userComment ?? s.memberMilestoneChatDetails?.userComment ?? s.superStickerDetails?.superStickerMetadata?.altText ?? '').replace(/\s+/g, ' ').trim().slice(0, this.Y.maxText);
     const amount = money && Number.isFinite(Number(money.amountMicros)) ? Number(money.amountMicros) / 1e6 : null;
     if (this.cfg?.donate?.enabled !== true) { this.dropped += 1; this.log(`${type} from ${from} not passed on (donate is off)`); return; }
-    const p = parseTabMessage({ t: 'event', kind: 'donate', from, amount, currency: money?.currency || null, text, src: 'youtube', lang: text ? guessLang(text) : '' });
-    if (!p.ok) return;
+    const ev = donateEvent({ from, amount, currency: money?.currency || null, text, src: 'youtube', lang: text ? guessLang(text) : '' });
+    if (!ev) return;
     this.donations += 1;
-    this.brain?.onEvent({ ...p.msg, ...flags, ytType: type }, this.brain.now());
+    this.brain?.onEvent({ ...ev, ...flags, ytType: type }, this.brain.now());
   }
 }

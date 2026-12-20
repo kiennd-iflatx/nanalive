@@ -29,7 +29,7 @@ button{flex:none;padding:10px 14px;border:2px solid #4d6b2a;border-radius:8px;ba
 ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
 li{margin:2px 0}b{color:#8a3b1a}
 #tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:18px 28px;font-size:clamp(18px,3vw,32px);border-radius:14px}#tap.gone{display:none}
-li .yt{display:inline-block;margin-right:5px;padding:0 4px;border-radius:4px;background:#e0261b;color:#fff;font:700 10px/16px system-ui;vertical-align:1px}li.nana{background:#ffe9d6;border-radius:6px;padding:2px 6px}li.nana b{color:#c2457a}li .t{color:#9a8a78;font-size:12px;margin-left:6px}
+li .yt{display:inline-block;margin-right:5px;padding:0 4px;border-radius:4px;background:#e0261b;color:#fff;font:700 10px/16px system-ui;vertical-align:1px}li .tw{background:#9146ff}li.nana{background:#ffe9d6;border-radius:6px;padding:2px 6px}li.nana b{color:#c2457a}li .t{color:#9a8a78;font-size:12px;margin-left:6px}
 </style><script src="/player.js"></script></head><body><div class="wrap">
 <div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button><button type="button" id="tap" class="gone">▶ Bấm để xem Nana</button></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
@@ -40,7 +40,7 @@ NanaPlayer.start({ video: document.getElementById('v'), off: document.getElement
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
 // (interact) the chat box shows every line as it happens: the viewers' and Nana's own (GET /feed, every 800 ms)
 const mine = new Set(); let seq = 0;
-function line(who, text, cls, at, src) { const li = document.createElement('li'); if (cls) li.className = cls; const b = document.createElement('b'); b.textContent = who + ': '; if (src === 'youtube') { const y = document.createElement('span'); y.className = 'yt'; y.textContent = 'YT'; li.append(y); } li.append(b, text); if (at) { const s = document.createElement('span'); s.className = 't'; s.textContent = new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); li.append(s); } log.prepend(li); while (log.children.length > 80) log.lastChild.remove(); return li; }
+function line(who, text, cls, at, src) { const li = document.createElement('li'); if (cls) li.className = cls; const b = document.createElement('b'); b.textContent = who + ': '; if (src === 'youtube' || src === 'twitch') { const y = document.createElement('span'); y.className = src === 'twitch' ? 'yt tw' : 'yt'; y.textContent = src === 'twitch' ? 'TW' : 'YT'; li.append(y); } li.append(b, text); if (at) { const s = document.createElement('span'); s.className = 't'; s.textContent = new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); li.append(s); } log.prepend(li); while (log.children.length > 80) log.lastChild.remove(); return li; }
 async function poll() {
   try {
     const r = await fetch('/feed?after=' + seq, { cache: 'no-store' });
@@ -154,7 +154,7 @@ export function startServer({ cfg, brain, log = () => {}, key = process.env.RESI
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false } }));
+      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false } }));
       return;
     }
     if (url.pathname.startsWith('/music/') && (req.method === 'GET' || req.method === 'HEAD')) {

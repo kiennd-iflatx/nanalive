@@ -49,7 +49,8 @@ export const INCIDENT_KINDS = ['hens_escape', 'duck_parade', 'cow_kick', 'cat_ro
 export const INCIDENT_PHASES = ['start', 'step', 'end'];
 export const INCIDENT_WHAT = ['ladder', 'knock', 'release', 'keep'];
 export const FISH_SIZES = ['tiny', 'small', 'big'];
-export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube'];
+export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube', 'twitch'];
+export const CHAT_SRC = ['dev', 'youtube', 'twitch']; // (the owner's :7790 box, the platforms' chats)
 export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday']; // (the weather outfit's words: live/outfit.js maps them to items, bt/perform.js itemsOf)
 // (owner 20/12) wear {item, slot}: the page's wardrobe (stage/data/perform.json), item null = that slot off (no slot: all off)
 export const WEAR_ITEMS = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../stage/data/perform.json', import.meta.url), 'utf8')).wardrobe.map((w) => w.id); } catch { return []; } })();
@@ -115,8 +116,8 @@ export function parseTabMessage(raw) {
   if (kind === 'chat') {
     const text = str(m.text);
     if (!text || !text.trim()) return { ok: false, why: 'empty chat' };
-    const msg = { t: 'event', kind, from: str(m.from, 40) || 'ai đó', text: text.trim(), src: m.src === 'youtube' ? 'youtube' : 'dev' };
-    if (msg.src === 'youtube') { // (youtube-chat) the viewer's stable id (hashed), the guessed language, who they are in the chat
+    const msg = { t: 'event', kind, from: str(m.from, 40) || 'ai đó', text: text.trim(), src: CHAT_SRC.includes(m.src) ? m.src : 'dev' };
+    if (msg.src !== 'dev') { // (youtube-chat, twitch-chat) the viewer's stable id (hashed), the guessed language, who they are in the chat
       if (typeof m.uid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(m.uid)) msg.uid = m.uid;
       const lang = str(m.lang, 8); if (lang && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(lang)) msg.lang = lang;
       if (m.isOwner) msg.isOwner = true; if (m.isModerator) msg.isModerator = true;
