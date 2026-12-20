@@ -163,7 +163,7 @@ test('24 h on the game clock (16 game days): never still > 15 s awake (≤ 60 s 
   // the acting itself never calls the model: calls = one per decided job + one per answered question
   const calls = L.stats.calls;
   assert.ok(calls.decide <= L.stats.jobs && calls.answer <= 8 && (calls.diary || 0) <= L.gameDay + 1, JSON.stringify(calls));
-  assert.equal(Object.keys(calls).filter((k) => !['decide', 'answer', 'diary'].includes(k) && calls[k]).length, 0);
+  assert.equal(Object.keys(calls).filter((k) => !['decide', 'direct', 'answer', 'diary'].includes(k) && calls[k]).length, 0); // (brain-decide: direct = the director's plan, at the same decision nodes)
   assert.ok(L.stats.usd < sim.cfg.budget.dailyUsd, `${L.stats.usd.toFixed(2)} USD`);
   assert.ok(rows.some((r) => /^sleep/.test(r.tree)) && rows.some((r) => r.tree === 'cook'));
 });
@@ -309,6 +309,7 @@ test('the decision node: the model picks among the code\'s candidates; a wrong p
   const seen = [];
   const mind = (cfg) => {
     const m = new CostedMind(cfg);
+    m.direct = undefined; // (brain-decide: a mind with no director: the old decide node; the director's own test: test/decide-exam.test.js)
     m.decide = async (input) => { seen.push(input); return { data: seen.length === 1 ? { pick: 'no-such-job', topic: null, title: null, open: null, close: null, why: 'x' } : { pick: input.candidates[1].id, topic: 'bánh chuối', title: 'Thử làm bánh chuối', open: 'xem www.abc.com nè', close: 'Xong rồi!', why: 'y' }, usage: { input_tokens: 10, output_tokens: 10 }, model: 'claude-sonnet-5-5' }; };
     return m;
   };

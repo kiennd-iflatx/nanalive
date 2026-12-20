@@ -32,7 +32,7 @@ export const ROWS = [
   { text: 'nhà ở đâu', what: 'hỏi nhà Nana', say: 'now', face: true, act: null, line: /nhà gỗ/, noLine: /thông tin riêng/ },
   { text: 'ăn cơm chưa', what: 'hỏi ăn chưa', say: 'now', face: true, act: null, line: /ăn/ },
   { text: 'an com chua', what: 'hỏi ăn chưa (không dấu)', say: 'now', face: true, act: null, line: /ăn/ },
-  { text: 'buồn quá', what: 'buồn', say: 'now', face: true, act: null, line: /Thương|nghe nè|chậm/ },
+  { text: 'buồn quá', what: 'buồn', say: 'now', face: true, act: null, line: /Thương|nghe|chậm|ôm|trà|ở đây|cạnh/ }, // (brain-decide: a sad day is a moment: tea, a hug, a listening line)
   { text: 'chán quá', what: 'chán', say: 'now', face: true, act: null, line: /Chán|kể/ },
   { text: 'Nana ơi hôm qua tui đi học về mệt lắm rồi còn bị cô giáo la nữa mà tui cũng không biết làm sao', what: 'câu dài lan man (mệt, bị la)', say: 'now', face: true, act: null, line: /nghỉ|thả lỏng|Thương|nghe/ },
   { text: 'tạm biệt', what: 'tạm biệt', say: 'now', face: true, act: /life_wave/, line: /[Tt]ạm biệt|[Bb]ye|gặp lại|ghé nữa|về vui/ },
@@ -121,10 +121,11 @@ export function faults(row, r, state) {
   const out = [];
   const newActs = r.acts.filter((a) => !/^(home_tea|home_look|home_pick|sit_chair|life_read|home_stretch|life_yawn|sleep|home_sleep)$/.test(a.name));
   if (state === 'asleep') { // (what the line itself brings: in its step, or an act starting within 2 s)
-    if (r.says.length) out.push(`nói khi ngủ: ${r.says[0]}`);
+    if (r.says.some((x) => !/^\(thì thầm\)/.test(x))) out.push(`nói khi ngủ: ${r.says.find((x) => !/^\(thì thầm\)/.test(x))}`); // (brain-decide §4: a moment in the night gets a whisper, the moment in the morning)
     const woke = newActs.find((a) => a.s <= 2);
     if (woke) out.push(`dậy làm ${woke.name}`);
-    if (r.cmds.some((x) => x.op === 'face' && x.at - r.t0 <= 500)) out.push('đổi mặt khi ngủ');
+    // (her own sleep beat: the sleep tree's talk-in-her-sleep face comes with its act 'sleep' in the same step: not a reaction)
+    if (r.cmds.some((x) => x.op === 'face' && x.at - r.t0 <= 500 && !r.cmds.some((y) => y.op === 'act' && /sleep/.test(y.name) && y.at === x.at))) out.push('đổi mặt khi ngủ');
     return out;
   }
   const quiet = state === 'danced' && /múa/.test(row.text); // (a song after a dance is fine: each has its own limit)

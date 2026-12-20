@@ -93,7 +93,7 @@ export function splitQty(s) {
 }
 
 const joinNames = (names) => {
-  const l = names.length <= 6 ? names : [...names.slice(0, 5), 'mọi người'];
+  const l = names.length <= 10 ? names : [...names.slice(0, 9), 'mọi người']; // (brain-decide §6: every name in a crowd)
   return l.length === 1 ? l[0] : `${l.slice(0, -1).join(', ')} với ${l[l.length - 1]}`;
 };
 const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);

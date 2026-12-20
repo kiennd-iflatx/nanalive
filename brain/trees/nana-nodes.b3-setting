@@ -1637,6 +1637,24 @@
     ]
   },
   {
+    "name": "Sticker",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Bong bóng nhỏ trên đầu Nana 1,5–3 s (heart cake question idea sleep music smile star flower tear gift sun rain snow). Thân cũ bỏ qua.",
+    "args": [
+      {
+        "name": "kind",
+        "type": "string",
+        "desc": "loại sticker"
+      }
+    ],
+    "status": [
+      "success"
+    ]
+  },
+  {
     "name": "Variant",
     "type": "Condition",
     "group": [

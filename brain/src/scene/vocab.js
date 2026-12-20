@@ -156,7 +156,8 @@ export class Vocab {
     this.live = { spots, things };
   }
 
-  xz(id) { return (this.live && this.live.spots[id]) || spotXZ(id); }
+  // (brain-decide §6) the page's own spots once it sent them (the new map): never the old yard's numbers beside them
+  xz(id) { return this.live ? (this.live.spots[id] || null) : spotXZ(id); }
 
   knownSpots() {
     const s = new Set([...(this.cfg.spots || []), ...this.seenSpots]);

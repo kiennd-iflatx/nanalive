@@ -92,7 +92,7 @@ export class Brain {
       this.state = m;
       this.mood.setHour(m.hour);
       if (m.spot) this.seenSpots.add(m.spot);
-      if (m.spots && typeof m.spots === 'object') { for (const k of Object.keys(m.spots).slice(0, 200)) this.seenSpots.add(k); if (this.scenes) this.scenes.vocab.setWorld(m); }
+      if (m.spots && typeof m.spots === 'object') { for (const k of Object.keys(m.spots).slice(0, 200)) this.seenSpots.add(k); if (this.scenes) this.scenes.vocab.setWorld(m); if (this.bt) this.bt.vocab.setWorld(m); }
       if (prevWeather && m.weather && prevWeather !== m.weather) this.onEvent({ t: 'event', kind: 'weather', from: prevWeather, to: m.weather }, now);
       return;
     }
@@ -119,6 +119,7 @@ export class Brain {
       case 'left': this.mood.apply('left', now); break;
       case 'weather': if (ev.to) this.state.weather = ev.to; this.mood.apply(/rain|storm|mua|mưa/i.test(ev.to || '') ? 'rain' : 'sun', now); this.memory.journal(now, { kind: 'weather', to: ev.to }); break;
       case 'khia': this.mood.apply(`khia_${ev.what}`, now); this.memory.journal(now, { kind: 'khia', what: ev.what }); break;
+      case 'donate': this.mood.apply('chat', now); this.feed.push('viewer', ev.from, `🎁 ủng hộ${ev.amount ? ` ${ev.amount}` : ''}${ev.text ? `: ${ev.text}` : ''}`, now); this.memory.journal(now, { kind: 'donate', who: ev.from }); break;
       default: break;
     }
     if (this.scenes) { this.scenes.onEvent(rec, now); this.inbox.ack([rec.seq]); return; }
@@ -343,11 +344,13 @@ export class Brain {
       const rows = this.memory.journalOf(day).slice(-300);
       const journal = rows.map((r) => clip(JSON.stringify(r), 220)).join('\n') || '(yên ắng cả ngày)';
       const mind = this.mind.kind !== 'mock' && !this.cost.overBudget(now) ? this.mind : this.mock;
-      const res = await mind.reflect({ day, journal, memoryBlock: this.memory.block() });
+      const oddAsks = this.bt ? this.bt.director.learnInput() : []; // (brain-decide §5: the odd asks seen ≥ 2 times -> plan templates)
+      const res = await mind.reflect({ day, journal, memoryBlock: this.memory.block(), oddAsks });
       let usd = 0;
       if (res.usage) usd = this.cost.add(res.model, res.usage, this.now(), 'reflect');
       if (res.data) this.memory.applyReflection(res.data, now, this.safety);
       else this.memory.meta.lastReflectAt = now;
+      if (this.bt && oddAsks.length) { const added = this.bt.director.learnFrom(res.data?.plans, now); if (added.length) this.log(`learned plans: ${added.join(', ')}`); }
       this.memory.save();
       const backup = this.memory.backup(now);
       appendJsonl(path.join(this.dataDir, 'calls.jsonl'), { at: now, kind: 'reflect', mind: mind.kind, model: res.model, input: { journalLines: rows.length }, output: res.data ? { summary: res.data.summary } : null, error: res.error || null, ms: res.ms, usage: res.usage || null, usd, backup: !!backup });

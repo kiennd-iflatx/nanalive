@@ -16,6 +16,8 @@ export const EST_USAGE = {
   answer: { input_tokens: 900, output_tokens: 400, cache_creation_input_tokens: 0, cache_read_input_tokens: 4300 },
   // brain v2 decision node (src/bt/): the next job, a short JSON answer
   decide: { input_tokens: 1500, output_tokens: 250, cache_creation_input_tokens: 0, cache_read_input_tokens: 4300 },
+  // (brain-decide) the director's plan: the scene + every skill (~3k fresh tokens), the cached persona + memory
+  direct: { input_tokens: 3200, output_tokens: 350, cache_creation_input_tokens: 0, cache_read_input_tokens: 4300 },
   research: { input_tokens: 12000, output_tokens: 1500, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 2 } },
 };
 
@@ -40,6 +42,9 @@ export class CostedMind {
   async research() { return { error: 'sim: no web', data: null, usage: EST_USAGE.research, model: this.model, ms: 1 }; }
 
   async reflect(x) { return this.mock.reflect(x); }
+
+  // (brain-decide) the director: the mock's script, the cost of a real call (Haiku, or Sonnet for a moment)
+  async direct(input) { const r = await this.mock.direct(input); return { ...r, usage: EST_USAGE.direct, model: input.model || this.decideModel }; }
 }
 
 // The app's game clock (src/bt/clock.js): one game day = 90 real minutes.

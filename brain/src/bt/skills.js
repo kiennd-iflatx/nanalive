@@ -1,0 +1,196 @@
+// (brain-decide, docs/BRAIN-DECIDE-DEV.md §1-§2) What Nana can do, for the model that directs her, and the check of
+// what it answers. The trees stay the skills: a job (bt-jobs.json, 19+ trees), a "moment" (a short piece made of real
+// acts for a viewer: a flower held up to the camera, a candle on a cake, tea poured…), a single act (cfg.acts and the
+// home_* ones, each with a short line of what it looks like), a spot of the home (from the page's state.spots), a
+// sticker over her head. The model answers a PLAN (structured): steps from those, a line or two, can it be done and why,
+// what instead. Code checks every plan (checkPlan): only real skills, acts, spots and stickers, times within limits,
+// safe words; a plan that fails the check is not played (the old way runs: the trees, the code's choice).
+// planTree() turns a checked plan into a small Behavior3 tree (Activity / Goto / Act / Face / Sticker / Say) that the
+// layer plays as a side tree, like a dance a viewer asked for: her job pauses and goes on after it.
+import { clip, normalize } from '../util.js';
+import { ACT_LABELS } from '../scene/vocab.js';
+import { topicIsFit } from '../scene/planner.js';
+
+// stickers over her head (stage/src/nana/stickers.js draws them; the same names)
+export const STICKERS = {
+  heart: 'trái tim (thương, cảm ơn, khen)', cake: 'bánh sinh nhật', question: 'dấu hỏi (đang nghĩ, chưa hiểu)', idea: 'bóng đèn (nghĩ ra rồi)',
+  sleep: 'zZ (buồn ngủ, đang ngủ)', music: 'nốt nhạc (hát, ngân)', smile: 'mặt cười (vui, chào)', star: 'ngôi sao (giỏi quá, thi đỗ)',
+  flower: 'bông hoa (tặng, an ủi)', tear: 'giọt nước mắt (buồn cùng)', gift: 'hộp quà (donate, quà)', sun: 'mặt trời (trời đẹp)', rain: 'mây mưa', snow: 'bông tuyết',
+};
+export const STICKER_KINDS = Object.keys(STICKERS);
+
+// what single acts look like (for the model); ACT_LABELS covers the work acts
+const ACT_MORE = {
+  life_yawn: 'ngáp', life_sulk: 'phụng phịu', life_hug_pet: 'ôm, vuốt ve con vật nhỏ (mèo, gà, thỏ)', life_dance: 'múa', life_clap: 'vỗ tay',
+  life_cover_face: 'che mặt ngại', life_wave: 'vẫy tay', life_cheer: 'reo vui, giơ tay', life_balloon: 'cầm bóng bay', life_shock: 'giật mình',
+  life_hum: 'ngân nga một bài', home_nod: 'gật đầu về máy quay', home_look: 'nhìn quanh, ngắm', home_pick: 'cúi nhặt / hái / cầm lên', home_stretch: 'vươn vai',
+  home_tea: 'ngồi uống trà', home_water: 'tưới cây', home_stir: 'khuấy nồi', sit_chair: 'ngồi ghế nghỉ', dance: 'múa',
+};
+export const REACT_ACTS = new Set(['life_wave', 'life_clap', 'life_cheer', 'life_dance', 'life_hum', 'life_hug_pet', 'life_shock', 'life_sulk', 'life_cover_face', 'life_yawn', 'life_balloon', 'home_nod', 'home_look', 'home_pick', 'home_stretch', 'home_tea', 'sit_chair']);
+
+// moments: short pieces of real acts for a viewer (§4 khoảnh khắc). spot: a word the vocab knows (resolved on the
+// page's real spots); {who} in a line is the viewer.
+export const MOMENTS = {
+  flower: { desc: 'hái một bông hoa, giơ lên máy quay tặng người xem', steps: [{ go: 'garden' }, { act: 'home_pick', sec: 4 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'flower' }] },
+  cake: { desc: 'bưng bánh, thắp nến, vỗ tay hát chúc mừng sinh nhật', steps: [{ go: 'kitchen' }, { act: 'life_carry_tray', sec: 4 }, { sticker: 'cake' }, { act: 'life_hum', sec: 6, face: 'happy' }, { act: 'life_clap', sec: 3 }] },
+  tea: { desc: 'rót tách trà nóng mời người xem, ngồi cạnh lắng nghe', steps: [{ go: 'table' }, { act: 'home_tea', sec: 8, face: 'love' }, { sticker: 'heart' }, { act: 'home_nod', sec: 1.2 }] },
+  hum: { desc: 'ngân một bài nhỏ tặng người xem', steps: [{ sticker: 'music' }, { act: 'life_hum', sec: 8, face: 'happy' }] },
+  clap: { desc: 'vỗ tay reo mừng', steps: [{ sticker: 'star' }, { act: 'life_clap', sec: 3, face: 'happy' }, { act: 'life_cheer', sec: 3 }] },
+  comfort: { desc: 'đặt việc xuống, nhìn về máy quay dịu dàng, ôm mèo cho ấm', steps: [{ act: 'home_pick', sec: 2 }, { sticker: 'heart' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_hug_pet', sec: 6, face: 'sad' }] },
+  wave: { desc: 'vẫy tay về máy quay', steps: [{ sticker: 'smile' }, { act: 'life_wave', sec: 3, face: 'happy' }] },
+  thanks: { desc: 'cúi chào cảm ơn, tim bay lên', steps: [{ sticker: 'gift' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'heart' }] },
+  hug_hen: { desc: 'ra chuồng gà, ôm một bé gà', steps: [{ go: 'hens' }, { act: 'life_hug_pet', sec: 6, face: 'love' }, { sticker: 'heart' }] },
+  pond: { desc: 'ra bờ ao ngắm nước, nhúng tay cho mát', steps: [{ go: 'pond' }, { act: 'home_look', sec: 5 }, { act: 'home_pick', sec: 3 }] },
+};
+
+export const PLAN_LIMITS = { steps: 8, says: 2, actSec: [1, 15], totalSec: 60, why: 90, card: 50 };
+
+/** The catalog for the model: jobs (with what they are and whether they fit now), moments, acts, spots, stickers, faces. */
+export function skillList(layer, { eligible = null } = {}) {
+  const ok = eligible ? new Set(eligible) : null;
+  const seen = new Set();
+  const jobs = [];
+  for (const j of layer.jobs) {
+    const key = j.tree + (j.variant ? `:${j.variant}` : '');
+    if (seen.has(key) || j.urgent || /^(sleep|wake)$/.test(j.tree)) continue;
+    seen.add(key);
+    jobs.push({ id: j.id, title: j.title, topics: (j.topics || []).slice(0, 3), outdoor: !!j.outdoor, fitsNow: ok ? ok.has(j.id) : null });
+  }
+  const acts = [...new Set([...layer.cfg.acts, ...Object.keys(ACT_LABELS), ...Object.keys(ACT_MORE)])]
+    .filter((a) => layer.vocab.actOk(a) || (layer.cfg.postures || []).includes(a))
+    .map((a) => ({ name: a, looks: ACT_MORE[a] || (ACT_LABELS[a] || '').replace(/^Nana /, '') || a }));
+  const spots = [...layer.vocab.knownSpots()].slice(0, 80).map((s) => ({ id: s, is: spotDesc(s) }));
+  return {
+    jobs,
+    moments: Object.entries(MOMENTS).map(([id, m]) => ({ id, desc: m.desc })),
+    acts, spots,
+    stickers: Object.entries(STICKERS).map(([id, desc]) => ({ id, desc })),
+    faces: layer.cfg.faces,
+  };
+}
+
+const SPOT_WORDS = [[/stove|kitchen|counter|sink|oven/i, 'bếp'], [/tea|table|dining/i, 'bàn'], [/bed(Side)?$|bedroom/i, 'giường'], [/coop|hen|nest/i, 'chuồng gà'],
+  [/pond|lake|jetty|boat|bridge/i, 'ao, cầu tàu'], [/well/i, 'giếng'], [/bed[A-Z]|veg|plot|garden|orchard|apple|sunflower|wheat|maize/i, 'vườn, ruộng'],
+  [/porch|steps|rocker|swing|bench/i, 'hiên, chỗ ngồi'], [/door/i, 'cửa'], [/hill|telescope|treehouse/i, 'đồi, chỗ ngắm sao'], [/laundry/i, 'dây phơi'],
+  [/desk|bookshelf/i, 'bàn viết, kệ sách'], [/window/i, 'cửa sổ'], [/hive|bee/i, 'tổ ong'], [/shed|windmill|compost|pig|hutch|scarecrow|gate/i, 'sân sau, chuồng trại']];
+export function spotDesc(id) { const w = SPOT_WORDS.find(([re]) => re.test(id)); return w ? w[1] : 'chỗ trong sân'; }
+
+const str = (v, n) => (typeof v === 'string' && v.trim() ? clip(v.trim(), n) : null);
+
+/**
+ * Check a plan from the model. ctx: { layer, eligible (job ids that fit now), who, allowJob }.
+ * -> { ok:true, plan:{ can, why, card, steps:[…], job, says, remember, type, instead } } | { ok:false, why }
+ * Steps after the check: { go: spot } | { act, sec, face? } | { say: { key } | { text } } | { sticker } | { face, sec }.
+ */
+export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = true } = {}) {
+  if (!raw || typeof raw !== 'object') return { ok: false, why: 'no plan' };
+  const L = layer; const safety = L.b.safety;
+  const can = raw.can !== false;
+  const fill = (s) => (who ? String(s).replace(/\{who\}/g, who) : String(s));
+  const safeText = (t, n = 140) => { const s = str(t && fill(t), n); return s && safety.sayIsSafe(s) && topicIsFit(s) && !safety.hasPersonalData(s) && !/https?:|www\./i.test(s) ? s : null; };
+  const out = [];
+  let says = 0; let secs = 0;
+  const steps = Array.isArray(raw.steps) ? raw.steps : [];
+  if (steps.length > PLAN_LIMITS.steps * 2) return { ok: false, why: 'too many steps' };
+  const add = (s) => { out.push(s); return out.length <= PLAN_LIMITS.steps + 4; };
+  for (const s of steps) {
+    if (!s || typeof s !== 'object') return { ok: false, why: 'bad step' };
+    const kind = s.kind || (s.go ? 'go' : s.act ? 'act' : s.say ? 'say' : s.sticker ? 'sticker' : s.face ? 'face' : s.moment ? 'moment' : null);
+    if (kind === 'moment') {
+      const m = MOMENTS[s.moment || s.id || s.name];
+      if (!m) return { ok: false, why: `no moment ${s.moment || s.id || s.name}` };
+      for (const x of m.steps) {
+        const r = stepOf(x);
+        if (!r.ok) return r;
+        if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
+      }
+      continue;
+    }
+    if (kind === 'say') {
+      says += 1;
+      if (says > PLAN_LIMITS.says) return { ok: false, why: 'too many lines' };
+      const key = typeof s.key === 'string' ? s.key : typeof s.say === 'object' && s.say ? s.say.key : null;
+      const first = s.first === true ? { first: true } : {}; // (a learned template's opening line: at once)
+      if (key) { if (!L.lines(key).length) return { ok: false, why: `no lines ${key}` }; add({ say: { key }, ...first }); continue; }
+      const t = safeText(s.text ?? (typeof s.say === 'string' ? s.say : s.say?.text));
+      if (!t) return { ok: false, why: 'unsafe or empty line' };
+      add({ say: { text: t }, ...first });
+      continue;
+    }
+    const r = stepOf({ ...s, [kind]: s[kind] ?? s.name ?? s.spot ?? s.id });
+    if (!r.ok) return r;
+    if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
+  }
+  if (out.length > PLAN_LIMITS.steps + 4) return { ok: false, why: 'too many steps' };
+  if (secs > PLAN_LIMITS.totalSec) return { ok: false, why: `too long (${secs} s)` };
+  for (const k of ['say', 'line']) if (typeof raw[k] === 'string' && raw[k].trim()) { const t = safeText(raw[k]); if (!t) return { ok: false, why: 'unsafe line' }; if (says >= PLAN_LIMITS.says) break; says += 1; out.unshift({ say: { text: t }, first: true }); }
+  let job = null;
+  if (raw.job) {
+    if (!allowJob) return { ok: false, why: 'no job here' };
+    if (!eligible.includes(raw.job) && (allowJob === 'strict' || !L.jobs.some((j) => j.id === raw.job && !j.urgent && !j.anchor && L.requestFits(j)))) return { ok: false, why: `job ${raw.job} does not fit now` };
+    job = { id: raw.job, topic: str(raw.topic, 40), title: str(raw.title, 50) };
+    if ((job.topic && !topicIsFit(job.topic)) || (job.title && (!safety.sayIsSafe(job.title) || !topicIsFit(job.title)))) return { ok: false, why: 'unfit topic' };
+  }
+  if (!out.length && !job) return { ok: false, why: 'empty plan' };
+  const card0 = raw.card ? str(fill(raw.card), PLAN_LIMITS.card) : null;
+  const card = card0 && safety.sayIsSafe(card0) && topicIsFit(card0) ? card0 : null;
+  const remember = (Array.isArray(raw.remember) ? raw.remember : []).slice(0, 2).map((r) => ({ who: str(r?.who, 40), text: str(r?.text, 60) }))
+    .filter((r) => r.who && r.text && !safety.hasPersonalData(r.text) && safety.sayIsSafe(r.text) && !/tuổi|lớp \d|địa chỉ|trường|số điện thoại|sđt/i.test(r.text));
+  return {
+    ok: true,
+    plan: {
+      can, why: clip(String(raw.why || ''), PLAN_LIMITS.why), card,
+      steps: out, job, remember, type: str(raw.type, 30) ? normalize(raw.type).replace(/[^a-z0-9à-ỹđ -]/gi, '').slice(0, 30) : null, instead: str(raw.instead, 80),
+    },
+  };
+
+  function stepOf(x) {
+    if (x.go != null) {
+      const spot = L.vocab.resolveSpot(String(x.go)).spot;
+      if (!spot) return { ok: false, why: `no spot ${x.go}` };
+      return { ok: true, step: { go: spot } };
+    }
+    if (x.act != null) {
+      const name = String(x.act);
+      if (!(L.vocab.actOk(name) || (L.cfg.postures || []).includes(name))) return { ok: false, why: `no act ${name}` };
+      if (/sleep/.test(name) && !L.asleep()) return { ok: false, why: 'sleep is not a plan' };
+      const sec = Math.max(PLAN_LIMITS.actSec[0], Math.min(PLAN_LIMITS.actSec[1], Number(x.sec) || 4));
+      const face = x.face ? L.vocab.face(String(x.face)) : null;
+      return { ok: true, step: { act: name, sec, ...(face ? { face } : {}) } };
+    }
+    if (x.sticker != null) {
+      if (!STICKERS[x.sticker]) return { ok: false, why: `no sticker ${x.sticker}` };
+      return { ok: true, step: { sticker: String(x.sticker) } };
+    }
+    if (x.face != null) {
+      const f = L.vocab.face(String(x.face));
+      if (!f) return { ok: false, why: `no face ${x.face}` };
+      return { ok: true, step: { face: f, sec: Math.max(2, Math.min(10, Number(x.sec) || 5)) } };
+    }
+    return { ok: false, why: 'unknown step' };
+  }
+}
+
+let seq = 0;
+/** A checked plan -> a Behavior3 tree (data). The lines of the plan are said by the tree, as replies. */
+export function planTree(plan, { who = null, putDown = false, back = null } = {}) {
+  seq += 1;
+  let id = 1;
+  const node = (name, args = {}, children = []) => ({ id: String((id += 1)), name, desc: '', args, input: [], output: [], children });
+  const kids = [];
+  // her job paused: what is in her hands goes down first (as a dance a viewer asks for); then the card (so the card
+  // names the plan's own act, not the putting down)
+  if (putDown && !(plan.steps[0]?.act === 'home_pick')) kids.push(node('Act', { name: 'home_pick', sec: 2 }));
+  if (plan.card) kids.push(node('Activity', { text: plan.card, cam: 'MED', mood: 'happy' }));
+  for (const s of plan.steps) {
+    if (s.go) kids.push(node('Goto', { spot: s.go }));
+    else if (s.act) kids.push(node('Act', { name: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) }));
+    else if (s.sticker) kids.push(node('Sticker', { kind: s.sticker }));
+    else if (s.face) kids.push(node('Face', { name: s.face, sec: s.sec }));
+    else if (s.say && !s.first) kids.push(node('Say', { ...(s.say.key ? { key: s.say.key } : { text: [s.say.text] }), kind: 'reply' }));
+  }
+  // her job paused somewhere else: back to where she was working (the job goes on there)
+  if (back && plan.steps.some((x) => x.go && x.go !== back)) kids.push(node('Goto', { spot: back }));
+  if (!kids.length) kids.push(node('Act', { name: 'home_nod', sec: 1.2 }));
+  return { name: `plan-${seq}`, tree: { version: '1.0.0', name: `plan-${seq}`, desc: `kế hoạch${who ? ` cho ${who}` : ''}`, root: node('Sequence', {}, kids) } };
+}

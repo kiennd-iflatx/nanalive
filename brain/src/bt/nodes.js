@@ -95,6 +95,12 @@ export class Face extends Node {
   static get descriptor() { return def('Face', 'Action', 'Đổi mặt (neutral happy angry sad love scared sleepy).', { args: [arg('name', 'string', 'mặt'), arg('sec', 'float?', 'giây')], status: ['success'] }); }
 }
 
+// (brain-decide §3) a sticker over her head (1.5–3 s): heart cake question idea sleep music smile star flower tear gift sun rain snow
+export class Sticker extends Node {
+  onTick(tree) { const lay = L(tree); if (lay.director) lay.director.sticker(this.args.kind, lay.now(), true); else lay.sticker(this.args.kind); return S; }
+  static get descriptor() { return def('Sticker', 'Action', 'Bong bóng nhỏ trên đầu Nana 1,5–3 s (heart cake question idea sleep music smile star flower tear gift sun rain snow). Thân cũ bỏ qua.', { args: [arg('kind', 'string', 'loại sticker')], status: ['success'] }); }
+}
+
 export class Say extends Node {
   onTick(tree) {
     const lay = L(tree);
@@ -275,7 +281,7 @@ export const SideIs = cond('SideIs', 'Lời nhờ đang chạy là động tác 
 export const ProjectDay = cond('ProjectDay', 'Bước dự án hôm nay là ngày day.', (a, lay, tree) => tree.owner.job?.project?.day === num(a.day, 0), [arg('day', 'int', 'ngày thứ mấy của dự án')]);
 export const Chance = cond('Chance', 'Thành công với xác suất p.', (a, lay) => lay.rand() < num(a.p, 0.5), [arg('p', 'float', '0..1')]);
 
-export const NANA_NODES = [Goto, Act, Face, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------
