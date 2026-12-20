@@ -35,14 +35,14 @@ export const WALL = dB(-9);
 /** The live's day ambience (owner 20/12: the game's own is near silence by day; measured -58 LUFS in a music break).
  *  Levels in dB re the voice's LEVEL. (The synthetic breeze bed is gone for good, owner 20/12: hard on the ear.) */
 export const AMBIENCE = {
-  birdMul: 1.3, birdWinter: 0.5, // (winter birds were 0.3: too few to hear)
+  birdMul: 0.65, birdWinter: 0.5, // (winter birds were 0.3: too few to hear; owner 20/12 'chim buổi sáng vẫn quá to': half the calls (-3 dB) with LEVEL.bird -5 dB = -8 dB)
   pondDb: -33, pondRef: 6, // water by the pond when the camera is near it
-  farmPerMin: 2.5, farmDb: -30, // a hen, cow, sheep or duck far off, a few a minute at most (day, fair weather)
+  farmPerMin: 2.5, farmDb: -36, // (-6 dB, owner 20/12: under the music and her voice) // a hen, cow, sheep or duck far off, a few a minute at most (day, fair weather)
   duckDb: -6,           // the ambience under the music while a track plays
 };
 /** Each sound's own level (dB, at full: the voice's peak before the bed's level and the distance). */
 export const LEVEL = {
-  bird: -28, coo: -30, insects: -28, frog: -28, wind: -33, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
+  bird: -33, coo: -38, insects: -28, frog: -28, wind: -33, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
   fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -22,
   tuk: -27, cluck: -22, meow: -27,
   hum: -27, // (docs-hum: her hum; alone about -28 LUFS at a medium shot (1.9 m): under the place's sound, ~10 dB under the music)

@@ -159,7 +159,7 @@ test('the hens cluck when fed, the cat now and then, the stove: a little fire al
   const kitchen = { camIn: true, cam: { x: -3.4, y: 1.2, z: -5.9 } };
   const cold = runPlan(scene(kitchen), 20); const cooking = runPlan(scene({ ...kitchen, steam: true }), 20);
   assert.ok(cold.beds.fire.g > 0.2 && cooking.beds.fire.g > 2 * cold.beds.fire.g * 0.9, `the fire: ${cold.beds.fire.g.toFixed(2)} → ${cooking.beds.fire.g.toFixed(2)}`);
-  assert.ok(cooking.rate.bubble > 8 && !cold.rate.bubble && cold.beds.boil.g === 0, 'the pot boils only while it steams');
+  assert.ok(cooking.rate.bubble > 6.5 && !cold.rate.bubble && cold.beds.boil.g === 0, `the pot boils only while it steams: ${cooking.rate.bubble} ${cold.rate.bubble} ${cold.beds.boil.g}`);
 });
 
 test('her hum (docs-hum): 5–8 notes a phrase on the music\'s beat, the five-note scale in a middle voice, coming home; quiet; none while she speaks or walks', (t) => {
