@@ -48,6 +48,23 @@ Touch and greetings (from Zoo): `!hug`, `!highfive`, `!wave`, `!holdhands` (Nana
 - New: an **over-the-shoulder shot from a visitor towards Nana**, as if the viewer stands in the yard talking to her.
   It is also good for clips.
 
+### Camera check (owner 21/12: "check kỹ xem đã đẹp hay phù hợp chưa")
+These shots are new and must be proven beautiful before they go live:
+- Film rules:
+  - the 180° line between Nana and the visitor (no jumping across it);
+  - headroom and look room;
+  - the eye line at the speaker's eye height;
+  - a two-shot framing both faces in three-quarter view, never a back.
+- **Over-the-shoulder with blocky big heads:** the visitor's head and shoulder may take **at most about a quarter of
+  the frame**, at one edge. Nana's face is clear and on a third line. If the visitor's head would cover her, pick
+  another angle or fall back to the two-shot.
+- Reuse the camera-solids, near-shot and walking checks already in director/ (no lens inside solids, line of sight
+  ≥ 70%).
+- **Proof before the live:**
+  - a node test over many places × visitor positions;
+  - a contact sheet of real frames from the dev stack (porch, garden, table, jetty, campfire at night, 1 / 3 / 10
+    visitors). The main session reviews it, then the **owner approves it**, before wave 1 goes live.
+
 ## Group moments
 - Nana dances, so the whole yard dances. A group photo in front of the house. At night, story time round the campfire.
 - More than 10: newcomers wait at the gate ("full house, wait at the gate a bit!") and come in when someone leaves.
