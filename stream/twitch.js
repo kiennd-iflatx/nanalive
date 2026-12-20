@@ -18,3 +18,12 @@ export function buildTwitchArgs({ rtspUrl, twitchUrl, fps = 30, kbps = 6000, wid
 export function nextTwitchWait(prevWait, ranMs) {
   return ranMs > 60000 ? 5000 : Math.min(Math.max(prevWait, 5000) * 2, 60000);
 }
+
+// Which pushes to run: one independent encode per platform that has a URL (Twitch rtmp://, Kick rtmps://). Separate processes, so one
+// platform failing or reconnecting never stops the other (a tee muxer cannot re-open a dead output). Returns [{ name, args }].
+export function buildPushJobs({ rtspUrl, twitchUrl = '', kickUrl = '', fps = 30 }) {
+  const jobs = [];
+  if (twitchUrl) jobs.push({ name: 'Twitch', url: twitchUrl, args: buildTwitchArgs({ rtspUrl, twitchUrl, fps }) });
+  if (kickUrl) jobs.push({ name: 'Kick', url: kickUrl, args: buildTwitchArgs({ rtspUrl, twitchUrl: kickUrl, fps }) });
+  return jobs;
+}
