@@ -235,5 +235,74 @@
   "poll.viewer.bad": [
     "Mấy lựa chọn đó Nana không đưa lên được {who} ơi, đổi cái khác nha.",
     "{who} cho Nana hai tới bốn lựa chọn dễ thương nha."
+  ],
+  "flavour.bake-day": [
+    "Hôm nay là ngày làm bánh nha mọi người!",
+    "Ngày làm bánh tới rồi, bếp sẽ thơm cả ngày.",
+    "Nana có hứng làm bánh hôm nay ghê."
+  ],
+  "flavour.big-clean": [
+    "Hôm nay tổng vệ sinh nhà cửa nha.",
+    "Trời đẹp, dọn nhà cho sạch bong thôi.",
+    "Ngày dọn dẹp tới rồi, xắn tay áo nào."
+  ],
+  "flavour.market": [
+    "Hôm nay có chợ phiên ở cổng nè.",
+    "Sáng nay xe chợ phiên ghé, Nana ra mua đồ nha.",
+    "Ngày chợ phiên, mong có dâu tươi."
+  ],
+  "flavour.concert": [
+    "Tối nay Nana hòa nhạc trên hiên nha.",
+    "Nhớ ghé tối nay nghe Nana hát nha.",
+    "Hôm nay ngày âm nhạc, tối có hòa nhạc nè."
+  ],
+  "flavour.garden-day": [
+    "Hôm nay là ngày làm vườn nha.",
+    "Vườn đang gọi Nana, làm vườn cả ngày thôi.",
+    "Ngày làm vườn, có hoa có rau."
+  ],
+  "flavour.animal-day": [
+    "Hôm nay là ngày của các bé thú nha.",
+    "Các bé thú sẽ được chiều cả ngày nay.",
+    "Chiều nay đi phát quà cho các bé nè."
+  ],
+  "flavour.cozy-day": [
+    "Hôm nay ở nhà ấm áp, đọc sách đan len.",
+    "Ngày chậm rãi, trà và len thôi.",
+    "Hôm nay Nana ở nhà làm đồ tay nha."
+  ],
+  "flavour.picnic": [
+    "Hôm nay trời hợp đi dã ngoại ghê.",
+    "Trưa nay dã ngoại dưới gốc táo nha.",
+    "Ngày dã ngoại, chuẩn bị giỏ bánh nè."
+  ],
+  "prompt.any": [
+    "Hôm nay mọi người ăn món gì? Tối Nana nấu y vậy nè.",
+    "Chỗ mọi người có mưa không?",
+    "Hôm nay có ai viết thư cho Nana không? Nana đọc ở hộp thư nha.",
+    "Mọi người đang ở đâu đó? Kể Nana nghe với."
+  ],
+  "prompt.bake": [
+    "Đoán xem Nana đang nướng bánh gì? Ai đoán trúng thì đặt tên!",
+    "Bánh này nên rắc đường hay rắc dừa ta? Mọi người chọn đi."
+  ],
+  "prompt.hens": [
+    "Gà nào được ăn trước nè? Gõ A, B, C hay D.",
+    "Hôm nay gà đẻ mấy trứng? Đoán thử đi."
+  ],
+  "prompt.farm": [
+    "Cứu! Bé này không chịu về chuồng. Gọi tên nó trong chat giùm Nana!",
+    "Bé này chưa có tên nè, ai đặt tên giùm?"
+  ],
+  "prompt.fish": [
+    "Cá là 3 lần Nana câu được cá. Có hay không?",
+    "Mọi người đoán con cá đầu tiên to hay nhỏ?"
+  ],
+  "prompt.chill": [
+    "Chúc Nana ngủ ngon đi, Nana ghi tên vào nhật ký nè.",
+    "Hôm nay của mọi người vui không?"
+  ],
+  "prompt.walk": [
+    "Nana nên ghé đâu tiếp: ao vịt hay cối xay gió?"
   ]
 }

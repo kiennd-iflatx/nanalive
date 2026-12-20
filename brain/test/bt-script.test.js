@@ -163,7 +163,7 @@ test('§5.1 a busy hand: a request during a pour waits for the end of the beat (
   if (L.curAct.until - t0 < 4000) return; // (the beat ended meanwhile: nothing to check)
   sim.chat('Bin', 'Nana vẫy tay đi');
   await sim.advance(3000);
-  assert.ok(!sim.cmds(t0).some((c) => c.op === 'act'), 'no cut mid-beat');
+  assert.ok(!sim.cmds(t0 + 1).some((c) => c.op === 'act'), 'no cut mid-beat'); // (+1: a beat that started in the very tick of the line is not a cut)
   assert.ok(says(sim, t0).some((c) => /Đợi Nana|bận/.test(c.text)), 'she says to wait');
   await sim.advance(20_000, () => sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave'));
   const wave = sim.cmds(t0).find((c) => c.op === 'act' && c.name === 'life_wave');

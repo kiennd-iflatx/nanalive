@@ -114,7 +114,7 @@ export const ACT_LABELS = {
   life_cook: 'Nana đứng bếp nấu ăn', life_stir: 'Nana khuấy nồi', home_stir: 'Nana khuấy nồi', life_sweep: 'Nana quét sân', life_sweep_in: 'Nana quét nhà',
   life_water: 'Nana tưới cây', home_water: 'Nana tưới cây', life_feed_hens: 'Nana cho gà ăn', life_write: 'Nana viết nhật ký', life_read: 'Nana đọc sách',
   life_hug_pet: 'Nana vuốt ve mèo', life_sit_porch: 'Nana ngồi hiên nghỉ', home_tea: 'Nana nhâm nhi trà', home_pick: 'Nana hái lượm', home_look: 'Nana ngắm nghía',
-  home_stretch: 'Nana vươn vai', home_crank: 'Nana quay tay quay', home_ring: 'Nana rung chuông',
+  home_stretch: 'Nana vươn vai', home_crank: 'Nana quay tay quay', home_ring: 'Nana rung chuông', home_nod: 'Nana gật đầu',
   life_knit: 'Nana đan len', life_shovel_snow: 'Nana xúc tuyết', life_roll_snow: 'Nana lăn cầu tuyết', life_pour_honey: 'Nana rót mật ong', life_knead: 'Nana nhào bột',
   life_reap: 'Nana gặt lúa', life_bundle_wheat: 'Nana bó lúa',
   life_chop: 'Nana thái rau', life_peel: 'Nana gọt vỏ', life_rinse: 'Nana vo gạo, rửa rau', life_wash_dishes: 'Nana rửa bát', life_taste: 'Nana nếm canh',

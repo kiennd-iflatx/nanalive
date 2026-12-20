@@ -136,6 +136,18 @@ export class Music extends Node {
   static get descriptor() { return def('Music', 'Action', 'Nhạc theo không khí (calm rain night bright focus); luật nhạc của nhà chọn bài.', { args: [arg('mood', 'string', 'calm | rain | night | bright | focus')], status: ['success'] }); }
 }
 
+// (lively-1) after a feed: a hint for the page, about 1 in 4 (p) the fed animals jostle or one snaps the food (op feed_react)
+export class FeedReact extends Node {
+  onTick(tree) { const lay = L(tree); lay.live?.feedReact(String(this.args.animal || 'hen'), num(this.args.p, 0.25)); return S; }
+  static get descriptor() { return def('FeedReact', 'Action', 'Sau khi cho ăn: khoảng 1/4 lần (p) gửi gợi ý cho trang: các bé chen nhau (jostle) hoặc một bé nhảy đớp (snap). animal = hen duck pig rabbit sheep cow capybara dog cat.', { args: [arg('animal', 'string', 'con vật'), arg('p', 'float?', 'xác suất, mặc định 0.25')], status: ['success'] }); }
+}
+
+// (donate) a step of a donation's show (live/donate.js): her words, a page op (fx / dance / wear / pet_slap), a dish to cook
+export class DonateStep extends Node {
+  onTick(tree) { const lay = L(tree); return lay.live?.donate ? lay.live.donate.runStep(tree.owner, num(this.args.i, 0)) : S; }
+  static get descriptor() { return def('DonateStep', 'Action', 'Một bước của màn cảm ơn donate (live/donate.js): câu nói, lệnh cho trang (fx, dance, wear, pet_slap), món nấu tiếp. Chỉ trong cây donate do code dựng.', { args: [arg('i', 'int', 'số thứ tự bước')], status: ['success', 'running'] }); }
+}
+
 // ---------- decision nodes: the only places the model is called ----------
 
 export class AskAI extends Node {
@@ -244,7 +256,8 @@ export class Loop extends Node {
     const lay = L(tree);
     const now = lay.now();
     const k = tree.owner.job && lay.realClock?.() ? num(lay.S.loopScale, 1) : 1; // (interaction-first: a job's loop on the 24-hour live day: bt.loopScale)
-    const st = tree.getState(this) || { until: now + k * (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
+    const night = tree.owner.job && lay.realClock?.() && (() => { const h = lay.hour(); return h >= 1 && h < 5.5; })() ? num(lay.S.nightLoopScale, 1) : 1; // (lively-1: the slow small hours: longer jobs, fewer repeats)
+    const st = tree.getState(this) || { until: now + k * night * num(tree.owner.job?.loopX, 1) * (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
     tree.owner.loopUntil = st.until;
     for (let guard = 0; guard < 50; guard += 1) {
       if (!st.child && (now >= st.until || lay.wrapUp(tree.owner))) { tree.owner.loopUntil = null; lay.prefetchNext(); return S; }
@@ -302,7 +315,7 @@ export class PickThing extends Node {
   static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, FeedReact, DonateStep, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

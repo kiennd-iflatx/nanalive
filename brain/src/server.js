@@ -6,7 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { io as connect } from 'socket.io-client';
-import { fromGame } from './protocol.js';
+import { fromGame, parseTabMessage } from './protocol.js';
 
 const MP3_RE = /^[A-Za-z0-9._-]+\.(mp3|m4a|wav)$/i; // (music files: mp3, m4a (Opus in MP4 plays in Chrome), wav)
 const AUDIO_TYPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' };
@@ -33,7 +33,9 @@ li.nana{background:#ffe9d6;border-radius:6px;padding:2px 6px}li.nana b{color:#c2
 </style><script src="/player.js"></script></head><body><div class="wrap">
 <div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button><button type="button" id="tap" class="gone">▶ Bấm để xem Nana</button></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
+<details id="dd" style="margin-top:8px;color:#e8d8c0"><summary>Thử donate (chỉ để thử, không có tiền thật)</summary><form id="df" style="flex-wrap:wrap"><input id="dname" value="Bin" maxlength="24" style="flex:0 0 22%"><input id="damt" value="50000" inputmode="decimal" style="flex:0 0 18%"><select id="dcur" style="padding:10px;border-radius:8px"><option>VND</option><option>USD</option><option>EUR</option><option>JPY</option></select><input id="dmsg" placeholder="Lời nhắn (#hat len, #scarf do, #dance robot, #cook canh chua)" maxlength="140" style="flex:1 1 40%"><button>Donate</button></form></details>
 <ul id="log"></ul></div><script>
+(function () { const df = document.getElementById('df'); if (!df) return; df.addEventListener('submit', async function (e) { e.preventDefault(); try { await fetch('/donate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: document.getElementById('dname').value, amount: Number(document.getElementById('damt').value), currency: document.getElementById('dcur').value, text: document.getElementById('dmsg').value }) }); } catch (err) {} }); })();
 NanaPlayer.start({ video: document.getElementById('v'), off: document.getElementById('off'), msg: document.getElementById('offmsg'), box: document.querySelector('.vid'), tap: document.getElementById('tap') });
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
 // (interact) the chat box shows every line as it happens: the viewers' and Nana's own (GET /feed, every 800 ms)
@@ -91,6 +93,24 @@ export function testPageHandler({ brain }) {
           brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, brain.now());
           const mine = brain.feed.items.find((x) => x.seq > before && x.kind === 'viewer' && x.text === text);
           res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, seq: mine ? mine.seq : null }));
+        } catch { res.writeHead(400); res.end(); }
+      });
+      return;
+    }
+    // (donate) a fake donation from the owner's page (dev only: config donate.fakeInput, default on; no money, src 'dev')
+    if (req.method === 'POST' && url.pathname === '/donate') {
+      if (brain.cfg?.donate?.fakeInput === false) { res.writeHead(404); res.end(); return; }
+      let body = '';
+      req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
+      req.on('end', () => {
+        try {
+          const m = JSON.parse(body || '{}');
+          const amount = Number(m.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 1e9) { res.writeHead(400); res.end(); return; }
+          const p = parseTabMessage({ t: 'event', kind: 'donate', from: String(m.from || 'Khách').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Khách', amount, currency: String(m.currency || 'VND'), text: String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140), src: 'dev' });
+          if (!p.ok) { res.writeHead(400); res.end(); return; }
+          brain.onEvent(p.msg, brain.now());
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true }));
         } catch { res.writeHead(400); res.end(); }
       });
       return;

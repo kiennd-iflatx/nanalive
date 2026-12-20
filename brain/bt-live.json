@@ -1,5 +1,5 @@
 {
-  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours). stories (owner 20/12) = the funny stories (bt-stories-fun.json): a viewer asking ('kể chuyện đi', 'tell me a story': ask = what to look for in the plain text, no accents; notIf = the viewer tells their own story) gets one as soon as her hands are free (job story-fun; waitMin = how long the ask waits; askGapMin = between two asked stories; lateHour = from this game hour the answer is: the bedtime story comes soon); the pin story-fun = one in the daytime; the bedtime story stays a gentle one of bt-stories.json. (interaction-first, owner 20/12) hours are hours of the LIVE clock (real Vietnam time by default). polls.pace = how often she asks by herself by the chat (busy: busyPeople in windowMin or busyLines → busyEveryMin; some chat in 30 min → quietEveryMin; nobody → idleEveryMin); a poll starts only when her job can give way, so the winner is acted out at once; poll.resultWho names the voters. polls.create = a viewer's own poll (ask = what to look for, plain no accents; their options, else the ones in their last lines, else A B C D; durationMin; queueMax). An item's qEn / option labelEn = its English. A pin with id = the same job pinned twice a day. polls.rotationMin = an item is not asked again within this many real minutes (24 h).",
+  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours). stories (owner 20/12) = the funny stories (bt-stories-fun.json): a viewer asking ('kể chuyện đi', 'tell me a story': ask = what to look for in the plain text, no accents; notIf = the viewer tells their own story) gets one as soon as her hands are free (job story-fun; waitMin = how long the ask waits; askGapMin = between two asked stories; lateHour = from this game hour the answer is: the bedtime story comes soon); the pin story-fun = one in the daytime; the bedtime story stays a gentle one of bt-stories.json. (interaction-first, owner 20/12) hours are hours of the LIVE clock (real Vietnam time by default). polls.pace = how often she asks by herself by the chat (busy: busyPeople in windowMin or busyLines → busyEveryMin; some chat in 30 min → quietEveryMin; nobody → idleEveryMin); a poll starts only when her job can give way, so the winner is acted out at once; poll.resultWho names the voters. polls.create = a viewer's own poll (ask = what to look for, plain no accents; their options, else the ones in their last lines, else A B C D; durationMin; queueMax). An item's qEn / option labelEn = its English. A pin with id = the same job pinned twice a day. polls.rotationMin = an item is not asked again within this many real minutes (24 h). (lively-1) the daytime funny story turns round three hours (13:30 / 14:30 / 15:30 by dayMod [3, r]) and the morning one two (10:30 / 11:12 by dayMod [2, r]), so a viewer coming back at the same hour sees another thing; flavours / weatherWeights / outfit / prompts: see their own _doc.",
   "study": {
     "focusMin": 15,
     "breakMin": 3,
@@ -1025,6 +1025,104 @@
             "job": "read"
           }
         ]
+      },
+      {
+        "id": "scarf",
+        "q": "Hôm nay Nana quàng khăn màu gì: {A} hay {B}?",
+        "qEn": "Which scarf for Nana today: {A} or {B}?",
+        "hours": [
+          7,
+          18
+        ],
+        "when": "cold",
+        "options": [
+          {
+            "label": "khăn đỏ",
+            "labelEn": "the red scarf",
+            "wear": {
+              "scarf": "red"
+            }
+          },
+          {
+            "label": "khăn vàng",
+            "labelEn": "the yellow scarf",
+            "wear": {
+              "scarf": "yellow"
+            }
+          },
+          {
+            "label": "khăn xanh",
+            "labelEn": "the blue scarf",
+            "wear": {
+              "scarf": "blue"
+            }
+          }
+        ]
+      },
+      {
+        "id": "hat",
+        "q": "Hôm nay Nana đội mũ nào: {A} hay {B}?",
+        "qEn": "Which hat for Nana today: {A} or {B}?",
+        "hours": [
+          7,
+          16
+        ],
+        "options": [
+          {
+            "label": "mũ rơm",
+            "labelEn": "the straw hat",
+            "wear": {
+              "hat": "straw"
+            }
+          },
+          {
+            "label": "mũ len",
+            "labelEn": "the wool hat",
+            "wear": {
+              "hat": "wool"
+            }
+          },
+          {
+            "label": "không đội mũ",
+            "labelEn": "no hat",
+            "wear": {
+              "hat": "none"
+            }
+          }
+        ]
+      },
+      {
+        "id": "scarf-colour",
+        "q": "Chọn màu khăn cho Nana nha: {A} hay {B}?",
+        "qEn": "Pick Nana's scarf colour: {A} or {B}?",
+        "hours": [
+          15,
+          22
+        ],
+        "when": "cold",
+        "options": [
+          {
+            "label": "hồng",
+            "labelEn": "pink",
+            "wear": {
+              "scarf": "pink"
+            }
+          },
+          {
+            "label": "trắng",
+            "labelEn": "white",
+            "wear": {
+              "scarf": "white"
+            }
+          },
+          {
+            "label": "nâu",
+            "labelEn": "brown",
+            "wear": {
+              "scarf": "brown"
+            }
+          }
+        ]
       }
     ],
     "pace": {
@@ -1090,9 +1188,36 @@
       },
       {
         "job": "story-fun",
+        "at": 13.5,
+        "until": 15.5,
+        "line": "schedule.storyFun",
+        "id": "story-fun-d0",
+        "dayMod": [
+          3,
+          0
+        ]
+      },
+      {
+        "id": "story-fun-d1",
+        "job": "story-fun",
         "at": 14.5,
         "until": 16.5,
-        "line": "schedule.storyFun"
+        "line": "schedule.storyFun",
+        "dayMod": [
+          3,
+          1
+        ]
+      },
+      {
+        "id": "story-fun-d2",
+        "job": "story-fun",
+        "at": 15.5,
+        "until": 17.4,
+        "line": "schedule.storyFun",
+        "dayMod": [
+          3,
+          2
+        ]
       },
       {
         "job": "write",
@@ -1112,7 +1237,22 @@
         "job": "story-fun",
         "at": 10.5,
         "until": 11.8,
-        "line": "schedule.storyFun"
+        "line": "schedule.storyFun",
+        "dayMod": [
+          2,
+          0
+        ]
+      },
+      {
+        "id": "story-fun-am2",
+        "job": "story-fun",
+        "at": 11.2,
+        "until": 12.3,
+        "line": "schedule.storyFun",
+        "dayMod": [
+          2,
+          1
+        ]
       },
       {
         "id": "story-fun-pm",
@@ -1216,5 +1356,156 @@
     "waitMin": 10,
     "lateHour": 20.5,
     "lateUntil": 22
+  },
+  "flavours": {
+    "_doc": "(lively-1, owner 20/12: random, not fixed) each live day (5:00 to 5:00, real Vietnam time) gets one flavour, drawn from the date (salt + date -> a number; the same day always the same, never the same flavour two days running); plainChance = a plain day. weights = {tree or job id: factor} on the choice of her jobs that day; its own jobs = bt-jobs.json entries with flavour:<id>; line = bank key (bt-live-lines.json) she says once in the morning (sayHours, live clock).",
+    "salt": "nana",
+    "plainChance": 0.15,
+    "sayHours": [
+      6.5,
+      11
+    ],
+    "list": [
+      {
+        "id": "bake-day",
+        "title": "Ngày làm bánh",
+        "titleEn": "Baking day",
+        "weights": {
+          "bake": 2.5,
+          "cook": 1.2,
+          "garden": 0.8
+        },
+        "line": "flavour.bake-day"
+      },
+      {
+        "id": "big-clean",
+        "title": "Ngày tổng vệ sinh",
+        "titleEn": "Big clean-up day",
+        "weights": {
+          "sweep": 1.6,
+          "laundry": 1.5,
+          "idle-house": 1,
+          "walk": 0.8
+        },
+        "line": "flavour.big-clean"
+      },
+      {
+        "id": "market",
+        "title": "Ngày chợ phiên",
+        "titleEn": "Market day",
+        "weights": {
+          "walk": 1.3,
+          "cook": 1.3
+        },
+        "line": "flavour.market"
+      },
+      {
+        "id": "concert",
+        "title": "Ngày hòa nhạc",
+        "titleEn": "Concert day",
+        "weights": {
+          "music": 2.2,
+          "play": 1.3
+        },
+        "line": "flavour.concert"
+      },
+      {
+        "id": "garden-day",
+        "title": "Ngày làm vườn",
+        "titleEn": "Garden day",
+        "weights": {
+          "garden": 2,
+          "water": 1.5,
+          "harvest": 1.6,
+          "read": 0.8
+        },
+        "line": "flavour.garden-day"
+      },
+      {
+        "id": "animal-day",
+        "title": "Ngày của các bé thú",
+        "titleEn": "Animals' day",
+        "weights": {
+          "farm": 2,
+          "animals": 1.6,
+          "hens": 1.3
+        },
+        "line": "flavour.animal-day"
+      },
+      {
+        "id": "cozy-day",
+        "title": "Ngày ở nhà ấm áp",
+        "titleEn": "Cozy day in",
+        "weights": {
+          "read": 1.5,
+          "tea": 1.3,
+          "craft": 2.5,
+          "walk": 0.7
+        },
+        "line": "flavour.cozy-day"
+      },
+      {
+        "id": "picnic",
+        "title": "Ngày dã ngoại",
+        "titleEn": "Picnic day",
+        "weights": {
+          "play": 1.4,
+          "walk": 1.3,
+          "tea": 0.8
+        },
+        "line": "flavour.picnic"
+      }
+    ]
+  },
+  "weatherWeights": {
+    "_doc": "(lively-1) the weather's factor on a job (tree or job id; 'outdoor' = any outdoor job without the raincoat), on top of the old rules of the layer: sun (daytime, clear), rain, fog, wind, snow.",
+    "sun": {
+      "outdoor": 1.3,
+      "read": 0.8,
+      "craft": 0.5
+    },
+    "rain": {
+      "craft": 3,
+      "read": 1.4,
+      "bake": 1.5,
+      "tea": 1.2,
+      "music": 1.2
+    },
+    "fog": {
+      "window-seat": 3,
+      "tea": 1.5,
+      "walk": 1.2
+    },
+    "wind": {
+      "balloon": 1.5,
+      "sweep": 1.3,
+      "laundry": 1.2
+    },
+    "snow": {
+      "craft": 2,
+      "tea": 1.3
+    }
+  },
+  "outfit": {
+    "_doc": "(lively-1, owner 20/12: dressed for the weather, sometimes by the viewers' vote) wear {hat, scarf, coat} (src/protocol.js): cold (coldSeasons, coldMonths of the real Vietnam date, or snow) -> a wool hat and coldScarf; sun in the daytime (dayHours, live clock) and not cold -> the straw hat; a holiday -> the red holiday hat and a red scarf; a job with rainGear in the rain -> the raincoat. A poll option with wear {hat?, scarf?} holds for the rest of the live day.",
+    "coldSeasons": [
+      "winter"
+    ],
+    "coldMonths": [
+      12,
+      1,
+      2
+    ],
+    "coldScarf": "red",
+    "dayHours": [
+      6,
+      18
+    ]
+  },
+  "prompts": {
+    "_doc": "(lively-1, LIVELY-PROPOSAL §4) a light question that makes the viewers want to type: only after quietMin real minutes without a chat line, at most one every everyMin; ownChance = the one of what she is doing (bank key prompt.<tree>) when there is one, else prompt.any. English main line + the audience's language (say).",
+    "quietMin": 25,
+    "everyMin": 75,
+    "ownChance": 0.6
   }
 }

@@ -17,8 +17,12 @@ import { Viewers } from './viewers.js';
 import { Picks } from './picks.js';
 import { Diary } from './diary.js';
 import { Records } from './records.js';
+import { Flavours } from './flavour.js';
+import { Outfit } from './outfit.js';
+import { Prompts } from './prompts.js';
+import { Donations } from './donate.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json' }; // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|wake-night|bedtime|sleep|diary)$/; // (diary: the story waits for the diary's last line)
@@ -41,6 +45,10 @@ export class Live {
     this.picks = new Picks(this);
     this.records = new Records(this); // (owner 20/12: the running records; other features call live.records.inc(id))
     this.diary = new Diary(this);     // (owner 20/12: the diary read aloud before the bedtime story)
+    this.flavours = new Flavours(this); // (lively-1) the day's flavour + the weather's weights
+    this.outfit = new Outfit(this);     // (lively-1) wear {hat, scarf, coat}
+    this.prompts = new Prompts(this);   // (lively-1) a light question to a quiet room
+    this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
   }
 
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
@@ -76,6 +84,16 @@ export class Live {
   memorable() { const m = this.L.b.memory.meta.liveMemorable; return m?.day === this.L.gameDay ? m.what.length : 0; }
 
   holidayOn(id) { return this.on('holidays') && this.holidays.on(id); }
+  // (lively-1) the day's flavour (live off: a plain day) and the weather's weights, for the layer's choice of the next job
+  flavourIs(id) { return this.on('flavours') && this.flavours.is(id); }
+  flavourWeight(j) { return this.on('flavours') ? this.flavours.weight(j) : 1; }
+  weatherWeight(j, now) { return this.on('weather') ? this.flavours.weatherWeight(j, now) : 1; }
+  /** (lively-1) a hint for the page after a feed (FeedReact node): about 1 in 4 the fed animals jostle or one snaps */
+  feedReact(animal, p = 0.25) {
+    if (!this.on('feedReact') || this.L.rand() >= p) return false;
+    this.send({ op: 'feed_react', animal, kind: this.L.rand() < 0.5 ? 'jostle' : 'snap' });
+    return true;
+  }
 
   /** a bank key whose lines are made now (the story's next line); null = the bank's own lines */
   dynamicLines(key) {
@@ -89,7 +107,7 @@ export class Live {
 
   nameBlock() { return this.on('names') ? this.names.block() : ''; }
 
-  onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); }
+  onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); }
 
   // a chat line (after the rude / spam checks): true = taken here (the layer acks it and goes no further)
   onChat(rec, now) {
@@ -124,5 +142,9 @@ export class Live {
     if (this.on('holidays')) this.holidays.step(now);
     if (this.on('diary')) this.diary.step(now);
     if (this.on('records')) this.records.step(now);
+    if (this.on('flavours')) this.flavours.step(now);
+    if (this.on('outfit')) this.outfit.step(now);
+    if (this.on('prompts')) this.prompts.step(now);
+    if (this.on('donate')) this.donate.step(now);
   }
 }

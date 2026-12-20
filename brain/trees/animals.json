@@ -169,7 +169,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Nhìn các bé một lát",
+                          "text": "Vẫy tay gọi các bé",
                           "cam": "INSERT",
                           "mood": "calm"
                         },
@@ -182,7 +182,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_wave",
                           "sec": 5,
                           "secMax": 6.5,
                           "face": "happy"

@@ -94,7 +94,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_carry_tray",
                   "sec": 5,
                   "secMax": 6.5
                 },
@@ -242,7 +242,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_pick",
+                          "name": "life_bundle_wheat",
                           "sec": 4,
                           "secMax": 5
                         },
@@ -276,7 +276,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Nhổ tiếp chỗ khác",
+                          "text": "Cắt cỏ dọc bờ luống",
                           "cam": "MED",
                           "mood": "calm"
                         },
@@ -289,7 +289,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_pick",
+                          "name": "life_reap",
                           "sec": 10,
                           "secMax": 12.5
                         },
@@ -398,7 +398,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_shock",
                           "sec": 2
                         },
                         "input": [],
@@ -480,7 +480,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_pick",
+                          "name": "life_bundle_wheat",
                           "sec": 10,
                           "secMax": 12.5
                         },
@@ -547,7 +547,7 @@
                             "name": "Act",
                             "desc": "",
                             "args": {
-                              "name": "home_look",
+                              "name": "life_hum",
                               "sec": 6,
                               "face": "love"
                             },
@@ -622,7 +622,7 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Ngắm luống sạch",
+                  "text": "Vươn vai ngắm luống sạch",
                   "cam": "WIDE",
                   "mood": "calm"
                 },
@@ -635,7 +635,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "home_stretch",
                   "sec": 6,
                   "secMax": 7.5,
                   "face": "happy"
@@ -695,7 +695,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_pick",
+                  "name": "life_carry_tray",
                   "sec": 4,
                   "secMax": 5
                 },

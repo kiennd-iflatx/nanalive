@@ -52,6 +52,24 @@ export class Records {
     return r.names.length;
   }
 
+  /** (donate) a total per name (kind 'total': the top fan by VND): name's total += n */
+  addTotal(id, name, n) {
+    const d = this.def(id); if (!d || d.kind !== 'total' || !(n > 0)) return 0;
+    const k = String(name || '').trim().toLowerCase();
+    if (!k || k === 'bạn' || k === 'ai đó') return 0;
+    const r = this.rec(id); r.totals ||= {}; r.display ||= {};
+    r.totals[k] = (r.totals[k] || 0) + n; r.display[k] = String(name).trim();
+    const before = r.n || 0; r.n = Object.values(r.totals).reduce((a, b) => a + b, 0);
+    this.after(id, before, r.n);
+    return r.totals[k];
+  }
+  /** the name with the biggest total: {name (lower case), display, total} or null */
+  top(id) {
+    const r = this.v[id]; if (!r?.totals) return null;
+    const [name, total] = Object.entries(r.totals).sort((a, b) => b[1] - a[1])[0] || [];
+    return name ? { name, display: r.display?.[name] || name, total } : null;
+  }
+
   /** a streak: one more game day (hit) or back to 0 */
   streakDay(id, hit = true) {
     const d = this.def(id); if (!d || d.kind !== 'streak') return this.value(id);

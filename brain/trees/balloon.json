@@ -1,0 +1,346 @@
+{
+  "version": "1.0.0",
+  "name": "balloon",
+  "desc": "(lively-1) Trời có gió: thả bóng bay trên đồi.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "29",
+    "name": "Sequence",
+    "desc": "balloon",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "28",
+        "name": "Sequence",
+        "desc": "Thả bóng bay trong gió",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Sequence",
+            "desc": "mở",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "1",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Thả bóng bay trong gió",
+                  "cam": "WIDE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "2",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "bright"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "3",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "balloon.open",
+                  "chance": 0.7
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Sequence",
+                "desc": "Cầm bóng bay lên đồi",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "4",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "hillTop"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "5",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Cầm bóng bay lên đồi",
+                      "cam": "FOLLOW",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "6",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_balloon",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "22",
+            "name": "Loop",
+            "desc": "vòng lặp",
+            "args": {
+              "minMin": 2,
+              "maxMin": 3.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "21",
+                "name": "Sequence",
+                "desc": "vòng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "16",
+                    "name": "Shuffle",
+                    "desc": "nhịp A",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "12",
+                        "name": "Sequence",
+                        "desc": "Giữ dây bóng bay trong gió",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "9",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Giữ dây bóng bay trong gió",
+                              "cam": "WIDE",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "10",
+                            "name": "Face",
+                            "desc": "",
+                            "args": {
+                              "name": "happy",
+                              "sec": 12
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "11",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_balloon",
+                              "sec": 12,
+                              "secMax": 15
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "15",
+                        "name": "Sequence",
+                        "desc": "Chạy theo bóng bay",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "13",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Chạy theo bóng bay",
+                              "cam": "WIDE",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "14",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_balloon",
+                              "sec": 10,
+                              "secMax": 12
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "20",
+                    "name": "Shuffle",
+                    "desc": "nhịp B",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "19",
+                        "name": "Sequence",
+                        "desc": "Reo lên khi bóng bay cao",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "17",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Reo lên khi bóng bay cao",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "18",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_cheer",
+                              "sec": 4,
+                              "secMax": 5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "27",
+            "name": "Sequence",
+            "desc": "kết",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "25",
+                "name": "Sequence",
+                "desc": "Vẫy chào bóng bay",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "23",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Vẫy chào bóng bay",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "24",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "life_wave",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "26",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "balloon.open",
+                  "chance": 0.4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
