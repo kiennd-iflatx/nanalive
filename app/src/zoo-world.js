@@ -24,7 +24,7 @@ import '../game-copy/client/src/game/species.js';
 import '../game-copy/client/src/game/species-voxel.js';
 import '../game-copy/client/src/game/species-extra.js';
 import '../game-copy/client/src/game/life-acts.js';
-import { updateAmbience, holdLook } from '../game-copy/client/src/game/ambience.js';
+import { updateAmbience, holdLook, Ambience } from '../game-copy/client/src/game/ambience.js';
 import { runFrameHooks } from '../game-copy/client/src/game/frame-hooks.js';
 import { updateFx } from '../game-copy/client/src/game/fx.js';
 import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/paint.js';
@@ -33,8 +33,7 @@ import { createStage } from '../../stage/src/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
 import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smoke.js';
 import { buildZooYard } from './zoo-yard.js';
-import { zooHome, YARD, yardSolids, yardHeight } from './zoo-layout.js';
-import { createZooSnow } from './zoo-snow.js';
+import { zooHome, YARD, yardSolids } from './zoo-layout.js';
 
 const viPacks = import.meta.glob('../game-copy/shared/i18n/vi/*.json', { eager: true, import: 'default' });
 registerPack('vi', Object.fromEntries(Object.entries(viPacks).map(([f, v]) => [f.split('/').pop().replace(/\.json$/, ''), v])));
@@ -76,6 +75,36 @@ function gameLooks(zoo) {
   };
 }
 
+// the ground's snow (owner 20/12: "làm đéo đẹp đừng có làm"; the blocky cells of ./zoo-snow.js are gone): every up-facing face of the
+// yard's lit toon materials (grass, paths, banks, fences' tops, the crowns) turns white as the stage's snow cover grows,
+// smooth, no cells; sides stay as they are; water and anything see-through are left alone. One shared uniform.
+const snowU = { value: 0 };
+const SNOW_SKY_C = new THREE.Color(0xe4eaf2), SNOW_NIGHT_C = new THREE.Color(0x3a4864);
+function snowify(root) {
+  const seen = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m || seen.has(m) || !m.isMeshToonMaterial || m.transparent) continue;
+      seen.add(m);
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uSnow = snowU;
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uSnow;\nvoid main() {')
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  float snowUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  float snowWater = step(1.25 * max(diffuseColor.r, 0.02), diffuseColor.b) * step(diffuseColor.g, diffuseColor.b); // (blue faces: the water stays)
+  float snowK = uSnow * smoothstep(0.55, 0.9, snowUp) * (1.0 - snowWater);
+  float snowLum = dot(diffuseColor.rgb, vec3(0.33));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.985, 0.995, 1.0) * (0.93 + 0.07 * snowLum), snowK);`)
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += vec3(0.27, 0.28, 0.30) * snowK;`);
+      };
+      m.customProgramCacheKey = () => 'snowU';
+      m.needsUpdate = true;
+    }
+  });
+}
+
 export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWeather = null, superSample = 1 } = {}) {
   // the stream draws at twice its pixels and the browser scales it down (owner: "không sắc nét"): the game's high setting
   // allows a pixel ratio of 2 (settings.js), a desktop screen has 1; on the streaming machine its GPU has room for it
@@ -99,7 +128,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   const stage = await createStage(null, { home: zooHome(), timeOfDay: hour() });
   const sscene = stage.scene;
   for (const o of [...sscene.children]) if (o.isHemisphereLight || o.isDirectionalLight || (o.isObject3D && o.type === 'Object3D' && !o.children.length && !o.name)) sscene.remove(o);
-  // the weather's flat ground planes (wet, snowed: 140 m squares) give way to the yard's own snow (./zoo-snow.js)
+  // the weather's flat ground planes (wet, snowed: 140 m squares) stay off: the yard has NO ground snow (the game has none either; only falling flakes)
   sscene.traverse((o) => { if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width >= 100) o.layers.set(31); });
   engine.scene.add(sscene);
   // the yard's tall things for the director's sight (director/live-v2.js boxSight reads the boxes under the home's root):
@@ -130,8 +159,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     o.parent.add(sp, sp.target); o.parent.remove(o); l.light = sp;
   }
   app.player = { g: stage.nana.object3d, name: 'Nana', id: 'nana' };
+  snowify(world.staticRoot);
   const animalsLook = stage.animals ? gameLooks(stage.animals) : () => {};
-  const snow = createZooSnow({ scene: engine.scene, solids: yardSolids(), data: YARD.data, toStage: YARD.toStage, footprint: YARD.footprint, heightAt: yardHeight() });
 
   // the stage's states the Zoo yard shows: the washing on the Zoo line, the eggs in the Zoo coop's nest
   const show = (part, on) => { const o = yard.parts && yard.parts[part]; if (o) o.visible = !!on; };
@@ -165,6 +194,21 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
+    if (Ambience.weather === 'snow') {
+      // the game pulls the sky 55 % toward a pale snow grey (ambience.js SNOW_SKY), at night too: it made a snowy night look like an overcast
+      // afternoon. Undo that pull and give back only what the light allows: by day the pale sky, by night a night sky a little lighter.
+      const a = 0.55 * (Ambience.intensity || 0), night = Math.min(1, Math.max(0, Ambience.night || 0));
+      if (a > 0.001) {
+        const bg = engine.scene.background;
+        bg.sub(SNOW_SKY_C.clone().multiplyScalar(a)).multiplyScalar(1 / (1 - a));
+        bg.lerp(SNOW_SKY_C, a * (1 - night)).lerp(SNOW_NIGHT_C, 0.35 * a * night);
+        if (engine.scene.fog) engine.scene.fog.color.copy(bg);
+      }
+      // no blowing leaves while it snows (the game's leaves: one vertex-coloured instanced mesh straight in the scene)
+      for (const o of engine.scene.children) if (o.isInstancedMesh && o.material.isMeshBasicMaterial && o.material.vertexColors) o.visible = false;
+    }
+    // the game's flakes are 2.4-3.6 px of a game window; the video is scaled down and compressed, so they are drawn a half bigger (video look only)
+    for (const o of engine.scene.children) if (o.isPoints && o.material.map && o.material.sizeAttenuation === false) o.material.size *= 1.5;
     for (const o of stageSmall) o.visible = false;
     // (the game's lantern over the player: 3 m over Nana it lit the house's roof and walls orange at night; the stage
     // has its own soft fill on her)
@@ -174,7 +218,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     runFrameHooks(now);
     updateFx(dt);
     animalsLook(dt);
-    snow.update(stage.weather.cover);
+    snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
   }
-  return { engine, world, stage, yard, snow, update };
+  return { engine, world, stage, yard, update };
 }
