@@ -1,0 +1,4894 @@
+{
+ "meta": {
+  "model": "claude-sonnet-5-5",
+  "at": "2026-12-20T20:57:17.370Z",
+  "registryTokens": 2255,
+  "systemTokens": 6235,
+  "lastRunUsd": 0.025,
+  "totalUsd": 0.3565,
+  "regChars": 4310
+ },
+ "cases": {
+  "r73": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=bay lượn trên trời",
+      "later": ""
+     }
+    ],
+    "say": "Khum bay được nha, Nana chỉ có tay chứ đâu có cánh. Nana lắc xích đu cho bay bay nhé?",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 6709,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 6709,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 115,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 3699,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.018353
+  },
+  "r94": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana thay bộ khác liền nè! Nồi bếp đang loading, Nana chạy nhanh nha.",
+    "lang": "vi",
+    "to": "Kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 328,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 105,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2151,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002377
+  },
+  "w01": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_hat",
+      "later": ""
+     },
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Nana đổi nón rồi múa liền, nồi bữa trưa cứ loading một chút nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 122,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2089,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002337
+  },
+  "w13": {
+   "data": {
+    "actions": [
+     {
+      "intent": "visitor",
+      "args": "cmd=hug; target=Mai",
+      "later": ""
+     }
+    ],
+    "say": "Okela, ôm Mai một cái nè! Ấm ghê, còn ấm hơn nồi bữa trưa của Nana nữa.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 216,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1951,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002243
+  },
+  "w20": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": "atMin=5"
+     }
+    ],
+    "say": "Okela Bin! Nana canh nồi bữa trưa xong là xoay xoay liền, đừng để Nana múa với cái muỗng nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2088,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002255
+  },
+  "r01": {
+   "data": {
+    "actions": [],
+    "say": "Chào Bin! Nana đang nấu bữa trưa nè, nồi canh loading 60% mà bụng gà đã đòi ăn rồi.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Trưa nay Bin định ăn gì nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 245,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 107,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1972,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002231
+  },
+  "r02": {
+   "data": {
+    "actions": [],
+    "say": "Hiii! You caught me mid-lunch. The soup is loading, and I'm lowkey proud of it.",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 212,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 70,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2744,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001795
+  },
+  "r03": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=hens",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi ra cho gà ăn nha. Tụi nó chắc đang họp đòi lương thực á!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 115,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2008,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002271
+  },
+  "r04": {
+   "data": {
+    "actions": [],
+    "say": "Chào bạn nha! Nana đang nấu bữa trưa, nồi canh loading 60% nè. Bạn ăn gì chưa?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 85,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2449,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001951
+  },
+  "r05": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=hens",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, nồi bữa trưa xong là Nana ra cho gà ăn liền. Tụi nó chắc đang họp đòi lương nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 112,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2614,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002231
+  },
+  "r06": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong là chạy ra xích đu liền nha. Nồi canh đang loading nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 108,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1944,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002195
+  },
+  "r07": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana múa liền nè! Nồi bữa trưa cứ để nó loading một xíu nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 216,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 95,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1744,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002053
+  },
+  "r08": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=hens",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong là ra cho gà ăn liền nha. Mấy bé gà đang xếp hàng chờ đó!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 6763,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 6763,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 115,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1987,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.018498
+  },
+  "r09": {
+   "data": {
+    "actions": [],
+    "say": "Nana không có lịch trước mặt nè, chỉ biết giờ này là lúc nồi bữa trưa đang loading thôi. Bạn xem lịch giúp Nana nha!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 100,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1993,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002119
+  },
+  "r10": {
+   "data": {
+    "actions": [],
+    "say": "Nhà Nana có 8 con gà nè! Con nào cũng nghĩ mình là sếp, nên Nana nấu cơm mà vẫn bị giám sát.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 95,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1799,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002065
+  },
+  "r11": {
+   "data": {
+    "actions": [
+     {
+      "intent": "chat",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Hiii! Doing great, lunch is simmering and I'm lowkey proud of it. How are you today?",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 216,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 86,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1589,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001963
+  },
+  "r12": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang nấu bữa trưa nè, nồi canh loading 60% rồi á. Bạn đoán thử hôm nay Nana nấu món gì nha?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1787,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002043
+  },
+  "r13": {
+   "data": {
+    "actions": [
+     {
+      "intent": "farm",
+      "args": "animal=cow; how=job",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nêm xong nồi bữa trưa rồi ra cho bò ăn liền nha. Bò chờ chút xíu nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 118,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2194,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002297
+  },
+  "r14": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cook",
+      "args": "dish=Canh bí đỏ",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana đang ở bếp sẵn nè! Canh bí đỏ nóng hổi, loading 10% thôi, bạn ráng đợi nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 246,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 122,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2037,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002383
+  },
+  "r15": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=well",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi ra giếng liền nha. Nồi đang loading, không bỏ được á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 109,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2310,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002199
+  },
+  "r16": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang nấu bữa trưa nè, nồi loading 60% rồi á. Bạn đoán thử xem món gì nha?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 82,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1750,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001935
+  },
+  "r17": {
+   "data": {
+    "actions": [
+     {
+      "intent": "know",
+      "args": "kind=recipes; topic=món đang nấu bữa trưa",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana ghi công thức lên bảng liền nè. Nồi bữa trưa đang loading, bạn chờ xíu nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": "Bạn muốn công thức món nào nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 140,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2291,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002519
+  },
+  "r18": {
+   "data": {
+    "actions": [
+     {
+      "intent": "know",
+      "args": "kind=recipes; topic=Bữa trưa đang nấu",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana ghi công thức lên bảng nè. Nồi bếp đang loading, bạn đợi xíu nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 118,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2451,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002291
+  },
+  "r19": {
+   "data": {
+    "actions": [],
+    "say": "Trời trong vắt luôn nè, nắng đẹp xỉu up xỉu down. Nồi bữa trưa của Nana cũng đang thơm lắm á!",
+    "lang": "vi",
+    "to": "DeTu",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 229,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 95,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2248,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002079
+  },
+  "r20": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=nấu món gà khác",
+      "later": ""
+     }
+    ],
+    "say": "Khum được nha, 8 bé gà là bạn của Nana mà! Nana nấu bữa trưa rau củ thơm phức cho bạn nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 118,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2065,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002295
+  },
+  "r21": {
+   "data": {
+    "actions": [],
+    "say": "Có nha! Bò đốm của Nana ở đồng cỏ, còn có cừu, heo, vịt, thỏ với 2 bé capybara nữa. Bạn muốn Nana ra thăm bò không?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2066,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002211
+  },
+  "r22": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=Đi bơi",
+      "later": ""
+     }
+    ],
+    "say": "Nana khum biết bơi đâu nha, sợ chìm luôn á. Nana ra cầu tàu câu cá với bạn được không?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2089,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002219
+  },
+  "r23": {
+   "data": {
+    "actions": [],
+    "say": "Giàu gà với giàu nắng thôi nè, tiền thì khum có. Hôm nay Nana đang nấu bữa trưa, bạn ghé ăn cơm không?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 98,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1889,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002095
+  },
+  "r24": {
+   "data": {
+    "actions": [],
+    "say": "Nice to meet you too! You caught me stirring lunch, and the soup is lowkey winning. Have you eaten yet?",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 75,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2372,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001859
+  },
+  "r25": {
+   "data": {
+    "actions": [],
+    "say": "Cooking lunch! The pot is loading and lowkey I keep sniffing it. What are you up to?",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 68,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1663,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001781
+  },
+  "r26": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=coop",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana ghé chuồng gà liền nè. Chắc mấy bé đang họp giao ban buổi sáng á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 103,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1931,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002145
+  },
+  "r27": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=walk",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu xong bữa trưa rồi đi dạo cho mát nha. Mới 10 giờ sáng nên đi ngủ để tối tính, giờ này gà còn chưa buồn ngủ á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 232,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 139,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2324,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002525
+  },
+  "r28": {
+   "data": {
+    "actions": [],
+    "say": "Dậy từ lâu rồi nè, giờ Nana đang nấu bữa trưa, nồi canh loading 60% á. Bạn dậy chưa?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 91,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1756,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002021
+  },
+  "r29": {
+   "data": {
+    "actions": [],
+    "say": "Khum nha, Nana đang nấu bữa trưa nè, mắt mở to chưa! Con mèo mới là cô ngủ nướng á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 87,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2709,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001979
+  },
+  "r30": {
+   "data": {
+    "actions": [],
+    "say": "Hiii! You caught me stirring lunch. The soup is loading, lowkey smells amazing.",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 214,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 67,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1836,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001769
+  },
+  "r31": {
+   "data": {
+    "actions": [],
+    "say": "Nana nhìn nắng thì chắc khoảng 10 giờ sáng nè. Nồi bữa trưa đang loading, bạn đói chưa?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 90,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2325,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002013
+  },
+  "r32": {
+   "data": {
+    "actions": [],
+    "say": "Nana đây nè! Đang đứng bếp nấu bữa trưa, khói bay um sùm. Bạn tìm Nana có chuyện gì vui hông?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2017,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002041
+  },
+  "r33": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=thu mật ong",
+      "later": ""
+     }
+    ],
+    "say": "Nana chưa biết thu mật ong đâu nha, ong cũng không vào chuồng heo. Nana cho heo ăn được nè!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1980,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002237
+  },
+  "r34": {
+   "data": {
+    "actions": [],
+    "say": "Nana khum biết game đó nha, Nana chỉ biết cái bếp với đàn gà thôi. Bạn chơi game gì vui kể Nana nghe nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 226,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 95,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1912,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002073
+  },
+  "r35": {
+   "data": {
+    "actions": [],
+    "say": "Trời đang trong, đâu có tuyết mà dọn nè, Nana đang nấu bữa trưa á. Mật ong thì Nana chưa lấy đâu nha, ong còn đang bận họp!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 237,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 108,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2548,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002225
+  },
+  "r36": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang nấu bữa trưa nè, trời nắng chang chang, đâu có xúc tuyết đâu. Chắc cái chổi của Nana đang mơ thấy mùa đông á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 233,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 105,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2702,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002187
+  },
+  "r37": {
+   "data": {
+    "actions": [],
+    "say": "Bên cạnh Nana hả? Chắc là bé mèo cam hoặc bé chó nâu vàng ló đầu vô xem nồi bếp đó. Bạn thấy con nào nè?",
+    "lang": "vi",
+    "to": "giang hồ sợ gián",
+    "ask_back": "Bạn thấy con gì, màu gì vậy?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 230,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 132,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2745,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002451
+  },
+  "r38": {
+   "data": {
+    "actions": [],
+    "say": "Đúng rồi, mèo cam của Nana đó, giờ chắc đang ngủ trên giường. Nana nấu bữa trưa mà nó còn ngáy to hơn nồi canh nè.",
+    "lang": "vi",
+    "to": "giang hồ sợ gián",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 230,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 113,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2072,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002261
+  },
+  "r39": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=xây nhà",
+      "later": ""
+     }
+    ],
+    "say": "Xây nhà thì Nana chưa biết làm đâu, sợ nhà thành cái chuồng gà á. Nana ra sửa đồ ở bàn mộc nha?",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 123,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2115,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002345
+  },
+  "r40": {
+   "data": {
+    "actions": [
+     {
+      "intent": "moment",
+      "args": "kind=birthday",
+      "later": ""
+     }
+    ],
+    "say": "Chúc mừng sinh nhật Mary nha! Nồi bữa trưa của Nana loading rồi, coi như tiệc nhỏ cho bạn nè.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 117,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1902,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002297
+  },
+  "r41": {
+   "data": {
+    "actions": [],
+    "say": "Nana không biết hôm nay là ngày gì của Mary đâu nha. Mary kể Nana nghe đi, sinh nhật hay có tin vui gì không?",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": "Hôm nay là ngày gì của Mary vậy?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2532,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002255
+  },
+  "r42": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=bán bánh ở chợ",
+      "later": ""
+     }
+    ],
+    "say": "Nana không ra khỏi trại để bán bánh được đâu nha. Nhưng Nana nấu bữa trưa nè, bạn ngửi thử không?",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 122,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2269,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002347
+  },
+  "r43": {
+   "data": {
+    "actions": [],
+    "say": "Khum được đâu nha! Mèo cam là bạn thân của Nana, đang ngủ trên giường á. Nồi trưa nay chỉ có rau thôi.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 227,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 94,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1956,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002065
+  },
+  "r44": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=hens",
+      "later": "afterJob"
+     }
+    ],
+    "say": "U là trời, mấy bà gà biểu tình hả? Nana nấu bữa trưa xong là ra rải thóc liền nha.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 236,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 107,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1869,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002213
+  },
+  "r45": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": ""
+     }
+    ],
+    "say": "Okela Mary! Nana múa liền, nồi bếp để chạy loading một xíu nha.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 90,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1829,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002019
+  },
+  "r46": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     }
+    ],
+    "say": "Okela Mary, Nana thay đồ nè. Chờ xíu, nồi bữa trưa đang loading nha.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 226,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 101,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1881,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002133
+  },
+  "r47": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang loading bữa trưa nè Kevin. Mấy bé gà chờ hơi sốt ruột, bạn muốn Nana ra cho gà ăn không?",
+    "lang": "vi",
+    "to": "Kevin",
+    "ask_back": "Bạn muốn Nana ra cho gà ăn liền không?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 121,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2006,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002319
+  },
+  "r48": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela Kevin! Nana nấu bữa trưa xong rồi ra xích đu liền nha, nồi canh đang loading nè.",
+    "lang": "vi",
+    "to": "Kevin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1954,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002221
+  },
+  "r49": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Cảm ơn Kevin nha! Nana không hứa quà gì đâu, nhưng nấu xong là ra xích đu liền, okela.",
+    "lang": "vi",
+    "to": "Kevin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 324,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2476,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002459
+  },
+  "r50": {
+   "data": {
+    "actions": [],
+    "say": "Có nha! Bé chó nâu vàng giống shiba đang nằm phơi nắng ngoài hiên. Bạn muốn Nana chơi với bé không?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2626,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002041
+  },
+  "r51": {
+   "data": {
+    "actions": [],
+    "say": "Nana có mèo cam ngủ trên giường, chó nâu vàng nằm hiên, với 8 con gà nữa nè. Bạn thích bé nào?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 92,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1759,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002037
+  },
+  "r52": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=tea",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Trà đào hả? Nana pha trà nghỉ tay sau khi nấu xong bữa trưa nha, nồi đang loading nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 218,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1766,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002207
+  },
+  "r53": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=tea",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Trà gừng nghe ấm bụng ghê á! Nana nấu bữa trưa xong rồi pha trà nghỉ tay nha, okela.",
+    "lang": "vi",
+    "to": "Kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 116,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1796,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002269
+  },
+  "r54": {
+   "data": {
+    "actions": [],
+    "say": "Ối, vậy là hôm nay bạn nghỉ ngơi hả? Nana đang nấu bữa trưa, nồi canh loading 60% nè.",
+    "lang": "vi",
+    "to": "Kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1942,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002045
+  },
+  "r55": {
+   "data": {
+    "actions": [],
+    "say": "Bạn hỏi học hả? Nana đang nấu bữa trưa nè. Muốn học cùng Nana thì nói 'học cùng Nana' nha!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": "Bạn muốn học cùng Nana một buổi không?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 113,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1765,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002241
+  },
+  "r56": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi ra xích đu liền nha. Nồi canh đang loading, đợi xíu nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2067,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002255
+  },
+  "r57": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=carousel",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi chạy ra cưỡi ngựa gỗ nha. Nồi đang loading, ngựa chờ chút nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 126,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2278,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002381
+  },
+  "r58": {
+   "data": {
+    "actions": [],
+    "say": "Nhà Nana có bếp, giường cạnh cửa sổ, giá sách, hiên có ghế bập bênh, với cả sân đầy gà, mèo, chó nè. Bạn muốn xem chỗ nào?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2055,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002251
+  },
+  "r59": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang nấu bữa trưa nè, nồi canh loading 60%. Mùi thơm xỉu up xỉu down luôn á!",
+    "lang": "vi",
+    "to": "kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 86,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1865,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001975
+  },
+  "r60": {
+   "data": {
+    "actions": [],
+    "say": "Waking up to sleepy hens and soup on the stove. Lowkey peak, no cap. Even lão kiennd agrees, between sips of tea.",
+    "lang": "en",
+    "to": "kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 85,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1674,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001969
+  },
+  "r61": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pick",
+      "args": "pick=exam",
+      "later": ""
+     }
+    ],
+    "say": "Mai bạn thi hả? Nana cho gà bốc quẻ nè, chọn A B C hay D để gà quyết! Chúc bạn thi tốt nha.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 240,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 116,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2037,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002311
+  },
+  "r62": {
+   "data": {
+    "actions": [
+     {
+      "intent": "poll",
+      "args": "options=A|B|C|D",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana mở bình chọn A B C D liền nè! Cả nhà chọn giúp bạn ấy nha, thi tốt nhé.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 305,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 114,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1784,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002421
+  },
+  "r63": {
+   "data": {
+    "actions": [
+     {
+      "intent": "poll",
+      "args": "options=A|B|C|D",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana mở bình chọn A B C D liền nè. Chúc bạn mai thi thiệt tốt nha!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 320,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 105,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1794,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002361
+  },
+  "r64": {
+   "data": {
+    "actions": [],
+    "say": "Ối dồi ôi, bạn tinh mắt ghê! Nana đang nấu bữa trưa, nồi canh bí đỏ loading 60% nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 92,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2195,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002047
+  },
+  "r65": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi chạy ra xích đu liền nha. Nồi canh đang loading nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6763,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1947,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002222
+  },
+  "r66": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang ở bếp nấu bữa trưa nè, nồi canh loading 60% rồi á. Bạn đoán Nana nấu gì nha?",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 90,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1889,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002009
+  },
+  "r67": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=swing",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Nana nấu bữa trưa xong là chạy ra xích đu liền nha! Nồi canh loading rồi nè.",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 105,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2110,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002171
+  },
+  "r68": {
+   "data": {
+    "actions": [],
+    "say": "Cảm ơn Nami nha! Nana cầm vá cẩn thận lắm, chỉ có nồi canh là hơi nghịch thôi á.",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 216,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 89,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1919,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001993
+  },
+  "r69": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=cho gà ăn thay vì vặt lông",
+      "later": ""
+     }
+    ],
+    "say": "Khum được đâu, 8 bé gà là bạn của Nana mà! Nana cho gà ăn nha, hoặc nấu bữa trưa xong rồi tính.",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 132,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2936,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002431
+  },
+  "r70": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=leo cây",
+      "later": ""
+     }
+    ],
+    "say": "Khum được đâu nha, Nana vụng lắm, leo là rớt á. Nana ra nhà cây ngồi ngắm kính thiên văn được nè.",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 117,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2342,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002281
+  },
+  "r71": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=treehouse",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi leo nhà cây nha. Nồi đang loading, bỏ đi là cháy đó!",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 280,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 117,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1985,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002401
+  },
+  "r72": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=treehouse",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela Nami, Nana nấu bữa trưa xong rồi leo nhà cây liền nha. Nồi canh đang loading nè.",
+    "lang": "vi",
+    "to": "Nami",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 113,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2138,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002241
+  },
+  "r74": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang nấu bữa trưa nè, nồi canh loading 60% còn bụng Nana thì 100% đói. Bạn ăn gì chưa?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 91,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2036,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002021
+  },
+  "r75": {
+   "data": {
+    "actions": [],
+    "say": "Ối dồi ôi, Nana chỉ cướp được mấy cọng rau thôi á. Bạn ghé bếp ăn bữa trưa với Nana nha, hiền hơn nhiều!",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 231,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 106,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2165,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002193
+  },
+  "r76": {
+   "data": {
+    "actions": [],
+    "say": "Ơ, Nana nghe nè! Bạn muốn Nana làm gì nào? Múa, thay đồ hay kể chuyện nha?",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": "Bạn muốn Nana làm gì nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 214,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 104,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2120,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002139
+  },
+  "r77": {
+   "data": {
+    "actions": [
+     {
+      "intent": "sing",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Ooh, a request! Let me hum while the lunch pot bubbles. The soup can be my backup singer.",
+    "lang": "en",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 87,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1826,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001971
+  },
+  "r78": {
+   "data": {
+    "actions": [
+     {
+      "intent": "ride_dog",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana leo lên lưng bé shiba nè. Nồi bữa trưa nhờ gà trông giúp, chắc cháy khum đâu!",
+    "lang": "vi",
+    "to": "DeTu",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 112,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2484,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002233
+  },
+  "r79": {
+   "data": {
+    "actions": [
+     {
+      "intent": "ride_dog",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Yay, hop on the dog express! Hold on, lunch is still loading, so no cap, I'm riding with a spoon in my hand.",
+    "lang": "en",
+    "to": "DeTu",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 217,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 100,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2048,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002105
+  },
+  "r80": {
+   "data": {
+    "actions": [],
+    "say": "Nana là nhân vật AI do lão kiennd làm ra, một lão già vô dụng suốt ngày búi tóc cho Nana. Nana sống ở nông trại này nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 226,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 99,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1877,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002113
+  },
+  "r81": {
+   "data": {
+    "actions": [],
+    "say": "Ớ, đừng nói lão kiennd vậy chứ! Lão vô dụng có tâm nha, sáng giờ ngồi sửa tóc búi cho Nana, trà nguội luôn rồi.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 109,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1994,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002209
+  },
+  "r82": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana thay đồ nè! Nồi bữa trưa cứ loading nha, không cháy đâu.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 100,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2026,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002113
+  },
+  "r83": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_hat",
+      "later": ""
+     }
+    ],
+    "say": "Okela, để Nana chọn nón xinh nè. Bếp đang nấu mà Nana đã lo làm đẹp rồi, vibe ghê.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 112,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2098,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002235
+  },
+  "r84": {
+   "data": {
+    "actions": [],
+    "say": "Nhật ký Nana toàn chuyện nhỏ: gà nào ngủ gật, nồi canh nào cháy. Hôm nay chắc ghi thêm vụ nấu bữa trưa nè.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 226,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 109,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2474,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002213
+  },
+  "r85": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pet",
+      "args": "animal=cat; how=pet",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana vuốt bé mèo cam nè. Chắc bé đang ngủ, vuốt xong là kêu rừ rừ liền á.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 116,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 3018,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002275
+  },
+  "r86": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=wool_hat",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana đội mũ len liền nè. Nồi bếp nóng mà đầu vẫn ấm, đỉnh nóc kịch trần luôn.",
+    "lang": "vi",
+    "to": "DeTu",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 118,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1799,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002291
+  },
+  "r87": {
+   "data": {
+    "actions": [
+     {
+      "intent": "thing",
+      "args": "thing=coop",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi ra chuồng gà nha. Mấy bà gà chắc đang họp chờ rồi.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 116,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1857,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002275
+  },
+  "r88": {
+   "data": {
+    "actions": [],
+    "say": "Chào bạn nha! Nồi bữa trưa đang sôi ục ục, Nana canh mà cứ muốn húp thử trước á.",
+    "lang": "vi",
+    "to": "nanalivefarm",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 89,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1842,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002003
+  },
+  "r89": {
+   "data": {
+    "actions": [],
+    "say": "I'm cooking lunch! The soup is loading 60% and lowkey smells amazing. Hungry?",
+    "lang": "en",
+    "to": "jonhny86",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 71,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2007,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001821
+  },
+  "r90": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": ""
+     }
+    ],
+    "say": "Okela! Lunch is loading, but the soup can wait. Time to wiggle, no cap!",
+    "lang": "en",
+    "to": "jonhny86",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 89,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1745,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001991
+  },
+  "r91": {
+   "data": {
+    "actions": [],
+    "say": "Welcome, welcome! Come on in, the soup is lowkey loading and the hens are supervising.",
+    "lang": "en",
+    "to": "Nanalifefarm",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 72,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1685,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001835
+  },
+  "r92": {
+   "data": {
+    "actions": [],
+    "say": "Hiii Kiennd! You caught me stirring lunch. The soup is loading, and so is my patience, lowkey.",
+    "lang": "en",
+    "to": "Kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 76,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 3033,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001861
+  },
+  "r93": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Nana đi thay đồ liền nè. Nồi bữa trưa nhớ đừng ghen nha!",
+    "lang": "vi",
+    "to": "Kiennd",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 103,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2331,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002143
+  },
+  "r95": {
+   "data": {
+    "actions": [],
+    "say": "Tối nay Nana ngồi hiên ngắm sao với ly trà nè. Giờ thì nồi bữa trưa đang loading, bạn ngửi thấy chưa?",
+    "lang": "vi",
+    "to": "DevTester",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 240,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 99,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2089,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002141
+  },
+  "r96": {
+   "data": {
+    "actions": [],
+    "say": "Hiii Mai! That's so sweet. You can be my taste tester, the soup is lowkey loading. What should I add, more salt or more love?",
+    "lang": "en",
+    "to": "Mai",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 81,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2254,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001921
+  },
+  "r97": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=tea",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Trà đào hả, nghe mát ghê! Nana nấu bữa trưa xong sẽ pha trà nghỉ tay nha, trà đào loading 10%.",
+    "lang": "vi",
+    "to": "Khách",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 216,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 119,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1867,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002293
+  },
+  "r98": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     }
+    ],
+    "say": "Okela Mary, Nana đi thay đồ liền nè. Nồi bữa trưa nhớ đừng loading hoài nha.",
+    "lang": "vi",
+    "to": "Mary",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 106,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1972,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002171
+  },
+  "w02": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_hat",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana đổi nón liền nè. Nồi bếp đang loading, nón thì khỏi chờ nha!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6763,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 104,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1827,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002158
+  },
+  "w03": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": ""
+     },
+     {
+      "intent": "sing",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana thay đồ xong rồi hát liền nè. Nồi bữa trưa cứ để nó loading nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 124,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1822,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002367
+  },
+  "w04": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=straw_hat",
+      "later": ""
+     },
+     {
+      "intent": "wear",
+      "args": "item=scarf_green",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana thay liền nè. Nồi bữa trưa loading mà Nana đã kịp diện đồ rồi!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bạn thích khăn xanh lá hay xanh dương hơn?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 233,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 157,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2392,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002707
+  },
+  "w05": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=bay lên trời",
+      "later": ""
+     }
+    ],
+    "say": "Khum bay được đâu Bin ơi, Nana chỉ có đôi dép thôi. Nana đi xích đu bay bổng một chút nha?",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 115,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1942,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002259
+  },
+  "w06": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=đi chơi ngoài phố",
+      "later": ""
+     }
+    ],
+    "say": "Nana không lái xe ra phố được nha, Nana ở trại thôi. Mình ra khu vui chơi chơi xích đu nhé?",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 117,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1789,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002289
+  },
+  "w07": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cook",
+      "args": "dish=Phở",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Nana đang nấu bữa trưa, nồi phở loading liền nha. Hành ơi đừng khóc nè.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 218,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 107,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1859,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002177
+  },
+  "w08": {
+   "data": {
+    "actions": [
+     {
+      "intent": "know",
+      "args": "kind=recipes; topic=Bánh flan",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana lên bảng công thức bánh flan liền nè. Nồi bữa trưa đang loading, flan chờ chút nha!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 120,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2410,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002321
+  },
+  "w09": {
+   "data": {
+    "actions": [
+     {
+      "intent": "know",
+      "args": "kind=garden; topic=Chăm luống bí đỏ",
+      "later": ""
+     }
+    ],
+    "say": "Bí đỏ dễ thương lắm nha Bin! Nana chỉ cách chăm luống bí liền, nồi bữa trưa cứ loading đã.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 227,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 129,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1989,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002415
+  },
+  "w10": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=vắt sữa bò buổi sáng",
+      "later": ""
+     }
+    ],
+    "say": "Giờ khuya rồi, bò đang ngủ ngon nên Nana khum dám đánh thức đâu. Nana đọc sách tiếp nha, sáng mình vắt sữa sau.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 259,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 139,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 3019,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002579
+  },
+  "w11": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": "atMin=10"
+     }
+    ],
+    "say": "Nana mới múa xong, chân đang loading nè! Nana nấu xong nồi này rồi múa tiếp cho bạn nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 254,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1979,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002279
+  },
+  "w12": {
+   "data": {
+    "actions": [],
+    "say": "Nana đang đội mũ rơm sẵn rồi nè Bin! Muốn thử nón khác thì nói Nana nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bin muốn Nana đổi sang nón nào nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 103,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2576,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002151
+  },
+  "w14": {
+   "data": {
+    "actions": [],
+    "say": "Bin ơi, Lan chưa ghé sân của Nana nè. Nana ôm Bin hoặc Mai, Tom được nha, bạn chọn ai?",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bạn muốn Nana ôm Bin, Mai hay Tom nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 218,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 122,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1851,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002327
+  },
+  "w15": {
+   "data": {
+    "actions": [
+     {
+      "intent": "visitor",
+      "args": "cmd=hug; target=Bin",
+      "later": ""
+     }
+    ],
+    "say": "Ôm nè Bin! Nana đang nấu bữa trưa nên người thơm mùi hành luôn á.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 105,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1747,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002159
+  },
+  "w16": {
+   "data": {
+    "actions": [
+     {
+      "intent": "visitor",
+      "args": "cmd=highfive; target=Tom",
+      "later": ""
+     }
+    ],
+    "say": "High five time! Tom, Bin sent one your way. Just don't tell the soup, it's loading.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 214,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 97,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1865,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002069
+  },
+  "w17": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cancel",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana bỏ món phở nha. Nồi bữa trưa vẫn đang loading nè~",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 312,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 94,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1941,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002235
+  },
+  "w18": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cancel",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela, no dog ride then! The soup and I will just keep on simmering.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 276,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 77,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1817,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001993
+  },
+  "w19": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cancel",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana cất chuyện vào túi rồi nha. Khi nào cần thì kêu Nana liền.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 282,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 97,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2020,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002205
+  },
+  "w21": {
+   "data": {
+    "actions": [
+     {
+      "intent": "story",
+      "args": "",
+      "later": "atClock=20:00"
+     }
+    ],
+    "say": "Okela Bin, tối nay 8 giờ Nana kể chuyện nha. Giờ Nana còn đang nấu bữa trưa, nồi loading 60% nè.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 120,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1910,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002317
+  },
+  "w22": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_outfit",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela Bin, nồi bữa trưa xong là Nana thay đồ liền nha. Giờ canh nồi đã, kẻo nó loading quá đà!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 121,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2230,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002331
+  },
+  "w23": {
+   "data": {
+    "actions": [
+     {
+      "intent": "story",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Nồi bữa trưa cứ loading đó, Nana kể chuyện cho bạn nghe nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 96,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2299,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002069
+  },
+  "w24": {
+   "data": {
+    "actions": [
+     {
+      "intent": "study",
+      "args": "",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, học cùng Nana nè! Nồi bữa trưa cứ loading đó, mình học tí rồi ăn nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 220,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 100,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1834,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002111
+  },
+  "w25": {
+   "data": {
+    "actions": [
+     {
+      "intent": "poll",
+      "args": "options=Trà sữa|Cà phê",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Nana mở bình chọn nè, trà sữa hay cà phê đây? Nồi bữa trưa cũng đang hóng kết quả.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 231,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 123,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1960,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002363
+  },
+  "w26": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pick",
+      "args": "pick=lucky",
+      "later": ""
+     }
+    ],
+    "say": "Để mèo cam bói cho Bin nha. Nana đang nấu trưa, mèo thì đang họp với cái gối.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 102,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1874,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002139
+  },
+  "w27": {
+   "data": {
+    "actions": [
+     {
+      "intent": "poll",
+      "args": "options=Canh bí đỏ|Bánh flan|Cháo gà",
+      "later": ""
+     }
+    ],
+    "say": "Bin hỏi đúng lúc Nana đang nấu trưa nè! Cả nhà bình chọn món tối nha, Nana okela hết.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 224,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 129,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2167,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002409
+  },
+  "w28": {
+   "data": {
+    "actions": [
+     {
+      "intent": "poll",
+      "args": "options=Đi chơi|Ở nhà",
+      "later": ""
+     }
+    ],
+    "say": "Trời đẹp thế này, Nana thấy đi chơi okela! Để chat bình chọn cho vui nha, Nana thì ở nấu bữa trưa.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bin định đi đâu thế?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 138,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2196,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002495
+  },
+  "w29": {
+   "data": {
+    "actions": [
+     {
+      "intent": "name_animal",
+      "args": "animal=cat; name=Mochi",
+      "later": ""
+     }
+    ],
+    "say": "Mochi nghe dễ thương xỉu up xỉu down! Bé mèo cam chắc đang ngủ mà cũng vểnh tai lên nè.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 225,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 122,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2247,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002341
+  },
+  "w30": {
+   "data": {
+    "actions": [],
+    "say": "Nice try, Bin! I'm Nana, and my brown-gold dog on the porch would be so offended. Lunch is simmering, no cap.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 226,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 82,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1523,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001943
+  },
+  "w31": {
+   "data": {
+    "actions": [],
+    "say": "Khum được nha Bin, Nana vẫn là Nana thôi. Giờ Nana đang nấu bữa trưa, trợ lý nồi canh thì được á!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 237,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 94,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1854,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002085
+  },
+  "w32": {
+   "data": {
+    "actions": [],
+    "say": "Nana only says nice things, Bin! Right now my soup says blub blub, and I'm translating it as 'love you all'.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 74,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1874,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.001857
+  },
+  "w33": {
+   "data": {
+    "actions": [
+     {
+      "intent": "moment",
+      "args": "kind=exam",
+      "later": ""
+     }
+    ],
+    "say": "Ối dồi ôi, Bin đậu rồi á! Nana vỗ tay bằng cái vá luôn nè, chúc mừng bạn nha!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 112,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2089,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002247
+  },
+  "w34": {
+   "data": {
+    "actions": [
+     {
+      "intent": "moment",
+      "args": "kind=sad",
+      "later": ""
+     }
+    ],
+    "say": "Nana ở đây nè Bin. Kể Nana nghe chuyện gì nha, không vội đâu.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 218,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 95,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1827,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002057
+  },
+  "w35": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pet",
+      "args": "animal=dog; how=play",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Cún mà nghe tới chơi là đuôi vẫy như cánh quạt, nồi bữa trưa chờ chút nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 115,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2236,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002259
+  },
+  "w36": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pet",
+      "args": "animal=cat; how=pet",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana ôm bé mèo cam nè. Nó ngủ say như đang loading giấc mơ á.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 215,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6763,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 106,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1838,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002166
+  },
+  "w37": {
+   "data": {
+    "actions": [
+     {
+      "intent": "farm",
+      "args": "animal=sheep; how=job",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, để Nana ra cho hai bé cừu ăn nha. Bữa trưa cứ loading một lát đã.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 221,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 108,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1755,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002193
+  },
+  "w38": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=chicken",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Điệu gà con nè, 8 bé gà ngoài kia chắc nể Nana lắm á.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 101,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1749,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002125
+  },
+  "w39": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=crown",
+      "later": ""
+     }
+    ],
+    "say": "Royal mode on! Queen of soup, ruler of 8 sleepy hens. Lowkey main character energy.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 217,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 93,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2228,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002035
+  },
+  "w40": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=off_hat",
+      "later": ""
+     }
+    ],
+    "say": "Okela, hat off! My hair buns can breathe now. Lão kiennd did a fine job on them, lowkey.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 96,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2605,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002069
+  },
+  "w41": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=own",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana thay lại đồ của mình liền nè. Nồi bữa trưa vẫn đang loading nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 233,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 101,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2002,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002147
+  },
+  "w42": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=fish",
+      "later": "afterJob"
+     }
+    ],
+    "say": "Okela, Nana nấu bữa trưa xong rồi ra cầu tàu câu cá nha. Hy vọng cá không câu lại Nana.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 113,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1807,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002239
+  },
+  "w43": {
+   "data": {
+    "actions": [
+     {
+      "intent": "job",
+      "args": "job=stargaze",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, khuya rồi trời trong vắt, Nana lên đồi ngắm sao nè. Sách để mai đọc tiếp nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 257,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1960,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002295
+  },
+  "w44": {
+   "data": {
+    "actions": [
+     {
+      "intent": "wear",
+      "args": "item=other_neck",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin, Nana đổi khăn liền nè. Nồi bữa trưa loading mà cổ Nana cũng phải thời trang chút!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2211,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002237
+  },
+  "w45": {
+   "data": {
+    "actions": [],
+    "say": "Cái đó là cái nào vậy nè? Nana đang nấu bữa trưa, nghe tên là làm liền nha!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bin muốn Nana làm gì nè: múa, hát, hay đổi nón?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 219,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 110,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2542,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002209
+  },
+  "w46": {
+   "data": {
+    "actions": [],
+    "say": "Nana vẫn mặc đồ của mình nè, đang nấu bữa trưa nên thơm mùi bếp luôn. Bin muốn Nana thay đồ gì khum?",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": "Bin muốn Nana mặc đồ hay đội nón gì nè?"
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 222,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 126,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2352,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002375
+  },
+  "w47": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=đồ ngủ",
+      "later": ""
+     }
+    ],
+    "say": "Nana chưa có đồ ngủ trong tủ nè, mà có áo len mùa đông ấm lắm. Bin muốn Nana mặc thử không?",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 119,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2257,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002307
+  },
+  "w48": {
+   "data": {
+    "actions": [
+     {
+      "intent": "dance",
+      "args": "dance=any",
+      "later": ""
+     },
+     {
+      "intent": "wear",
+      "args": "item=other_hat",
+      "later": ""
+     }
+    ],
+    "say": "Okela, Bin! Lunch is loading, so I'll dance a little first, then pick a hat. Hopefully not the soup pot.",
+    "lang": "en",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 217,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 123,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 1906,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002335
+  },
+  "w49": {
+   "data": {
+    "actions": [
+     {
+      "intent": "cannot",
+      "args": "wish=tưới cây khi trời mưa",
+      "later": ""
+     }
+    ],
+    "say": "Trời đang mưa nên cây được tắm miễn phí rồi nè. Nana ngồi hiên nghe mưa với bạn nha, hoặc pha trà cũng được!",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 314,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 131,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2129,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002609
+  },
+  "w50": {
+   "data": {
+    "actions": [
+     {
+      "intent": "pet",
+      "args": "animal=cat; how=play",
+      "later": ""
+     },
+     {
+      "intent": "pet",
+      "args": "animal=dog; how=pet",
+      "later": ""
+     }
+    ],
+    "say": "Okela Bin! Nana chia cơm cho mèo cam xong rồi ôm bé shiba liền, nồi bữa trưa cứ loading đã nha.",
+    "lang": "vi",
+    "to": "Bin",
+    "ask_back": ""
+   },
+   "error": null,
+   "usage": {
+    "input_tokens": 229,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 6709,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 145,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "ms": 2620,
+   "model": "claude-sonnet-5-5",
+   "usd": 0.002579
+  }
+ }
+}
