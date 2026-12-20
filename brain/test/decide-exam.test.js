@@ -237,12 +237,12 @@ test('24-27 a bad plan (a spot that is not there, a link in the line), a late on
     assert.ok(D.stats.fallbacks === 1 && r.says.length >= 1, `${what}: the old way answers (${r.says})`);
     assert.ok(!r.says.some((x) => /www/.test(x)));
   }
-  // late: the old way at 6 s, the plan that comes after is dropped
+  // late: the old way at 8 s, the plan that comes after is dropped
   const { sim, D, mind } = await setup('read');
   let release = null;
   mind.override = (input, real) => new Promise((res) => { release = () => res(real(input)); });
   const t0 = sim.now(); sim.chat('Bin', 'đi bơi đi');
-  await sim.advance(7000);
+  await sim.advance(9000);
   assert.equal(D.stats.fallbacks, 1, 'the old way at 6 s');
   release(); await sim.advance(20_000);
   const r = look(sim, t0);

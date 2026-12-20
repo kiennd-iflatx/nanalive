@@ -14,7 +14,7 @@ import { SUN_DIR } from '../live-light.js';
 const SHAPES = {
   made: { edge: -0.22, top: 0.42, fold: 0.04 },
   0: { edge: 0.52, top: 0.5, fold: 0.11 },
-  1: { edge: -0.52, top: 0.72, fold: 0.05 }, // (over her shoulders: the live frames showed her torso beside the old -0.3 / 0.63 edge)
+  1: { edge: -0.3, top: 0.64, fold: 0.05 }, // (to her shoulders, her head on the pillow (head centre at -0.55 in the bed frame, neck -0.32); -0.52 / 0.72 (76d3d18) buried her head: live 12:3x)
 };
 const SIDE_LIFT = 0.1; // (lying on her side her shoulder is higher: the blanket over it)
 

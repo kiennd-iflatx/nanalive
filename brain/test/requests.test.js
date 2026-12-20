@@ -41,10 +41,11 @@ test('the table while she sleeps: nothing wakes her, no line, no face; the card 
     if (f.length) bad.push(`"${row.text}": ${f.join('; ')}`);
   }
   const cards = sim.cmds(t0).filter((c) => c.op === 'activity' && /đang ngủ/.test(c.text));
+  const catLines = sim.cmds(t0).filter((c) => c.op === 'pet_say').length; // (the card shows only when the cat is quiet)
   const mins = (sim.now() - t0) / 60e3;
   t.diagnostic(`${ROWS.length - bad.length}/${ROWS.length} right over ${mins.toFixed(1)} min, the card ${cards.length}×`);
   assert.deepEqual(bad, []);
-  assert.ok(cards.length >= 1 && cards.length <= Math.ceil(mins / 5), `the card ${cards.length}× in ${mins.toFixed(1)} min`);
+  assert.ok(cards.length + catLines >= 1 && cards.length <= Math.ceil(mins / 5), `the card ${cards.length}× in ${mins.toFixed(1)} min`);
 });
 
 test('the whole table at once from many viewers (one line every 8 s): the slow rhythm holds (§5.2)', async (t) => {

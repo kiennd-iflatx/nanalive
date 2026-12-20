@@ -4,7 +4,7 @@
 // the next time that person comes (another day) she remembers ("hôm qua sinh nhật vui không?"), and on the day a year
 // on she wishes again. Limits: one moment a person a day, ≈ 3 an hour for the whole channel (more at once: one moment
 // for all their names), never a question about age or private things; asleep: a whisper now, the moment in the morning.
-import { normalize, dayStamp } from '../util.js';
+import { normalize, dayStamp, vnDate } from '../util.js';
 
 // only what the person says about themselves ("nay sinh nhật tui"), not someone else ("sinh nhật mẹ tui": a wish only)
 const SELF = /(?<!\p{L})(tui|tôi|mình|em|tớ|tao|mik|mk|me|my)(?!\p{L})/u;
@@ -34,7 +34,7 @@ export function momentOf(text) {
   return null;
 }
 
-const dm = (ms) => { const d = new Date(ms); return `${d.getDate()}/${d.getMonth() + 1}`; };
+const dm = (ms) => { const d = vnDate(ms); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
 
 export class Moments {
   constructor(layer, { perHour = 3 } = {}) {
@@ -69,8 +69,8 @@ export class Moments {
     if (!list?.length) return null;
     const today = dayStamp(now);
     for (const x of list) {
-      if (x.kind === 'birthday' && x.day !== today && x.dm === dm(now) && x.wishedYear !== new Date(now).getFullYear() && now - x.at > 300 * 864e5) {
-        x.wishedYear = new Date(now).getFullYear();
+      if (x.kind === 'birthday' && x.day !== today && x.dm === dm(now) && x.wishedYear !== vnDate(now).getUTCFullYear() && now - x.at > 300 * 864e5) {
+        x.wishedYear = vnDate(now).getUTCFullYear();
         return { kind: 'birthday', key: 'moment.birthday.year' };
       }
     }

@@ -89,10 +89,9 @@ export function nightFrames(data, weather = 'clear', spots = null) {
   const out = [
     { key: 'houseFront', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.8, 3.2], fov: 40, side: 0, sideK: 120, hold, free, drift, outside },
     { key: 'houseSide', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.8, 3.2], fov: 40, side: -Math.PI / 3, sideK: 120, hold, free, drift, outside },
-    { key: 'sky', at: { x: cx, y: 3, z: cz }, look: { x: cx, y: 6.5, z: cz }, pts: [{ x: cx, y: r, z: cz }, { x: cx, y: r + 3.5, z: cz }], dist: [14, 20], heights: [1.2, 1.8], fov: 46, side: 0, sideK: 120, hold, free, drift, outside },
   ];
   const spot = (key, id, d) => { const a = item(id); if (a) out.push({ key, at: { x: a[0], y: 1, z: a[1] }, pts: [{ x: a[0], y: 0.6, z: a[1] }], dist: d, heights: [1.4, 2], fov: 40, hold, free, drift, outside }); };
-  spot('yardBeds', 'bed_2', [7, 10]); spot('coop', 'coop', [6, 9]); spot('pond', 'pond', [7, 10]); spot('well', 'well', [5, 8]);
+  spot('yardBeds', 'bed_2', [7, 10]); spot('pond', 'pond', [7, 10]); spot('well', 'well', [5, 8]);
   // the HIGH farm view (the Zoo game's own angle: from high and far over the yard, the whole farm, the house's lit
   // windows, the fireflies and the sky); the lens high outside: the stage keeps the roof and the walls (pose.cutAt)
   out.push({ ...farmHigh(data), hold, key: 'farmHigh' });

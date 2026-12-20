@@ -85,6 +85,7 @@
     "aiDecide": true,
     "projectsFile": "bt-projects.json",
     "answerMaxSec": 4.5,
+    "director": { "planMaxSec": 8 },
     "chatterBatchSec": 20,
     "requestsPerHour": 3,
     "crisisStillSec": 60,

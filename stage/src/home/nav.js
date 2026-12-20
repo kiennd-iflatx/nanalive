@@ -12,7 +12,7 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
   // a thin wall from (ax, az) to (bx, bz), thickness t, with gaps [{ u0, u1 }] along it (0..len)
   const segment = (ax, az, bx, bz, t, gaps = []) => {
     const len = Math.hypot(bx - ax, bz - az); const ux = (bx - ax) / len; const uz = (bz - az) / len;
-    const r = t / 2 + radius;
+    const r = t / 2 + radius + (t > 0.12 ? 0.15 : 0); // (the house walls get a berth: she cuts corners and clipped into the log wall)
     mark((x, z) => {
       const u = (x - ax) * ux + (z - az) * uz; const v = -(x - ax) * uz + (z - az) * ux;
       if (u < -r || u > len + r || Math.abs(v) > r) return false;
@@ -26,7 +26,7 @@ export function createNav({ bounds, walls = [], obstacles = [], fences = [], pas
   for (const o of obstacles) {
     if (o.sit) continue; // (seats: she walks onto them to sit)
     const c = Math.cos(o.rot || 0); const s = Math.sin(o.rot || 0);
-    const inside = (x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + radius && Math.abs(v) <= o.d / 2 + radius; };
+    const inside = (x, z) => { const dx = x - o.x; const dz = z - o.z; const u = dx * c - dz * s; const v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + radius + (o.pad || 0) && Math.abs(v) <= o.d / 2 + radius + (o.pad || 0); }; // (pad: a wider berth: she cuts a corner by up to half a metre)
     if (o.toggle) {
       const cells = [];
       for (let j = 0; j < H; j += 1) for (let i = 0; i < W; i += 1) if (inside(cx(i), cz(j))) cells.push(j * W + i);

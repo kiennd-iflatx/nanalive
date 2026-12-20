@@ -101,6 +101,13 @@ export class Brain {
 
   onEvent(ev, now) {
     if (ev.kind === 'done') { this.onDone(ev, now); return; }
+    // (bug batch 20/12) every chat line seen is logged; a rude NAME is never kept nor said: the viewer is "bạn" (the line is still answered)
+    if (ev.kind === 'chat') {
+      const bad = typeof ev.from === 'string' && this.safety.hasBlocked(ev.from);
+      const mask = (t) => (this.safety.hasBlocked(t) ? '[lời thô ẩn]' : t);
+      this.log(`[chat] ${bad ? 'bạn (tên thô ẩn)' : ev.from}${ev.src ? ` (${ev.src})` : ''}: ${mask(String(ev.text || '')).slice(0, 140)}`);
+      if (bad) ev = { ...ev, from: 'bạn', badName: true };
+    }
     const rec = this.inbox.add(ev, now);
     if (!rec) return; // duplicate
     switch (ev.kind) {

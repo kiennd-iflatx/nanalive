@@ -155,7 +155,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
       if (kind === 'tree') { const k = p.scale || 1; const c = YARD.toStage(p.x, p.z); add(c.x, c.z, 0.6 * k, 0.6 * k, 0, 1.8 * k); add(c.x, c.z, 3.0 * k, 3.0 * k, 1.5 * k, 4.4 * k); continue; }
       const h = TALL[kind]; if (!h) continue;
       if (so.rect) { const a = YARD.toStage(so.rect[0], so.rect[1]); const b = YARD.toStage(so.rect[2], so.rect[3]); add((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(a.x - b.x), Math.abs(a.z - b.z), 0, h); }
-      else { const c = YARD.toStage(so.x, so.z); add(c.x, c.z, 2 * so.r, 2 * so.r, 0, h); }
+      else { const c = YARD.toStage(so.x, so.z); add(c.x, c.z, 1.5 * so.r, 1.5 * so.r, 0, h); } // (a round thing's box a bit inside its circle: the well's 2 x 2 square covered her at its crank, the camera cut 'covered' every 4 s)
     }
     stage.home.root.add(proxy);
   }
@@ -221,9 +221,23 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     stage.render(engine.camera); // (the stage draws nothing itself: no renderer; it cuts the walls and roofs before the lens)
     render0();
   };
+  // fireflies are the game's (sky-life.js: a few strays fly anywhere round the camera): none inside the house (owner 20/12: "đom đóm bay trong phòng ngủ")
+  let ffMesh = null;
+  const hh = stage.data.house;
+  function keepFirefliesOutside() {
+    if (!ffMesh) ffMesh = engine.scene.children.find((o) => o.isInstancedMesh && o.geometry.type === 'PlaneGeometry' && o.material.blending === THREE.AdditiveBlending) || null;
+    if (!ffMesh || !ffMesh.visible || !ffMesh.count) return;
+    const a = ffMesh.instanceMatrix.array; let hit = false;
+    for (let i = 0; i < ffMesh.count; i++) {
+      const x = a[i * 16 + 12], z = a[i * 16 + 14];
+      if (x > hh.x0 - 0.3 && x < hh.x1 + 0.3 && z > hh.z0 - 0.3 && z < hh.z1 + 0.3) { a[i * 16 + 13] = -50; hit = true; }
+    }
+    if (hit) ffMesh.instanceMatrix.needsUpdate = true;
+  }
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
+    keepFirefliesOutside();
     updateWater(performance.now() / 1000); // (the water's caustic net drifts: the game calls this every frame)
     if (Ambience.weather === 'snow') {
       // the game pulls the sky 55 % toward a pale snow grey (ambience.js SNOW_SKY), at night too: it made a snowy night look like an overcast

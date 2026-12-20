@@ -353,7 +353,7 @@ test('chat while she sleeps (§5.3): she does not wake, no line; the card says i
   const c = sim.cmds(t0);
   assert.ok(!c.some((x) => x.op === 'say'), `no line: ${c.filter((x) => x.op === 'say').map((x) => x.text)}`);
   assert.ok(c.filter((x) => x.op === 'act').every((x) => /sleep|yawn|water/.test(x.name)), `still asleep: ${c.filter((x) => x.op === 'act').map((x) => x.name)}`);
-  assert.equal(c.filter((x) => x.op === 'activity' && /ngủ… zzz/.test(x.text)).length, 1, 'the card once');
+  assert.equal(c.filter((x) => x.op === 'activity' && /ngủ… zzz/.test(x.text)).length + (c.some((x) => x.op === 'pet_say') ? 1 : 0), 1, 'the card once (or the cat answers: then no card)');
   assert.equal(L.job, job, 'still the same night');
   assert.equal(L.queue.length, 1, 'the cake waits for the day');
 });

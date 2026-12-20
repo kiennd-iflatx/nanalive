@@ -974,7 +974,7 @@ export function createDirector(o = {}) {
       // 2. a surprise: at the next cut point, or after eventWait at the latest
       if (!cutNow && events.length && !cur.short) {
         const ev = events[0], waited = T - ev.at;
-        const take = (ready && held >= Math.min(cur.holdMin, R.minGap)) || waited >= R.eventWait || (ev.priority >= 3 && held >= cur.holdMin);
+        const take = (ready && held >= Math.min(cur.holdMin, R.minGap)) || waited >= R.eventWait || (ev.priority >= 3 && held >= cur.holdMin) || (ev.early && held >= (R.earlyHold || 2)); // (early: the night cat's answer: a cut after 2 s of the shot, not its min hold)
         if (take) {
           const c = eventShot(ev, st, sc);
           if (c) {
@@ -1318,7 +1318,7 @@ export function createDirector(o = {}) {
         if (pri > events[0].priority) events[0] = { ...events[0], kind: e.kind || 'chat', priority: pri, focus: e.focus || null };
         return false;
       }
-      events.push({ kind: e.kind || 'chat', priority: pri, focus: e.focus == null ? null : String(e.focus), at: T, ...(e.point ? { point: { x: +e.point.x || 0, y: +e.point.y || 0, z: +e.point.z || 0 } } : {}), ...(e.frame && e.frame.at ? { frame: e.frame } : {}) });
+      events.push({ kind: e.kind || 'chat', priority: pri, ...(e.early ? { early: true } : {}), focus: e.focus == null ? null : String(e.focus), at: T, ...(e.point ? { point: { x: +e.point.x || 0, y: +e.point.y || 0, z: +e.point.z || 0 } } : {}), ...(e.frame && e.frame.at ? { frame: e.frame } : {}) });
       return true;
     },
     /** Why shot `type` has no clean angle in `state` now (the lab): the refusals of each candidate. */

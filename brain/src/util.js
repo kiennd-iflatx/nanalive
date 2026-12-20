@@ -30,14 +30,16 @@ export function writeJson(file, obj) {
   fs.renameSync(tmp, file);
 }
 
+/** The date in Vietnam (UTC+7) whatever the machine's zone (a birthday said at 02:00 is that day's, not yesterday's UTC). */
+export const vnDate = (ms) => new Date(ms + 7 * 3600e3);
 export function dayStamp(ms) {
-  const d = new Date(ms);
+  const d = vnDate(ms);
   const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
 }
 
 export function hourStamp(ms) {
-  return `${dayStamp(ms)}T${String(new Date(ms).getHours()).padStart(2, '0')}`;
+  return `${dayStamp(ms)}T${String(vnDate(ms).getUTCHours()).padStart(2, '0')}`;
 }
 
 const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;

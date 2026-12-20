@@ -80,6 +80,7 @@ const BT_LINES = {
   cannedDoing: ['Nana đang {doing} nè {who}!', '{doing} nè {who}, sắp xong rồi á.'],
   isAi: ['Nana là nhân vật AI sống ở đây thôi á, nhưng vui thật khi {who} ghé nha~'],
   rude: ['Hihi, Nana chỉ làm bạn hàng xóm thôi nha. Bạn thích con gì nhất?', 'Mình nói chuyện khác nha. Bạn thích con gì nhất?'],
+  niceName: ['Bạn ơi, đặt cái tên dễ thương hơn đi, Nana gọi cho vui nha~'],
   privacy: ['Bạn đừng kể thông tin riêng trên chat nha, giữ cho an toàn á.'],
   danceAgain: ['Nana vừa múa xong, mỏi chân xíu, lát nữa nha {who}~', 'Hihi múa hoài mệt lắm {who} ơi, để lát nha.'],
   danceCalm: ['Để lát nữa nha {who}~'],
@@ -476,8 +477,8 @@ export class BtLayer {
       if (req && !req.short && topicIsFit(req.topic) && topicIsFit(rec.ev.text)) this.queue.offer({ who, ...req }, now);
       if (req && topicIsFit(rec.ev.text) && saw.requests.length < 2) saw.requests.push(String(req.title || req.topic || '').toLowerCase());
     }
-    this.catAnswer(rec, who, isReq, now);
-    if (now - this.lastSleepNotice >= this.S.sleepNoticeMin * 60e3) {
+    const catSaid = this.catAnswer(rec, who, isReq, now);
+    if (!catSaid && now - this.lastSleepNotice >= this.S.sleepNoticeMin * 60e3) {
       this.lastSleepNotice = now;
       this.activity('Nana đang ngủ… zzz, sáng mai Nana đọc chat nha', 'WIDE', 'calm');
     }
@@ -527,6 +528,9 @@ export class BtLayer {
       }
       this.journal(now, { kind: 'chat_spam', who }); this.b.inbox.ack([rec.seq]); return;
     }
+    // (bug batch 20/12) a rude NAME (brain.js gave the viewer the name "bạn"): the line is still answered, the name never said; once
+    // in 10 min a gentle ask for a nicer one, after the answer (the lowest pri)
+    if (rec.ev.badName && (this.niceNameAt == null || now - this.niceNameAt >= 10 * 60e3)) { this.niceNameAt = now; this.say(BT_LINES.niceName[0], { kind: 'reply', again: true, pri: 0.5, who }); }
     const u = parseRequest(text) || (GREETING.test(text) && !parseRequest(text)) ? null : understand(text);
     // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
     if (this.b.safety.hasBlocked(text) || u?.kind === 'insult' || (RUDE.test(text) && u?.what !== 'love') || TRICK.test(text)) {

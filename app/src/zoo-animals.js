@@ -18,12 +18,21 @@ export function startYardAnimals(animals, me) {
   const spaces = [...new Set(list.map((a) => a.sp))];
   const fake = { animals: list };
   let t = 0; let settled = false; let n = 0;
+  // Nana stands in every space as the game's player does (nav.js separate: a fixed agent -- state 'rest' -- is never pushed, the
+  // animals make way): they no longer walk through her (owner 20/12)
+  let herAgent = null;
+  const addHer = () => {
+    const p = me(); if (!p || !p.g || herAgent) return;
+    herAgent = { g: p.g, r: 0.55, state: 'rest', controlled: true, isNana: true };
+    for (const sp of spaces) if (sp.agents && !sp.agents.includes(herAgent)) sp.agents.push(herAgent);
+  };
   return {
     list,
     update(dt, camera, phaseReady = true) {
       t += dt;
       // the first frame the sky knows the hour: a pen at midnight is already asleep, at noon not (ai.js resume)
       if (!settled && phaseReady) { settled = true; for (const a of list) AnimalAI.resume(a); }
+      addHer();
       for (const a of list) AnimalAI.update(a, dt);
       for (const sp of spaces) separate(sp);
       n++;

@@ -163,7 +163,7 @@ export class Director {
     const tpl = this.matchLearned(text);
     const useTpl = tpl && this.canChange(now);
     if (!useTpl && (!this.available(now) || !this.canChange(now))) return false;
-    this.reflex(now, { sticker: 'puzzled' });
+    this.reflex(now, { sticker: useTpl ? 'happy' : 'puzzled' }); // (an easy, doable ask she knows: happy, not puzzled)
     if (useTpl) {
       const r = checkPlan(tpl.plan, { layer: this.L, who, allowJob: false });
       if (r.ok) { this.stats.learnedUsed += 1; tpl.uses = (tpl.uses || 0) + 1; this.b.memory.save(); this.run(r.plan, { who, source: 'learned', learned: tpl.type }); return true; }

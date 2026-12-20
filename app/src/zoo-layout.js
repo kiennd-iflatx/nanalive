@@ -75,11 +75,11 @@ function cutRects(rect, cuts) {
   return parts;
 }
 /** The yard's solids in its own metres (shared/homestead.ts homesteadSolids, without the cabin and what was taken out). */
-export function yardSolids(data = YARD_DATA) {
+export function yardSolids(data = YARD_DATA, noFords = false) {
   const out = [];
   for (const p of data.pieces) {
     if (p.kind === 'fence' || p.kind === 'cliff') { for (const [x1, z1, x2, z2] of p.segs) out.push({ id: p.id, rect: [Math.min(x1, x2) - FENCE_HALF, Math.min(z1, z2) - FENCE_HALF, Math.max(x1, x2) + FENCE_HALF, Math.max(z1, z2) + FENCE_HALF] }); continue; }
-    if (p.kind === 'water') { for (const r of p.rects) for (const c0 of cutZ(r, p.gaps || [])) for (const c of cutRects(c0, p.cuts || [])) out.push({ id: p.id, rect: c, water: true }); continue; }
+    if (p.kind === 'water') { for (const r of p.rects) for (const c0 of cutZ(r, noFords ? [] : p.gaps || [])) for (const c of cutRects(c0, p.cuts || [])) out.push({ id: p.id, rect: c, water: true }); continue; }
     if (p.solid === 'round') out.push({ id: p.id, x: p.x, z: p.z, r: p.r });
     else if (p.solid === 'rect' || p.kind === 'block') out.push({ id: p.id, rect: rectOf(p.x, p.z, p.w, p.d, p.rot), seat: p.kind === 'bench' });
   }
@@ -147,7 +147,7 @@ export function zooHome() {
   // the yard's places (the Zoo yard's own spots), turned into the stage's frame
   // (a yard spot on its thing (the lamp, the swing, the beehive) or in the water (the pond, the boat): the nearest free
   // place round it, facing it)
-  const solidsY = yardSolids();
+  const solidsY = yardSolids(YARD_DATA, true);
   const blockedY = (X, Z, m = 0.5) => inF(X, Z, 0.3) || solidsY.some((s) => (s.rect ? X > s.rect[0] - m && X < s.rect[2] + m && Z > s.rect[1] - m && Z < s.rect[3] + m : Math.hypot(X - s.x, Z - s.z) < s.r + m));
   const yardSpot = (name, X, Z, extra = {}) => {
     let at = [X, Z]; let facing = facingOf(X, Z, YARD_DATA);
@@ -180,9 +180,11 @@ export function zooHome() {
   // the walk grid: the whole island; the yard's solids and its water; the bridge over the stream
   const [ax1, az1, ax2, az2] = D0.area; const a = toStage(ax1, az1); const b = toStage(ax2, az2);
   const bounds = { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z) };
-  const solids = yardSolids().filter((s) => !s.seat).map((s, i) => {
-    if (s.rect) { const [x1, z1, x2, z2] = s.rect; const c = toStage((x1 + x2) / 2, (z1 + z2) / 2); return { id: `yard:${s.id}#${i}`, kind: s.water ? 'water' : 'yard', x: c.x, z: c.z, w: z2 - z1, d: x2 - x1, rot: 0 }; }
-    const c = toStage(s.x, s.z); return { id: `yard:${s.id}#${i}`, kind: 'yard', x: c.x, z: c.z, w: 2 * s.r * 0.85, d: 2 * s.r * 0.85, rot: 0 };
+  // (her walk: the water has no fords (the game's stepping-stone gap is water she must not wade; only the bridge crosses) and
+  // every solid gets a berth, she cuts a corner by up to half a metre: owner 20/12 "đi trên mặt nước, xuyên giếng")
+  const solids = yardSolids(YARD_DATA, true).filter((s) => !s.seat).map((s, i) => {
+    if (s.rect) { const [x1, z1, x2, z2] = s.rect; const c = toStage((x1 + x2) / 2, (z1 + z2) / 2); return { id: `yard:${s.id}#${i}`, kind: s.water ? 'water' : 'yard', x: c.x, z: c.z, w: z2 - z1, d: x2 - x1, rot: 0, pad: 0.25 }; }
+    const c = toStage(s.x, s.z); return { id: `yard:${s.id}#${i}`, kind: 'yard', x: c.x, z: c.z, w: 2 * s.r * 0.85, d: 2 * s.r * 0.85, rot: 0, pad: 0.2 };
   });
   const br = D0.pieces.find((p) => p.kind === 'bridge'); const bc = toStage(br.x, br.z);
   const passes = [{ x: bc.x, z: bc.z, w: br.w, d: br.len, rot: 0 }];

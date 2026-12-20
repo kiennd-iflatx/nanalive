@@ -145,6 +145,30 @@ const gameNana = gameApp.player; // {g: her object3d} (zoo-world.js); the game's
 gameNana.look = { character: 'nana' }; gameNana.tagTop = 1.5;
 const DRAWN_TO_FEELING = { heart: 'loving', cake: 'hungry', question: 'puzzled', idea: 'happy', sleep: 'sleepy', music: 'happy', smile: 'laugh', star: 'smug', flower: 'loving', tear: 'sad', gift: 'happy', sun: 'happy', rain: 'sad', snow: 'happy' };
 stage.nana.sticker = (kind, sec = 2.2) => feel(gameNana, DRAWN_TO_FEELING[kind] || kind, Math.round(sec * 1000));
+/* Her sticker sits right over her head and is made for the stream (owner 20/12: "nhỏ, sai vị trí, mờ"): the game puts a
+ * sticker above a person's NAME TAG (tag-anchor.js, 50 px over the head); the live has no tag, so the anchor is her head
+ * bone and the tag's pixels are taken back (the game's own nameTagTop + tagPx, solved for metres each frame); the size is
+ * the game's SIZE() hook (window.__feelSize) at 1.5 x the atlas cell in device pixels (the cell is 128 px: more is blur),
+ * and the bubble's position is snapped to whole device pixels (a will-change layer at a half pixel is resampled: blur). */
+const headBone = stage.nana.model?.bones?.HeadTop_End || stage.nana.model?.bones?.Head;
+const _hv = new Vector3();
+function stickerFit() {
+  const cam = engine.camera; const dpr = window.devicePixelRatio || 1;
+  window.__feelSize = Math.round(1.5 * 128 / dpr);
+  if (!headBone || !cam.isPerspectiveCamera) return;
+  headBone.getWorldPosition(_hv);
+  const dist = Math.max(0.5, cam.position.distanceTo(_hv));
+  const ppm = window.innerHeight / (2 * Math.tan((cam.fov * Math.PI) / 360) * dist); // css px per metre at her head
+  const tagPx = (46 * Math.max(0.7, Math.min(1, cam.zoom / 1.6)) + 4); // (ui/feeling-bubbles.js: the tag's room over a person)
+  gameNana.tagTop = _hv.y + 0.1 - stage.nana.position.y - 0.3 - tagPx / ppm;
+}
+function stickerSnap() {
+  const dpr = window.devicePixelRatio || 1;
+  for (const el of document.querySelectorAll('.feelings .feel:not([hidden])')) {
+    const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(el.style.transform);
+    if (m) el.style.transform = `translate(${Math.round(m[1] * dpr) / dpr}px, ${Math.round(m[2] * dpr) / dpr}px)`;
+  }
+}
 const animalAgent = (a) => (a._agent ||= { g: a.object3d, s: 1 });
 function animalReact(list, feeling, call, color) {
   list.forEach((a, i) => {
@@ -181,7 +205,7 @@ function petSay(raw, done) {
     const h = (stage.data || {}).house || {}, inside = p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1;
     if (inside) { // on the bed: the night bedroom wide has the cat and her in it (a lens ring round the cat would be outside the walls)
       ctl.hint({ cam: 'WIDE' });
-      if (ctl.event({ kind: 'chat', priority: 2 })) petCutAt = performance.now();
+      if (ctl.event({ kind: 'chat', priority: 2, early: true })) petCutAt = performance.now();
     } else if (ctl.event({ kind: 'world', priority: 2, point: at, frame: { key: 'cat', at, look: at, pts: [at, { x: p.x, y: p.y + 0.6, z: p.z }], dist: [2.2, 4], heights: [0.9, 1.5], fov: 42, free: true, hold: [7, 9] } })) petCutAt = performance.now();
   }
   return done(true);
@@ -311,6 +335,7 @@ function frame(now) {
   body.tick(dt);
   stage.update(dt);
   camera = engine.camera;
+  stickerFit();
   zw.update(dt, now);
   ctl.step(dt);
   sound?.update(dt);
@@ -319,6 +344,7 @@ function frame(now) {
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
+  stickerSnap();
   if (hud && now > hudAt) {
     hudAt = now + 500;
     const cur = ctl.director.current, s = body.snapshot();

@@ -143,7 +143,11 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     ];
     // (a bigger yard: its bounds, its solids and its bridges as the home data gives them)
     const bounds = home.bounds || { x0: fence.x0 - 0.5, z0: fence.z0 - 0.5, x1: fence.x1 + 0.5, z1: fence.z1 + 0.5 };
-    nav = createNav({ bounds, walls, obstacles: [...built.obstacles, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
+    // the open door leaf (swung out over the porch, build.js: rotation.y -1.2 about its hinge) is a thin wall she goes round
+    const L = h.door.w - 0.1; const hx = h.door.at - L / 2; const hz = h.z1 - 0.05; const lx = Math.cos(-1.2) * L; const lz = -Math.sin(-1.2) * L;
+    const LL = L * 0.5; // (its hinge part: the tip would shut the spot outside the door)
+    const leaf = { id: 'doorLeaf', x: hx + lx * 0.25, z: hz + lz * 0.25, w: 0.08, d: LL, rot: Math.PI / 2 - 1.2 };
+    nav = createNav({ bounds, walls, obstacles: [...built.obstacles, leaf, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
     pen = built.fences.find((f) => f.id === 'coopFence') || home.pen || null;
     // things in the way only while they stand (stage-polish): as their states are now
     for (const it of Object.values(built.items)) for (const [st, fn] of Object.entries(it.def.toggle || {})) nav.setObstacle(it.id, fn(built.parts[st]?.value ?? 0));
