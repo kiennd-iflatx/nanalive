@@ -249,9 +249,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     insertPickK: 1.3,   // a new insert: her head (hat brim, hair) counted this wide over her hands (the page saw hid:nana:Head)
     indoorInWide: 0.3,  // an indoor wide stands at least this far inside the walls (the desk WIDE at the cut wall: a third yard)
     nightHighP: 0.4,    // asleep: this share of the night pictures is the high farm view (live-v2.js farmHigh, held 60–90 s)
-    overviewEvery: [180, 300], // by day: the whole-farm overview (live-v2.js farmOverview, 20–30 s) every this many seconds, at a natural moment
+    overviewEvery: [150, 240], // by day: the whole-farm overview (live-v2.js farmOverview, 20–30 s) every this many seconds, at a natural moment
     // every held shot drifts (core.js holdDrift): deg = the lens turns this many degrees round the picture over the hold, dolly = goes this share of its distance in / out
-    holdDrift: { EST: { deg: 6, dolly: 0.06 }, WIDE: { deg: 4, dolly: 0.04 }, MED: { deg: 3, dolly: 0 }, CLOSE: { deg: 2, dolly: 0 }, INSERT: { deg: 1.5, dolly: 0 } },
+    holdDrift: { EST: { deg: 8, dolly: 0.08 }, WIDE: { deg: 6, dolly: 0.06 }, MED: { deg: 5, dolly: 0.06 }, CLOSE: { deg: 3, dolly: 0.05 }, INSERT: { deg: 3, dolly: 0.05 } },
     worldHold: [9, 14], // a world beat (the chimney smoke, the washing line): the house / the line framed this long, then back to her
     medHandsSight: true, // … and one hand at least not behind a thing (the desk top from a low lens)    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),

@@ -18,6 +18,9 @@ import HOME from '../../stage/data/home.json' with { type: 'json' };
 
 const D0 = HS.homestead;
 const DOOR = [-9.0, -0.2]; // the old cabin's door (entry.door) in the yard's metres
+import HOLIDAYS from './holidays.json' with { type: 'json' };
+/** A decorated tree's solid (stage metres): the cone's foot, a berth for her and the animals. */
+export const holidayTreeSolid = (hid, i, it) => ({ id: `holiday:${hid}:tree${i}`, kind: 'yard', x: it.at[0], z: it.at[1], w: 1.5, d: 1.5, rot: 0, pad: 0.2, r: 0.75 });
 export const toStage = (X, Z) => ({ x: -(Z - DOOR[1]), z: X - DOOR[0] });
 export const toYard = (x, z) => ({ X: z + DOOR[0], Z: -x + DOOR[1] });
 /** The yard group's turn and place in the stage's frame (three: rotation.y -90° takes (X, Z) to (-Z, X)). */
@@ -186,6 +189,8 @@ export function zooHome() {
     if (s.rect) { const [x1, z1, x2, z2] = s.rect; const c = toStage((x1 + x2) / 2, (z1 + z2) / 2); return { id: `yard:${s.id}#${i}`, kind: s.water ? 'water' : 'yard', x: c.x, z: c.z, w: z2 - z1, d: x2 - x1, rot: 0, pad: 0.25 }; }
     const c = toStage(s.x, s.z); return { id: `yard:${s.id}#${i}`, kind: 'yard', x: c.x, z: c.z, w: 2 * s.r * 0.85, d: 2 * s.r * 0.85, rot: 0, pad: 0.2 };
   });
+  // a holiday's tree (holidays.json) is a solid only while it is shown: registered off, main-v2.js switches it on with the decor (nav.setObstacle)
+  for (const hd of HOLIDAYS.holidays || []) (hd.items || []).forEach((it, i) => { if (it.kind === 'tree') solids.push({ ...holidayTreeSolid(hd.id, i, it), toggle: true }); });
   const br = D0.pieces.find((p) => p.kind === 'bridge'); const bc = toStage(br.x, br.z);
   const passes = [{ x: bc.x, z: bc.z, w: br.w, d: br.len, rot: 0 }];
   const yh = yardHeight();

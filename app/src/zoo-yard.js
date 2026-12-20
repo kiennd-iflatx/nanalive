@@ -200,5 +200,5 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   const parts = buildParts(data, H, rng(3));
   if (sails[0]) { sails[0].userData.base = { pos: sails[0].position.clone(), rot: sails[0].rotation.clone() }; parts.windmill_sails = sails[0]; }
   const crops = buildCrops({ data, H, density, fruits });
-  return { H, parts, crops, animals, lamps, stopSwing: stopAll, toStage, toys };
+  return { H, parts, crops, animals, lamps, stopSwing: stopAll, toStage, toys, animalObst };
 }

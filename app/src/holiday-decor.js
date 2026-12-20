@@ -39,6 +39,7 @@ export function createHolidayDecor({ scene, date = new Date(), flag = null, data
   const h = activeHoliday(data, date, flag);
   if (!h || !scene) return null;
   const group = new THREE.Group(); group.name = `holiday:${h.id}`;
+  const solids = []; // (the tree's foot: main-v2.js makes it an obstacle for Nana and the animals only while shown)
   const palette = (h.palette && h.palette.length ? h.palette : ['#ffd23f']).map((c) => new THREE.Color(c));
   // one bulb material and one glow material per colour: the twinkle changes four materials, not hundreds of meshes
   const bulbMats = palette.map((c) => new THREE.MeshBasicMaterial({ color: c.clone() }));
@@ -75,6 +76,7 @@ export function createHolidayDecor({ scene, date = new Date(), flag = null, data
         const rib = new THREE.Mesh(new THREE.BoxGeometry(s * 1.02, s * 0.12, s * 0.2), new THREE.MeshLambertMaterial({ color: 0xfff3d0 })); rib.position.copy(b.position); rib.position.y += s * 0.2; rib.rotation.y = a; g.add(rib);
       }
       lamp.position.set(x, 1.6, z + 0.8); group.add(g);
+      solids.push({ id: `holiday:${h.id}:tree${(h.items || []).indexOf(it)}`, x, z, r: 0.75 });
     } else if (it.kind === 'lights') {
       const P = (it.pts || []).map((p) => new THREE.Vector3(...p)); if (P.length < 2) continue;
       const g = new THREE.Group();
@@ -102,7 +104,7 @@ export function createHolidayDecor({ scene, date = new Date(), flag = null, data
   group.add(lamp);
   scene.add(group);
   return {
-    id: h.id, group,
+    id: h.id, group, solids,
     /** every frame: t seconds, night 0..1 (the glow and the tree's lamp grow with the dark; the colours take turns) */
     tick(dt, t, night = 0) {
       const n = Math.max(0, Math.min(1, night));

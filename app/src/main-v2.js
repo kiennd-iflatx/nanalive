@@ -216,6 +216,11 @@ function petSay(raw, done) {
 /* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
 let studying = false;
 const liveUi = mountLiveUi({ root: stageEl, scene: engine.scene, icon: pixelIcon, query: Q, onStudy: (on) => { studying = on; if (ctl) ctl.hint({ mood: on ? 'study' : 'calm' }); } });
+// the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list)
+for (const so of (liveUi.decor && liveUi.decor.solids) || []) {
+  if (stage.nav) stage.nav.setObstacle(so.id, true);
+  if (zw.yard && zw.yard.animalObst) zw.yard.animalObst.push({ x: so.x, z: so.z, r: so.r });
+}
 let uiAnimals = null;
 const lampDark = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
 // a wall of the home between the lens and an animal's head: its name tag hides (ray on the home's meshes)
@@ -298,6 +303,7 @@ ctl = startDirector({
   read: readNow,
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
+    if (e) zw.setFarmHigh(e.world === 'farmHigh' && Q.get('nightlift') !== '0');
     if (e && e.transition !== 'none') {
       cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass, master: e.master, lead: e.lead, world: e.world });
       if (cutlog.length > 300) cutlog.shift();

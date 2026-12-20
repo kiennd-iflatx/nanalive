@@ -252,10 +252,20 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     sun.intensity *= 1 - (1 - INDOOR.sun) * k; sun.color.lerp(_sunW, INDOOR.sunTint * k);
     hemi.intensity *= 1 + (INDOOR.hemiGain - 1) * k; hemi.color.lerp(_hemiW, INDOOR.hemiTint * k); hemi.groundColor.lerp(_grdW, INDOOR.hemiTint * k);
   }
+  // The high farm view at night reads dark on a phone: while it is the shot, the sky light is lifted (eased) by NIGHT_LIFT of
+  // what the night has taken (main-v2.js sets farmHighOn from the cut); off with ?nightlift=0.
+  const NIGHT_LIFT = { hemi: 1.9, moon: 1.35 }; let liftK = 0, farmHighOn = false;
+  function nightLift(dt) {
+    const night = Math.min(1, Math.max(0, Ambience.night || 0)), want = farmHighOn && !globalThis.__noNightLift ? night : 0;
+    liftK += (want - liftK) * (1 - Math.exp(-dt * 1.5));
+    if (liftK < 0.003) return;
+    engine.hemi.intensity *= 1 + (NIGHT_LIFT.hemi - 1) * liftK; engine.sun.intensity *= 1 + (NIGHT_LIFT.moon - 1) * liftK;
+  }
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
     indoorLight(dt);
+    nightLift(dt);
     keepFirefliesOutside();
     updateWater(performance.now() / 1000); // (the water's caustic net drifts: the game calls this every frame)
     if (Ambience.weather === 'snow') {
@@ -288,5 +298,5 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
     updateFpvSky(dt, engine.camera, engine); snowFar(); farSnowU.value = snowU.value;
   }
-  return { engine, world, stage, yard, yardLife, update };
+  return { engine, world, stage, yard, yardLife, update, setFarmHigh: (on) => { farmHighOn = !!on; } };
 }
