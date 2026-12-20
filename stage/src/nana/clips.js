@@ -318,6 +318,23 @@ clip('drink_tea', 'uống trà (đứng)', 'work', 3.4, SIP(3.4).map(([t, p]) =>
 clip('sit_tea', 'ngồi uống trà', 'work', 3.4, SIP(3.4).map(([t, p]) => [t, sitting(merge(arm('L', [-45, 0, -12], [-50, 0, -20]), p))]), { loop: true, root: SIT_ROOT, prop: { name: 'teacup' } });
 clip('sit_rock', 'ngồi ghế bập bênh', 'base', 3.2, cycle(3.2, [sitting({ Hips: [-5, 0, 0] }), sitting({ Hips: [5, 0, 0] })]), { loop: true, root: cycle(3.2, [[0, SIT_Y, -0.08], [0, SIT_Y, 0.02]]) });
 
+// --- the yard's rides (the swing, the seesaw, the wooden horses of the Zoo yard) and the telescope: on a seat as sit_chair (the hips
+// 0.24 m under the seat), the hands on the ropes / the bar / the pole
+const ROPES = both({ LeftArm: [-142, 0, 8], LeftForeArm: [-14, 0, 0] });
+clip('sit_swing', 'ngồi xích đu, tay nắm dây', 'base', 2.2, cycle(2.2, [
+  sitting(merge(ROPES, leg('L', [-62, 0, 4], [14, 0, 0]), leg('R', [-62, 0, -4], [14, 0, 0]), { Spine: [-6, 0, 0], Head: [-4, 0, 0] })),
+  sitting(merge(ROPES, leg('L', [-104, 0, 4], [92, 0, 0]), leg('R', [-104, 0, -4], [92, 0, 0]), { Spine: [2, 0, 0], Head: [2, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
+const BAR = both({ LeftArm: [-62, 0, 12], LeftForeArm: [-34, 0, 0] });
+clip('sit_seesaw', 'ngồi bập bênh, tay nắm tay vịn', 'base', 2.4, cycle(2.4, [
+  sitting(merge(BAR, leg('L', [-84, 0, 4], [70, 0, 0]), leg('R', [-96, 0, -4], [40, 0, 0]), { Head: [-2, 0, 0] })),
+  sitting(merge(BAR, leg('L', [-96, 0, 4], [40, 0, 0]), leg('R', [-84, 0, -4], [70, 0, 0]), { Head: [2, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
+const HORSE_ARMS = both({ LeftArm: [-52, 0, 8], LeftForeArm: [-40, 0, 0] });
+clip('ride_horse', 'cưỡi ngựa gỗ vòng quay', 'base', 2.0, cycle(2.0, [
+  sitting(merge(HORSE_ARMS, leg('L', [-70, 0, 26], [60, 0, 0]), leg('R', [-70, 0, -26], [60, 0, 0]), { Spine: [-3, 0, 0] })),
+  sitting(merge(HORSE_ARMS, leg('L', [-76, 0, 28], [66, 0, 0]), leg('R', [-76, 0, -28], [66, 0, 0]), { Spine: [2, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
+const SCOPE = both({ LeftArm: [-112, 0, -10], LeftForeArm: [-92, 0, 0] });
+clip('look_scope', 'nhìn kính thiên văn', 'work', 5, cycle(5, [merge(STAND, SCOPE, { Head: [4, 0, 0], Spine: [8, 0, 0] }), merge(STAND, SCOPE, { Head: [2, 6, 0], Spine: [8, 4, 0] }), merge(STAND, SCOPE, { Head: [4, -4, 0], Spine: [8, -3, 0] })]), { loop: true, face: 'focus' });
+
 // --- body expressions (§2.3 "Biểu cảm thân")
 clip('wave', 'vẫy tay', 'expr', 2.1, [[0, STAND],
   [0.6, merge(STAND, arm('R', [-30, 0, -130], [-10, 0, 40]))], [0.9, merge(STAND, arm('R', [-30, 0, -130], [-10, 0, 10]))],

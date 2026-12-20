@@ -42,7 +42,8 @@ test('goto reaches every spot the brain uses (old yard names, the trees\', the n
     assert.deepEqual(res, { ok: true, why: undefined }, `goto ${n}`);
     assert.equal(count, 1);
     const s = stage.spots[n];
-    assert.ok(Math.hypot(stage.nana.position.x - s.x, stage.nana.position.z - s.z) < 0.1, n);
+    // (a chair with a table in front: she stands beside it, not through the table)
+    assert.ok(Math.hypot(stage.nana.position.x - s.x, stage.nana.position.z - s.z) < (body.state.side ? 1.2 : 0.1), n);
     assert.equal(body.snapshot().spot, n, `state.spot names it as asked (${n})`);
     worst = Math.max(worst, sec);
   }
@@ -113,7 +114,7 @@ test('the state keeps its fields; describe() gives spots as [x, z] and yard thin
   for (const n of TREE_SPOTS) assert.ok(d.spots[n], n);
   assert.ok(Object.keys(d.spots).every((n) => /^[A-Za-z0-9_]{1,40}$/.test(n)));
   assert.ok(d.things.length >= 8);
-  for (const t of d.things) { assert.ok(RES.thingKinds.includes(t.kind)); assert.ok(d.spots[t.spot]); }
+  for (const t of d.things) { assert.ok(d.spots[t.spot]); assert.ok(Array.isArray(t.acts) && t.acts.length, `${t.id} has acts`); }
 });
 
 test('left alone she lives: micro acts, then her idle loop walks between the loop\'s spots', async () => {
@@ -200,4 +201,34 @@ test('fix-routes: a goto right after any act the brain may send (standing at the
   }
   assert.ok(n >= 150, `${n} cases`);
   assert.deepEqual(bad, []);
+});
+
+// owner 20/12: "Nana đứng xuyên bàn, ngồi ghế lọt thỏm": a stand point is clear of every furniture (her body 0.2 m), a seat's
+// hips sit on its seat top (stage: 0.24 m pose seat), the toys' acts are known and have their spot
+test('no standing through furniture, the seats\' heights, the toys\' acts', async () => {
+  const { zooHome } = await import('../src/zoo-layout.js');
+  const { ACT_SPOT, actEntry } = await import('../../stage/src/act-map.js');
+  const stage = await createStage(null, { library: false, home: zooHome(), rand });
+  const edge = (s, o) => { const c = Math.cos(o.rot || 0); const si = Math.sin(o.rot || 0); const dx = s.x - o.x; const dz = s.z - o.z; const u = dx * c - dz * si; const v = dx * si + dz * c; return Math.hypot(Math.max(0, Math.abs(u) - o.w / 2), Math.max(0, Math.abs(v) - o.d / 2)); };
+  const solid = stage.home.obstacles.filter((o) => !o.sit && !o.toggle);
+  const bad = [];
+  for (const [n, s] of Object.entries(stage.spots)) {
+    if (s.seat || s.lie || s.floor) continue;
+    for (const o of solid) if (edge(s, o) < 0.2) bad.push(`${n} stands in ${o.id}`);
+  }
+  assert.deepEqual(bad, [], 'stand points inside furniture');
+  // a seat with a table before it: the body's goto leaves her beside it (the front of the seat is inside the table)
+  const { body, step, cmd } = await (async () => { const t = { v: 0 }; const b = createBodyV2({ stage, emit: () => {}, now: () => t.v, data: RES, clock: { hour: () => 9.5, night: () => false, weather: () => 'clear' }, brainNames: OLD, rand }); return { body: b, step: (sec) => { for (let i = 0; i < sec * 30; i += 1) { t.v += 1000 / 30; b.tick(1 / 30); stage.update(1 / 30); } }, cmd: (op, a) => new Promise((r) => b.run(op, a, (ok, why) => r({ ok, why }))) }; })();
+  body.spawn('porch'); await cmd('body', { on: false });
+  let done = null; cmd('goto', { spot: 'table' }).then((r) => { done = r; });
+  for (let i = 0; i < 60 && !done; i += 1) { step(1); await Promise.resolve(); await Promise.resolve(); }
+  assert.deepEqual(done, { ok: true, why: undefined });
+  const p = stage.nana.position; const t = solid.find((o) => o.id === 'diningTable');
+  assert.ok(edge({ x: p.x, z: p.z }, t) >= 0.2, 'beside the chair, outside the table');
+  // seat heights: hips on the seat top (her pose's seat is 0.24 m): the spot's y is the seat top - 0.24
+  for (const [n, it] of [['armchair', 'armchair'], ['window', 'windowSeat'], ['porch_rocker', 'rocker']]) {
+    const sit = stage.home.items[it].def.sit[1]; assert.ok(Math.abs(stage.spots[n].y - Math.max(0, sit - 0.24) - (stage.spots[n].y - Math.max(0, sit - 0.24))) < 1e-9);
+    assert.ok(Math.abs((stage.spots[n].y + 0.24) - Math.max(0.24, sit)) < 0.03, `${n}: seat top`);
+  }
+  for (const a of ['life_swing', 'life_carousel', 'life_seesaw', 'life_rock_chair', 'sit_window', 'life_telescope', 'life_treehouse']) { assert.ok(actEntry(a), a); assert.ok(stage.spots[ACT_SPOT[a]], `${a} -> spot ${ACT_SPOT[a]}`); }
 });

@@ -1,7 +1,7 @@
 /**
  * The merged world's layout (owner 20/12: "lấy nhà riêng sở thú bỏ chuồng linh thú… làm lại nhà chính đặt vào nhà chính"):
  * the Zoo game's private home yard (game-data homestead, drawn by ./zoo-yard.js with the game's own code) without the
- * Linh Thú pen and the playground toys, and in place of the game's cabin the new house of ../../stage (its rooms, porch,
+ * Linh Thú pen, and in place of the game's cabin the new house of ../../stage (its rooms, porch,
  * states, night, spot cameras). Pure data, no drawing (node tests use it):
  *
  *   the frame is the stage's (the new house at the origin, its door at (0, 0), the porch toward +z); the yard is turned
@@ -27,9 +27,9 @@ export const POS = toStage(0, 0);
 // the new house with its porch and steps, in the yard's metres (nothing of the yard's stands there)
 const F = { X0: -17.95, X1: -5.85, Z0: -6.55, Z1: 6.15 };
 const inF = (X, Z, m = 0) => X > F.X0 - m && X < F.X1 + m && Z > F.Z0 - m && Z < F.Z1 + m;
-// taken out: the cabin, the Linh Thú pen and its sign, the playground toys, the cabin's porch rails and rocker, what
+// taken out: the cabin, the Linh Thú pen and its sign, the cabin's porch rails and rocker, what
 // stood where the new house stands, the first wheat field (the stage's wheat patch grows there: the brain's project)
-const DROP = new Set(['cabin', 'plot', 'plot_rope', 'zoo_sign', 'seesaw', 'carousel', 'rocker', 'porch_rail_n', 'porch_rail_s', 'field_wheat_a']);
+const DROP = new Set(['cabin', 'plot', 'plot_rope', 'zoo_sign', 'rocker', 'porch_rail_n', 'porch_rail_s', 'field_wheat_a']);
 const dropPiece = (p) => DROP.has(p.id) || (p.x != null && p.kind !== 'fence' && inF(p.x, p.z, 0.4));
 /** A rect minus the house's footprint (paths that ran to the old cabin). */
 function clip([x1, z1, x2, z2]) {
@@ -160,6 +160,12 @@ export function zooHome() {
     const p = toStage(at[0], at[1]); spots[name] = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), facing, ...extra };
   };
   for (const [k, s] of Object.entries(D0.spots)) if (!spots[k] && !HOUSE_ALIAS[k] && !inF(s.x, s.z)) yardSpot(k, s.x, s.z);
+  // the toys' places (the seesaw's and the carousel's, as the swing's from the game's spots): free ground at a seat, facing it
+  const toyAt = (name, piece, X, Z) => { yardSpot(name, X, Z); const c = toStage(piece.x, piece.z); const sp = spots[name]; sp.facing = +Math.atan2(c.x - sp.x, c.z - sp.z).toFixed(4); };
+  const SS = D0.pieces.find((p) => p.kind === 'seesaw'); const CS = D0.pieces.find((p) => p.kind === 'carousel'); const SW = D0.pieces.find((p) => p.kind === 'swing');
+  if (SS) toyAt('seesaw', { x: SS.x - 1.35, z: SS.z }, SS.x - 1.35, SS.z + 1.0);
+  if (CS) toyAt('carousel', CS, CS.x, CS.z + 3.0);
+  if (SW) { const sw = spots.swing; const c = toStage(SW.x, SW.z); sw.facing = +Math.atan2(c.x - sw.x, c.z - sw.z).toFixed(4); }
   // the house's names the old yard had (porch, steps, the stove…) stay the house's; the snowman and the wheat in the yard
   spots.snowman = { x: +(sm.x - 0.55).toFixed(2), z: +(sm.z - 0.6).toFixed(2), facing: 0.83, item: 'snowman' };
   spots.wheatField = { x: +(wh.x + 1.75).toFixed(2), z: +wh.z.toFixed(2), facing: -Math.PI / 2, item: 'wheatField' };

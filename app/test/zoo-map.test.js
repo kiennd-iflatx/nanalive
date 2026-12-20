@@ -20,10 +20,10 @@ test('the frame: the old cabin door is the new house door; toYard undoes toStage
   const p = toYard(...Object.values(toStage(12.3, -4.5))); assert.ok(Math.abs(p.X - 12.3) < 1e-9 && Math.abs(p.Z + 4.5) < 1e-9);
 });
 
-test('taken out of the yard: the cabin, the Linh Thú pen and its sign, the toys; the yard keeps its well, coop, bridge…', () => {
+test('taken out of the yard: the cabin, the Linh Thú pen and its sign (the toys stay); the yard keeps its well, coop, bridge…', () => {
   const ids = new Set(YARD_DATA.pieces.map((p) => p.id));
-  for (const id of ['cabin', 'plot', 'plot_rope', 'zoo_sign', 'seesaw', 'carousel']) assert.ok(!ids.has(id), id);
-  for (const id of ['well', 'coop', 'bridge', 'laundry', 'beehive', 'windmill', 'swing']) assert.ok(ids.has(id), id);
+  for (const id of ['cabin', 'plot', 'plot_rope', 'zoo_sign']) assert.ok(!ids.has(id), id);
+  for (const id of ['well', 'coop', 'bridge', 'laundry', 'beehive', 'windmill', 'swing', 'seesaw', 'carousel']) assert.ok(ids.has(id), id);
   assert.deepEqual(YARD_DATA.buildings, {});
 });
 

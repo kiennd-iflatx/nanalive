@@ -88,6 +88,16 @@ export const ACT_MAP = {
   home_curtains_open: { clip: 'curtains_open', face: 'happy', turn: 'window' },
   home_curtains_close: { clip: 'curtains_close', turn: 'window' },
 
+  // --- the yard's rides and seats (the body walks her to the toy / chair first: body-v2.js ACT_SPOT; the ride itself is the
+  // body's: on the swing she swings, on the seesaw it tips, on the carousel it turns)
+  life_swing: { clip: 'sit_swing', ride: 'swing' },
+  life_carousel: { clip: 'ride_horse', ride: 'carousel' },
+  life_seesaw: { clip: 'sit_seesaw', ride: 'seesaw' },
+  life_rock_chair: { clip: 'sit_rock', start: 'sit_down', face: 'smile' },
+  sit_window: { clip: 'sit_chair', start: 'sit_down', alt: ['sit_edge'] },
+  life_telescope: { clip: 'look_scope' },
+  life_treehouse: { clip: 'look_around' },
+
   // --- the planner's scene acts
   fishing: { clip: 'fish', start: 'fish_cast', prop: 'rod', face: 'focus' },
 };
@@ -128,7 +138,7 @@ export function pose(name) {
   if (name === 'sit_floor' || name === 'sit_up_bed' || name === 'sit_floor_down') return 'floor';
   if (name === 'bed_out' || name === 'stretch_sit') return 'sit';
   if (name === 'stand_up' || name === 'stand_up_floor' || name === 'ual_sit_exit') return 'stand';
-  if (/^sit_|^fish|^sew$|^knit$|^ual_sit/.test(name)) return 'sit';
+  if (/^sit_|^ride_|^fish|^sew$|^knit$|^ual_sit/.test(name)) return 'sit';
   return ROOT_Y(name) <= -0.4 ? 'low' : 'stand';
 }
 
@@ -141,6 +151,8 @@ export const NEW_ACTS = ['life_knit', 'life_shovel_snow', 'life_roll_snow', 'lif
   // acts-kitchen
   'life_chop', 'life_peel', 'life_rinse', 'life_wash_dishes', 'life_taste', 'life_serve', 'life_carry_tray', 'life_wipe', 'life_water_dipper',
   'life_sweep_in', 'life_fold', 'life_hang_laundry', 'life_stoke', 'life_blow_fire'];
+// where each of these acts happens (the brain's spot names): the body walks her there first when she is not there
+export const ACT_SPOT = { life_swing: 'swing', life_carousel: 'carousel', life_seesaw: 'seesaw', life_rock_chair: 'porch_rocker', sit_window: 'window', life_telescope: 'telescope', life_treehouse: 'treehouse' };
 export const POSTURE_NAMES = Object.keys(POSTURE_MAP);
 
 // an act / posture / plain clip name -> its entry (or null)
