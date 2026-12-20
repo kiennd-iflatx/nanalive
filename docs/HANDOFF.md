@@ -63,8 +63,9 @@ the hum next to the real music (APP-SOUND, POLISH-1, BRAIN-REQUESTS2, DOCS-HUM),
 
 **Stream / run**
 - Start clock race: the watchdog restarts the chain, ~30 s of bad start (HANDOFF 19/12; no NOP says it is fixed).
-- `ecosystem.config.cjs` (pm2) still sets `NANA_GAME_URL` 3600 and no `NANA_PAGE=app` / `NANA_STAGE=v2`: pm2 would
-  start the old chain. Start by hand as in nana-ops until it is changed.
+- Since 20/12 the chain runs under pm2 (`nana-app`, `nana-brain`, `nana-stream`; `ecosystem.config.cjs` has NANA_PAGE=app,
+  NANA_STAGE=v2; logs `logs/*.log`; restart = `pm2 restart nana-stream`, see nana-ops). Survives crashes; survives reboot only
+  after the owner runs `pm2 startup` (needs sudo) once. `pm2 save` already done.
 - YouTube: nothing is pushed until the owner sets `NANA_RTMP_URL`; YouTube chat is not read yet (the brain takes chat
   from the :7790 page; protocol already tags `src: 'youtube'`).
 

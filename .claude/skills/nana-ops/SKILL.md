@@ -5,6 +5,22 @@ description: Start, stop, restart and check Nana Live's running pieces on the ho
 
 # Nana Live operations
 
+**The live chain runs under pm2 (since 20/12): `nana-app` (:7792), `nana-brain`, `nana-stream`, config `ecosystem.config.cjs`
+(env NANA_PAGE=app, NANA_STAGE=v2, NANA_CHROME_FLAGS=--lang=vi inside). Do NOT start them by hand with nohup; use:**
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH; cd /home/kiennd/Xhouse_proj/nana-live
+pm2 list                          # names nana-*, status, restarts
+pm2 restart nana-stream           # after a camera/director/stream change (launcher stops Xvfb/Chrome/ffmpeg/MediaMTX itself)
+pm2 restart nana-brain            # after a brain change
+npm run build --prefix app && pm2 restart nana-app   # after a change in app/src (pm2 runs app/server.js, it does NOT rebuild)
+pm2 logs nana-stream --lines 50 --nostream           # files: logs/app.log, logs/brain.log, logs/stream.log (timestamped)
+pm2 stop nana-stream / pm2 start nana-stream         # off / on;  pm2 save after changing the set
+```
+Switch v1/v2: edit `NANA_STAGE` in `ecosystem.config.cjs` (`'v2'` or remove it for v1; remove `NANA_PAGE` only for the old game page),
+then `pm2 restart nana-stream --update-env`. Crash survival: pm2 restarts a dead process with backoff; the launcher itself
+restarts a dead ffmpeg/Chrome. Reboot survival needs the owner to run `pm2 startup` (sudo) once, then `pm2 save`.
+The nohup recipes below are the OLD way (kept to explain the commands); with pm2 running they would start a second copy.
+
 Node: `export PATH=$HOME/.nvm/versions/node/v22.19.0/bin:$PATH`. Logs: write to `/home/kiennd/Xhouse_proj/nana-live/logs/`.
 Kill only exact pids found with `ps -eo pid,cmd | awk '/[n]ode brain\/src\/main.js/'` (bracket trick: never matches your own shell).
 Never `pkill -f <pattern>` (it has killed the controlling shell before).
