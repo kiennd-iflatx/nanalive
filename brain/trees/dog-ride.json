@@ -43,7 +43,7 @@
         "desc": "",
         "args": {
           "name": "life_ride_dog",
-          "sec": 14,
+          "sec": 15,
           "secMax": 15
         },
         "input": [],
@@ -56,7 +56,7 @@
         "desc": "",
         "args": {
           "name": "life_ride_dog",
-          "sec": 10,
+          "sec": 15,
           "secMax": 15
         },
         "input": [],
@@ -69,7 +69,7 @@
         "desc": "",
         "args": {
           "name": "life_ride_dog",
-          "sec": 10,
+          "sec": 15,
           "secMax": 15
         },
         "input": [],
@@ -93,8 +93,8 @@
         "desc": "",
         "args": {
           "name": "life_scold_dog",
-          "sec": 8,
-          "secMax": 10
+          "sec": 10,
+          "secMax": 12
         },
         "input": [],
         "output": [],

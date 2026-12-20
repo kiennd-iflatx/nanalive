@@ -1196,7 +1196,7 @@ export function createDirector(o = {}) {
    * a walk between places, a lull; 15–25 s; never while she works with her hands or talks, ≥ highEvery apart. */
   function highPick(st, force = false) {
     const n = st.nana, fr = st.highFrame;
-    if (!SCRIPT || !fr || n.talking || n.lying || (!n.moving && HAND_ACTS.includes(n.act))) return null;
+    if (!SCRIPT || !fr || n.talking || n.lying || n.riding || (!n.moving && HAND_ACTS.includes(n.act))) return null; // (on the dog: the tracking shot, never the high one)
     if (!force && T - lastHighT < (R.highEvery || 150)) return null;
     // (by day only round her outside: she readable in it, the yard round her; never the house's roof over the frame)
     if (st.indoor) return null;

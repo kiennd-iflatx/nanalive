@@ -158,14 +158,14 @@ class Animal {
   updateFlop(dt) {
     const f = this.flop; f.t += dt; this.wait -= dt;
     const k = Math.max(0, Math.min(1, f.t / 0.45, this.wait / 0.6)); const e = k * k * (3 - 2 * k);
-    this.rig.position.y = -e * this.lookH * 0.97;
+    this.rig.position.y = -e * this.lookH * 0.97; this.rig.scale.set(1 + 0.18 * e, 1 - 0.22 * e, 1 + 0.05 * e); // (a pancake: wide and low, plainly lying, never as if sitting)
     this.legs.forEach((l, i) => { l.visible = true; l.rotation.x = (i < 2 ? 1.35 : -1.35) * e; }); // (back legs back, front legs forward)
     const pant = Math.sin(this.t * 13);
     this.body.scale.set(1 + 0.03 * pant * e, 1 + 0.08 * pant * e, 1); this.body.position.y = 0;
-    this.head.rotation.set(0.25 * e + 0.04 * pant * e, 0, 0); this.head.position.y = this.headY - 0.2 * e; // (chin down on its front paws)
+    this.head.rotation.set(0.25 * e + 0.04 * pant * e, 0, 0); this.head.position.y = this.headY - 0.3 * e; // (chin down on its front paws)
     if (this.tongue) { this.tongue.visible = e > 0.3; this.tongue.position.y = -0.01 * pant; }
     this.wag = 0; this.lie = 0;
-    if (this.wait <= 0) { this.state = 'rest'; this.wait = 2; this.flop = null; this.hold = false; this.body.scale.set(1, 1, 1); this.head.position.y = this.headY; if (this.tongue) this.tongue.visible = false; this.legs.forEach((l) => { l.rotation.x = 0; }); this.onUp?.(); }
+    if (this.wait <= 0) { this.rig.scale.set(1, 1, 1); this.state = 'rest'; this.wait = 2; this.flop = null; this.hold = false; this.body.scale.set(1, 1, 1); this.head.position.y = this.headY; if (this.tongue) this.tongue.visible = false; this.legs.forEach((l) => { l.rotation.x = 0; }); this.onUp?.(); }
   }
   settle(dt) {
     const o = this.object3d;

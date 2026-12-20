@@ -213,6 +213,14 @@ function reactTick() {
   const zoo = stage.animals; if (!zoo) return;
   const near = (list, r) => list.filter((a) => a && Math.hypot(a.object3d.position.x - stage.nana.position.x, a.object3d.position.z - stage.nana.position.z) < r);
   if (act === 'life_feed_hens') setTimeout(() => animalReact(near(zoo.hens, 6).slice(0, 3), 'happy', 'chicken', 0xffd23f), 1200);
+  else if ((act === 'life_ride_dog' || act === 'life_scold_dog') && ctl) { // (owner 20/12, live check) the ride: side / three-quarter at the dog's height + 1 m, 3-5 m off;
+    // the scolding: her face and the flat dog in one picture
+    const d = zoo.dog.object3d.position; const n = stage.nana.position; const ride = act === 'life_ride_dog';
+    const at = ride ? { x: d.x, y: 0.9, z: d.z } : { x: (d.x + n.x) / 2, y: 0.6, z: (d.z + n.z) / 2 };
+    const pts = ride ? [{ x: d.x, y: 0.1, z: d.z }, { x: n.x, y: n.y + 1.5, z: n.z }] : [{ x: d.x, y: 0.05, z: d.z }, { x: n.x, y: 1.45, z: n.z }, { x: n.x, y: 0.1, z: n.z }];
+    if (!ride) ctl.hint({ cam: 'MED' });
+    ctl.event({ kind: 'world', priority: ride ? 2 : 3, point: at, frame: { key: ride ? 'dogRide' : 'dogScold', at, look: at, pts, dist: ride ? [3, 5] : [2.6, 4], heights: ride ? [1.5, 1.8] : [1.1, 1.5], fov: 46, free: !ride, hold: ride ? [6, 8] : [8, 10] } });
+  }
   else if (act === 'life_hug_pet') setTimeout(() => animalReact(near([zoo.cat, zoo.dog], 4).slice(0, 1), 'loving', 'cat', 0xff8fb0), 1500);
 }
 /** pet_say {who:'cat', text, feeling}: the cat lifts its head, a game feeling bubble over it, the line as a subtitle
