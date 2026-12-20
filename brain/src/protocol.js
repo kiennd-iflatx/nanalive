@@ -16,7 +16,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -38,9 +38,14 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // page's own list (bt-donate.json dances: the page fills in the real clips; with = ['dog', 'cat'] dance along), she holds no other
 // body command for sec; pet_slap {target: 'nana', by: ['cat', 'dog']}: the cat and the dog run to her and slap her (the "forgot
 // to thank" gag, Cà khịa style).
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap'];
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident'];
 export const FX_KINDS = ['hearts', 'confetti', 'sparkles', 'fireworks'];
 export const PETS = ['cat', 'dog'];
+// (incidents, docs/INCIDENTS-NOP.md) incident {kind, phase, n?, i?, step?, size?, spot?, sec?, what?}: the page shows the surprise
+export const INCIDENT_KINDS = ['hens_escape', 'duck_parade', 'cow_kick', 'cat_roof', 'dog_butterfly', 'snowman', 'fish_catch'];
+export const INCIDENT_PHASES = ['start', 'step', 'end'];
+export const INCIDENT_WHAT = ['ladder', 'knock', 'release', 'keep'];
+export const FISH_SIZES = ['tiny', 'small', 'big'];
 export const DONATE_SRC = ['dev', 'qr-vn', 'kofi', 'youtube'];
 export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday'];
 export const WEAR_COLOURS = ['red', 'yellow', 'blue', 'green', 'white', 'pink', 'brown'];
@@ -179,6 +184,19 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       c.id = String(fields.id || 'happy').replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'happy'; c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
       if (Array.isArray(fields.with)) { const w = fields.with.filter((x) => PETS.includes(x)); if (w.length) c.with = w; }
       break;
+    case 'incident': {
+      if (!INCIDENT_KINDS.includes(fields.kind)) throw new Error(`unknown incident ${fields.kind}`);
+      c.kind = fields.kind; c.phase = INCIDENT_PHASES.includes(fields.phase) ? fields.phase : 'start';
+      const int = (v, a, b) => { const x = num(v); return x == null ? null : Math.max(a, Math.min(b, Math.round(x))); };
+      const n = fields.n != null ? int(fields.n, 1, 5) : null; if (n != null) c.n = n;
+      const i = fields.i != null ? int(fields.i, 0, 5) : null; if (i != null) c.i = i;
+      const st = fields.step != null ? int(fields.step, 0, 3) : null; if (st != null) c.step = st;
+      const sec = fields.sec != null ? int(fields.sec, 1, 30) : null; if (sec != null) c.sec = sec;
+      if (FISH_SIZES.includes(fields.size)) c.size = fields.size;
+      if (INCIDENT_WHAT.includes(fields.what)) c.what = fields.what;
+      if (fields.spot != null) { const sp = String(fields.spot).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24); if (sp) c.spot = sp; }
+      break;
+    }
     case 'pet_slap': c.target = 'nana'; c.by = (Array.isArray(fields.by) ? fields.by : PETS).filter((x) => PETS.includes(x)); if (!c.by.length) c.by = [...PETS]; break;
     case 'names':
       c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));

@@ -1,0 +1,656 @@
+{
+ "_doc": "(incidents, owner-approved 20/12, docs/INCIDENTS-NOP.md) Small surprises when nothing else is happening: code src/bt/live/incidents.js, no model call. perDay = how many planned slots a live day (a seeded random number in the range), spread over hours; maxPerDay = all incidents of a day at most (the slots + the ones that follow a job). minGapMin = never two incidents within this many REAL minutes. quietSec = not within this many seconds of a viewer's chat line (she answers chat first). Each incident: w = weight among the ones that fit, gapMin = real minutes before the same one again, perDay = its daily cap, hours = live hours, weather = any | dry (no rain/snow falling) | rain, ground = snow (snow lies on the ground), animals = must be awake (places.js animalAsleep; dog and cat always), after = only with that job (trigger after: one roll with chance once the job has run atSec, else when it ends; then within windowMin as soon as she is free), askChance = she asks the chat for help (the first viewer who answers with one of the words is thanked by name, askSec to answer), record = records.js id (+1 each time). fish: the fishing jobs (fish*) that end well (result done, not cut short) catch a fish with chance base x dawnDusk at those hours; sizes by weight (tiny is the funny one). Lines: vi + en (the English is the big line, the vi the small line's source); {who} = the helper, {word} = the word to type, {n} = how many. notHours = no catch then (bedtime).",
+ "perDay": [
+  4,
+  6
+ ],
+ "maxPerDay": 8,
+ "hours": [
+  7,
+  21.5
+ ],
+ "minGapMin": 30,
+ "quietSec": 60,
+ "askSec": 45,
+ "incidents": {
+  "hens_escape": {
+   "w": 1.3,
+   "gapMin": 180,
+   "perDay": 2,
+   "hours": [
+    7,
+    19
+   ],
+   "weather": "dry",
+   "animals": [
+    "hen"
+   ],
+   "askChance": 0.45,
+   "record": "hensEscaped",
+   "n": [
+    2,
+    3
+   ],
+   "askWords": [
+    "cluck",
+    "cục tác",
+    "về chuồng",
+    "come back",
+    "về đi",
+    "gà ơi",
+    "chick"
+   ],
+   "askWord": {
+    "vi": "cục tác",
+    "en": "cluck"
+   }
+  },
+  "duck_parade": {
+   "w": 1.0,
+   "gapMin": 200,
+   "perDay": 1,
+   "hours": [
+    7,
+    18.5
+   ],
+   "weather": "any",
+   "animals": [
+    "duck"
+   ],
+   "askChance": 0.3,
+   "record": "duckParades",
+   "sec": 18,
+   "askWords": [
+    "quack",
+    "cạp cạp",
+    "vịt",
+    "duck",
+    "go",
+    "cố lên"
+   ],
+   "askWord": {
+    "vi": "cạp cạp",
+    "en": "quack"
+   }
+  },
+  "cow_kick": {
+   "trigger": "after",
+   "after": "farm-cow",
+   "chance": 0.4,
+   "windowMin": 6,
+   "w": 1,
+   "gapMin": 600,
+   "perDay": 1,
+   "hours": [
+    6,
+    19
+   ],
+   "weather": "any",
+   "animals": [
+    "cow"
+   ],
+   "askChance": 0,
+   "record": "cowKicks",
+   "atSec": 60
+  },
+  "cat_roof": {
+   "w": 1.0,
+   "gapMin": 240,
+   "perDay": 1,
+   "hours": [
+    8,
+    18.5
+   ],
+   "weather": "dry",
+   "animals": [
+    "cat"
+   ],
+   "askChance": 0.5,
+   "record": "catRoof",
+   "askWords": [
+    "meo",
+    "meow",
+    "nhảy",
+    "jump",
+    "xuống",
+    "come down",
+    "mèo ơi",
+    "kitty"
+   ],
+   "askWord": {
+    "vi": "meo",
+    "en": "meow"
+   }
+  },
+  "dog_butterfly": {
+   "w": 1.2,
+   "gapMin": 180,
+   "perDay": 2,
+   "hours": [
+    8,
+    18
+   ],
+   "weather": "dry",
+   "animals": [
+    "dog"
+   ],
+   "askChance": 0.25,
+   "knockChance": 0.5,
+   "record": "dogButterflies",
+   "sec": 12,
+   "askWords": [
+    "gâu",
+    "woof",
+    "bắt",
+    "catch",
+    "chạy",
+    "run",
+    "go"
+   ],
+   "askWord": {
+    "vi": "gâu gâu",
+    "en": "woof"
+   }
+  },
+  "snowman": {
+   "w": 3,
+   "gapMin": 600,
+   "perDay": 1,
+   "hours": [
+    8,
+    17
+   ],
+   "weather": "any",
+   "ground": "snow",
+   "askChance": 0.3,
+   "record": "snowmen",
+   "spots": [
+    "snowman",
+    "plot",
+    "stones",
+    "orchard"
+   ],
+   "meltMin": 30,
+   "askWords": [
+    "mũ",
+    "hat",
+    "khăn",
+    "scarf",
+    "cà rốt",
+    "carrot",
+    "nút",
+    "button"
+   ],
+   "askWord": {
+    "vi": "khăn",
+    "en": "scarf"
+   }
+  }
+ },
+ "fish": {
+  "base": 0.06,
+  "dawnDusk": 3,
+  "dawn": [
+   5,
+   7.5
+  ],
+  "dusk": [
+   17,
+   19.5
+  ],
+  "sizes": {
+   "tiny": 0.5,
+   "small": 0.35,
+   "big": 0.15
+  },
+  "record": "fishCaught",
+  "notHours": [
+   23.5,
+   0.75
+  ]
+ },
+ "cards": {
+  "hens_escape": {
+   "vi": "Gà xổng chuồng!",
+   "en": "The hens got out!"
+  },
+  "duck_parade": {
+   "vi": "Vịt diễu hành",
+   "en": "The duck parade"
+  },
+  "cow_kick": {
+   "vi": "Bò đá đổ xô sữa",
+   "en": "The cow kicked the milk bucket"
+  },
+  "cat_roof": {
+   "vi": "Mèo kẹt trên mái",
+   "en": "The cat is stuck on the roof"
+  },
+  "dog_butterfly": {
+   "vi": "Cún đuổi bướm",
+   "en": "The dog chases a butterfly"
+  },
+  "snowman": {
+   "vi": "Đắp người tuyết",
+   "en": "Building a snowman"
+  },
+  "fish_catch": {
+   "vi": "Câu được cá!",
+   "en": "A catch!"
+  }
+ },
+ "lines": {
+  "hens.start": [
+   {
+    "vi": "Quay lại đây mấy tên tội phạm lông vũ kia!",
+    "en": "Come back, you feathery criminals!"
+   },
+   {
+    "vi": "Ai để cửa chuồng mở vậy trời? Gà chạy tán loạn rồi!",
+    "en": "Who left the coop door open? The hens are everywhere!"
+   },
+   {
+    "vi": "Ét o ét, gà vượt ngục tập thể!",
+    "en": "SOS, it's a mass hen jailbreak!"
+   }
+  ],
+  "hens.catch": [
+   {
+    "vi": "Bắt được một bé! Về chuồng ngay, không cãi.",
+    "en": "Got one! Back in the coop, no arguing."
+   },
+   {
+    "vi": "Một bé về rồi, còn mấy đứa nữa thôi.",
+    "en": "One is home, just a few more to go."
+   },
+   {
+    "vi": "Đứng lại! Nana thấy em rồi nha!",
+    "en": "Freeze! I can see you!"
+   }
+  ],
+  "hens.end": [
+   {
+    "vi": "Về đủ hết rồi. Ai mở cửa chuồng vậy… à, là Nana. Hihi.",
+    "en": "All home. Who left the door open… oh, it was me. Oops."
+   },
+   {
+    "vi": "Xong! Nana thở không ra hơi luôn, mấy bé này chạy nhanh dữ.",
+    "en": "Done! I can't breathe, these hens are fast."
+   },
+   {
+    "vi": "Gà về đủ, cửa khóa kỹ. Hôm nay Nana tập thể dục đủ rồi.",
+    "en": "Every hen home, door locked. That's my workout for today."
+   }
+  ],
+  "hens.ask": [
+   {
+    "vi": "Cứu Nana với! Gõ \"{word}\" để bé gà chịu về chuồng đi!",
+    "en": "Help! Type \"{word}\" so the hen comes back!"
+   },
+   {
+    "vi": "Mọi người gọi giúp: gõ \"{word}\" đi, bé gà nghe lời mọi người hơn Nana!",
+    "en": "Call her for me: type \"{word}\", she listens to you more than me!"
+   }
+  ],
+  "ducks.start": [
+   {
+    "vi": "Ơ kìa, đoàn vịt diễu hành! Một hai một hai!",
+    "en": "Look, the duck parade! Left, right, left, right!"
+   },
+   {
+    "vi": "Vịt nhà Nana đi xếp hàng thẳng tắp, đỉnh nóc kịch trần!",
+    "en": "My ducks walk in a perfect line, top tier!"
+   },
+   {
+    "vi": "Mọi người nhìn kìa, vịt đi duyệt binh!",
+    "en": "Everyone look, the ducks are marching!"
+   }
+  ],
+  "ducks.cheer": [
+   {
+    "vi": "Cố lên các bé, đi đều bước nào!",
+    "en": "Go, ducklings, keep in step!"
+   },
+   {
+    "vi": "Vỗ tay cho đội vịt nào!",
+    "en": "A round of applause for the duck squad!"
+   }
+  ],
+  "ducks.end": [
+   {
+    "vi": "Diễu hành xong rồi, các bé về ao tắm nha.",
+    "en": "Parade over, back to the pond for a bath."
+   },
+   {
+    "vi": "Đẹp quá trời. Nana muốn xem lại lần nữa.",
+    "en": "So pretty. I want an encore."
+   }
+  ],
+  "ducks.ask": [
+   {
+    "vi": "Cổ vũ đoàn vịt đi mọi người, gõ \"{word}\" nè!",
+    "en": "Cheer for the ducks, type \"{word}\"!"
+   }
+  ],
+  "cow.kick": [
+   {
+    "vi": "Không! Xô sữa đổ hết rồi!",
+    "en": "No! The whole bucket of milk!"
+   },
+   {
+    "vi": "Bò ơi, sữa của Nana mà…",
+    "en": "Cow, that was my milk…"
+   },
+   {
+    "vi": "Một cú đá, cả buổi sáng đi tong.",
+    "en": "One kick and my whole morning is gone."
+   }
+  ],
+  "cow.sigh": [
+   {
+    "vi": "Haiz. Thôi, lau thôi.",
+    "en": "Sigh. Okay, mop time."
+   },
+   {
+    "vi": "Không giận bò đâu… chỉ hơi hơi thôi.",
+    "en": "I'm not mad at the cow… only a little."
+   }
+  ],
+  "cow.end": [
+   {
+    "vi": "Sạch rồi. Bò ơi, mai nhẹ chân thôi nha.",
+    "en": "Clean again. Cow, gentler hooves tomorrow, okay?"
+   },
+   {
+    "vi": "Xong. Bò nhìn Nana như không có chuyện gì xảy ra luôn.",
+    "en": "Done. The cow looks at me like nothing happened."
+   }
+  ],
+  "cat.start": [
+   {
+    "vi": "Bé mèo kẹt trên mái nhà kìa! Meo meo gì mà to vậy!",
+    "en": "The cat is stuck on the roof! So much meowing!"
+   },
+   {
+    "vi": "Mèo ơi, sao leo lên đó được mà không xuống được vậy?",
+    "en": "Kitty, how did you get up there if you can't get down?"
+   }
+  ],
+  "cat.ladder": [
+   {
+    "vi": "Đợi chút, Nana đi lấy cái thang!",
+    "en": "Hold on, I'm getting the ladder!"
+   },
+   {
+    "vi": "Thang đây rồi, mèo đứng yên đó nha!",
+    "en": "Here's the ladder, stay right there!"
+   }
+  ],
+  "cat.end": [
+   {
+    "vi": "Ủa… tự nhảy xuống luôn. Vậy Nana lấy thang làm gì trời?",
+    "en": "Wait… it just jumped down. Why did I get the ladder?"
+   },
+   {
+    "vi": "Mèo nhảy xuống đẹp như diễn viên. Còn Nana đứng ôm cái thang.",
+    "en": "The cat landed like a pro. And I'm standing here holding a ladder."
+   },
+   {
+    "vi": "Đúng kiểu mèo. Làm Nana lo muốn xỉu up xỉu down.",
+    "en": "Typical cat. Scared me half to death for nothing."
+   }
+  ],
+  "cat.ask": [
+   {
+    "vi": "Gọi bé mèo giúp Nana: gõ \"{word}\" đi mọi người!",
+    "en": "Call the cat for me: type \"{word}\"!"
+   }
+  ],
+  "dog.start": [
+   {
+    "vi": "Cún đuổi bướm kìa, chạy vòng vòng luôn!",
+    "en": "The dog is chasing a butterfly, round and round!"
+   },
+   {
+    "vi": "Cún ơi, bướm bay mà, em không có cánh đâu!",
+    "en": "Puppy, it flies, you don't have wings!"
+   },
+   {
+    "vi": "Nhìn cún phóng kìa, main character energy!",
+    "en": "Look at that dog zoom, main character energy!"
+   }
+  ],
+  "dog.knock": [
+   {
+    "vi": "Ui, đổ cái chậu rồi! Cún ơi là cún!",
+    "en": "Oops, there goes the pot! Oh, puppy!"
+   },
+   {
+    "vi": "Rầm! Bướm thì bay mất, đồ thì đổ hết.",
+    "en": "Crash! The butterfly got away, the stuff did not."
+   }
+  ],
+  "dog.end": [
+   {
+    "vi": "Bướm thắng rồi. Cún về đây Nana ôm cái nào.",
+    "en": "The butterfly wins. Come here, puppy, hug time."
+   },
+   {
+    "vi": "Cún mệt lè lưỡi luôn. Mai thử lại nha.",
+    "en": "Tongue out, all tired. Try again tomorrow, buddy."
+   }
+  ],
+  "dog.ask": [
+   {
+    "vi": "Cổ vũ cún đi mọi người, gõ \"{word}\"!",
+    "en": "Cheer for the puppy, type \"{word}\"!"
+   }
+  ],
+  "snow.start": [
+   {
+    "vi": "Tuyết dày quá, Nana đắp người tuyết nha!",
+    "en": "So much snow, let's build a snowman!"
+   },
+   {
+    "vi": "Trời lạnh nhưng tuyết đẹp ghê, đắp một bé người tuyết thôi!",
+    "en": "It's cold, but this snow is perfect for a snowman!"
+   }
+  ],
+  "snow.body": [
+   {
+    "vi": "Lăn lăn lăn… thân người tuyết nè!",
+    "en": "Roll, roll, roll… that's the body!"
+   },
+   {
+    "vi": "Quả cầu to nhất Nana từng lăn luôn.",
+    "en": "The biggest snowball I've ever rolled."
+   }
+  ],
+  "snow.head": [
+   {
+    "vi": "Đặt cái đầu lên… cẩn thận, cẩn thận!",
+    "en": "Head on top… careful, careful!"
+   },
+   {
+    "vi": "Đầu tròn vo, đẹp chưa nè.",
+    "en": "A nice round head, look!"
+   }
+  ],
+  "snow.end": [
+   {
+    "vi": "Thêm mắt, mũi cà rốt, cái khăn… xong! Chào bạn mới!",
+    "en": "Eyes, a carrot nose, a scarf… done! Hello, new friend!"
+   },
+   {
+    "vi": "Người tuyết của Nana đó, đứng đây tới khi tuyết tan nha.",
+    "en": "My snowman, he stays here until the snow melts."
+   }
+  ],
+  "snow.ask": [
+   {
+    "vi": "Người tuyết cần gì nữa nè? Gõ \"{word}\" hay gì đó đi mọi người!",
+    "en": "What does the snowman need? Type \"{word}\" or anything!"
+   }
+  ],
+  "snow.melt": [
+   {
+    "vi": "Người tuyết tan mất rồi… tạm biệt bạn nha.",
+    "en": "The snowman melted… goodbye, friend."
+   }
+  ],
+  "fish.tiny": [
+   {
+    "vi": "Câu được rồi! …Ủa, con cá bằng ngón tay út à?",
+    "en": "A catch! …Wait, it's the size of my pinky?"
+   },
+   {
+    "vi": "Cá đó! Bé xíu luôn, chắc mới đi học lớp một.",
+    "en": "A fish! A tiny one, it's probably in first grade."
+   },
+   {
+    "vi": "Đỉnh nóc kịch trần! …Con cá nhỏ nhất thế giới.",
+    "en": "Top tier catch! …The smallest fish in the world."
+   }
+  ],
+  "fish.small": [
+   {
+    "vi": "Câu được một con cá vừa vừa, okela!",
+    "en": "Got a medium little fish, okay!"
+   },
+   {
+    "vi": "Cuối cùng cũng có cá! Không to nhưng mà của Nana.",
+    "en": "A fish at last! Not big, but it's mine."
+   }
+  ],
+  "fish.big": [
+   {
+    "vi": "U là trời, cá to quá! Nana kéo không nổi luôn!",
+    "en": "Oh my, a big one! I can barely pull it!"
+   },
+   {
+    "vi": "Con cá to nhất từ trước tới giờ! Mọi người thấy không!",
+    "en": "The biggest fish ever! Did you see that?!"
+   }
+  ],
+  "fish.release": [
+   {
+    "vi": "Thả em về nha, lớn lên rồi gặp lại.",
+    "en": "Back you go, see you when you're bigger."
+   },
+   {
+    "vi": "Chụp hình xong thả về hồ nha cá ơi.",
+    "en": "Photo done, back to the pond, little fish."
+   }
+  ],
+  "thanks": [
+   {
+    "vi": "Cảm ơn {who} nha! Gọi một phát là ăn liền.",
+    "en": "Thank you {who}! One call and it worked."
+   },
+   {
+    "vi": "{who} cứu Nana rồi, cảm ơn nhiều nha!",
+    "en": "{who} saved me, thank you so much!"
+   },
+   {
+    "vi": "Nhờ {who} đó, đỉnh thật sự!",
+    "en": "All thanks to {who}, legend!"
+   }
+  ],
+  "nobody": [
+   {
+    "vi": "Thôi, tự Nana lo vậy, hihi.",
+    "en": "Okay, I'll handle it myself, hehe."
+   },
+   {
+    "vi": "Không ai gọi hả? Không sao, Nana làm được!",
+    "en": "Nobody? It's fine, I've got this!"
+   }
+  ]
+ },
+ "diary": {
+  "one": [
+   {
+    "vi": "Hôm nay {what}.",
+    "en": "Today {whatEn}."
+   },
+   {
+    "vi": "Chuyện vui hôm nay: {what}.",
+    "en": "The funny thing today: {whatEn}."
+   }
+  ],
+  "many": [
+   {
+    "vi": "Hôm nay nhộn nhịp ghê: {what}.",
+    "en": "What a busy day: {whatEn}."
+   },
+   {
+    "vi": "Nhà Nana hôm nay: {what}.",
+    "en": "At home today: {whatEn}."
+   }
+  ],
+  "helper": [
+   {
+    "vi": "{who} còn giúp Nana gọi các bé nữa.",
+    "en": "{who} even helped me call the animals."
+   }
+  ],
+  "what": {
+   "hens_escape": [
+    {
+     "vi": "gà xổng chuồng {n}",
+     "en": "the hens escaped {nEn}"
+    }
+   ],
+   "duck_parade": [
+    {
+     "vi": "vịt đi diễu hành {n}",
+     "en": "the ducks marched {nEn}"
+    }
+   ],
+   "cow_kick": [
+    {
+     "vi": "bò đá đổ xô sữa {n}",
+     "en": "the cow kicked the milk bucket {nEn}"
+    }
+   ],
+   "cat_roof": [
+    {
+     "vi": "mèo kẹt trên mái {n}",
+     "en": "the cat got stuck on the roof {nEn}"
+    }
+   ],
+   "dog_butterfly": [
+    {
+     "vi": "cún đuổi bướm {n}",
+     "en": "the dog chased a butterfly {nEn}"
+    }
+   ],
+   "snowman": [
+    {
+     "vi": "Nana đắp được người tuyết",
+     "en": "I built a snowman"
+    }
+   ],
+   "fish_catch": [
+    {
+     "vi": "Nana câu được cá",
+     "en": "I caught a fish"
+    }
+   ]
+  },
+  "times": {
+   "1": {
+    "vi": "",
+    "en": "once"
+   },
+   "2": {
+    "vi": "2 lần",
+    "en": "twice"
+   },
+   "n": {
+    "vi": "{n} lần",
+    "en": "{n} times"
+   }
+  }
+ }
+}

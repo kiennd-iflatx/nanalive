@@ -1441,6 +1441,25 @@
     ]
   },
   {
+    "name": "IncidentStep",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Một bước của chuyện bất ngờ (live/incidents.js): câu nói, lệnh incident cho trang, nhờ chat giúp, chờ. Chỉ trong cây incident do code dựng.",
+    "args": [
+      {
+        "name": "i",
+        "type": "int",
+        "desc": "số thứ tự bước"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
     "name": "IsNight",
     "type": "Condition",
     "group": [

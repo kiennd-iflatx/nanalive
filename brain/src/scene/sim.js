@@ -75,7 +75,7 @@ export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}
   // clock: real Vietnam time (app/src/live-clock.js), whatever the machine's own time zone
   const hourAt = (ms) => (gameClock ? gameHourAt(ms - start) : vnHourAt(ms));
   sim.hour = () => hourAt(t);
-  const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [], ...(sim.season ? { season: sim.season } : {}) }; };
+  const state = () => { const h = hourAt(t); return { t: 'state', place: 'home', hour: Math.round(h * 100) / 100, weather: sim.weather, night: h >= 20 || h < 6, spot: sim.spot, people: [], ...(sim.season ? { season: sim.season } : {}), ...(sim.cover != null ? { cover: sim.cover } : {}) }; };
   let nextState = t;
   sim.send = (m) => brain.onMessage(m);
   sim.chat = (from, text) => brain.onMessage({ t: 'event', kind: 'chat', from, text, src: 'dev' });

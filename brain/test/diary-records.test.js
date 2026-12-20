@@ -102,6 +102,7 @@ test('the hooks: polls, stories, greetings, a fishing day; inc() for the cat-vs-
   assert.equal(L.live.records.inc('catDogFights'), 1, 'the hook for the cat-vs-dog feature');
   assert.equal(L.live.records.inc('henPickCorrect'), 1, 'the hook for the hen-pick feature');
   // a fishing day with no catch: the streak goes on at the next game day; a catch ends it
+  if (L.live.incidents) L.live.incidents.D.fish.base = 0; // (incidents: this fishing catches nothing)
   L.journal(sim.now(), { kind: 'job_end', job: 'fish', title: 'Câu cá', result: 'done' });
   const day = L.gameDay;
   await sim.advance(100 * 60e3, () => L.gameDay > day);

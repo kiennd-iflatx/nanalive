@@ -21,9 +21,10 @@ import { Pets } from './pets.js';
 import { Flavours } from './flavour.js';
 import { Outfit } from './outfit.js';
 import { Prompts } from './prompts.js';
+import { Incidents } from './incidents.js';
 import { Donations } from './donate.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json' }; // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json', incidents: true, incidentsFile: 'bt-incidents.json' }; // (incidents: the small surprises + the fish catch, docs/INCIDENTS-NOP.md) // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|wake-night|bedtime|sleep|diary)$/; // (diary: the story waits for the diary's last line)
@@ -51,6 +52,7 @@ export class Live {
     this.outfit = new Outfit(this);     // (lively-1) wear {hat, scarf, coat}
     this.prompts = new Prompts(this);   // (lively-1) a light question to a quiet room
     this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
+    this.incidents = new Incidents(this); // (incidents) the hens escape, the duck parade, the cow's kick, the cat on the roof, the dog and the butterfly, the snowman, a fish
   }
 
   on(name) { return !!this.S.enabled && this.S[name] !== false; }
@@ -77,7 +79,8 @@ export class Live {
   noteJournal(e) {
     if (this.on('records')) this.records.onJournal(e);
     if (this.on('diary')) this.diary.onJournal(e);
-    if (!['animal_named', 'poll_end', 'project_step', 'project_done', 'chat_moment', 'donate'].includes(e?.kind)) return;
+    if (this.on('incidents')) this.incidents.onJournal(e);
+    if (!['animal_named', 'poll_end', 'project_step', 'project_done', 'chat_moment', 'donate', 'incident'].includes(e?.kind)) return;
     const m = this.L.b.memory.meta;
     if (m.liveMemorable?.day !== this.L.gameDay) m.liveMemorable = { day: this.L.gameDay, what: [] };
     m.liveMemorable.what.push(e.kind);
@@ -109,7 +112,7 @@ export class Live {
 
   nameBlock() { return this.on('names') ? this.names.block() : ''; }
 
-  onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); }
+  onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); if (this.on('incidents')) this.incidents.onHello(now); }
 
   // a chat line (after the rude / spam checks): true = taken here (the layer acks it and goes no further)
   onChat(rec, now) {
@@ -120,6 +123,7 @@ export class Live {
     const L = this.L;
     const personal = L.b.safety.hasPersonalData(text);
     if (this.on('polls') && this.polls.isOn() && this.polls.onVote(who, text, now)) return true;
+    if (this.on('incidents') && this.incidents.onChat(who, text, now)) return true; // (she asked the chat for help: the first answer)
     let back = null;
     if (this.on('viewers')) back = this.viewers.onChat(who, text, now);
     if (back === 'back+greeting') return true;
@@ -150,5 +154,6 @@ export class Live {
     if (this.on('outfit')) this.outfit.step(now);
     if (this.on('prompts')) this.prompts.step(now);
     if (this.on('donate')) this.donate.step(now);
+    if (this.on('incidents')) this.incidents.step(now);
   }
 }
