@@ -494,6 +494,18 @@
       "minMin": 1
     },
     {
+      "id": "story-fun",
+      "tree": "story-fun",
+      "title": "Kể chuyện vui",
+      "hours": [
+        6,
+        20.5
+      ],
+      "w": 0,
+      "live": true,
+      "minMin": 1
+    },
+    {
       "id": "holiday-tree",
       "tree": "holiday",
       "title": "Trang trí cây thông Giáng sinh",

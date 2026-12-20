@@ -1,5 +1,5 @@
 {
-  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours).",
+  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours). stories (owner 20/12) = the funny stories (bt-stories-fun.json): a viewer asking ('kể chuyện đi', 'tell me a story': ask = what to look for in the plain text, no accents; notIf = the viewer tells their own story) gets one as soon as her hands are free (job story-fun; waitMin = how long the ask waits; askGapMin = between two asked stories; lateHour = from this game hour the answer is: the bedtime story comes soon); the pin story-fun = one in the daytime; the bedtime story stays a gentle one of bt-stories.json.",
   "study": {
     "focusMin": 15,
     "breakMin": 3,
@@ -367,6 +367,12 @@
         ]
       },
       {
+        "job": "story-fun",
+        "at": 14.5,
+        "until": 16.5,
+        "line": "schedule.storyFun"
+      },
+      {
         "job": "write",
         "at": 20.4,
         "until": 22.4,
@@ -432,5 +438,39 @@
       10
     ],
     "mins": 0
+  },
+  "stories": {
+    "ask": [
+      "ke chuyen",
+      "ke truyen",
+      "ke 1 chuyen",
+      "ke mot chuyen",
+      "ke chuyen cuoi",
+      "ke chuyen vui",
+      "nghe chuyen",
+      "tell a story",
+      "tell me a story",
+      "tell us a story",
+      "story time",
+      "storytime",
+      "another story"
+    ],
+    "notIf": [
+      "minh ke",
+      "tui ke",
+      "toi ke",
+      "em ke",
+      "to ke",
+      "tao ke",
+      "de minh",
+      "nghe minh",
+      "nghe tui",
+      "let me tell",
+      "i will tell",
+      "ill tell"
+    ],
+    "askGapMin": 6,
+    "waitMin": 10,
+    "lateHour": 20.5
   }
 }

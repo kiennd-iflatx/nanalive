@@ -167,5 +167,35 @@
     "Được nè {who}, Nana dọn bàn rồi học cùng mọi người nha.",
     "Học cùng nhau nha {who}, Nana ngồi vào bàn ngay đây.",
     "Ok {who}, chờ Nana xíu rồi mình học nha."
+  ],
+  "story.fun.ack": [
+    "Okela {who}, xong tay việc này Nana kể chuyện vui liền nha.",
+    "Có ngay {who}! Đợi Nana rửa tay cái, chuyện hay lắm nè.",
+    "Kể liền nè {who}, Nana đi lấy cuốn sách chuyện đây.",
+    "Được luôn {who}, chuẩn bị tinh thần cười nha."
+  ],
+  "story.fun.already": [
+    "Nana đang kể nè {who}, ngồi nghe hết chuyện này đã nha.",
+    "Chuyện đang tới khúc hay nè {who}, nghe tiếp nha.",
+    "Đang kể dở nè {who}, xong chuyện này rồi tính tiếp nha.",
+    "Suỵt {who}, sắp tới đoạn bất ngờ rồi đó."
+  ],
+  "story.fun.later": [
+    "Vừa kể xong nè {who}, để Nana làm việc xíu rồi kể tiếp nha.",
+    "Kho chuyện đang sạc pin {who} ơi, lát nữa nha.",
+    "Lát nữa nha {who}, kể liền hai chuyện là gà ghen mất.",
+    "Chuyện mới đang loading nè {who}, chờ Nana chút nha."
+  ],
+  "story.fun.lateNight": [
+    "Tối rồi {who}, lát nữa Nana kể chuyện ru ngủ nha.",
+    "Giờ này để dành chuyện êm êm trước khi ngủ nha {who}.",
+    "Chuyện vui để mai nha {who}, tối nay Nana kể chuyện ngủ ngon.",
+    "Khuya rồi {who}, chuyện cười làm mất ngủ á. Lát nghe chuyện ru ngủ nha."
+  ],
+  "schedule.storyFun": [
+    "Giờ kể chuyện vui buổi chiều nè, ngồi lại nghe Nana nha.",
+    "Chiều nào Nana cũng kể một chuyện vui, hôm nay chuyện này nè.",
+    "Tới giờ chuyện nhảm mà có lý của Nana rồi nè.",
+    "Nghỉ tay xíu, Nana kể chuyện vui cho mọi người nghe nha."
   ]
 }

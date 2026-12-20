@@ -1,0 +1,685 @@
+{
+  "_doc": "Funny stories (owner 20/12): told in the daytime (the story-fun pin of bt-live.json) and whenever a viewer asks for a story ('kể chuyện đi', 'tell me a story': bt-live.json stories.ask). The bedtime story stays one of the gentle ones of bt-stories.json. Each story: { id, kind (folk | sky | sea | home), title, titleEn, lines: [4-5 Vietnamese lines, each < 120 chars], en: [the same lines in English, one by one] }. The English is HERE (src/i18n.js reads it), one place per story. Silly but logical: the twist is planted early. Only public-domain folk tales and fables. Not told again until all have been told (memory meta.liveFunDone).",
+  "stories": [
+    {
+      "id": "pizza-mat-trang", "kind": "sky", "title": "Đơn pizza lên Mặt Trăng", "titleEn": "A pizza order to the Moon",
+      "lines": [
+        "Anh shipper nhận một đơn pizza, địa chỉ: Mặt Trăng. Ghi chú: \"meo\".",
+        "Bay 3 ngày tới nơi, gọi điện không ai nghe, vì trên đó không có sóng.",
+        "Đợi mãi không có khách, anh ngồi ăn luôn cái pizza, ngắm Trái Đất.",
+        "Về tới nơi mới biết đơn là do con mèo cam dẫm lên điện thoại của Nana.",
+        "Anh vẫn tự chấm 5 sao: \"Khách vắng, nhưng view đỉnh nóc kịch trần.\""
+      ],
+      "en": [
+        "A delivery guy gets a pizza order. Address: the Moon. Note: \"meow\".",
+        "Three days of flying later, he calls. Nobody picks up. There's no signal up there.",
+        "No customer shows up, so he eats the pizza himself and watches the Earth.",
+        "Back home he finds out the order came from the orange cat stepping on Nana's phone.",
+        "He still gives himself 5 stars: \"No customer, but the view? Peak.\""
+      ]
+    },
+    {
+      "id": "bach-tuoc-gang-tay", "kind": "sea", "title": "Bạch tuộc mua găng tay", "titleEn": "The octopus buys gloves",
+      "lines": [
+        "Mùa đông, bạch tuộc đi mua găng tay. Tiệm chỉ bán theo đôi.",
+        "Có 8 tay thì phải mua 4 đôi, tính tiền xong bạch tuộc xỉu up xỉu down.",
+        "Bạch tuộc về tự đan. Đan đủ 8 chiếc thì hết mùa đông.",
+        "Năm sau nó mở tiệm bán găng tay lẻ từng chiếc.",
+        "Khách ruột đông nhất là sao biển: mỗi lần mua 5 chiếc."
+      ],
+      "en": [
+        "Winter comes and the octopus goes glove shopping. The shop only sells pairs.",
+        "Eight arms means four pairs. One look at the bill and the octopus nearly faints.",
+        "So it goes home to knit its own. By glove number eight, winter is over.",
+        "Next year it opens a shop that sells gloves one at a time.",
+        "Its best customers? Starfish. Five gloves each, every time."
+      ]
+    },
+    {
+      "id": "rua-tho-2", "kind": "folk", "title": "Rùa và Thỏ, phần 2", "titleEn": "The Tortoise and the Hare, part 2",
+      "lines": [
+        "Thỏ rút kinh nghiệm, lần này chạy một mạch, không ngủ.",
+        "Tới đích thì thấy Rùa đã ngồi uống trà ở đó.",
+        "Đường đua chạy vòng quanh hồ, còn Rùa bơi thẳng qua hồ.",
+        "Thỏ đọc lại luật: không có dòng nào cấm bơi.",
+        "Thỏ về học luật cho kỹ, còn Rùa được bầu làm trọng tài."
+      ],
+      "en": [
+        "The Hare learned his lesson. This time he runs the whole way, no nap.",
+        "At the finish line, the Tortoise is already sitting there, sipping tea.",
+        "The track went around the lake. The Tortoise just swam straight across.",
+        "The Hare reads the rules again. Not one line says no swimming.",
+        "The Hare goes off to study the rules. The Tortoise gets voted referee."
+      ]
+    },
+    {
+      "id": "ba-chu-heo", "kind": "folk", "title": "Ba chú heo con", "titleEn": "The three little pigs",
+      "lines": [
+        "Sói thổi bay nhà rơm, rồi thổi bay luôn nhà gỗ.",
+        "Tới nhà gạch, sói thổi suốt 3 tiếng, nhà vẫn đứng nguyên.",
+        "Sói mệt quá ngồi bệt, thở không ra hơi.",
+        "Heo út thấy tội, mời sói vào uống nước.",
+        "Giờ sói làm thợ sấy tóc cho cả xóm. Thổi giỏi mà, phí lắm."
+      ],
+      "en": [
+        "The wolf blows the straw house away, then the wooden one too.",
+        "At the brick house he blows for three hours. It doesn't move an inch.",
+        "The wolf sits down on the ground, totally out of breath.",
+        "The youngest pig feels bad and invites him in for a glass of water.",
+        "Now the wolf blow-dries hair for the whole village. Talent like that? Can't waste it."
+      ]
+    },
+    {
+      "id": "khan-do", "kind": "folk", "title": "Cô bé quàng khăn đỏ", "titleEn": "Little Red Riding Hood",
+      "lines": [
+        "Sói giả làm bà nằm trên giường.",
+        "\"Sao tai bà to thế?\" \"Để nghe cháu rõ hơn.\"",
+        "\"Sao răng bà to thế?\" \"Để… ờ…\"",
+        "Cô bé lấy ra cái gương nhỏ với cây kẹp: \"Há miệng ra bà ơi.\"",
+        "Hoá ra cô bé là nha sĩ. Sói có lịch lấy cao răng vào thứ 3 hằng tuần."
+      ],
+      "en": [
+        "The wolf dresses up as Grandma and lies in bed.",
+        "\"Grandma, what big ears you have!\" \"All the better to hear you with.\"",
+        "\"Grandma, what big teeth you have!\" \"All the better to… uh…\"",
+        "The girl takes out a little mirror and a dental pick: \"Open wide, Grandma.\"",
+        "Turns out she's a dentist. The wolf now has a cleaning every Tuesday."
+      ]
+    },
+    {
+      "id": "kien-ve-sau", "kind": "folk", "title": "Kiến và Ve sầu", "titleEn": "The Ant and the Cicada",
+      "lines": [
+        "Mùa hè, ve sầu hát cả ngày, còn kiến tha thóc, vừa làm vừa nghe ve hát cho đỡ mệt.",
+        "Mùa đông tới, ve đói, đi gõ cửa nhà kiến.",
+        "Kiến định mắng, rồi nhớ ra: cả mùa hè mình làm được nhiều vậy là nhờ nhạc của ve.",
+        "Hai bên ký hợp đồng: kiến lo cơm, ve lo nhạc.",
+        "Giờ ve thành ca sĩ, kiến muốn nghe phải mua vé. Trả bằng thóc, nên ai cũng vui."
+      ],
+      "en": [
+        "All summer the cicada sings, and the ant hauls grain, humming along to make the work easier.",
+        "Winter comes. The cicada is hungry and knocks on the ant's door.",
+        "The ant almost scolds her, then remembers: all that summer work went fast thanks to her songs.",
+        "So they sign a deal: the ant brings the food, the cicada brings the music.",
+        "Now the cicada is a star and the ant buys tickets. Paid in grain, so everyone's happy."
+      ]
+    },
+    {
+      "id": "cao-chum-nho", "kind": "folk", "title": "Cáo và chùm nho", "titleEn": "The Fox and the grapes",
+      "lines": [
+        "Cáo nhảy mãi không với tới chùm nho, bỏ đi, nói: \"Nho còn xanh, chua lắm.\"",
+        "Hôm sau cáo quay lại, mang theo cái thang.",
+        "Hái được rồi, cắn một miếng: nho xanh thật, chua lè.",
+        "Cáo nhận ra mình nhìn là biết nho chín hay chưa, khỏi cần nếm.",
+        "Giờ cáo làm chuyên gia chấm nho cho cả vùng. Phí: một chùm nho chín."
+      ],
+      "en": [
+        "The fox jumps and jumps but can't reach the grapes. He walks off: \"They're sour anyway.\"",
+        "The next day he comes back with a ladder.",
+        "He picks them, takes a bite: green and super sour. He was right.",
+        "The fox realizes he can tell a ripe grape just by looking. No tasting needed.",
+        "Now he's the region's official grape judge. His fee: one bunch of ripe grapes."
+      ]
+    },
+    {
+      "id": "cay-khe", "kind": "folk", "title": "Cây khế", "titleEn": "The star fruit tree",
+      "lines": [
+        "Đại bàng ăn khế, hứa trả vàng: \"May túi ba gang, mang đi mà đựng.\"",
+        "Người em may đúng ba gang, bay ra đảo lấy vàng về, nhẹ tênh.",
+        "Người anh may túi mười hai gang, đại bàng chở mà bay lết bết giữa biển.",
+        "Đại bàng hạ cánh xuống một hòn đảo, thở dốc: quá cân rồi!",
+        "Từ đó đại bàng mở dịch vụ ship vàng: túi ba gang miễn phí, dư gang nào tính phí gang đó."
+      ],
+      "en": [
+        "The eagle eats the star fruit and promises gold: \"Sew a bag three hands wide.\"",
+        "The younger brother sews exactly three hands. Easy flight, gold delivered.",
+        "The older brother sews a bag twelve hands wide. The eagle can barely fly over the sea.",
+        "The eagle lands on an island, gasping: way over the weight limit!",
+        "Now the eagle runs a gold delivery service: three hands free, every extra hand costs extra."
+      ]
+    },
+    {
+      "id": "cau-be-chan-cuu", "kind": "folk", "title": "Cậu bé chăn cừu", "titleEn": "The boy who cried wolf",
+      "lines": [
+        "Cậu bé chăn cừu hét \"Sói tới!\" để trêu, cả làng chạy lên đồi.",
+        "Lần thứ hai cũng vậy. Bầy cừu nghe hét là chạy về chuồng, quen luôn.",
+        "Lần thứ ba sói tới thật, cậu hét mà không ai lên.",
+        "Nhưng bầy cừu vừa nghe \"Sói tới!\" đã chạy về chuồng nhanh hơn cả sói.",
+        "Sói đứng giữa đồi trống. Cậu bé được làng tặng giải huấn luyện viên của năm."
+      ],
+      "en": [
+        "The shepherd boy shouts \"Wolf!\" as a prank, and the whole village runs up the hill.",
+        "He does it again. Each time, the sheep run back to the pen. They get used to it.",
+        "The third time the wolf really comes. He shouts, and nobody comes up.",
+        "But the sheep hear \"Wolf!\" and are back in the pen faster than the wolf.",
+        "The wolf stands on an empty hill. The village names the boy Coach of the Year."
+      ]
+    },
+    {
+      "id": "guong-than", "kind": "folk", "title": "Cái gương thần", "titleEn": "The magic mirror",
+      "lines": [
+        "Hoàng hậu hỏi gương thần: \"Ai đẹp nhất thế gian?\"",
+        "Gương thật thà: \"Bạch Tuyết ạ.\" Hoàng hậu tức, hỏi lại.",
+        "Một ngày hỏi cả trăm lần, gương mệt muốn nứt.",
+        "Gương cài trả lời tự động: \"Người đang hỏi là đẹp nhất. Chúc một ngày vui.\"",
+        "Hoàng hậu vui, Bạch Tuyết bình an, còn gương được ngủ trưa. Win win win."
+      ],
+      "en": [
+        "The queen asks the magic mirror: \"Who is the fairest of them all?\"",
+        "The honest mirror says: \"Snow White.\" The queen fumes and asks again.",
+        "A hundred times a day. The mirror is so tired it could crack.",
+        "So it sets up an auto-reply: \"Whoever is asking is the fairest. Have a nice day.\"",
+        "The queen is happy, Snow White is safe, and the mirror gets a nap. Win, win, win."
+      ]
+    },
+    {
+      "id": "coc-kien-troi", "kind": "folk", "title": "Cóc kiện trời", "titleEn": "The toad who sued the sky",
+      "lines": [
+        "Hạn hán lâu quá, cóc lên kiện trời.",
+        "Trời chịu thua, hứa: \"Hễ nghe cóc nghiến răng là cho mưa.\"",
+        "Có hôm cóc ăn kẹo cứng, nhai rôm rốp. Trời tưởng nghiến răng, đổ mưa ào ào.",
+        "Cả làng đang phơi lúa, chạy không kịp.",
+        "Giờ cóc bị cấm ăn kẹo cứng. Trời ký tên, làng đóng dấu."
+      ],
+      "en": [
+        "The drought goes on forever, so the toad goes up to sue the sky.",
+        "The sky gives in: \"Whenever I hear a toad grind its teeth, I'll send rain.\"",
+        "One day the toad crunches on hard candy. The sky hears grinding and pours.",
+        "The whole village had rice drying outside. Total chaos.",
+        "Now toads are banned from hard candy. Signed by the sky, stamped by the village."
+      ]
+    },
+    {
+      "id": "chu-cuoi", "kind": "folk", "title": "Chú Cuội", "titleEn": "Cuội and the banyan tree",
+      "lines": [
+        "Cuội có cây đa thần, nhà dặn: tưới nước bẩn là cây bay đi.",
+        "Một hôm Cuội lỡ tưới nước rửa chén, cây đa bật gốc bay lên.",
+        "Cuội níu rễ, bay theo lên tới tận Mặt Trăng.",
+        "Ở trên buồn quá, Cuội mở homestay \"Gốc đa view Trái Đất\".",
+        "Khách duy nhất tới giờ: anh shipper giao pizza. Anh chấm 5 sao."
+      ],
+      "en": [
+        "Cuội has a magic banyan tree. Rule one: never water it with dirty water, or it flies away.",
+        "One day he waters it with dishwater. The tree pops out of the ground and takes off.",
+        "Cuội grabs a root and rides it all the way to the Moon.",
+        "Bored up there, he opens a homestay: \"Banyan Tree, Earth View\".",
+        "His only guest so far: a pizza delivery guy. Five stars."
+      ]
+    },
+    {
+      "id": "sao-nghi-phep", "kind": "sky", "title": "Ngôi sao xin nghỉ phép", "titleEn": "The star takes a day off",
+      "lines": [
+        "Một ngôi sao nhỏ xin nghỉ phép một đêm để đi chơi.",
+        "Sếp Mặt Trăng duyệt, dặn: \"Nhớ nhờ người trực thay.\"",
+        "Sao nhờ một bạn đom đóm bay lên đứng chỗ mình.",
+        "Đom đóm sáng một cái, tắt một cái. Cả làng tưởng ngôi sao bị lag.",
+        "Nên mới có chuyện sao nhấp nháy. Thật ra là đom đóm đang trực ca."
+      ],
+      "en": [
+        "A little star asks for one night off to go have fun.",
+        "Boss Moon says okay: \"Just find someone to cover your shift.\"",
+        "The star asks a firefly to fly up and stand in its spot.",
+        "The firefly blinks on, off, on, off. The whole village thinks the star is lagging.",
+        "That's why stars twinkle. It's just a firefly covering a shift."
+      ]
+    },
+    {
+      "id": "trang-an-kieng", "kind": "sky", "title": "Mặt Trăng ăn kiêng", "titleEn": "The Moon goes on a diet",
+      "lines": [
+        "Mặt Trăng soi nước thấy mình tròn quá, quyết định ăn kiêng.",
+        "Mỗi đêm bớt một miếng, Trăng gầy dần thành lưỡi liềm.",
+        "Gầy tới mức còn một sợi chỉ thì đói quá, ăn bù một bữa thật to.",
+        "Mấy đêm sau Trăng lại tròn vo như cái bánh.",
+        "Cứ thế tháng nào cũng vậy. Người ta gọi là tuần trăng, Nana gọi là ăn kiêng có chu kỳ."
+      ],
+      "en": [
+        "The Moon looks at itself in the lake and decides it's too round. Diet time.",
+        "One bite less every night, until it's thin as a sickle.",
+        "When it's down to a thread, it gets so hungry it eats one giant meal.",
+        "A few nights later it's round as a cake again.",
+        "Every single month. People call it moon phases. Nana calls it a diet on a schedule."
+      ]
+    },
+    {
+      "id": "may-di-tre", "kind": "sky", "title": "Đám mây đi trễ", "titleEn": "The late cloud",
+      "lines": [
+        "Một đám mây được giao đổ mưa lúc 3 giờ chiều trên làng.",
+        "Mây ngủ quên, tới nơi đã 5 giờ, nắng chiều chiếu xiên xiên.",
+        "Mây ngại quá, vừa đổ mưa vừa xin lỗi rối rít.",
+        "Nắng chiếu qua mưa, mây nhân tiện tặng cả làng một cái cầu vồng.",
+        "Nên giờ mưa chiều muộn hay có cầu vồng. Đó là quà xin lỗi của mây đi trễ."
+      ],
+      "en": [
+        "A cloud is booked to rain on the village at 3 pm.",
+        "It oversleeps and shows up at 5, with the evening sun shining sideways.",
+        "Super embarrassed, it rains while saying sorry over and over.",
+        "The sun shines through the rain, and the cloud throws in a rainbow as a gift.",
+        "That's why late-afternoon rain often brings a rainbow. It's a sorry from a late cloud."
+      ]
+    },
+    {
+      "id": "mat-troi-nghi", "kind": "sky", "title": "Mặt Trời xin nghỉ", "titleEn": "The Sun wants a break",
+      "lines": [
+        "Mặt Trời than: làm 365 ngày một năm, không có ngày nghỉ.",
+        "Thử giao ca cho Mặt Trăng một hôm.",
+        "Trăng soi cả ngày, mờ mờ, cả làng ngủ tới trưa, gà quên gáy.",
+        "Chỉ có mèo cam là thích, ngủ được 20 tiếng.",
+        "Mặt Trời quay lại làm, nhưng xin được về sớm vào mùa đông. Nên ngày đông mới ngắn."
+      ],
+      "en": [
+        "The Sun complains: 365 days a year, not a single day off.",
+        "So it lets the Moon cover one shift.",
+        "The Moon shines dimly all day. The village sleeps till noon and the rooster forgets to crow.",
+        "Only the orange cat loves it. Twenty hours of sleep.",
+        "The Sun comes back, but asks to clock out early in winter. That's why winter days are short."
+      ]
+    },
+    {
+      "id": "sao-choi-say-toc", "kind": "sky", "title": "Sao chổi sấy tóc", "titleEn": "The comet's hairdo",
+      "lines": [
+        "Sao chổi sắp đi tiệc, tóc còn ướt mà máy sấy lại hư.",
+        "Nó bay vòng qua Mặt Trời, nhờ gió Mặt Trời sấy giùm.",
+        "Gió mạnh quá, tóc bay thành cái đuôi dài cả triệu cây số.",
+        "Cả vũ trụ khen kiểu tóc chất, sao chổi giữ luôn kiểu đó.",
+        "Nên đuôi sao chổi lúc nào cũng hướng ra xa Mặt Trời. Chuẩn khoa học, chuẩn salon."
+      ],
+      "en": [
+        "The comet has a party to go to, its hair is wet, and the hair dryer is broken.",
+        "So it swings past the Sun and lets the solar wind dry it.",
+        "The wind is so strong its hair turns into a tail a million kilometers long.",
+        "The whole universe loves the look, so the comet keeps it.",
+        "That's why a comet's tail always points away from the Sun. Science-approved, salon-approved."
+      ]
+    },
+    {
+      "id": "ga-len-vu-tru", "kind": "sky", "title": "Con gà lên vũ trụ", "titleEn": "The rooster in space",
+      "lines": [
+        "Gà trống được chọn bay lên trạm vũ trụ vì gáy đúng giờ nhất làng.",
+        "Trên đó, cứ khoảng 90 phút là thấy Mặt Trời mọc một lần.",
+        "Gà gáy 16 lần một ngày, khàn cả giọng.",
+        "Phi hành gia mất ngủ, xin gửi gà về Trái Đất.",
+        "Gà về làng ngủ một giấc ba ngày, dậy gáy lúc nửa đêm. Lệch múi giờ vũ trụ."
+      ],
+      "en": [
+        "The rooster is picked for the space station because he crows the most on time.",
+        "Up there, the Sun rises about every 90 minutes.",
+        "He crows sixteen times a day and loses his voice.",
+        "The astronauts can't sleep and ask to send him back to Earth.",
+        "Home again, he sleeps three days straight and wakes up crowing at midnight. Space jet lag."
+      ]
+    },
+    {
+      "id": "sao-hoa-gi-set", "kind": "sky", "title": "Sao Hỏa bị gỉ", "titleEn": "Why Mars is red",
+      "lines": [
+        "Ngày xưa Sao Hỏa có nước, có mưa, đất toàn là sắt.",
+        "Nó tắm mưa hoài mà không bao giờ lau khô.",
+        "Sắt gỉ hết, đỏ au như cây đinh bỏ quên ngoài vườn.",
+        "Giờ ai nhìn lên cũng gọi nó là hành tinh đỏ.",
+        "Bài học: tắm xong nhớ lau khô. Sao Hỏa không nghe, giờ hối hận cả tỉ năm."
+      ],
+      "en": [
+        "Long ago Mars had water and rain, and its ground was full of iron.",
+        "It played in the rain all the time and never dried off.",
+        "All that iron rusted, red like a nail left out in the garden.",
+        "Now everyone looks up and calls it the red planet.",
+        "Lesson: dry off after a shower. Mars didn't, and it's been regretting it for billions of years."
+      ]
+    },
+    {
+      "id": "chom-sao-cai-gao", "kind": "sky", "title": "Chòm sao cái gáo", "titleEn": "The Big Dipper",
+      "lines": [
+        "Trên trời có chòm sao hình cái gáo múc nước.",
+        "Đêm nào nó cũng quay quanh sao Bắc Đẩu, như đang khuấy một nồi gì đó.",
+        "Nana thắc mắc hoài: khuấy nồi gì mà cả đêm vậy?",
+        "Sáng ra mới hiểu: nó khuấy nồi sương, rồi múc rưới xuống cỏ.",
+        "Nên sáng nào cỏ cũng ướt. Chòm sao nấu ăn còn siêng hơn Nana."
+      ],
+      "en": [
+        "Up in the sky there's a group of stars shaped like a big ladle.",
+        "Every night it turns around the North Star, like it's stirring a pot.",
+        "Nana always wondered: what's it cooking all night?",
+        "In the morning she got it: a pot of dew, ladled onto the grass.",
+        "That's why the grass is wet every morning. That ladle cooks harder than Nana."
+      ]
+    },
+    {
+      "id": "trang-di-theo", "kind": "sky", "title": "Mặt Trăng đi theo", "titleEn": "The Moon follows me",
+      "lines": [
+        "Hồi nhỏ Nana đi đâu cũng thấy Mặt Trăng đi theo.",
+        "Nana đi nhanh, trăng đi nhanh. Nana dừng, trăng cũng dừng.",
+        "Nana tưởng trăng thích mình nhất, chạy đi khoe cả làng.",
+        "Tối đó cả làng ra đường thử, ai cũng thấy trăng đi theo mình.",
+        "Hoá ra trăng không thiên vị ai. Trăng chỉ lịch sự với tất cả mọi người thôi."
+      ],
+      "en": [
+        "When Nana was little, the Moon followed her everywhere.",
+        "She walked fast, it went fast. She stopped, it stopped.",
+        "She thought the Moon liked her the most and ran to tell the whole village.",
+        "That night everyone tried it. The Moon followed every single one of them.",
+        "So the Moon has no favorites. It's just polite to everybody."
+      ]
+    },
+    {
+      "id": "ca-voi-kham-mui", "kind": "sea", "title": "Cá voi đi khám mũi", "titleEn": "The whale sees a doctor",
+      "lines": [
+        "Cá voi xanh thấy mũi mình cứ phun nước lên trời, lo quá, đi khám.",
+        "Bác sĩ cua soi kỹ: mũi nằm tận trên đỉnh đầu, lạ ghê.",
+        "Cua kết luận: \"Không sao, đó là lỗ thở. Phun nước là đang thở ra.\"",
+        "Cá voi yên tâm, về nhà thở thật sâu, phun cao hơn cả cột buồm.",
+        "Giờ cả bầy cá con xếp hàng tắm dưới vòi sen cá voi. Miễn phí, nước biển nguyên chất."
+      ],
+      "en": [
+        "The blue whale keeps spraying water from its nose and gets worried. Doctor time.",
+        "Dr. Crab takes a close look: the nose is on top of the head. Weird.",
+        "Verdict: \"You're fine. That's a blowhole. The spray is just you breathing out.\"",
+        "Relieved, the whale takes a big breath and sprays higher than a ship's mast.",
+        "Now baby fish line up for the whale shower. Free, pure sea water."
+      ]
+    },
+    {
+      "id": "tau-ngam-say-song", "kind": "sea", "title": "Tàu ngầm say sóng", "titleEn": "The seasick submarine",
+      "lines": [
+        "Tàu ngầm mới ra biển lần đầu, nổi trên mặt nước, sóng lắc lư.",
+        "Nó than với cá heo: \"Mình say sóng quá, ét o ét.\"",
+        "Cá heo bảo: \"Lặn xuống sâu đi, dưới đó đâu có sóng.\"",
+        "Tàu ngầm lặn xuống, êm ru, khỏe re.",
+        "Từ đó nó không chịu nổi lên nữa. Ai cũng tưởng nhiệm vụ bí mật, thật ra là say sóng."
+      ],
+      "en": [
+        "A brand-new submarine goes to sea for the first time, floating on the waves.",
+        "It moans to a dolphin: \"I'm so seasick. SOS.\"",
+        "The dolphin says: \"Just dive. There are no waves down deep.\"",
+        "The submarine dives. Smooth, calm, perfect.",
+        "It never wants to come up again. Everyone thinks it's a secret mission. It's just seasick."
+      ]
+    },
+    {
+      "id": "cua-tre-hoc", "kind": "sea", "title": "Cua con đi học trễ", "titleEn": "The crab is late for school",
+      "lines": [
+        "Trường của cua con ở ngay trước mặt nhà, đi thẳng là tới.",
+        "Nhưng cua chỉ biết đi ngang, nên phải đi vòng mất nửa tiếng.",
+        "Ngày nào cũng trễ, cô giáo sao biển lắc đầu.",
+        "Cô nghĩ ra cách: xoay cả lớp học sang ngang cho cửa nhìn về phía cua.",
+        "Giờ cua tới sớm nhất lớp. Mấy bạn cá thì phải tập đi ngang mới vô được."
+      ],
+      "en": [
+        "Baby crab's school is right in front of his house. Straight ahead, done.",
+        "But crabs only walk sideways, so it takes him half an hour to go around.",
+        "He's late every day, and teacher Starfish shakes her head.",
+        "Her fix: turn the whole classroom sideways so the door faces the crab.",
+        "Now the crab is first in class. The fish have to learn to swim sideways to get in."
+      ]
+    },
+    {
+      "id": "ca-noc-bong-bay", "kind": "sea", "title": "Cá nóc và tiệc sinh nhật", "titleEn": "The pufferfish party",
+      "lines": [
+        "Cá nóc có tật: hễ tức là phồng tròn vo như quả bóng.",
+        "Tiệc sinh nhật bạch tuộc, cả xóm quên mua bóng bay.",
+        "Cá nóc xung phong, rồi nghĩ tới cảnh mình được ăn bánh sau cùng. Tức quá, phồng.",
+        "Cả bữa tiệc có quả bóng đẹp nhất biển.",
+        "Chủ tiệc cảm động, mời cá nóc ăn bánh đầu tiên. Cá nóc xẹp xuống, vui lại liền."
+      ],
+      "en": [
+        "Pufferfish has a habit: whenever he gets mad, he puffs up like a balloon.",
+        "At the octopus's birthday party, everyone forgot the balloons.",
+        "Pufferfish volunteers, then imagines getting cake last. So annoying. Puff!",
+        "The party gets the best balloon in the whole ocean.",
+        "The birthday octopus is touched and gives him the first slice. He deflates, all happy."
+      ]
+    },
+    {
+      "id": "rua-bien-dan-tour", "kind": "sea", "title": "Rùa biển dẫn tour", "titleEn": "The sea turtle's tour",
+      "lines": [
+        "Rùa biển bơi mấy ngàn cây số về đúng bãi cát nơi mình nở ra.",
+        "Cá thu hỏi: \"Không có bản đồ sao không lạc?\"",
+        "Rùa bảo: \"Mình cảm được từ trường Trái Đất, như có la bàn trong người.\"",
+        "Cá thu mua thử cái la bàn, bơi một hồi lạc vô bể cá của nhà hàng.",
+        "Giờ cá thu đi đâu cũng bơi theo rùa. Rùa mở luôn tour du lịch, phí một bó rong biển."
+      ],
+      "en": [
+        "The sea turtle swims thousands of kilometers back to the exact beach it hatched on.",
+        "A mackerel asks: \"No map? How do you not get lost?\"",
+        "The turtle says: \"I can feel the Earth's magnetic field. Built-in compass.\"",
+        "The mackerel buys a compass, swims a bit, and ends up lost in a restaurant fish tank.",
+        "Now he just follows the turtle. The turtle runs tours. Price: one bunch of seaweed."
+      ]
+    },
+    {
+      "id": "hai-dang-mat-ngu", "kind": "sea", "title": "Ngọn hải đăng mất ngủ", "titleEn": "The sleepless lighthouse",
+      "lines": [
+        "Ngọn hải đăng thức cả đêm soi đường cho tàu, ban ngày mới được ngủ.",
+        "Nhưng ban ngày hải âu đậu trên đầu cãi nhau ồn ào.",
+        "Hải đăng nghĩ ra cách: ban ngày cũng bật đèn quay quay.",
+        "Hải âu chói mắt, bay sang cãi nhau trên nóc nhà ông thuyền trưởng.",
+        "Hải đăng ngủ ngon. Ông thuyền trưởng mất ngủ, giờ đang tính xây một cái hải đăng."
+      ],
+      "en": [
+        "The lighthouse stays up all night guiding ships. It only gets to sleep by day.",
+        "But by day the seagulls sit on its head and argue nonstop.",
+        "Its idea: keep the light spinning in the daytime too.",
+        "The seagulls get dazzled and move their argument to the captain's roof.",
+        "The lighthouse sleeps great. The captain can't sleep, and now he's planning to build a lighthouse."
+      ]
+    },
+    {
+      "id": "so-ngoc-trai", "kind": "sea", "title": "Con sò và viên ngọc", "titleEn": "The oyster and the pearl",
+      "lines": [
+        "Một hạt cát lọt vào vỏ sò, cấn muốn xỉu.",
+        "Sò bọc hạt cát lại từng lớp, từng lớp, cho đỡ cấn.",
+        "Mấy năm sau, hạt cát thành viên ngọc trai sáng bóng.",
+        "Người ta trầm trồ, còn sò thì ngơ ngác: \"Tui chỉ muốn hết cấn thôi mà.\"",
+        "Đúng là chuyện khó chịu, gói kỹ lâu ngày cũng thành ngọc. Lowkey triết lý luôn."
+      ],
+      "en": [
+        "A grain of sand gets inside an oyster. So annoying.",
+        "The oyster wraps it in layer after layer, just to make it stop bugging her.",
+        "A few years later, that grain is a shiny pearl.",
+        "Everyone gasps. The oyster is confused: \"I just wanted it to stop poking me.\"",
+        "Wrap an annoying thing carefully for long enough and it becomes a pearl. Lowkey deep."
+      ]
+    },
+    {
+      "id": "ca-map-rang", "kind": "sea", "title": "Răng cá mập", "titleEn": "The shark's teeth",
+      "lines": [
+        "Cá mập rụng răng hoài, cả đời rụng cả chục ngàn cái.",
+        "Nha sĩ tôm hùm mừng lắm: khách ruột đây rồi!",
+        "Nhưng răng rụng cái là mọc lại cái mới liền, tôm hùm khỏi làm gì.",
+        "Tôm hùm không nản, gom hết răng rụng mang về.",
+        "Giờ tôm hùm mở tiệm lược răng cá mập. Chải rong biển êm ru, cháy hàng mỗi mùa."
+      ],
+      "en": [
+        "Sharks lose teeth all the time. Tens of thousands in a lifetime.",
+        "Dr. Lobster the dentist is thrilled: a loyal customer!",
+        "But every lost tooth grows back right away. Nothing for him to do.",
+        "Not giving up, the lobster collects all the fallen teeth.",
+        "Now he sells shark-tooth combs. Great for seaweed hair. Sold out every season."
+      ]
+    },
+    {
+      "id": "coi-xay-muoi", "kind": "sea", "title": "Vì sao biển mặn", "titleEn": "Why the sea is salty",
+      "lines": [
+        "Ngày xưa có cái cối thần, xay ra muối không ngừng.",
+        "Một ông thuyền trưởng mua cái cối, quên hỏi cách tắt.",
+        "Ra khơi, cối xay muối đầy thuyền, nặng quá, cối lăn tõm xuống biển.",
+        "Dưới đáy biển, cối vẫn xay, xay hoài tới giờ. Nên biển mới mặn.",
+        "Bài học: mua gì cũng hỏi nút tắt ở đâu. Nana mua nồi cơm điện cũng hỏi kỹ lắm."
+      ],
+      "en": [
+        "Long ago there was a magic mill that ground out salt without stopping.",
+        "A sea captain bought it and forgot to ask how to turn it off.",
+        "At sea it filled the ship with salt until the mill rolled right into the ocean.",
+        "At the bottom it's still grinding to this day. That's why the sea is salty.",
+        "Lesson: always ask where the off button is. Nana asked twice when she bought a rice cooker."
+      ]
+    },
+    {
+      "id": "dep-le", "kind": "home", "title": "Chiếc dép lẻ đi tìm bạn", "titleEn": "The lonely slipper",
+      "lines": [
+        "Một chiếc dép trái bị bé shiba tha ra vườn, lạc mất bạn.",
+        "Nó đi hỏi giày, ủng, guốc: không ai giống mình.",
+        "Cuối cùng gặp một chiếc dép y hệt. Mừng quá, nhìn kỹ: cũng là dép trái.",
+        "Hai chiếc dép trái quyết định làm bạn thân, đi đâu cũng đi chung.",
+        "Còn hai chiếc dép phải đang nằm trong ổ bé shiba. Cũng bạn thân luôn."
+      ],
+      "en": [
+        "A left slipper gets dragged into the garden by the shiba and loses its partner.",
+        "It asks the shoes, the boots, the clogs: nobody looks like it.",
+        "Finally it meets an identical slipper. So happy! Then it looks closer: another left one.",
+        "The two left slippers become best friends and go everywhere together.",
+        "And the two right slippers? In the shiba's bed. Also best friends."
+      ]
+    },
+    {
+      "id": "noi-com-dinh-cong", "kind": "home", "title": "Nồi cơm đình công", "titleEn": "The rice cooker strike",
+      "lines": [
+        "Nồi cơm của Nana nấu ba bữa mỗi ngày, không ngày nghỉ.",
+        "Hôm nay nó đình công: bấm nút mãi không chịu sáng đèn.",
+        "Nana lau chùi, dỗ dành, hát cho nghe một bài. Vẫn im re.",
+        "Nhìn ra sau mới thấy bé mèo cam nằm đè lên dây, phích cắm tuột ra từ hồi nào.",
+        "Nồi cơm vô tội. Mèo cam bị phạt ăn cơm sau cùng, nhưng nó ngủ nên không biết bị phạt."
+      ],
+      "en": [
+        "Nana's rice cooker makes three meals a day, no days off.",
+        "Today it's on strike: press the button all you want, no light.",
+        "Nana wipes it, sweet-talks it, even sings it a song. Nothing.",
+        "Then she looks behind it: the orange cat is lying on the cord. The plug slipped out ages ago.",
+        "The cooker is innocent. The cat gets fed last as punishment. It's asleep, so it doesn't notice."
+      ]
+    },
+    {
+      "id": "dong-ho-mat-ngu", "kind": "home", "title": "Đồng hồ báo thức mất ngủ", "titleEn": "The alarm clock can't sleep",
+      "lines": [
+        "Cái đồng hồ báo thức của Nana lo lắm: lỡ mình ngủ quên thì sao?",
+        "Nên đêm nào nó cũng thức canh, tích tắc tích tắc.",
+        "Một tuần liền, sáng nào cũng reo đúng giờ, mà mắt thâm quầng.",
+        "Nana bảo: \"Đồng hồ có bao giờ ngủ đâu mà lo.\" Nó nhẹ cả người.",
+        "Đêm đó nó ngủ một giấc thật ngon. Sáng hôm sau Nana dậy trễ."
+      ],
+      "en": [
+        "Nana's alarm clock is so worried: what if it oversleeps?",
+        "So every night it stays awake on guard. Tick, tock, tick, tock.",
+        "A whole week of ringing right on time, with dark circles under its numbers.",
+        "Nana tells it: \"Clocks never sleep, silly.\" It feels so relieved.",
+        "That night it sleeps like a baby. The next morning Nana wakes up late."
+      ]
+    },
+    {
+      "id": "vu-an-qua-trung", "kind": "home", "title": "Vụ án quả trứng", "titleEn": "The case of the missing egg",
+      "lines": [
+        "Sáng nay ổ gà thiếu một quả trứng. Nana mở cuộc điều tra.",
+        "Hỏi gà mái: lắc đầu. Hỏi chó: vẫy đuôi. Hỏi mèo: đang ngủ.",
+        "Manh mối duy nhất: một vệt lòng đỏ trứng.",
+        "Vệt đó nằm trên áo của… Nana. Kèm mùi trứng ốp la lúc 6 giờ sáng.",
+        "Thủ phạm là Nana, ăn sáng xong quên luôn. Vụ án khép lại, cả chuồng gà nhận lời xin lỗi."
+      ],
+      "en": [
+        "This morning one egg is missing from the coop. Nana opens an investigation.",
+        "The hen shakes her head. The dog wags his tail. The cat is asleep.",
+        "Only one clue: a smear of egg yolk.",
+        "The smear is on… Nana's shirt. With a whiff of a 6 am fried egg.",
+        "The culprit: Nana, who ate breakfast and forgot. Case closed, apology accepted by the hens."
+      ]
+    },
+    {
+      "id": "bo-dom-phong-van", "kind": "home", "title": "Bò đốm đi phỏng vấn", "titleEn": "The cow's job interview",
+      "lines": [
+        "Bò đốm đi phỏng vấn xin việc ở farm bên cạnh.",
+        "Hỏi kỹ năng, bò nói: \"Nhai. Nhai cả ngày không mệt.\"",
+        "Người ta lắc đầu: \"Nhai thì ai chẳng biết.\" Bò buồn, đi về.",
+        "Về tới nhà, bò đứng ăn cỏ ngoài sân, chiều tối cả sân phẳng lì.",
+        "Nana tuyển liền: chức danh \"máy cắt cỏ của farm\". Lương: cỏ ăn thả ga."
+      ],
+      "en": [
+        "The spotted cow goes to a job interview at the farm next door.",
+        "Skills? \"Chewing. I can chew all day and never get tired.\"",
+        "They shake their heads: \"Everybody can chew.\" The cow walks home, sad.",
+        "Back home she grazes in the yard, and by evening the whole lawn is perfectly flat.",
+        "Nana hires her on the spot: Official Farm Lawn Mower. Salary: all the grass she wants."
+      ]
+    },
+    {
+      "id": "capybara-thi-chill", "kind": "home", "title": "Capybara thi chill", "titleEn": "The capybara chill contest",
+      "lines": [
+        "Farm tổ chức cuộc thi \"ai chill nhất\".",
+        "Hai bạn capybara ngồi ngâm nước, mắt lim dim, không nhúc nhích.",
+        "Giám khảo là mèo, chó với gà mái, ngồi chấm điểm nghiêm túc.",
+        "Ba tiếng sau, giám khảo ngủ hết, vì xem capybara chill quá chill.",
+        "Không ai tỉnh để trao giải, nên capybara tự thưởng: chill tiếp. Chill phết."
+      ],
+      "en": [
+        "The farm holds a contest: who's the most chill?",
+        "The two capybaras sit in the water, eyes half closed, not moving at all.",
+        "The judges, the cat, the dog and a hen, take their scoring very seriously.",
+        "Three hours later, every judge is asleep. Watching capybaras is that relaxing.",
+        "Nobody's awake to hand out the prize, so the capybaras reward themselves: more chilling."
+      ]
+    },
+    {
+      "id": "cay-choi-muon-bay", "kind": "home", "title": "Cây chổi muốn bay", "titleEn": "The broom that wanted to fly",
+      "lines": [
+        "Cây chổi của Nana nghe kể có phù thuỷ cưỡi chổi bay, mơ được bay một lần.",
+        "Đêm nào nó cũng tập nhảy, chỗ này một cái, chỗ kia một cái.",
+        "Nhảy tới đâu, lá rụng ở đó bay tung lên rồi rơi gọn vào góc sân.",
+        "Không bay được, nhưng sáng ra cả sân sạch bong.",
+        "Nana khen nức nở. Chổi chưa lên trời, mà lên top 1 nhân viên của farm."
+      ],
+      "en": [
+        "Nana's broom hears that witches ride brooms, and dreams of flying just once.",
+        "Every night it practices jumping, here, there, everywhere.",
+        "Wherever it lands, the fallen leaves fly up and drop neatly into the corner.",
+        "It never takes off, but by morning the yard is spotless.",
+        "Nana can't stop praising it. Not in the sky yet, but Employee of the Month for sure."
+      ]
+    },
+    {
+      "id": "ga-gay-nham", "kind": "home", "title": "Gà trống gáy nhầm", "titleEn": "The rooster's mix-up",
+      "lines": [
+        "Gà trống mới lớn, chưa biết giờ gáy, chỉ biết thấy sáng là gáy.",
+        "Nửa đêm Nana bật đèn bếp đi uống nước. Gà tưởng Mặt Trời, gáy ầm.",
+        "Cả farm thức dậy, bò kêu, vịt kêu, mèo trùm chăn.",
+        "Nana dán giấy lên công tắc: \"Đèn bếp không phải Mặt Trời. Gà ơi đừng gáy.\"",
+        "Gà không biết đọc. Nên giờ nửa đêm Nana đi uống nước trong bóng tối."
+      ],
+      "en": [
+        "The young rooster doesn't know the time yet. Light means crow, that's it.",
+        "At midnight Nana turns on the kitchen light for some water. He thinks it's the Sun. Cock-a-doodle!",
+        "The whole farm wakes up. The cow moos, the ducks quack, the cat hides under the blanket.",
+        "Nana tapes a note on the switch: \"The kitchen light is not the Sun. Please don't crow.\"",
+        "The rooster can't read. So now Nana gets her midnight water in the dark."
+      ]
+    },
+    {
+      "id": "cu-ca-rot", "kind": "home", "title": "Củ cà rốt khổng lồ", "titleEn": "The giant carrot",
+      "lines": [
+        "Nana nhổ một củ cà rốt mà kéo hoài không lên.",
+        "Gọi bé chó tới kéo phụ, rồi bò đốm, rồi cả hai bạn capybara. Vẫn không lên.",
+        "Cả farm hì hục, Nana nghĩ chắc củ này to như cái giếng.",
+        "Bỗng nó bật lên: một củ bé xíu, đuôi có một bé thỏ đang ôm chặt.",
+        "Hoá ra dưới đất, thỏ cũng đang kéo ngược lại. Hai bên chia đôi củ cà rốt."
+      ],
+      "en": [
+        "Nana pulls on a carrot, and it just won't come out.",
+        "She calls the dog to help, then the cow, then both capybaras. Still stuck.",
+        "The whole farm is heaving. Nana figures it must be as big as the well.",
+        "Then it pops out: a tiny carrot, with a little rabbit hugging the end.",
+        "Turns out the rabbit was pulling from underground. They split the carrot in half."
+      ]
+    },
+    {
+      "id": "den-tu-lanh", "kind": "home", "title": "Bí ẩn đèn tủ lạnh", "titleEn": "The fridge light mystery",
+      "lines": [
+        "Mở tủ lạnh ra là đèn sáng, nên cái đèn tưởng mình là Mặt Trời của tủ.",
+        "Một hôm bé mèo hỏi: \"Đóng cửa lại thì đèn còn sáng không?\"",
+        "Cả tủ cãi nhau: trứng nói còn, sữa nói tắt, rau nói chưa nghĩ tới.",
+        "Ai muốn xem thì phải mở cửa ra, mà mở ra là đèn sáng.",
+        "Tới giờ vẫn là bí ẩn lớn nhất farm. Mèo cam ngồi canh tủ lạnh mỗi tối, chưa giải được."
+      ],
+      "en": [
+        "The fridge light is always on when the door opens, so it thinks it's the fridge's Sun.",
+        "One day the cat asks: \"When the door closes, are you still on?\"",
+        "The whole fridge argues. Eggs say yes, milk says no, the lettuce never thought about it.",
+        "To check, you have to open the door. And when the door opens, the light is on.",
+        "Still the farm's biggest mystery. The orange cat guards the fridge every night. No answer yet."
+      ]
+    }
+  ]
+}

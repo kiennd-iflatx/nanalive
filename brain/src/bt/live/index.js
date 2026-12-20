@@ -15,7 +15,7 @@ import { Schedule } from './schedule.js';
 import { Holidays } from './holiday.js';
 import { Viewers } from './viewers.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true };
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|bedtime|sleep)$/;
@@ -94,6 +94,7 @@ export class Live {
     if (this.on('study') && this.study.onAsk(who, text, now)) return true;
     if (this.on('polls') && this.polls.onAsk(who, text, now)) return true;
     if (this.on('study') && this.study.onChatBusy(who, now)) return true;
+    if (this.on('schedule') && this.schedule.onAsk(who, text, now)) return true; // (owner 20/12: "kể chuyện đi" -> a funny story)
     void plain;
     return false;
   }

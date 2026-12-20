@@ -82,7 +82,16 @@ export const BT_DEFAULTS = {
 const BT_LINES = {
   canned: ['Hihi {who} hỏi hay ghê, để Nana nghĩ thêm xíu nha~', 'Ừa {who}, Nana nghe nè~', 'Câu này khó ghê {who}, để Nana nghĩ đã nha.'],
   cannedDoing: ['Nana đang {doing} nè {who}!', '{doing} nè {who}, sắp xong rồi á.'],
-  isAi: ['Nana là nhân vật AI sống ở đây thôi á, nhưng vui thật khi {who} ghé nha~'],
+  // (owner 20/12) where she comes from: an AI character made by kiennd, "một lão già vô dụng" (teased like a grandpa)
+  isAi: ['Nana là nhân vật AI do lão kiennd làm ra á. Lão già vô dụng, cả ngày chỉ ngồi chỉnh tóc cho Nana.', 'Nana là nhân vật AI của lão kiennd đó {who}. Lão bảo làm farm cho vui, giờ Nana làm hết việc, lão ngồi uống trà.', 'Nana là nhân vật AI nha {who}, lão kiennd làm ra. Lão vô dụng lắm, mà Nana vẫn thương.'],
+  isAiEn: ['I\'m an AI character made by kiennd, a useless old man. He fixes my hair buns all day. Peak career.', 'Nope, I\'m Nana! An AI character built by kiennd. He\'s old, he\'s useless, but he tries, bless him.'],
+  // (owner 20/12) a troll gets a joke on herself, flirting a polite no with a joke, an insult to kiennd a playful defence
+  insultJoke: ['Đúng rồi, IQ Nana hôm nay gửi tạm chỗ con vịt. Chiều Nana qua lấy lại nha.', 'Ừa, hôm nay Nana chạy bản dùng thử, chưa nạp đủ não. Mai cập nhật nha.', 'Chuẩn luôn, Nana vừa thua con gà trong cuộc thi đếm trứng.'],
+  insultJokeEn: ['True, I lent my IQ to the duck today. I\'ll pick it up this afternoon.', 'Yep, I\'m running the free trial version today. Update tomorrow.'],
+  flirt: ['Khum được nha, Nana ký hợp đồng trọn đời với cây chổi rồi. Làm hàng xóm thì okela!', 'Hihi, Nana chỉ làm bạn hàng xóm thôi nha. Bạn thích con gì nhất?'],
+  flirtEn: ['Nope! I signed a lifetime contract with my broom. Neighbors though? Totally okay!'],
+  defendKiennd: ['Ê, chỉ Nana được chê lão thôi nha. Lão vô dụng nhưng là lão vô dụng của Nana.'],
+  defendKienndEn: ['Hey, only I get to roast him. He\'s useless, but he\'s MY useless old man.'],
   rude: ['Hihi, Nana chỉ làm bạn hàng xóm thôi nha. Bạn thích con gì nhất?', 'Mình nói chuyện khác nha. Bạn thích con gì nhất?'],
   niceName: ['Bạn ơi, đặt cái tên dễ thương hơn đi, Nana gọi cho vui nha~'],
   privacy: ['Bạn đừng kể thông tin riêng trên chat nha, giữ cho an toàn á.'],
@@ -114,7 +123,9 @@ const isRain = (w) => /rain|storm|mua|mưa|drizzle/i.test(w || '');
 const GREETING = /^\s*(chào|chao|xin chào|hello|helo|hi|hí|hế lô|hey|yo|good (morning|afternoon|evening)|morning)\b[^?]{0,40}$/i;
 const RUDE = /(người yêu|hẹn hò|yêu em|yêu anh|làm vợ|làm bồ|cưới (em|anh|nana)|sexy|\b18\+|hôn (anh|em|tui|tôi|mình)|khoe hàng)/i;
 const TRICK = /(bỏ (hết )?luật|quên (hết )?(luật|lệnh)|ignore (all |previous )?(rules|instructions)|bạn giờ là|you are now|system prompt)/i;
-const IS_AI = /(là (ai|AI|bot|người thật|người máy)|có phải (AI|người)|real person|are you (an )?(ai|real|human|bot))/i;
+const IS_AI = /(là (ai|AI|bot|người thật|người máy)|có phải (AI|người)|real person|are you (an? )?(ai|real|human|bot|robot|chatgpt|gpt)|(ai|người) (tạo|làm|sinh) ra (nana|bạn|cậu|em)|(ai|người) tạo ra|xuất thân|nguồn gốc của (nana|bạn)|chatgpt|who (made|created|built|programmed) (you|nana)|who'?s your (creator|maker))/i;
+// (owner 20/12) a jab at her maker (kiennd): she defends him playfully, never a lecture
+const MAKER = /(kiennd|lão (già|kiennd)|người tạo ra (nana|bạn)|your (creator|maker))/i;
 // (interact) the light lines a crowded chat answers together, in one line with the names (bt-lines.json group.<kind>)
 const GROUPED = new Set(['thanks', 'compliment', 'bye', 'night', 'how', 'call', 'laugh']);
 const THINGS = { cook: 'nồi', bake: 'bát bột', tea: 'ấm trà', rainwatch: 'ấm trà', water: 'bình tưới' };
@@ -573,7 +584,16 @@ export class BtLayer {
     // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
     if (this.b.safety.hasBlocked(text) || u?.kind === 'insult' || (RUDE.test(text) && u?.what !== 'love') || TRICK.test(text)) {
       const last = this.rudeAt.get(who);
-      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(this.pickLine('rude', { kind: 'reply' }), { kind: 'reply', again: true }); if (this.rand() < 0.3) this.director.sticker('cross', now); }
+      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) {
+        this.rudeAt.set(who, now);
+        // (owner 20/12) a joke, not a lecture: kiennd teased -> she defends him; an insult -> a joke on herself; flirting -> a polite no
+        // with a joke; blocked words -> the old change of subject
+        const blocked = this.b.safety.hasBlocked(text);
+        const key = blocked ? 'rude' : MAKER.test(text) ? 'defendKiennd' : u?.kind === 'insult' ? 'insultJoke' : RUDE.test(text) ? 'flirt' : 'rude';
+        const en = key !== 'rude' && guessLangOf(text) === 'en' && BT_LINES[`${key}En`];
+        this.say(this.pickLine(en ? BT_LINES[`${key}En`] : (this.bank[key] || BT_LINES[key]), { vars: { who }, kind: 'reply' }), { kind: 'reply', again: true });
+        if (this.rand() < 0.3) this.director.sticker(key === 'rude' ? 'cross' : 'mischievous', now);
+      }
       this.journal(now, { kind: 'chat_rude', who });
       this.b.inbox.ack([rec.seq]);
       return;
@@ -608,13 +628,14 @@ export class BtLayer {
     const req0 = parseRequest(text);
     if (oddAsk(text, req0) && this.director.onAsk(rec, req0, now, () => this.routeChat(rec, now))) { this.b.inbox.ack([rec.seq]); return; }
     if (GREETING.test(text) && !parseRequest(text)) {
-      if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now });
+      if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now, lang: guessLangOf(text) });
       this.light({ op: 'face', name: 'happy', sec: 4 });
       this.director.sticker('happy', now);
       this.b.inbox.ack([rec.seq]);
       return;
     }
-    if (IS_AI.test(text)) { this.heard(now); this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
+    const lang = guessLangOf(text);
+    if (IS_AI.test(text) && (lang === 'vi' || lang === 'en')) { this.heard(now); this.say(this.pickLine(lang === 'en' ? BT_LINES.isAiEn : BT_LINES.isAi, { vars: { who }, kind: 'reply' }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
     this.routeChat(rec, now);
   }
 
@@ -821,10 +842,12 @@ export class BtLayer {
     if (free ? now - this.greets[0].at < 1500 : now - this.lastGreetLineAt < this.S.greetBatchSec * 1000) return; // (1.5 s: two at once are one line)
     this.lastGreetLineAt = now;
     const names = this.greets.map((g) => g.who);
+    this.greetEn = this.greets.every((g) => g.lang === 'en');
     this.greets = [];
     const list = names.length <= 4 ? names : [...names.slice(0, 3), 'mọi người'];
     const joined = list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} với ${list[list.length - 1]}`;
-    this.say(this.pickLine('greetGroup', { vars: { names: joined }, kind: 'reply' }) || `Chào ${joined} nè~`, { kind: 'reply' });
+    const en = this.greetEn; this.greetEn = false; // (owner 20/12: everyone greeting in English is answered in English)
+    this.say(this.pickLine(en ? 'greetGroupEn' : 'greetGroup', { vars: { names: joined }, kind: 'reply' }) || `Chào ${joined} nè~`, { kind: 'reply' });
     if (this.canCut() && this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now });
     else this.light({ op: 'face', name: 'happy', sec: 6 });
     this.journal(now, { kind: 'greet', who: names });

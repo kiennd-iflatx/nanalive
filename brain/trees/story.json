@@ -338,19 +338,6 @@
         "output": [],
         "children": [
           {
-            "id": "27",
-            "name": "Say",
-            "desc": "",
-            "args": {
-              "key": "story.close",
-              "chance": 1,
-              "kind": "event"
-            },
-            "input": [],
-            "output": [],
-            "children": []
-          },
-          {
             "id": "28",
             "name": "Activity",
             "desc": "",
@@ -371,6 +358,19 @@
               "name": "home_pick",
               "sec": 4,
               "secMax": 5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "27",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.close",
+              "chance": 1,
+              "kind": "event"
             },
             "input": [],
             "output": [],

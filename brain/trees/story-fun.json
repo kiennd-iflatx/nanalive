@@ -1,0 +1,383 @@
+{
+  "version": "1.0.0",
+  "name": "story-fun",
+  "desc": "Kể chuyện vui ban ngày / khi người xem nhờ (src/bt/live/schedule.js, bt-stories-fun.json): ngồi ghế bập bênh, mở sách, kể từng dòng của một chuyện vui (key story.line do code đưa), rồi gấp sách. Không gọi AI.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "31",
+    "name": "Sequence",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "6",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "rocker"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ngồi ghế bập bênh, mở sách chuyện vui",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "sit_chair",
+              "sec": 3,
+              "secMax": 4
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "bright"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "5",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.fun.open",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "10",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "7",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Kể chuyện vui",
+              "cam": "CLOSE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "8",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_read",
+              "sec": 7,
+              "secMax": 9
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "9",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.line",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "14",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "11",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Kể chuyện vui",
+              "cam": "CLOSE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "12",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_read",
+              "sec": 7,
+              "secMax": 9
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "13",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.line",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "18",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "15",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Kể chuyện vui",
+              "cam": "CLOSE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "16",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_read",
+              "sec": 7,
+              "secMax": 9
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "17",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.line",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "22",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "19",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Kể chuyện vui",
+              "cam": "CLOSE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "20",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_read",
+              "sec": 7,
+              "secMax": 9
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "21",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.line",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "26",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "23",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Kể chuyện vui",
+              "cam": "CLOSE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "24",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "life_read",
+              "sec": 7,
+              "secMax": 9
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "25",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.line",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "30",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "28",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Gấp sách lại",
+              "cam": "INSERT",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "29",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_pick",
+              "sec": 4,
+              "secMax": 5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "27",
+            "name": "Say",
+            "desc": "",
+            "args": {
+              "key": "story.fun.close",
+              "chance": 1,
+              "kind": "event"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

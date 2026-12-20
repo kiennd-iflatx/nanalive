@@ -234,6 +234,14 @@ export function skillsText(cfg, tracks) {
   ].join('\n');
 }
 
+// (owner 20/12) the trend words of persona/slang.json, one short line of the fixed prompt ('' when the file is missing)
+export function slangText(dir) {
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(dir, 'slang.json'), 'utf8'));
+    return `<slang note="sparingly, about one line in 3-4">vi: ${(s.vi || []).join(', ')} | en: ${(s.en || []).join(', ')}</slang>`;
+  } catch { return ''; }
+}
+
 export function fixedSystem(cfg, tracks) {
   const dir = cfg.paths.persona;
   const persona = fs.readFileSync(path.join(dir, 'nana.md'), 'utf8');
@@ -241,7 +249,7 @@ export function fixedSystem(cfg, tracks) {
   return [
     'You are the mind of Nana, a character who lives in a browser game and is shown on a chill live stream.',
     'Each turn you get the situation and new events, and you decide what Nana does next. Reply with JSON only.',
-    '', persona.trim(), '', '# Her home (true facts; answer from them, never deny a listed animal or place)', homeSummary(), '', rules.trim(), '', skillsText(cfg, tracks),
+    '', persona.trim(), slangText(dir), '', '# Her home (true facts; answer from them, never deny a listed animal or place)', homeSummary(), '', rules.trim(), '', skillsText(cfg, tracks),
   ].join('\n');
 }
 

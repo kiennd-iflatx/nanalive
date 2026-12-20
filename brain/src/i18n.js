@@ -22,6 +22,17 @@ export function loadDict(dir = I18N_DIR, lang = 'en') {
   const out = {};
   if (!fs.existsSync(dir)) return out;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(`.${lang}.json`)).sort()) Object.assign(out, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+  if (lang === 'en' && dir === I18N_DIR) Object.assign(out, funStoryPairs());
+  return out;
+}
+// (owner 20/12) the funny stories carry their English beside each line (bt-stories-fun.json: lines[i] -> en[i], title -> titleEn)
+export function funStoryPairs(file = path.join(BRAIN_DIR, 'bt-stories-fun.json')) {
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  for (const s of JSON.parse(fs.readFileSync(file, 'utf8')).stories || []) {
+    if (s.titleEn) out[s.title] = s.titleEn;
+    (s.lines || []).forEach((l, i) => { if (s.en?.[i]) out[l] = s.en[i]; });
+  }
   return out;
 }
 
@@ -123,6 +134,7 @@ export function dataStrings() {
   g.projects = pr.flatMap((p) => [p.title, p.result, ...p.days.map((d) => d.text)]);
   const st = rj('bt-stories.json').stories;
   g.stories = st.flatMap((s) => [s.title, ...s.lines]);
+  g.storiesFun = rj('bt-stories-fun.json').stories.flatMap((s) => [s.title, ...s.lines]);
   const lv = rj('bt-live.json');
   g.live = [...(lv.study?.beats?.focus || []), ...(lv.study?.beats?.break || [])].map((b) => b.text)
     .concat(Object.values(lv.names?.label || {}), (lv.polls?.items || []).flatMap((i) => [i.q, ...i.options.flatMap((o) => [o.label, o.topic, o.title])]));

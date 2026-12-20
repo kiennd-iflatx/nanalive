@@ -141,7 +141,7 @@ export class Polls {
     // her own question: now and then, when someone is chatting, not during a study session, not at night
     const last = Math.max(this.lastStartAt, L.b.memory.meta.livePollAt || -Infinity);
     if (now - last < this.S.everyMin * 60e3 || now - (this.live.lastChatAt ?? -Infinity) > 10 * 60e3) return;
-    if (L.asleep() || L.crisis() || L.bedTime() || this.live.study.active() || this.live.study.want || L.talk.crowded(now)) return;
+    if (L.asleep() || L.crisis() || L.bedTime() || this.live.study.active() || this.live.study.want || /^story/.test(L.job?.id || '') || this.live.schedule.want || L.talk.crowded(now)) return;
     const it = this.pickItem(now);
     if (it) this.startItem(it, now);
   }
