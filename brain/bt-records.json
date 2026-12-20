@@ -1,5 +1,5 @@
 {
-  "_doc": "Nana's running records (owner 20/12): counters viewers follow day after day. Code: src/bt/live/records.js; counts kept in data/memory/records.json. kind: count (+n each time), distinct (how many different names, all time), streak (game days in a row; best kept; reset by its event). milestones = the values at which she says it (the lines of the record, else lines.milestone; a streak also says lines.streakBest when it beats its best). mention: now and then (every mentionEveryMin REAL minutes at most, with mentionChance, between game hours mentionHours, only in her own quiet job) she tells one record whose value is at least its mentionMin. Every line has vi + en; {n} = the value, {label} / {labelEn} = the record's words. (donate) kind total = a sum per name (the top fan: records.top(id)), never mentioned (mentionMin 1e15). Add a record = add an entry here (and, for a new kind of event, one hook call: records.inc(id) / add(id, name) / streakDay(id, hit) / reset(id)).",
+  "_doc": "Nana's running records (owner 20/12): counters viewers follow day after day. Code: src/bt/live/records.js; counts kept in data/memory/records.json. kind: count (+n each time), distinct (how many different names, all time), streak (game days in a row; best kept; reset by its event). milestones = the values at which she says it (the lines of the record, else lines.milestone; a streak also says lines.streakBest when it beats its best). mention: now and then (every mentionEveryMin REAL minutes at most, with mentionChance, between game hours mentionHours, only in her own quiet job) she tells one record whose value is at least its mentionMin. Every line has vi + en; {n} = the value, {label} / {labelEn} = the record's words. (donate) kind total = a sum per name (the top fan: records.top(id)), never mentioned (mentionMin 1e15). (incidents) incidents + one count per kind of surprise (bt-incidents.json record) and fishCaught (a catch also resets fishNoCatch). Add a record = add an entry here (and, for a new kind of event, one hook call: records.inc(id) / add(id, name) / streakDay(id, hit) / reset(id)).",
   "mentionEveryMin": 70,
   "mentionChance": 0.5,
   "mentionHours": [8, 20],
@@ -48,6 +48,14 @@
     { "id": "catDogFights", "kind": "count", "vi": "lần chó mèo cãi nhau", "en": "cat-vs-dog squabbles", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 },
     { "id": "henPickCorrect", "kind": "count", "vi": "lần đoán đúng gà chọn", "en": "correct hen-pick guesses", "milestones": [1, 5, 10, 25, 50, 100], "mentionMin": 3 },
     { "id": "donations", "donate": true, "kind": "count", "vi": "lần được cả nhà ủng hộ", "en": "gifts from you all", "milestones": [10, 25, 50, 100, 250, 500], "mentionMin": 5 },
-    { "id": "topFan", "donate": true, "kind": "total", "vi": "đồng ủng hộ", "en": "VND of gifts", "milestones": [], "mentionMin": 1e15 }
+    { "id": "topFan", "donate": true, "kind": "total", "vi": "đồng ủng hộ", "en": "VND of gifts", "milestones": [], "mentionMin": 1e15 },
+    { "id": "incidents", "kind": "count", "vi": "chuyện bất ngờ ở nhà Nana", "en": "little surprises at home", "milestones": [10, 25, 50, 100, 250, 500], "mentionMin": 10 },
+    { "id": "hensEscaped", "kind": "count", "vi": "lần gà xổng chuồng", "en": "great hen escapes", "milestones": [5, 10, 25, 50, 100], "mentionMin": 3 },
+    { "id": "duckParades", "kind": "count", "vi": "lần vịt diễu hành", "en": "duck parades", "milestones": [5, 10, 25, 50], "mentionMin": 3 },
+    { "id": "cowKicks", "kind": "count", "vi": "xô sữa bị bò đá đổ", "en": "milk buckets kicked over by the cow", "milestones": [5, 10, 25, 50], "mentionMin": 3 },
+    { "id": "catRoof", "kind": "count", "vi": "lần mèo kẹt trên mái", "en": "cat-on-the-roof rescues", "milestones": [5, 10, 25, 50], "mentionMin": 3 },
+    { "id": "dogButterflies", "kind": "count", "vi": "lần cún đuổi bướm (bướm thắng hết)", "en": "butterfly chases (the butterfly always wins)", "milestones": [5, 10, 25, 50], "mentionMin": 3 },
+    { "id": "snowmen", "kind": "count", "vi": "người tuyết Nana đắp", "en": "snowmen built", "milestones": [1, 5, 10, 25], "mentionMin": 2 },
+    { "id": "fishCaught", "kind": "count", "vi": "con cá Nana câu được", "en": "fish caught", "milestones": [1, 5, 10, 25, 50], "mentionMin": 2 }
   ]
 }

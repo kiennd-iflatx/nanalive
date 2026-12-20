@@ -166,6 +166,12 @@ export class PageOp extends Node {
   static get descriptor() { return def('PageOp', 'Action', 'Lệnh biểu diễn cho trang (PERFORM-OPS.md): op wear (item = id trong tủ đồ stage/data/perform.json, null = đồ quen), dance (id trong 10 điệu, {dance} = điệu người xem gọi, trống = ngẫu nhiên), fx (hearts confetti sparkles fireworks). hold: giây chờ.', { args: [arg('op', 'string', 'wear | dance | fx'), arg('item', 'string?', 'wear: id'), arg('id', 'string?', 'dance: id'), arg('kind', 'string?', 'fx: kind'), arg('sec', 'float?', 'giây'), arg('hold', 'float?', 'giây chờ')], status: ['success', 'running'] }); }
 }
 
+// (incidents) a step of an incident's show (live/incidents.js): her words, the page op `incident`, an ask to the chat, a wait
+export class IncidentStep extends Node {
+  onTick(tree) { const lay = L(tree); return lay.live?.incidents ? lay.live.incidents.runStep(tree.owner, num(this.args.i, 0)) : S; }
+  static get descriptor() { return def('IncidentStep', 'Action', 'Một bước của chuyện bất ngờ (live/incidents.js): câu nói, lệnh incident cho trang, nhờ chat giúp, chờ. Chỉ trong cây incident do code dựng.', { args: [arg('i', 'int', 'số thứ tự bước')], status: ['success', 'running'] }); }
+}
+
 // ---------- decision nodes: the only places the model is called ----------
 
 export class AskAI extends Node {
@@ -333,7 +339,7 @@ export class PickThing extends Node {
   static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, FeedReact, DonateStep, PageOp, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, FeedReact, DonateStep, IncidentStep, PageOp, PickThing, StudyBeat, DiaryLeft, Say, PetSay, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

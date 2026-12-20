@@ -39,6 +39,8 @@ export class Diary {
     if (e.kind === 'poll_end' && e.winner) t.polls.push({ winner: String(e.winner).slice(0, 40), who: (Array.isArray(e.who) ? e.who : []).slice(0, 12) });
     if (e.kind === 'story' && e.fun && e.id) t.stories.push(String(e.id));
     if (e.kind === 'donate' && e.who) { t.donors ||= []; if (!t.donors.includes(e.who)) t.donors.push(String(e.who).slice(0, 24)); if (t.donors.length > 20) t.donors = t.donors.slice(-20); } // (donate: tonight's diary thanks them by name)
+    if (e.kind === 'incident' && e.what) { t.incidents ||= {}; t.incidents[e.what] = (t.incidents[e.what] || 0) + 1; } // (incidents: "Hôm nay gà xổng chuồng 2 lần…")
+    if (e.kind === 'incident_help' && e.who) { t.helpers ||= []; if (!t.helpers.includes(e.who)) t.helpers.push(String(e.who).slice(0, 24)); if (t.helpers.length > 10) t.helpers = t.helpers.slice(-10); }
     if (t.polls.length > 6) t.polls = t.polls.slice(-6);
   }
 
@@ -121,7 +123,8 @@ export class Diary {
     const weather = ['snow', 'rain', 'clear', 'other'].find((k) => t.weathers.includes(k)) || null;
     const record = this.live.records?.cite(t.startAt) || null;
     const donors = (this.live.donateOn?.() === false ? [] : (t.donors || [])).map((n) => this.cleanName(n)).filter(Boolean);
-    return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors };
+    const incidents = t.incidents || {}; const helpers = (t.helpers || []).map((n) => this.cleanName(n)).filter(Boolean);
+    return { weather, polls: t.polls, requests, jobs, story, chatters, record, donors, incidents, helpers };
   }
 
   /** tonight's lines: [{vi, en}], minLines..maxLines, at most maxNames viewer names */
@@ -137,6 +140,13 @@ export class Diary {
       const who = take(F.donors, capN);
       const more = F.donors.length > who.length;
       if (who.length) facts.push(line(more ? 'donorsMany' : 'donors', more ? D.facts.donorsMany : D.facts.donors, { names: more ? who.join(', ') : joinVi(who) }, { names: more ? who.join(', ') : joinEn(who) }));
+    }
+    // (incidents) today's surprises in one line, the viewers who helped named (they count toward maxNames)
+    const inc = this.live.incidents;
+    if (inc && Object.keys(F.incidents).length) {
+      const who = take(F.helpers, Math.min(2, Math.max(0, capN - named.length)));
+      const l = inc.diaryLine(F.incidents, who, (list) => this.pick('incidents', list));
+      if (l && this.L.b.safety.sayIsSafe(l.vi)) facts.push({ vi: cap(l.vi), en: cap(l.en), kind: 'incidents' });
     }
     const poll = F.polls.find((p) => p.winner);
     if (poll) {
