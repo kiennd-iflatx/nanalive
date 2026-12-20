@@ -35,7 +35,8 @@
   var LINES = ['Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha 🕯️', 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè 📡', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé 🔥', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha ☕', 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây 🐈', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn ✨'];
   P.start = function (o) {
     var v = o.video, off = o.off, msg = o.msg, box = o.box, tap = o.tap;
-    var host = location.protocol + '//' + location.hostname + ':8888';
+    var proxy = location.port !== '7790' || /[?&]hls=proxy\b/.test(location.search); // tunnel (ngrok): only 7790 is reachable, the brain relays /hls/*
+    var host = proxy ? location.protocol + '//' + location.host + '/hls' : location.protocol + '//' + location.hostname + ':8888';
     var src = host + '/nana/index.m3u8';
     var li = Math.floor(Math.random() * LINES.length);
     msg.textContent = LINES[li];

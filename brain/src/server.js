@@ -76,6 +76,26 @@ export function testPageHandler({ brain }) {
       res.end(JSON.stringify(brain.feed.since(after)));
       return;
     }
+    if (req.method === 'GET' && url.pathname.startsWith('/hls/')) { // the video through this port (ngrok tunnels only 7790): MediaMTX HLS, only /nana/
+      const sub = url.pathname.slice(4);
+      if (!/^\/nana\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
+      const hdr = { host: '127.0.0.1:8888' };
+      if (req.headers.range) hdr.range = req.headers.range;
+      const up = http.request({ host: '127.0.0.1', port: Number(process.env.NANA_HLS_PORT || 8888), path: sub + url.search, method: 'GET', headers: hdr }, (ur) => {
+        const h = {};
+        if (ur.headers['content-type']) h['content-type'] = ur.headers['content-type'];
+        if (ur.headers['content-length']) h['content-length'] = ur.headers['content-length'];
+        if (ur.headers['content-range']) h['content-range'] = ur.headers['content-range'];
+        if (ur.headers.location) h.location = ur.headers.location.startsWith('/') ? '/hls' + ur.headers.location : ur.headers.location; // MediaMTX's cookieCheck redirect
+        h['cache-control'] = /\.m3u8$/.test(url.pathname) ? 'no-store' : (ur.headers['cache-control'] || 'no-cache');
+        res.writeHead(ur.statusCode, h);
+        ur.pipe(res);
+      });
+      up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+      res.on('close', () => up.destroy());
+      up.end();
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/hls.min.js') { // vendored hls.js (Apache-2.0), no CDN
       try { res.writeHead(200, { 'content-type': 'application/javascript', 'cache-control': 'max-age=86400' }); res.end(fs.readFileSync(new URL('../static/hls.min.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
       return;

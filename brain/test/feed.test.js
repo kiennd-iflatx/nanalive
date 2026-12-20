@@ -76,3 +76,29 @@ test('the player: catch-up (> 3 s faster, > 8 s a jump, back to 1x at 2.5 s), re
   while (t < 600) { if (t >= next) { at.push(t); next = t + Math.max(10, P.reloadWait(n)); n += 1; } t += 1; }
   assert.ok(at.length <= 12, `${at.length} reloads in 10 min (every 10 s would be 60)`);
 });
+
+test('/hls/* relays MediaMTX HLS (only /nana/), with its content-type, no cache on playlists', async () => {
+  const up = http.createServer((req, res) => {
+    if (req.url === '/nana/index.m3u8') { res.writeHead(302, { location: '/nana/x.m3u8?cookieCheck=1' }); res.end(); return; }
+    if (req.url === '/nana/x.m3u8?cookieCheck=1') { res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' }); res.end('#EXTM3U\n'); return; }
+    if (req.url === '/other/index.m3u8') { res.writeHead(200); res.end('leak'); return; }
+    res.writeHead(404); res.end();
+  });
+  await new Promise((r) => up.listen(0, '127.0.0.1', r));
+  process.env.NANA_HLS_PORT = String(up.address().port);
+  const srv = http.createServer(testPageHandler({ brain: { feed: new Feed(3) } }));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const get = (p) => new Promise((ok) => http.get({ port: srv.address().port, path: p }, (r) => { let b = ''; r.on('data', (d) => (b += d)); r.on('end', () => ok({ r, b })); }));
+  try {
+    const a = await get('/hls/nana/index.m3u8');
+    assert.equal(a.r.statusCode, 302);
+    assert.equal(a.r.headers.location, '/hls/nana/x.m3u8?cookieCheck=1');
+    const b = await get('/hls/nana/x.m3u8?cookieCheck=1');
+    assert.equal(b.r.statusCode, 200);
+    assert.equal(b.r.headers['content-type'], 'application/vnd.apple.mpegurl');
+    assert.equal(b.r.headers['cache-control'], 'no-store');
+    assert.equal(b.b, '#EXTM3U\n');
+    assert.equal((await get('/hls/other/index.m3u8')).r.statusCode, 404);
+    assert.equal((await get('/hls/nana/../other/index.m3u8')).r.statusCode, 404);
+  } finally { srv.close(); up.close(); delete process.env.NANA_HLS_PORT; }
+});
