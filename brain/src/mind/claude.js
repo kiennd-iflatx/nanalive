@@ -1,7 +1,7 @@
 // Claude mind: one Messages API call per wake, structured JSON output, prompt caching on
 // the fixed system part and the memory block. The key comes only from CLAUDE_API_KEY.
 import Anthropic from '@anthropic-ai/sdk';
-import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, directMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA, DIRECT_SCHEMA, TRANSLATE_SCHEMA, translateMessage } from './prompt.js';
+import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, directMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA, DIRECT_SCHEMA, TRANSLATE_SCHEMA, translateMessage, INTENT_SCHEMA, intentMessage } from './prompt.js';
 
 export class ClaudeMind {
   constructor(cfg, tracks) {
@@ -51,6 +51,17 @@ export class ClaudeMind {
       user: turnMessage(input),
     });
     return { ...r, commands: r.data?.commands ?? null };
+  }
+
+  // (brain intent) one viewer line -> actions + a line. input.system = the fixed intent system (persona, rules, the whole
+  // action registry: the same text while the brain runs, so it is cached); the user part = the moment's delta + the line.
+  async intent(input) {
+    const m = this.cfg.models;
+    return this.call({
+      model: input.model || m.reply, effort: input.effort || 'low', maxTokens: input.maxTokens || 1500, schema: INTENT_SCHEMA,
+      system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
+      user: intentMessage(input),
+    });
   }
 
   // Scene planner: one job -> beats (structured JSON). Same cached system part + memory block as a turn.

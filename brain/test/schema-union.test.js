@@ -1,7 +1,7 @@
 // The API refuses a schema with too many union-typed params (anyOf / type arrays): 400 on every plan call (20/12).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TURN_SCHEMA, REFLECT_SCHEMA, DIRECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, TRANSLATE_SCHEMA, DIARY_SCHEMA } from '../src/mind/prompt.js';
+import { TURN_SCHEMA, REFLECT_SCHEMA, DIRECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, TRANSLATE_SCHEMA, DIARY_SCHEMA, INTENT_SCHEMA } from '../src/mind/prompt.js';
 
 export function unions(n) {
   if (Array.isArray(n)) return n.reduce((a, x) => a + unions(x), 0);
@@ -11,7 +11,7 @@ export function unions(n) {
   for (const v of Object.values(n)) c += unions(v);
   return c;
 }
-const ALL = { TURN_SCHEMA, REFLECT_SCHEMA, DIRECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, TRANSLATE_SCHEMA, DIARY_SCHEMA };
+const ALL = { TURN_SCHEMA, REFLECT_SCHEMA, DIRECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, TRANSLATE_SCHEMA, DIARY_SCHEMA, INTENT_SCHEMA };
 for (const [name, sc] of Object.entries(ALL)) {
   test(`${name}: union-typed params <= 8`, () => {
     assert.ok(unions(sc) <= 8, `${name} has ${unions(sc)}`);
