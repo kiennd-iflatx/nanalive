@@ -147,6 +147,16 @@ Suno: tải 19–20/12 từ suno.com/me. Cột Scenes/E do đệ tử chấm the
 | ukulele-breakfast.m4a | Ukulele Breakfast | suno-ukulele-breakfast | Suno (của chủ nhân) | morning kitchen day | 2 | -14.2 | 1:54 |  | ukulele bữa sáng |
 | whistle-and-ukulele-a.m4a | Whistle and Ukulele | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.7 | 2:31 |  | huýt sáo + ukulele |
 | whistle-and-ukulele-b.m4a | Whistle and Ukulele | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.8 | 2:40 |  | huýt sáo + ukulele |
+| twilight-orchard-hymn-a.m4a | Twilight Orchard Hymn | suno-twilight-orchard-hymn | Suno (của chủ nhân) | sunset evening night | 1 | -12.7 | 4:45 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| twilight-orchard-hymn-b.m4a | Twilight Orchard Hymn | suno-twilight-orchard-hymn | Suno (của chủ nhân) | sunset evening night | 1 | -13.0 | 4:59 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| snow-on-the-rose-garden-a.m4a | Snow on the Rose Garden | suno-snow-on-the-rose-garden | Suno (của chủ nhân) | snow evening night | 1 | -13.7 | 5:05 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| snow-on-the-rose-garden-b.m4a | Snow on the Rose Garden | suno-snow-on-the-rose-garden | Suno (của chủ nhân) | snow evening night | 1 | -12.6 | 4:45 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| moonlit-garden-path-a.m4a | Moonlit Garden Path | suno-moonlit-garden-path | Suno (của chủ nhân) | evening night chill sunset | 1 | -12.7 | 4:50 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| moonlit-garden-path-b.m4a | Moonlit Garden Path | suno-moonlit-garden-path | Suno (của chủ nhân) | evening night chill sunset | 1 | -12.8 | 4:44 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| garden-at-first-light-a.m4a | Garden at First Light | suno-garden-at-first-light | Suno (của chủ nhân) | morning garden day | 1 | -13.7 | 4:44 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| garden-at-first-light-b.m4a | Garden at First Light | suno-garden-at-first-light | Suno (của chủ nhân) | morning garden day | 1 | -13.6 | 4:23 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| lantern-over-the-hedges-a.m4a | Lantern Over the Hedges | suno-lantern-over-the-hedges | Suno (của chủ nhân) | evening sunset chill | 1 | -13.1 | 5:04 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
+| lantern-over-the-hedges-b.m4a | Lantern Over the Hedges | suno-lantern-over-the-hedges | Suno (của chủ nhân) | evening sunset chill | 1 | -13.0 | 4:34 |  | kiểu Garden Nocturne, ngân nhẹ 2 đoạn (20-12 tối) |
 
 
 Chưa tải (hết lượt): Rain on the Paper Window bản 6, Voice in the Mountain Mist bản 2, Mother's Lullaby by the River ×2 (ru kiểu Việt: đàn bầu, sáo trúc, nữ hum như mẹ ru — hợp ru thú ngủ, ngồi bờ sông), Drifting Into Moonlight Sleep bản 2–3.
