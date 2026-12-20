@@ -194,10 +194,10 @@ export function createDirector(o = {}) {
       if (h && h.wallH && pos.y > h.wallH - 0.45) continue;
       const pose = { pos, target: aimAt(pos, look, 0, fr.sy || 0, fov, aspect), fov };
       if (pts.some(p => { const q = project(pose, p, aspect); return q.behind || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85; })) continue;
-      if (sight && (pts.some(p => sight(pos, p)) || (typeof sight.near === 'function' && sight.near(pos, 0.3)))) continue;
+      if (sight && ((!fr.free && pts.some(p => sight(pos, p))) || (typeof sight.near === 'function' && sight.near(pos, 0.3)))) continue;
       const fg = foreground(pose, sight, Math.min(R.fgReach || 10, 0.5 * d), aspect);
       if (fg >= 0.3) continue;
-      const cv = sight ? coverShare(pose, sight, 0.5 * d, aspect, 8, 5, gy) : 0;
+      const cv = sight && !fr.free ? coverShare(pose, sight, 0.5 * d, aspect, 8, 5, gy) : 0;
       if (cv > 0.12) continue;
       let sc = -Math.abs(d - (fr.best || (d0 + d1) / 2)) * 0.2 - cv * 4 - fg * 2 + rnd() * 0.3;
       if (fr.side != null) sc -= angleDeg(a, fr.side) / (fr.sideK || 90);
@@ -207,7 +207,7 @@ export function createDirector(o = {}) {
     }
     if (!out.length) return null;
     out.sort((p, q) => q.score - p.score);
-    const b = out[0].pose, spec = { ...S.EST, fov, hold: R.worldHold || [9, 14], move: 'static' };
+    const b = out[0].pose, spec = { ...S.EST, fov, hold: fr.hold || R.worldHold || [9, 14], move: 'static' };
     return { type: 'EST', spec, pose: { ...b, az: 0, focus: look, sx: 0, sy: fr.sy || 0 }, share: 0, cover: 0, work: null, subject: 'nana', world: fr.key || true, score: out[0].score };
   }
   /**
@@ -1027,12 +1027,26 @@ export function createDirector(o = {}) {
     }
   }
   /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
+  let lastNightKey = null, lastNightCloseT = -Infinity;
   function scriptPick(st, sc, want) {
     // round 7: in a set (the kitchen) while she moves between its spots or has not settled at one: its master wide
     if (setOn(st) && (roaming(st) || want === 'WIDE')) { const m = candidates('WIDE', st, sc, {}).find(c => c.master); if (m) return m; }
     if (sc === 'walk' && R.walkPlan) return (want && choose(st, sc, want)) || choose(st, sc, 'WIDE') || choose(st, sc);
     if (sc === 'walk' || sc === 'talk') return (want && choose(st, sc, want)) || choose(st, sc);
     const scr = SCR[kind] || SCR.idle, order = [], n = st.nana;
+    // asleep: the NIGHT HOME, not her face: ~70 % the home's own pictures (st.nightFrames: house, sky, yard, coop, pond; long
+    // holds, slow), ~20 % the bedroom wide, <= 10 % a short close (her face / the cat), minutes apart
+    if (kind === 'sleep' && Array.isArray(st.nightFrames) && st.nightFrames.length && !n.moving) {
+      const r = rnd();
+      if (r < 0.7) {
+        const fs = st.nightFrames.filter(f => f.key !== lastNightKey).sort(() => rnd() - 0.5);
+        for (const f of fs) { const c = frameShot(st, f); if (c) { lastNightKey = f.key; return c; } }
+      } else if (r > 0.92 && T - lastNightCloseT > 240) {
+        const c = candidates('CLOSE', st, sc, { spec: { ...S.CLOSE, hold: [10, 15] } });
+        if (c.length) { lastNightCloseT = T; return c[0]; }
+      }
+      order.push(['WIDE', -1]);
+    }
     // an insert only on hand work going on (her hands and the thing she works on); else the medium shot of her
     const handWork = !n.moving && HAND_ACTS.includes(n.act);
     if (want) order.push([want === 'INSERT' && !handWork ? 'MED' : want, -1]);

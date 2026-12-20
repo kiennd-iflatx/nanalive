@@ -14,7 +14,7 @@ import { SUN_DIR } from '../live-light.js';
 const SHAPES = {
   made: { edge: -0.22, top: 0.42, fold: 0.04 },
   0: { edge: 0.52, top: 0.5, fold: 0.11 },
-  1: { edge: -0.3, top: 0.63, fold: 0.05 },
+  1: { edge: -0.52, top: 0.72, fold: 0.05 }, // (over her shoulders: the live frames showed her torso beside the old -0.3 / 0.63 edge)
 };
 const SIDE_LIFT = 0.1; // (lying on her side her shoulder is higher: the blanket over it)
 
@@ -215,7 +215,7 @@ export function createNight({ scene, built, data }) {
     }
     if (Math.abs(state.curtains - drawn) > 1e-4) { drawn += Math.sign(state.curtains - drawn) * Math.min(Math.abs(state.curtains - drawn), dt / 1.4); hangCurtains(); }
     const m = Math.max(0, night) * (1 - 0.8 * clouds); state.moon = m;
-    if (moon.light) { moon.light.intensity = 0.75 * m; moon.light.visible = m > 0.01; moon.shaft.visible = m > 0.01; moon.shaft.material.opacity = 0.07 * m; }
+    if (moon.light) { moon.light.intensity = 0.75 * m; moon.light.visible = m > 0.01; moon.shaft.visible = false; moon.shaft.material.opacity = 0; } /* no shaft in the air: the Zoo game has none */
     disc.visible = m > 0.01; face.material.opacity = Math.min(1, m * 1.2); halo.material.opacity = 0.18 * m;
     nightBehind(Math.max(0, night) * (1 - 0.6 * clouds));
     lampGlow(dt, Math.max(0, night));

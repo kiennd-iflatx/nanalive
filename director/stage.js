@@ -26,7 +26,9 @@ export function takeCamera(engine) {
 export function applyPose(engine, pose) {
   if (engine.cameraKind !== 'perspective') engine.setCameraType('perspective'); // (a room change gives the player's kind back)
   const cam = engine.camera;
-  if (cam.zoom !== 1 || cam.fov !== pose.fov || cam.near !== NEAR) { cam.zoom = 1; cam.fov = pose.fov; cam.near = NEAR; cam.updateProjectionMatrix(); }
+  // (the near plane depends on the shot: 0.15 only for a lens within ~3.5 m of what it looks at; farther, 0.6 gives the depth buffer its precision)
+  const near = Math.hypot(pose.pos.x - pose.target.x, pose.pos.y - pose.target.y, pose.pos.z - pose.target.z) < 3.5 ? NEAR : 0.6;
+  if (cam.zoom !== 1 || cam.fov !== pose.fov || cam.near !== near) { cam.zoom = 1; cam.fov = pose.fov; cam.near = near; cam.updateProjectionMatrix(); }
   cam.position.set(pose.pos.x, pose.pos.y, pose.pos.z);
   engine.controls.target.set(pose.target.x, pose.target.y, pose.target.z); // (the haze, the shadow box and the far levels measure from it)
   cam.lookAt(pose.target.x, pose.target.y, pose.target.z);

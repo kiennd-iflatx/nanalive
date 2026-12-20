@@ -81,7 +81,23 @@ export function setOf(stage, p, end = null) {
 export function insideHouse(house, x, z) { return !!house && x > house.x0 && x < house.x1 && z > house.z0 && z < house.z1; }
 
 /** The director's state from the stage. act: the brain's act now (or null); talking: a line is showing. */
-export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' } }) {
+/** The night home's own pictures (asleep): the house with its lit windows, the sky over it, the yard, the coop, the pond; rain on the roof when it rains. */
+export function nightFrames(data, weather = 'clear', spots = null) {
+  const h = data && data.house; if (!h) return [];
+  const item = (id) => { const a = ((data.items || []).find((i) => i.id === id) || {}).at; const sp = spots && spots[id]; return a || (sp ? [sp.x, sp.z] : null); }; // (the yard's own things are not in the page's items: its spots)
+  const cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2, r = h.ridge || 4.4, W = h.wallH || 2.7, hold = [30, 60], free = true; // (free: the night pictures look AT the house: its walls are no cover)
+  const out = [
+    { key: 'houseFront', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.6, 2.3], fov: 40, side: 0, sideK: 120, hold, free },
+    { key: 'houseSide', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.6, 2.3], fov: 40, side: -Math.PI / 3, sideK: 120, hold, free },
+    { key: 'sky', at: { x: cx, y: 3, z: cz }, look: { x: cx, y: 6.5, z: cz }, pts: [{ x: cx, y: r, z: cz }, { x: cx, y: r + 3.5, z: cz }], dist: [14, 20], heights: [1.2, 1.8], fov: 46, side: 0, sideK: 120, hold, free },
+  ];
+  const spot = (key, id, d) => { const a = item(id); if (a) out.push({ key, at: { x: a[0], y: 1, z: a[1] }, pts: [{ x: a[0], y: 0.6, z: a[1] }], dist: d, heights: [1.4, 2], fov: 40, hold, free }); };
+  spot('yardBeds', 'bed_2', [7, 10]); spot('coop', 'coop', [6, 9]); spot('pond', 'pond', [7, 10]); spot('well', 'well', [5, 8]);
+  if (weather === 'rain') out.push({ key: 'roofRain', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0, sideK: 120, hold, free }, { key: 'roofRain2', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0.6, sideK: 120, hold, free });
+  return out;
+}
+
+export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
   const n = stage.nana; const p = n.position;
   const motion = n.motion || '';
   const lying = /^sleep|lie_down/.test(motion);
@@ -103,6 +119,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     set: indoor ? setOf(stage, p, n.walk && Array.isArray(n.walk.points) && n.walk.points.length ? n.walk.points[n.walk.points.length - 1] : null) : null,
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
     house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH } : null, // (indoors the camera stays near it: core.js indoorOut)
+    nightFrames: lying ? nightFrames(stage.data, weather, stage.spots) : null, // (asleep: the director films the night home, not her face)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
     groundAt: typeof stage.heightAt === 'function' ? (x, z) => stage.heightAt(x, z) : null, // (the lens never under a slope)
   };

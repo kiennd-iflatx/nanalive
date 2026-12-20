@@ -226,7 +226,7 @@ const clockNow = () => { const now = worldNow(); return { day: Math.floor((now -
 const readNow = () => {
   if (performance.now() > spotAt) { spot = body.snapshot().spot; spotAt = performance.now() + 500; }
   const shown = body.shown;
-  return { ...readStageState({ stage, act: shown.act || shown.posture, talking: performance.now() < talkingUntil, clock: clockNow() }), spot, beat: beatNow() };
+  return { ...readStageState({ stage, act: shown.act || shown.posture, talking: performance.now() < talkingUntil, clock: clockNow(), weather: weatherNow().kind }), spot, beat: beatNow() };
 };
 ctl = startDirector({
   seed: Math.floor(Math.random() * 1e6), engine, world: sightWorld, stage: stageEl, hook: false, wire: false,

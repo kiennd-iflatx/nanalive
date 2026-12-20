@@ -138,7 +138,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /rain|snow|flake|drop|streak|leaves/i.test(c.name)) c.visible = false;
   const stageSmall = [];
   // the chimney's smoke: the game cabin's (chimney-smoke.js), over the new house's chimney; the stage's box puffs are off
-  const hs = stage.data.house, smoke = hs.chimney ? chimneySmoke(stage.home.root, { x: hs.chimney[0], y: hs.ridge + 1.1, z: hs.chimney[1] }) : null;
+  const hs = stage.data.house, nKids = stage.home.root.children.length, smoke = hs.chimney ? chimneySmoke(stage.home.root, { x: hs.chimney[0], y: hs.ridge + 1.1, z: hs.chimney[1] }) : null;
+  const smokeMesh = smoke ? stage.home.root.children[nKids] : null; let smokeUntil = 0; // (smokes only while she cooks / bakes: the steam state, 8 s after it)
   sscene.traverse((o) => { if (/^(firefly|butterfly|smoke)$/.test(o.name)) stageSmall.push(o); });
   let release = null;
   const hold = (h) => { if (fixedHour == null) return; if (release) release(); release = holdLook('nana-test', dayTOfHour(h)); };
@@ -161,7 +162,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     // has its own soft fill on her)
     if (!lantern) lantern = engine.scene.children.find((o) => o.isPointLight && o.distance === 8 && o.color.getHex() === 0xffd9a0) || null;
     if (lantern) lantern.intensity = 0;
-    if (smoke) smoke.update(now);
+    if (smoke) { if (stage.states?.steam) smokeUntil = now + 8000; if (now < smokeUntil) smoke.update(now); else if (smokeMesh) smokeMesh.visible = false; }
     runFrameHooks(now);
     updateFx(dt);
     animalsLook(dt);
