@@ -38,6 +38,7 @@ import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
 import { createPetShow } from './pet-show.js';
+import { createPerform } from './perform-v2.js'; // (donations) the fx / dance / wear ops
 import { createWatchdog } from './cam-watchdog.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
@@ -157,6 +158,8 @@ let link = null, ctl = null;
 const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind, ground: () => { const w = stage.weather || {}; return { cover: w.cover || 0, wet: w.wet || 0 }; } };
 const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys, animals: zw.yardLife });
 body.spawn();
+// (donations: the brain's fx / dance / wear ops; ?try=dance:twist,fx:fireworks,wear:raincoat in the lab)
+const perform = createPerform({ stage, body, ctl: () => ctl, scene: engine.scene, camera: () => engine.camera, night: () => phaseNow() === 'night' || lampDark(hourNow()) > 0.3 });
 
 /* ── Her stickers and the animals' reactions: the game's (ui/feeling-bubbles.js, game/feelings.js, game/feed-react.js) ── */
 const gameNana = gameApp.player; // {g: her object3d} (zoo-world.js); the game's Nana sticker sheet is her 'look.character'
@@ -285,6 +288,7 @@ function onCmd(raw) {
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
   if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
+  if (perform.ops.includes(raw.op)) return perform.run(raw, done); // (donations: perform-v2.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
@@ -432,6 +436,7 @@ function frame(now) {
   uiTick(dt, now);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
+  perform.tick(dt);
   engine.render();
   watch(now); // (the picture's watchdog: right after the draw, while the canvas still holds it)
   stickerSnap();
@@ -533,6 +538,8 @@ window.__nana = {
   lensNear: (r = 0.3) => !!(sightNow && sightNow.near(camera.position, r)),
 };
 window.__nana.world = world;
+window.__nana.perform = perform;
+perform.tryFlag(Q.get('try'));
 window.__nana.board = board;
 window.__nana.sound = sound;
 window.__nana.feel = (name, ms) => feel(gameNana, name, ms);
