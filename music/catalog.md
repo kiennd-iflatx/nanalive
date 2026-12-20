@@ -18,135 +18,135 @@ Suno: tải 19–20/12 từ suno.com/me. Cột Scenes/E do đệ tử chấm the
 | garden-nocturne-1-edd3fa4a.mp3 | Garden Nocturne | suno-garden-nocturne | Suno (của chủ nhân) | sunset evening rain snow chill | 2 | -14.1 | 4:49 | 1 | new age/neoclassical: violin solo da diết, piano, đàn dây, sáo low whistle, 66 BPM, buồn rồi ấm, cao trào mềm (chủ nhân chọn bản 4:49); camera: rộng, trôi chậm, trời chiều |
 | kitchen-waltz.m4a | Kitchen Waltz | suno-kitchen-waltz | Suno (của chủ nhân) | kitchen day morning | 2 | -14.4 | 3:22 |  | waltz bếp vui (Opus trong m4a); chủ nhân tải 20-12 |
 | cottage-christmas-eve.m4a | Cottage Christmas Eve | suno-cottage-christmas | Suno (của chủ nhân) | christmas evening | 1 | -13.7 | 3:33 |  | Giáng sinh ấm (m4a Opus) |
-| cottage-christmas-eve-b.mp3 | Cottage Christmas Eve B | suno-cottage-christmas | Suno (của chủ nhân) | christmas evening | 1 | -12.8 | 3:48 |  | bản mp3 khác (3:47 vs 3:32 của m4a: không phải cùng bản); chưa nghe đối chiếu |
+| cottage-christmas-eve-b.mp3 | Cottage Christmas Eve | suno-cottage-christmas | Suno (của chủ nhân) | christmas evening | 1 | -12.8 | 3:48 |  | bản mp3 khác (3:47 vs 3:32 của m4a: không phải cùng bản); chưa nghe đối chiếu |
 | fjord-snowfall.mp3 | Fjord Snowfall | suno-fjord | Suno (của chủ nhân) | night snow | 1 | -15.1 | 4:48 |  | có hum xuyên suốt: ưu tiên thấp, chỉ đêm/tuyết |
-| accordion-lane-a.m4a | Accordion Lane A | suno-accordion-lane | Suno (của chủ nhân) | day kitchen garden | 2 | -14.2 | 2:45 |  | accordion vui |
-| accordion-lane-b.m4a | Accordion Lane B | suno-accordion-lane | Suno (của chủ nhân) | day kitchen garden | 2 | -14.2 | 2:37 |  | accordion vui |
-| amber-sky-a.m4a | Amber Sky A | suno-amber-sky | Suno (của chủ nhân) | sunset evening chill | 2 | -13.3 | 4:54 |  | violin điện ảnh hoàng hôn |
-| amber-sky-b.m4a | Amber Sky B | suno-amber-sky | Suno (của chủ nhân) | sunset evening chill | 2 | -13.1 | 4:47 |  | violin điện ảnh hoàng hôn |
-| amber-violin-road-a.m4a | Amber Violin Road A | suno-amber-violin-road | Suno (của chủ nhân) | sunset evening chill | 2 | -12.8 | 4:60 |  | violin kiểu Garden Nocturne, cao trào mềm |
-| amber-violin-road-b.m4a | Amber Violin Road B | suno-amber-violin-road | Suno (của chủ nhân) | sunset evening chill | 2 | -12.8 | 4:47 |  | violin kiểu Garden Nocturne, cao trào mềm |
-| bamboo-breeze-morning-a.m4a | Bamboo Breeze Morning A | suno-bamboo-breeze-morning | Suno (của chủ nhân) | morning day | 2 | -13.0 | 3:43 |  | dizi + guzheng, trống tay nhẹ |
-| bamboo-breeze-morning-b.m4a | Bamboo Breeze Morning B | suno-bamboo-breeze-morning | Suno (của chủ nhân) | morning day | 2 | -13.1 | 3:42 |  | dizi + guzheng, trống tay nhẹ |
-| bamboo-dawn-a.m4a | Bamboo Dawn A | suno-bamboo-dawn | Suno (của chủ nhân) | morning chill | 1 | -14.1 | 2:60 |  | bình minh tre |
-| bamboo-dawn-b.m4a | Bamboo Dawn B | suno-bamboo-dawn | Suno (của chủ nhân) | morning chill | 1 | -13.6 | 3:07 |  | bình minh tre |
-| bansuri-fields-a.m4a | Bansuri Fields A | suno-bansuri-fields | Suno (của chủ nhân) | day garden chill | 1 | -14.0 | 4:08 |  | bansuri + tabla nhẹ |
-| bansuri-fields-b.m4a | Bansuri Fields B | suno-bansuri-fields | Suno (của chủ nhân) | day garden chill | 1 | -14.6 | 4:08 |  | bansuri + tabla nhẹ |
-| barn-lullaby-a.m4a | Barn Lullaby A | suno-barn-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.0 | 3:43 |  | ru, harp + celesta |
-| barn-lullaby-b.m4a | Barn Lullaby B | suno-barn-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.0 | 3:52 |  | ru, harp + celesta |
-| bread-in-the-oven-a.m4a | Bread in the Oven A | suno-bread-in-the-oven | Suno (của chủ nhân) | kitchen day | 2 | -14.0 | 2:34 |  | guitar + piano, vui ấm |
-| bread-in-the-oven-b.m4a | Bread in the Oven B | suno-bread-in-the-oven | Suno (của chủ nhân) | kitchen day | 2 | -13.6 | 3:10 |  | guitar + piano, vui ấm |
-| busy-little-hands-a.m4a | Busy Little Hands A | suno-busy-little-hands | Suno (của chủ nhân) | day kitchen garden | 3 | -14.8 | 2:42 |  | storybook vui, việc nhà |
-| busy-little-hands-b.m4a | Busy Little Hands B | suno-busy-little-hands | Suno (của chủ nhân) | day kitchen garden | 3 | -14.4 | 2:14 |  | storybook vui, việc nhà |
-| cello-by-the-window-a.m4a | Cello by the Window A | suno-cello-by-the-window | Suno (của chủ nhân) | evening chill study | 1 | -13.8 | 3:13 |  | cello |
-| cello-by-the-window-b.m4a | Cello by the Window B | suno-cello-by-the-window | Suno (của chủ nhân) | evening chill study | 1 | -13.9 | 3:18 |  | cello |
-| celtic-twilight-air-a.m4a | Celtic Twilight Air A | suno-celtic-twilight-air | Suno (của chủ nhân) | evening sunset chill | 1 | -13.7 | 5:09 |  | uilleann pipes + harp |
-| celtic-twilight-air-b.m4a | Celtic Twilight Air B | suno-celtic-twilight-air | Suno (của chủ nhân) | evening sunset chill | 1 | -12.8 | 4:53 |  | uilleann pipes + harp |
+| accordion-lane-a.m4a | Accordion Lane | suno-accordion-lane | Suno (của chủ nhân) | day kitchen garden | 2 | -14.2 | 2:45 |  | accordion vui |
+| accordion-lane-b.m4a | Accordion Lane | suno-accordion-lane | Suno (của chủ nhân) | day kitchen garden | 2 | -14.2 | 2:37 |  | accordion vui |
+| amber-sky-a.m4a | Amber Sky | suno-amber-sky | Suno (của chủ nhân) | sunset evening chill | 2 | -13.3 | 4:54 |  | violin điện ảnh hoàng hôn |
+| amber-sky-b.m4a | Amber Sky | suno-amber-sky | Suno (của chủ nhân) | sunset evening chill | 2 | -13.1 | 4:47 |  | violin điện ảnh hoàng hôn |
+| amber-violin-road-a.m4a | Amber Violin Road | suno-amber-violin-road | Suno (của chủ nhân) | sunset evening chill | 2 | -12.8 | 4:60 |  | violin kiểu Garden Nocturne, cao trào mềm |
+| amber-violin-road-b.m4a | Amber Violin Road | suno-amber-violin-road | Suno (của chủ nhân) | sunset evening chill | 2 | -12.8 | 4:47 |  | violin kiểu Garden Nocturne, cao trào mềm |
+| bamboo-breeze-morning-a.m4a | Bamboo Breeze Morning | suno-bamboo-breeze-morning | Suno (của chủ nhân) | morning day | 2 | -13.0 | 3:43 |  | dizi + guzheng, trống tay nhẹ |
+| bamboo-breeze-morning-b.m4a | Bamboo Breeze Morning | suno-bamboo-breeze-morning | Suno (của chủ nhân) | morning day | 2 | -13.1 | 3:42 |  | dizi + guzheng, trống tay nhẹ |
+| bamboo-dawn-a.m4a | Bamboo Dawn | suno-bamboo-dawn | Suno (của chủ nhân) | morning chill | 1 | -14.1 | 2:60 |  | bình minh tre |
+| bamboo-dawn-b.m4a | Bamboo Dawn | suno-bamboo-dawn | Suno (của chủ nhân) | morning chill | 1 | -13.6 | 3:07 |  | bình minh tre |
+| bansuri-fields-a.m4a | Bansuri Fields | suno-bansuri-fields | Suno (của chủ nhân) | day garden chill | 1 | -14.0 | 4:08 |  | bansuri + tabla nhẹ |
+| bansuri-fields-b.m4a | Bansuri Fields | suno-bansuri-fields | Suno (của chủ nhân) | day garden chill | 1 | -14.6 | 4:08 |  | bansuri + tabla nhẹ |
+| barn-lullaby-a.m4a | Barn Lullaby | suno-barn-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.0 | 3:43 |  | ru, harp + celesta |
+| barn-lullaby-b.m4a | Barn Lullaby | suno-barn-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.0 | 3:52 |  | ru, harp + celesta |
+| bread-in-the-oven-a.m4a | Bread in the Oven | suno-bread-in-the-oven | Suno (của chủ nhân) | kitchen day | 2 | -14.0 | 2:34 |  | guitar + piano, vui ấm |
+| bread-in-the-oven-b.m4a | Bread in the Oven | suno-bread-in-the-oven | Suno (của chủ nhân) | kitchen day | 2 | -13.6 | 3:10 |  | guitar + piano, vui ấm |
+| busy-little-hands-a.m4a | Busy Little Hands | suno-busy-little-hands | Suno (của chủ nhân) | day kitchen garden | 3 | -14.8 | 2:42 |  | storybook vui, việc nhà |
+| busy-little-hands-b.m4a | Busy Little Hands | suno-busy-little-hands | Suno (của chủ nhân) | day kitchen garden | 3 | -14.4 | 2:14 |  | storybook vui, việc nhà |
+| cello-by-the-window-a.m4a | Cello by the Window | suno-cello-by-the-window | Suno (của chủ nhân) | evening chill study | 1 | -13.8 | 3:13 |  | cello |
+| cello-by-the-window-b.m4a | Cello by the Window | suno-cello-by-the-window | Suno (của chủ nhân) | evening chill study | 1 | -13.9 | 3:18 |  | cello |
+| celtic-twilight-air-a.m4a | Celtic Twilight Air | suno-celtic-twilight-air | Suno (của chủ nhân) | evening sunset chill | 1 | -13.7 | 5:09 |  | uilleann pipes + harp |
+| celtic-twilight-air-b.m4a | Celtic Twilight Air | suno-celtic-twilight-air | Suno (của chủ nhân) | evening sunset chill | 1 | -12.8 | 4:53 |  | uilleann pipes + harp |
 | cottage-christmas-eve.m4a | Cottage Christmas Eve | suno-cottage-christmas-eve | Suno (của chủ nhân) | christmas evening | 1 | -12.8 | 3:48 |  | Giáng sinh |
-| deep-night-drift-a.m4a | Deep Night Drift A | suno-deep-night-drift | Suno (của chủ nhân) | night sleep | 1 | -13.7 | 5:20 |  | hum suốt bài: ưu tiên thấp; drone khuya |
-| deep-night-drift-b.m4a | Deep Night Drift B | suno-deep-night-drift | Suno (của chủ nhân) | night sleep | 1 | -13.6 | 6:46 |  | hum suốt bài: ưu tiên thấp; drone khuya |
-| erhu-at-dusk-a.m4a | Erhu at Dusk A | suno-erhu-at-dusk | Suno (của chủ nhân) | sunset evening | 1 | -13.6 | 4:28 |  | erhu hoàng hôn |
-| erhu-at-dusk-b.m4a | Erhu at Dusk B | suno-erhu-at-dusk | Suno (của chủ nhân) | sunset evening | 1 | -13.3 | 4:28 |  | erhu hoàng hôn |
-| first-snow-a.m4a | First Snow A | suno-first-snow | Suno (của chủ nhân) | snow evening chill | 1 | -13.9 | 4:38 |  | celesta, hộp nhạc |
-| first-snow-b.m4a | First Snow B | suno-first-snow | Suno (của chủ nhân) | snow evening chill | 1 | -13.7 | 4:15 |  | celesta, hộp nhạc |
+| deep-night-drift-a.m4a | Deep Night Drift | suno-deep-night-drift | Suno (của chủ nhân) | night sleep | 1 | -13.7 | 5:20 |  | hum suốt bài: ưu tiên thấp; drone khuya |
+| deep-night-drift-b.m4a | Deep Night Drift | suno-deep-night-drift | Suno (của chủ nhân) | night sleep | 1 | -13.6 | 6:46 |  | hum suốt bài: ưu tiên thấp; drone khuya |
+| erhu-at-dusk-a.m4a | Erhu at Dusk | suno-erhu-at-dusk | Suno (của chủ nhân) | sunset evening | 1 | -13.6 | 4:28 |  | erhu hoàng hôn |
+| erhu-at-dusk-b.m4a | Erhu at Dusk | suno-erhu-at-dusk | Suno (của chủ nhân) | sunset evening | 1 | -13.3 | 4:28 |  | erhu hoàng hôn |
+| first-snow-a.m4a | First Snow | suno-first-snow | Suno (của chủ nhân) | snow evening chill | 1 | -13.9 | 4:38 |  | celesta, hộp nhạc |
+| first-snow-b.m4a | First Snow | suno-first-snow | Suno (của chủ nhân) | snow evening chill | 1 | -13.7 | 4:15 |  | celesta, hộp nhạc |
 | fjord-snowfall.m4a | Fjord Snowfall | suno-fjord-snowfall | Suno (của chủ nhân) | night snow | 1 | -13.0 | 4:34 |  | hum suốt bài: ưu tiên thấp |
 | garden-nocturne.m4a | Garden Nocturne | suno-garden-nocturne | Suno (của chủ nhân) | sunset evening rain snow chill | 2 | -13.0 | 5:04 |  | bản tải 2 |
-| garden-rows-folk-a.m4a | Garden Rows Folk A | suno-garden-rows-folk | Suno (của chủ nhân) | garden day | 2 | -14.0 | 2:47 |  | folk guitar + mandolin |
-| garden-rows-folk-b.m4a | Garden Rows Folk B | suno-garden-rows-folk | Suno (của chủ nhân) | garden day | 2 | -13.9 | 2:60 |  | folk guitar + mandolin |
-| gayageum-garden-a.m4a | Gayageum Garden A | suno-gayageum-garden | Suno (của chủ nhân) | day garden chill | 1 | -13.5 | 4:17 |  | đàn gayageum Hàn |
-| gayageum-garden-b.m4a | Gayageum Garden B | suno-gayageum-garden | Suno (của chủ nhân) | day garden chill | 1 | -13.0 | 4:00 |  | đàn gayageum Hàn |
-| golden-courtyard-a.m4a | Golden Courtyard A | suno-golden-courtyard | Suno (của chủ nhân) | day sunset chill | 1 | -13.8 | 3:25 |  | sân vàng |
-| golden-courtyard-b.m4a | Golden Courtyard B | suno-golden-courtyard | Suno (của chủ nhân) | day sunset chill | 1 | -13.6 | 3:27 |  | sân vàng |
-| green-hills-rising-a.m4a | Green Hills Rising A | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:28 |  | Celtic có cao trào |
-| green-hills-rising-b.m4a | Green Hills Rising B | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:27 |  | Celtic có cao trào |
-| guqin-night-rain-a.m4a | Guqin Night Rain A | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.9 | 4:51 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| guqin-night-rain-b.m4a | Guqin Night Rain B | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.8 | 4:25 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| harp-and-flute-pastorale-a.m4a | Harp and Flute Pastorale A | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.4 | 3:20 |  | sáo + harp |
-| harp-and-flute-pastorale-b.m4a | Harp and Flute Pastorale B | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.7 | 3:18 |  | sáo + harp |
-| hum-while-cooking-a.m4a | Hum While Cooking A | suno-hum-while-cooking | Suno (của chủ nhân) | kitchen day | 2 | -13.7 | 2:04 |  | có ngân |
-| hum-while-cooking-b.m4a | Hum While Cooking B | suno-hum-while-cooking | Suno (của chủ nhân) | kitchen day | 2 | -14.0 | 1:52 |  | có ngân |
-| hum-on-the-porch-a.m4a | Hum on the Porch A | suno-hum-on-the-porch | Suno (của chủ nhân) | evening chill sunset | 1 | -14.2 | 2:03 |  | có ngân (file gốc "Porchp") |
-| hum-on-the-porch-b.m4a | Hum on the Porch B | suno-hum-on-the-porch | Suno (của chủ nhân) | evening chill sunset | 1 | -13.9 | 2:50 |  | có ngân (file gốc "Porchp") |
-| humming-at-the-window-a.m4a | Humming at the Window A | suno-humming-at-the-window | Suno (của chủ nhân) | chill evening | 1 | -14.2 | 1:53 |  | có ngân |
-| humming-at-the-window-b.m4a | Humming at the Window B | suno-humming-at-the-window | Suno (của chủ nhân) | chill evening | 1 | -13.8 | 1:45 |  | có ngân |
-| kalimba-snow-window-a.m4a | Kalimba Snow Window A | suno-kalimba-snow-window | Suno (của chủ nhân) | snow morning chill | 1 | -14.3 | 3:02 |  | kalimba, hộp nhạc |
-| kalimba-snow-window-b.m4a | Kalimba Snow Window B | suno-kalimba-snow-window | Suno (của chủ nhân) | snow morning chill | 1 | -14.8 | 3:26 |  | kalimba, hộp nhạc |
-| kalimba-sunrise-a.m4a | Kalimba Sunrise A | suno-kalimba-sunrise | Suno (của chủ nhân) | morning day | 2 | -14.0 | 1:35 |  | kalimba sáng |
-| kalimba-sunrise-b.m4a | Kalimba Sunrise B | suno-kalimba-sunrise | Suno (của chủ nhân) | morning day | 2 | -13.8 | 1:50 |  | kalimba sáng |
+| garden-rows-folk-a.m4a | Garden Rows Folk | suno-garden-rows-folk | Suno (của chủ nhân) | garden day | 2 | -14.0 | 2:47 |  | folk guitar + mandolin |
+| garden-rows-folk-b.m4a | Garden Rows Folk | suno-garden-rows-folk | Suno (của chủ nhân) | garden day | 2 | -13.9 | 2:60 |  | folk guitar + mandolin |
+| gayageum-garden-a.m4a | Gayageum Garden | suno-gayageum-garden | Suno (của chủ nhân) | day garden chill | 1 | -13.5 | 4:17 |  | đàn gayageum Hàn |
+| gayageum-garden-b.m4a | Gayageum Garden | suno-gayageum-garden | Suno (của chủ nhân) | day garden chill | 1 | -13.0 | 4:00 |  | đàn gayageum Hàn |
+| golden-courtyard-a.m4a | Golden Courtyard | suno-golden-courtyard | Suno (của chủ nhân) | day sunset chill | 1 | -13.8 | 3:25 |  | sân vàng |
+| golden-courtyard-b.m4a | Golden Courtyard | suno-golden-courtyard | Suno (của chủ nhân) | day sunset chill | 1 | -13.6 | 3:27 |  | sân vàng |
+| green-hills-rising-a.m4a | Green Hills Rising | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:28 |  | Celtic có cao trào |
+| green-hills-rising-b.m4a | Green Hills Rising | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:27 |  | Celtic có cao trào |
+| guqin-night-rain-a.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.9 | 4:51 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| guqin-night-rain-b.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.8 | 4:25 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| harp-and-flute-pastorale-a.m4a | Harp and Flute Pastorale | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.4 | 3:20 |  | sáo + harp |
+| harp-and-flute-pastorale-b.m4a | Harp and Flute Pastorale | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.7 | 3:18 |  | sáo + harp |
+| hum-while-cooking-a.m4a | Hum While Cooking | suno-hum-while-cooking | Suno (của chủ nhân) | kitchen day | 2 | -13.7 | 2:04 |  | có ngân |
+| hum-while-cooking-b.m4a | Hum While Cooking | suno-hum-while-cooking | Suno (của chủ nhân) | kitchen day | 2 | -14.0 | 1:52 |  | có ngân |
+| hum-on-the-porch-a.m4a | Hum on the Porch | suno-hum-on-the-porch | Suno (của chủ nhân) | evening chill sunset | 1 | -14.2 | 2:03 |  | có ngân (file gốc "Porchp") |
+| hum-on-the-porch-b.m4a | Hum on the Porch | suno-hum-on-the-porch | Suno (của chủ nhân) | evening chill sunset | 1 | -13.9 | 2:50 |  | có ngân (file gốc "Porchp") |
+| humming-at-the-window-a.m4a | Humming at the Window | suno-humming-at-the-window | Suno (của chủ nhân) | chill evening | 1 | -14.2 | 1:53 |  | có ngân |
+| humming-at-the-window-b.m4a | Humming at the Window | suno-humming-at-the-window | Suno (của chủ nhân) | chill evening | 1 | -13.8 | 1:45 |  | có ngân |
+| kalimba-snow-window-a.m4a | Kalimba Snow Window | suno-kalimba-snow-window | Suno (của chủ nhân) | snow morning chill | 1 | -14.3 | 3:02 |  | kalimba, hộp nhạc |
+| kalimba-snow-window-b.m4a | Kalimba Snow Window | suno-kalimba-snow-window | Suno (của chủ nhân) | snow morning chill | 1 | -14.8 | 3:26 |  | kalimba, hộp nhạc |
+| kalimba-sunrise-a.m4a | Kalimba Sunrise | suno-kalimba-sunrise | Suno (của chủ nhân) | morning day | 2 | -14.0 | 1:35 |  | kalimba sáng |
+| kalimba-sunrise-b.m4a | Kalimba Sunrise | suno-kalimba-sunrise | Suno (của chủ nhân) | morning day | 2 | -13.8 | 1:50 |  | kalimba sáng |
 | kitchen-waltz.m4a | Kitchen Waltz | suno-kitchen-waltz | Suno (của chủ nhân) | kitchen day morning | 2 | -14.2 | 3:26 |  | waltz bếp |
-| lantern-lullaby-a.m4a | Lantern Lullaby A | suno-lantern-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.1 | 5:29 |  | ru đêm |
-| lantern-lullaby-b.m4a | Lantern Lullaby B | suno-lantern-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.3 | 4:43 |  | ru đêm |
-| lantern-pavilion-a.m4a | Lantern Pavilion A | suno-lantern-pavilion | Suno (của chủ nhân) | evening night chill | 1 | -13.2 | 4:29 |  | hum suốt bài: ưu tiên thấp |
-| lantern-pavilion-b.m4a | Lantern Pavilion B | suno-lantern-pavilion | Suno (của chủ nhân) | evening night chill | 1 | -13.2 | 4:12 |  | hum suốt bài: ưu tiên thấp |
-| little-garden-waltz-a.m4a | Little Garden Waltz A | suno-little-garden-waltz | Suno (của chủ nhân) | garden day kitchen | 2 | -13.4 | 2:56 |  | waltz vườn |
-| little-garden-waltz-b.m4a | Little Garden Waltz B | suno-little-garden-waltz | Suno (của chủ nhân) | garden day kitchen | 2 | -13.7 | 2:50 |  | waltz vườn |
-| little-steps-forward-a.m4a | Little Steps Forward A | suno-little-steps-forward | Suno (của chủ nhân) | day morning | 3 | -12.6 | 3:04 |  | động lực, guitar strum |
-| little-steps-forward-b.m4a | Little Steps Forward B | suno-little-steps-forward | Suno (của chủ nhân) | day morning | 3 | -12.3 | 3:15 |  | động lực, guitar strum |
-| market-day-musette-a.m4a | Market Day Musette A | suno-market-day-musette | Suno (của chủ nhân) | kitchen day | 2 | -13.9 | 3:11 |  | accordion musette |
-| market-day-musette-b.m4a | Market Day Musette B | suno-market-day-musette | Suno (của chủ nhân) | kitchen day | 2 | -13.9 | 3:06 |  | accordion musette |
-| misty-pavilion-hum-a.m4a | Misty Pavilion Hum A | suno-misty-pavilion-hum | Suno (của chủ nhân) | evening night chill | 1 | -13.7 | 4:52 |  | guofeng, có ngân |
-| misty-pavilion-hum-b.m4a | Misty Pavilion Hum B | suno-misty-pavilion-hum | Suno (của chủ nhân) | evening night chill | 1 | -13.0 | 4:16 |  | guofeng, có ngân |
-| moonlit-shakuhachi-a.m4a | Moonlit Shakuhachi A | suno-moonlit-shakuhachi | Suno (của chủ nhân) | night sleep | 1 | -13.1 | 4:24 |  | shakuhachi đêm |
-| moonlit-shakuhachi-b.m4a | Moonlit Shakuhachi B | suno-moonlit-shakuhachi | Suno (của chủ nhân) | night sleep | 1 | -13.7 | 4:59 |  | shakuhachi đêm |
-| morning-dew-hum-a.m4a | Morning Dew Hum A | suno-morning-dew-hum | Suno (của chủ nhân) | morning | 1 | -13.2 | 3:35 |  | Nhật, có ngân |
-| morning-dew-hum-b.m4a | Morning Dew Hum B | suno-morning-dew-hum | Suno (của chủ nhân) | morning | 1 | -13.6 | 3:43 |  | Nhật, có ngân |
-| morning-garden-rounds-a.m4a | Morning Garden Rounds A | suno-morning-garden-rounds | Suno (của chủ nhân) | morning garden | 2 | -14.6 | 3:35 |  | hum suốt bài: ưu tiên thấp |
-| morning-garden-rounds-b.m4a | Morning Garden Rounds B | suno-morning-garden-rounds | Suno (của chủ nhân) | morning garden | 2 | -14.4 | 3:42 |  | hum suốt bài: ưu tiên thấp |
-| morning-meadow-fiddle-a.m4a | Morning Meadow Fiddle A | suno-morning-meadow-fiddle | Suno (của chủ nhân) | morning day garden | 3 | -13.5 | 3:19 |  | fiddle Celtic |
-| morning-meadow-fiddle-b.m4a | Morning Meadow Fiddle B | suno-morning-meadow-fiddle | Suno (của chủ nhân) | morning day garden | 3 | -12.9 | 2:47 |  | fiddle Celtic |
-| nana-morning-porch-a.m4a | Nana Morning Porch A | suno-nana-morning-porch | Suno (của chủ nhân) | morning day chill | 1 | -14.8 | 2:05 |  | hiên sáng |
-| nana-morning-porch-b.m4a | Nana Morning Porch B | suno-nana-morning-porch | Suno (của chủ nhân) | morning day chill | 1 | -15.1 | 2:25 |  | hiên sáng |
-| new-day-rising-a.m4a | New Day Rising A | suno-new-day-rising | Suno (của chủ nhân) | morning day | 3 | -13.1 | 3:25 |  | động lực, cao trào |
-| new-day-rising-b.m4a | New Day Rising B | suno-new-day-rising | Suno (của chủ nhân) | morning day | 3 | -13.2 | 2:60 |  | động lực, cao trào |
-| northern-lights-drift-a.m4a | Northern Lights Drift A | suno-northern-lights-drift | Suno (của chủ nhân) | night snow sleep | 1 | -12.8 | 4:60 |  | ambient Bắc Âu |
-| northern-lights-drift-b.m4a | Northern Lights Drift B | suno-northern-lights-drift | Suno (của chủ nhân) | night snow sleep | 1 | -13.3 | 4:33 |  | ambient Bắc Âu |
-| paper-lantern-evening-a.m4a | Paper Lantern Evening A | suno-paper-lantern-evening | Suno (của chủ nhân) | evening sunset | 1 | -13.3 | 4:19 |  | Nhật chiều tối |
-| paper-lantern-evening-b.m4a | Paper Lantern Evening B | suno-paper-lantern-evening | Suno (của chủ nhân) | evening sunset | 1 | -12.9 | 4:22 |  | Nhật chiều tối |
-| porch-swing-piano-a.m4a | Porch Swing Piano A | suno-porch-swing-piano | Suno (của chủ nhân) | evening sunset chill | 1 | -14.8 | 3:59 |  | hợp xích đu/hiên |
-| porch-swing-piano-b.m4a | Porch Swing Piano B | suno-porch-swing-piano | Suno (của chủ nhân) | evening sunset chill | 1 | -13.8 | 3:54 |  | hợp xích đu/hiên |
-| quiet-desk-a.m4a | Quiet Desk A | suno-quiet-desk | Suno (của chủ nhân) | study chill | 1 | -14.2 | 3:44 |  | học cùng Nana |
-| quiet-desk-b.m4a | Quiet Desk B | suno-quiet-desk | Suno (của chủ nhân) | study chill | 1 | -13.9 | 3:39 |  | học cùng Nana |
-| quiet-garden-hum-a.m4a | Quiet Garden Hum A | suno-quiet-garden-hum | Suno (của chủ nhân) | garden chill day | 1 | -14.2 | 4:37 |  | có ngân |
-| quiet-garden-hum-b.m4a | Quiet Garden Hum B | suno-quiet-garden-hum | Suno (của chủ nhân) | garden chill day | 1 | -13.4 | 4:25 |  | có ngân |
-| quiet-moon-waltz-a.m4a | Quiet Moon Waltz A | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:02 |  | waltz đêm |
-| quiet-moon-waltz-b.m4a | Quiet Moon Waltz B | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:12 |  | waltz đêm |
-| quiet-moon-waltz-c.m4a | Quiet Moon Waltz C | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:02 |  | waltz đêm |
+| lantern-lullaby-a.m4a | Lantern Lullaby | suno-lantern-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.1 | 5:29 |  | ru đêm |
+| lantern-lullaby-b.m4a | Lantern Lullaby | suno-lantern-lullaby | Suno (của chủ nhân) | night sleep | 1 | -14.3 | 4:43 |  | ru đêm |
+| lantern-pavilion-a.m4a | Lantern Pavilion | suno-lantern-pavilion | Suno (của chủ nhân) | evening night chill | 1 | -13.2 | 4:29 |  | hum suốt bài: ưu tiên thấp |
+| lantern-pavilion-b.m4a | Lantern Pavilion | suno-lantern-pavilion | Suno (của chủ nhân) | evening night chill | 1 | -13.2 | 4:12 |  | hum suốt bài: ưu tiên thấp |
+| little-garden-waltz-a.m4a | Little Garden Waltz | suno-little-garden-waltz | Suno (của chủ nhân) | garden day kitchen | 2 | -13.4 | 2:56 |  | waltz vườn |
+| little-garden-waltz-b.m4a | Little Garden Waltz | suno-little-garden-waltz | Suno (của chủ nhân) | garden day kitchen | 2 | -13.7 | 2:50 |  | waltz vườn |
+| little-steps-forward-a.m4a | Little Steps Forward | suno-little-steps-forward | Suno (của chủ nhân) | day morning | 3 | -12.6 | 3:04 |  | động lực, guitar strum |
+| little-steps-forward-b.m4a | Little Steps Forward | suno-little-steps-forward | Suno (của chủ nhân) | day morning | 3 | -12.3 | 3:15 |  | động lực, guitar strum |
+| market-day-musette-a.m4a | Market Day Musette | suno-market-day-musette | Suno (của chủ nhân) | kitchen day | 2 | -13.9 | 3:11 |  | accordion musette |
+| market-day-musette-b.m4a | Market Day Musette | suno-market-day-musette | Suno (của chủ nhân) | kitchen day | 2 | -13.9 | 3:06 |  | accordion musette |
+| misty-pavilion-hum-a.m4a | Misty Pavilion Hum | suno-misty-pavilion-hum | Suno (của chủ nhân) | evening night chill | 1 | -13.7 | 4:52 |  | guofeng, có ngân |
+| misty-pavilion-hum-b.m4a | Misty Pavilion Hum | suno-misty-pavilion-hum | Suno (của chủ nhân) | evening night chill | 1 | -13.0 | 4:16 |  | guofeng, có ngân |
+| moonlit-shakuhachi-a.m4a | Moonlit Shakuhachi | suno-moonlit-shakuhachi | Suno (của chủ nhân) | night sleep | 1 | -13.1 | 4:24 |  | shakuhachi đêm |
+| moonlit-shakuhachi-b.m4a | Moonlit Shakuhachi | suno-moonlit-shakuhachi | Suno (của chủ nhân) | night sleep | 1 | -13.7 | 4:59 |  | shakuhachi đêm |
+| morning-dew-hum-a.m4a | Morning Dew Hum | suno-morning-dew-hum | Suno (của chủ nhân) | morning | 1 | -13.2 | 3:35 |  | Nhật, có ngân |
+| morning-dew-hum-b.m4a | Morning Dew Hum | suno-morning-dew-hum | Suno (của chủ nhân) | morning | 1 | -13.6 | 3:43 |  | Nhật, có ngân |
+| morning-garden-rounds-a.m4a | Morning Garden Rounds | suno-morning-garden-rounds | Suno (của chủ nhân) | morning garden | 2 | -14.6 | 3:35 |  | hum suốt bài: ưu tiên thấp |
+| morning-garden-rounds-b.m4a | Morning Garden Rounds | suno-morning-garden-rounds | Suno (của chủ nhân) | morning garden | 2 | -14.4 | 3:42 |  | hum suốt bài: ưu tiên thấp |
+| morning-meadow-fiddle-a.m4a | Morning Meadow Fiddle | suno-morning-meadow-fiddle | Suno (của chủ nhân) | morning day garden | 3 | -13.5 | 3:19 |  | fiddle Celtic |
+| morning-meadow-fiddle-b.m4a | Morning Meadow Fiddle | suno-morning-meadow-fiddle | Suno (của chủ nhân) | morning day garden | 3 | -12.9 | 2:47 |  | fiddle Celtic |
+| nana-morning-porch-a.m4a | Nana Morning Porch | suno-nana-morning-porch | Suno (của chủ nhân) | morning day chill | 1 | -14.8 | 2:05 |  | hiên sáng |
+| nana-morning-porch-b.m4a | Nana Morning Porch | suno-nana-morning-porch | Suno (của chủ nhân) | morning day chill | 1 | -15.1 | 2:25 |  | hiên sáng |
+| new-day-rising-a.m4a | New Day Rising | suno-new-day-rising | Suno (của chủ nhân) | morning day | 3 | -13.1 | 3:25 |  | động lực, cao trào |
+| new-day-rising-b.m4a | New Day Rising | suno-new-day-rising | Suno (của chủ nhân) | morning day | 3 | -13.2 | 2:60 |  | động lực, cao trào |
+| northern-lights-drift-a.m4a | Northern Lights Drift | suno-northern-lights-drift | Suno (của chủ nhân) | night snow sleep | 1 | -12.8 | 4:60 |  | ambient Bắc Âu |
+| northern-lights-drift-b.m4a | Northern Lights Drift | suno-northern-lights-drift | Suno (của chủ nhân) | night snow sleep | 1 | -13.3 | 4:33 |  | ambient Bắc Âu |
+| paper-lantern-evening-a.m4a | Paper Lantern Evening | suno-paper-lantern-evening | Suno (của chủ nhân) | evening sunset | 1 | -13.3 | 4:19 |  | Nhật chiều tối |
+| paper-lantern-evening-b.m4a | Paper Lantern Evening | suno-paper-lantern-evening | Suno (của chủ nhân) | evening sunset | 1 | -12.9 | 4:22 |  | Nhật chiều tối |
+| porch-swing-piano-a.m4a | Porch Swing Piano | suno-porch-swing-piano | Suno (của chủ nhân) | evening sunset chill | 1 | -14.8 | 3:59 |  | hợp xích đu/hiên |
+| porch-swing-piano-b.m4a | Porch Swing Piano | suno-porch-swing-piano | Suno (của chủ nhân) | evening sunset chill | 1 | -13.8 | 3:54 |  | hợp xích đu/hiên |
+| quiet-desk-a.m4a | Quiet Desk | suno-quiet-desk | Suno (của chủ nhân) | study chill | 1 | -14.2 | 3:44 |  | học cùng Nana |
+| quiet-desk-b.m4a | Quiet Desk | suno-quiet-desk | Suno (của chủ nhân) | study chill | 1 | -13.9 | 3:39 |  | học cùng Nana |
+| quiet-garden-hum-a.m4a | Quiet Garden Hum | suno-quiet-garden-hum | Suno (của chủ nhân) | garden chill day | 1 | -14.2 | 4:37 |  | có ngân |
+| quiet-garden-hum-b.m4a | Quiet Garden Hum | suno-quiet-garden-hum | Suno (của chủ nhân) | garden chill day | 1 | -13.4 | 4:25 |  | có ngân |
+| quiet-moon-waltz-a.m4a | Quiet Moon Waltz | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:02 |  | waltz đêm |
+| quiet-moon-waltz-b.m4a | Quiet Moon Waltz | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:12 |  | waltz đêm |
+| quiet-moon-waltz-c.m4a | Quiet Moon Waltz | suno-quiet-moon-waltz | Suno (của chủ nhân) | night evening sleep | 1 | -13.9 | 5:02 |  | waltz đêm |
 | rain-on-felt-piano.m4a | Rain on Felt Piano | suno-rain-on-felt-piano | Suno (của chủ nhân) | rain | 1 | -14.4 | 3:57 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| rain-on-the-porch-roof-a.m4a | Rain on the Porch Roof A | suno-rain-on-the-porch-roof | Suno (của chủ nhân) | rain | 1 | -13.5 | 4:18 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| rain-on-the-porch-roof-b.m4a | Rain on the Porch Roof B | suno-rain-on-the-porch-roof | Suno (của chủ nhân) | rain | 1 | -13.7 | 4:10 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| rainy-cafe-lofi-a.m4a | Rainy Cafe Lofi A | suno-rainy-cafe-lofi | Suno (của chủ nhân) | rain chill study | 2 | -14.3 | 1:25 |  | lofi quán mưa (chưa rõ có mưa trong nhạc: đang để rain chill study) |
-| rainy-cafe-lofi-b.m4a | Rainy Cafe Lofi B | suno-rainy-cafe-lofi | Suno (của chủ nhân) | rain chill study | 2 | -14.9 | 1:52 |  | lofi quán mưa (chưa rõ có mưa trong nhạc: đang để rain chill study) |
-| rainy-window-strings-a.m4a | Rainy Window Strings A | suno-rainy-window-strings | Suno (của chủ nhân) | rain | 1 | -14.1 | 4:03 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| rainy-window-strings-b.m4a | Rainy Window Strings B | suno-rainy-window-strings | Suno (của chủ nhân) | rain | 1 | -13.7 | 3:59 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| river-lullaby-a.m4a | River Lullaby A | suno-river-lullaby | Suno (của chủ nhân) | night evening sleep | 1 | -13.6 | 4:22 |  | hum suốt bài: ưu tiên thấp; ru kiểu Việt |
-| river-lullaby-b.m4a | River Lullaby B | suno-river-lullaby | Suno (của chủ nhân) | night evening sleep | 1 | -13.7 | 4:41 |  | hum suốt bài: ưu tiên thấp; ru kiểu Việt |
-| riverside-noon-a.m4a | Riverside Noon A | suno-riverside-noon | Suno (của chủ nhân) | day garden | 2 | -13.8 | 4:17 |  | đàn tranh, sáo trúc |
-| riverside-noon-b.m4a | Riverside Noon B | suno-riverside-noon | Suno (của chủ nhân) | day garden | 2 | -13.9 | 4:07 |  | đàn tranh, sáo trúc |
-| rooster-jig-a.m4a | Rooster Jig A | suno-rooster-jig | Suno (của chủ nhân) | morning day | 3 | -13.4 | 2:58 |  | jig Celtic sôi nổi |
-| rooster-jig-b.m4a | Rooster Jig B | suno-rooster-jig | Suno (của chủ nhân) | morning day | 3 | -13.2 | 2:58 |  | jig Celtic sôi nổi |
-| slack-key-afternoon-a.m4a | Slack Key Afternoon A | suno-slack-key-afternoon | Suno (của chủ nhân) | day chill garden | 2 | -14.5 | 3:51 |  | Hawaii, trưa nắng |
-| slack-key-afternoon-b.m4a | Slack Key Afternoon B | suno-slack-key-afternoon | Suno (của chủ nhân) | day chill garden | 2 | -14.6 | 3:36 |  | Hawaii, trưa nắng |
-| sleepy-fireflies-a.m4a | Sleepy Fireflies A | suno-sleepy-fireflies | Suno (của chủ nhân) | night | 1 | -15.4 | 3:60 |  | CÓ TIẾNG DẾ trong nhạc: chỉ đêm |
-| sleepy-fireflies-b.m4a | Sleepy Fireflies B | suno-sleepy-fireflies | Suno (của chủ nhân) | night | 1 | -14.9 | 4:38 |  | CÓ TIẾNG DẾ trong nhạc: chỉ đêm |
-| snowflake-polka-a.m4a | Snowflake Polka A | suno-snowflake-polka | Suno (của chủ nhân) | snow day | 2 | -14.1 | 2:45 |  | polka tuyết vui |
-| snowflake-polka-b.m4a | Snowflake Polka B | suno-snowflake-polka | Suno (của chủ nhân) | snow day | 2 | -15.2 | 2:04 |  | polka tuyết vui |
-| starlit-felt-piano-a.m4a | Starlit Felt Piano A | suno-starlit-felt-piano | Suno (của chủ nhân) | night sleep | 1 | -14.3 | 4:15 |  | felt piano ru |
-| starlit-felt-piano-b.m4a | Starlit Felt Piano B | suno-starlit-felt-piano | Suno (của chủ nhân) | night sleep | 1 | -14.4 | 4:34 |  | felt piano ru |
+| rain-on-the-porch-roof-a.m4a | Rain on the Porch Roof | suno-rain-on-the-porch-roof | Suno (của chủ nhân) | rain | 1 | -13.5 | 4:18 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| rain-on-the-porch-roof-b.m4a | Rain on the Porch Roof | suno-rain-on-the-porch-roof | Suno (của chủ nhân) | rain | 1 | -13.7 | 4:10 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| rainy-cafe-lofi-a.m4a | Rainy Cafe Lofi | suno-rainy-cafe-lofi | Suno (của chủ nhân) | rain chill study | 2 | -14.3 | 1:25 |  | lofi quán mưa (chưa rõ có mưa trong nhạc: đang để rain chill study) |
+| rainy-cafe-lofi-b.m4a | Rainy Cafe Lofi | suno-rainy-cafe-lofi | Suno (của chủ nhân) | rain chill study | 2 | -14.9 | 1:52 |  | lofi quán mưa (chưa rõ có mưa trong nhạc: đang để rain chill study) |
+| rainy-window-strings-a.m4a | Rainy Window Strings | suno-rainy-window-strings | Suno (của chủ nhân) | rain | 1 | -14.1 | 4:03 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| rainy-window-strings-b.m4a | Rainy Window Strings | suno-rainy-window-strings | Suno (của chủ nhân) | rain | 1 | -13.7 | 3:59 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+| river-lullaby-a.m4a | River Lullaby | suno-river-lullaby | Suno (của chủ nhân) | night evening sleep | 1 | -13.6 | 4:22 |  | hum suốt bài: ưu tiên thấp; ru kiểu Việt |
+| river-lullaby-b.m4a | River Lullaby | suno-river-lullaby | Suno (của chủ nhân) | night evening sleep | 1 | -13.7 | 4:41 |  | hum suốt bài: ưu tiên thấp; ru kiểu Việt |
+| riverside-noon-a.m4a | Riverside Noon | suno-riverside-noon | Suno (của chủ nhân) | day garden | 2 | -13.8 | 4:17 |  | đàn tranh, sáo trúc |
+| riverside-noon-b.m4a | Riverside Noon | suno-riverside-noon | Suno (của chủ nhân) | day garden | 2 | -13.9 | 4:07 |  | đàn tranh, sáo trúc |
+| rooster-jig-a.m4a | Rooster Jig | suno-rooster-jig | Suno (của chủ nhân) | morning day | 3 | -13.4 | 2:58 |  | jig Celtic sôi nổi |
+| rooster-jig-b.m4a | Rooster Jig | suno-rooster-jig | Suno (của chủ nhân) | morning day | 3 | -13.2 | 2:58 |  | jig Celtic sôi nổi |
+| slack-key-afternoon-a.m4a | Slack Key Afternoon | suno-slack-key-afternoon | Suno (của chủ nhân) | day chill garden | 2 | -14.5 | 3:51 |  | Hawaii, trưa nắng |
+| slack-key-afternoon-b.m4a | Slack Key Afternoon | suno-slack-key-afternoon | Suno (của chủ nhân) | day chill garden | 2 | -14.6 | 3:36 |  | Hawaii, trưa nắng |
+| sleepy-fireflies-a.m4a | Sleepy Fireflies | suno-sleepy-fireflies | Suno (của chủ nhân) | night | 1 | -15.4 | 3:60 |  | CÓ TIẾNG DẾ trong nhạc: chỉ đêm |
+| sleepy-fireflies-b.m4a | Sleepy Fireflies | suno-sleepy-fireflies | Suno (của chủ nhân) | night | 1 | -14.9 | 4:38 |  | CÓ TIẾNG DẾ trong nhạc: chỉ đêm |
+| snowflake-polka-a.m4a | Snowflake Polka | suno-snowflake-polka | Suno (của chủ nhân) | snow day | 2 | -14.1 | 2:45 |  | polka tuyết vui |
+| snowflake-polka-b.m4a | Snowflake Polka | suno-snowflake-polka | Suno (của chủ nhân) | snow day | 2 | -15.2 | 2:04 |  | polka tuyết vui |
+| starlit-felt-piano-a.m4a | Starlit Felt Piano | suno-starlit-felt-piano | Suno (của chủ nhân) | night sleep | 1 | -14.3 | 4:15 |  | felt piano ru |
+| starlit-felt-piano-b.m4a | Starlit Felt Piano | suno-starlit-felt-piano | Suno (của chủ nhân) | night sleep | 1 | -14.4 | 4:34 |  | felt piano ru |
 | sunny-orchard-violin.m4a | Sunny Orchard Violin | suno-sunny-orchard-violin | Suno (của chủ nhân) | day garden morning | 2 | -12.6 | 4:37 |  | violin vườn cây |
-| sunrise-kalimba-steps-a.m4a | Sunrise Kalimba Steps A | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.9 | 3:05 |  | kalimba vui sáng |
-| sunrise-kalimba-steps-b.m4a | Sunrise Kalimba Steps B | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.4 | 2:50 |  | kalimba vui sáng |
-| sunrise-kalimba-steps-c.m4a | Sunrise Kalimba Steps C | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.8 | 3:05 |  | kalimba vui sáng |
-| tea-by-the-stream-a.m4a | Tea by the Stream A | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -13.8 | 5:20 |  | guqin, suối nền |
-| tea-by-the-stream-b.m4a | Tea by the Stream B | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -14.1 | 5:02 |  | guqin, suối nền |
-| teapot-polka-a.m4a | Teapot Polka A | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.6 | 2:37 |  | polka bếp vui |
-| teapot-polka-b.m4a | Teapot Polka B | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.1 | 2:34 |  | polka bếp vui |
-| temple-mist-hum-a.m4a | Temple Mist Hum A | suno-temple-mist-hum | Suno (của chủ nhân) | night evening chill | 1 | -13.9 | 4:44 |  | Nhật, có ngân |
-| temple-mist-hum-b.m4a | Temple Mist Hum B | suno-temple-mist-hum | Suno (của chủ nhân) | night evening chill | 1 | -13.5 | 4:28 |  | Nhật, có ngân |
-| temple-morning-light-a.m4a | Temple Morning Light A | suno-temple-morning-light | Suno (của chủ nhân) | morning chill | 1 | -13.1 | 4:29 |  | hum suốt bài: ưu tiên thấp |
-| temple-morning-light-b.m4a | Temple Morning Light B | suno-temple-morning-light | Suno (của chủ nhân) | morning chill | 1 | -13.7 | 4:05 |  | hum suốt bài: ưu tiên thấp |
+| sunrise-kalimba-steps-a.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.9 | 3:05 |  | kalimba vui sáng |
+| sunrise-kalimba-steps-b.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.4 | 2:50 |  | kalimba vui sáng |
+| sunrise-kalimba-steps-c.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.8 | 3:05 |  | kalimba vui sáng |
+| tea-by-the-stream-a.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -13.8 | 5:20 |  | guqin, suối nền |
+| tea-by-the-stream-b.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -14.1 | 5:02 |  | guqin, suối nền |
+| teapot-polka-a.m4a | Teapot Polka | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.6 | 2:37 |  | polka bếp vui |
+| teapot-polka-b.m4a | Teapot Polka | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.1 | 2:34 |  | polka bếp vui |
+| temple-mist-hum-a.m4a | Temple Mist Hum | suno-temple-mist-hum | Suno (của chủ nhân) | night evening chill | 1 | -13.9 | 4:44 |  | Nhật, có ngân |
+| temple-mist-hum-b.m4a | Temple Mist Hum | suno-temple-mist-hum | Suno (của chủ nhân) | night evening chill | 1 | -13.5 | 4:28 |  | Nhật, có ngân |
+| temple-morning-light-a.m4a | Temple Morning Light | suno-temple-morning-light | Suno (của chủ nhân) | morning chill | 1 | -13.1 | 4:29 |  | hum suốt bài: ưu tiên thấp |
+| temple-morning-light-b.m4a | Temple Morning Light | suno-temple-morning-light | Suno (của chủ nhân) | morning chill | 1 | -13.7 | 4:05 |  | hum suốt bài: ưu tiên thấp |
 | ukulele-breakfast.m4a | Ukulele Breakfast | suno-ukulele-breakfast | Suno (của chủ nhân) | morning kitchen day | 2 | -14.2 | 1:54 |  | ukulele bữa sáng |
-| whistle-and-ukulele-a.m4a | Whistle and Ukulele A | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.7 | 2:31 |  | huýt sáo + ukulele |
-| whistle-and-ukulele-b.m4a | Whistle and Ukulele B | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.8 | 2:40 |  | huýt sáo + ukulele |
+| whistle-and-ukulele-a.m4a | Whistle and Ukulele | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.7 | 2:31 |  | huýt sáo + ukulele |
+| whistle-and-ukulele-b.m4a | Whistle and Ukulele | suno-whistle-and-ukulele | Suno (của chủ nhân) | day garden morning | 2 | -13.8 | 2:40 |  | huýt sáo + ukulele |
 
 
 Chưa tải (hết lượt): Rain on the Paper Window bản 6, Voice in the Mountain Mist bản 2, Mother's Lullaby by the River ×2 (ru kiểu Việt: đàn bầu, sáo trúc, nữ hum như mẹ ru — hợp ru thú ngủ, ngồi bờ sông), Drifting Into Moonlight Sleep bản 2–3.

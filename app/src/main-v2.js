@@ -61,6 +61,10 @@ const weatherNow = () => {
 
 // a test hour or weather: the game's ambience (sky-life: rain, snow, leaves, clouds, fireflies) reads this instead of its clock
 if (FIX_WEATHER || FIX_HOUR != null) globalThis.__nanaWx = { kind: FIX_WEATHER || 'clear', intensity: FIX_WEATHER && FIX_WEATHER !== 'clear' ? 0.8 : 0, storm: false };
+// (20/12) no test switch: the sky (flakes, rain, light, sound = the game's ambience) reads the LIVE's weather too, the same as the
+// info strip's word. Before, the ambience kept the game's own clock (snow on every spell of a winter month) while the label read
+// liveWeatherAt: flakes fell under "Clear".
+else Object.defineProperty(globalThis, '__nanaWx', { configurable: true, get: () => { const w = liveWeatherAt(worldNow()); return { kind: w.kind, intensity: w.intensity || 0, storm: !!w.storm }; } });
 
 /* ── The stage: renderer, the home and Nana, the camera the director moves ── */
 const stageEl = document.getElementById('stage');

@@ -5,7 +5,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { homeSummary } from '../bt/home-facts.js';
 
-const nullable = (t) => ({ anyOf: [{ type: t }, { type: 'null' }] });
+// A "nullable" field is OPTIONAL instead (plain type, dropped from `required` by slim() below): the API refuses a
+// schema with many union-typed params (400 "too many parameters with union types"). Absent = null for the code.
+const nullable = (t) => ({ type: t, __opt: true });
+export function slim(n) {
+  if (Array.isArray(n)) return n.map(slim);
+  if (!n || typeof n !== 'object') return n;
+  const o = {};
+  for (const [k, v] of Object.entries(n)) if (k !== '__opt') o[k] = slim(v);
+  if (o.properties && Array.isArray(o.required)) {
+    const opt = new Set(Object.entries(n.properties).filter(([, v]) => v && v.__opt).map(([k]) => k));
+    o.required = o.required.filter((k) => !opt.has(k));
+  }
+  return o;
+}
 
 export const LANG_NAMES = { ja: 'Japanese', ko: 'Korean', zh: 'Simplified Chinese', ru: 'Russian', es: 'Spanish', th: 'Thai', fr: 'French', de: 'German', pt: 'Portuguese', id: 'Indonesian' };
 export const TRANSLATE_SCHEMA = { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'text'], properties: { id: { type: 'integer' }, text: { type: 'string' } } } } } };
@@ -16,7 +29,7 @@ export function translateMessage(lang, items = []) {
     user: JSON.stringify(items),
   };
 }
-export const TURN_SCHEMA = {
+export const TURN_SCHEMA = slim({
   type: 'object',
   additionalProperties: false,
   required: ['commands'],
@@ -39,7 +52,7 @@ export const TURN_SCHEMA = {
       },
     },
   },
-};
+});
 
 // (brain-decide) one step of a plan (the director's, a learned template's)
 const STEP = {
@@ -51,7 +64,7 @@ const STEP = {
   },
 };
 
-export const REFLECT_SCHEMA = {
+export const REFLECT_SCHEMA = slim({
   type: 'object',
   additionalProperties: false,
   required: ['summary', 'people', 'home', 'projects', 'plans'],
@@ -75,10 +88,10 @@ export const REFLECT_SCHEMA = {
       },
     },
   },
-};
+});
 
 // (brain-decide) the director's plan: can she, why, what instead, the steps from her skills, a line, a job, what to remember
-export const DIRECT_SCHEMA = {
+export const DIRECT_SCHEMA = slim({
   type: 'object', additionalProperties: false,
   required: ['can', 'why', 'instead', 'say', 'card', 'steps', 'job', 'topic', 'title', 'close', 'remember', 'type'],
   properties: {
@@ -87,7 +100,7 @@ export const DIRECT_SCHEMA = {
     remember: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['who', 'text'], properties: { who: { type: 'string' }, text: { type: 'string' } } } },
     type: nullable('string'),
   },
-};
+});
 
 /** (brain-decide) the director's message: the trigger, the whole picture, every skill; one plan back */
 export function directMessage(input) {
@@ -129,7 +142,7 @@ const BEAT = {
     activity: nullable('string'),
   },
 };
-export const PLAN_SCHEMA = {
+export const PLAN_SCHEMA = slim({
   type: 'object', additionalProperties: false,
   required: ['title', 'kind', 'why', 'mood', 'music', 'beats'],
   properties: {
@@ -138,7 +151,7 @@ export const PLAN_SCHEMA = {
     music: { type: 'string', enum: ['calm', 'rain', 'night', 'bright', 'focus'] },
     beats: { type: 'array', items: BEAT },
   },
-};
+});
 
 export function planMessage(input) {
   const s = input.state || {};
@@ -169,14 +182,14 @@ export function planMessage(input) {
 
 // Brain v2 (src/bt/): the decision node "next job". The trees play the job without the model; the model only picks
 // which job (from the candidates the code scored) and words the opening line (and a closing line for the job ending).
-export const DECIDE_SCHEMA = {
+export const DECIDE_SCHEMA = slim({
   type: 'object', additionalProperties: false,
   required: ['pick', 'topic', 'title', 'titleEn', 'open', 'openEn', 'close', 'closeEn', 'why'],
   properties: {
     pick: { type: 'string' }, topic: nullable('string'), title: nullable('string'), titleEn: nullable('string'),
     open: nullable('string'), openEn: nullable('string'), close: nullable('string'), closeEn: nullable('string'), why: { type: 'string' },
   },
-};
+});
 
 export function decideMessage(input) {
   const s = input.state || {};
