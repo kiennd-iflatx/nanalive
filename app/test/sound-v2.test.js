@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createStage } from '../../stage/src/index.js';
-import { createPlanner, createVoices, distanceGain, sense, surfaceAt, soundWanted, startSound, mulberry, REF, WALL, LEVEL, dB, toDb } from '../src/sound-v2.js';
+import { createPlanner, createVoices, distanceGain, sense, surfaceAt, soundWanted, startSound, mulberry, REF, WALL, LEVEL, dB, toDb, humBeat, onBeat, HUM_LADDER, HUM_KEYS } from '../src/sound-v2.js';
 
 const HOUSE = { x0: -6, z0: -8.6, x1: 6, z1: 0, porch: { x0: -4.6, x1: 4.6, z0: 0, z1: 2.3 } };
 // a scene by hand: the camera at cam, her at the yard
@@ -162,6 +162,43 @@ test('the hens cluck when fed, the cat now and then, the stove: a little fire al
   assert.ok(cooking.rate.bubble > 8 && !cold.rate.bubble && cold.beds.boil.g === 0, 'the pot boils only while it steams');
 });
 
+test('her hum (docs-hum): 5–8 notes a phrase on the music\'s beat, the five-note scale in a middle voice, coming home; quiet; none while she speaks or walks', (t) => {
+  const humming = (o = {}) => scene({ nana: { x: 2, y: 0, z: 5, in: false, motion: 'hum', walking: false, talking: false, mouth: false, head: { x: 2, y: 1.2, z: 5 }, ...o } });
+  const run = (sc, secs, beatOf) => { const p = createPlanner({ rand: mulberry(6) }); const notes = []; let hum = null;
+    for (let i = 0; i < secs * 30; i += 1) { const tt = i / 30; const plan = p.step({ ...sc, beat: beatOf?.(tt) ?? null }, tt, 1 / 30); hum = plan.hum ?? hum; for (const e of plan.events) if (e.kind === 'humNote') notes.push(e); }
+    return { notes, hum }; };
+  // a song at 84 bpm started 3.3 s ago: the notes fall on its beats
+  const bpm = 84; const B = 60 / bpm; const beatOf = (tt) => ({ pos: (tt + 3.3) / B, bpm });
+  const { notes, hum } = run(humming(), 40, beatOf);
+  const phrases = []; let cur = [];
+  for (const n of notes) { if (n.rest) { phrases.push(cur); cur = []; } else cur.push(n); }
+  assert.ok(phrases.length >= 4, `phrases in 40 s: ${phrases.length}`);
+  for (const ph of phrases) {
+    assert.ok(ph.length >= 5 && ph.length <= 8, `notes in a phrase: ${ph.length}`);
+    assert.ok(Math.abs(ph.at(-1).d - 2 * B) < 1e-9, 'the last note held two beats');
+  }
+  const off = notes.map((n) => { const pos = (n.t + 3.3) / B * 2; return Math.abs(pos - Math.round(pos)); });
+  assert.ok(Math.max(...off) < 1e-6, `on the beat (or its half): ${Math.max(...off).toExponential(1)}`);
+  const firstNotes = phrases.map((ph) => (ph[0].t + 3.3) / B); assert.ok(firstNotes.every((x) => Math.abs(x - Math.round(x)) < 1e-6), 'each phrase starts on a beat');
+  const lo = Math.min(...HUM_KEYS) * 2 ** (HUM_LADDER[0] / 12); const hi = Math.max(...HUM_KEYS) * 2 ** (HUM_LADDER.at(-1) / 12);
+  assert.ok(notes.every((n) => n.rest || (n.f >= lo - 1e-6 && n.f <= hi + 1e-6)), `in a middle voice: ${lo.toFixed(0)}..${hi.toFixed(0)} Hz`);
+  const key = phrases[0].at(-1).f; assert.ok(phrases.every((ph) => [key, key * 2 ** (4 / 12)].some((f) => Math.abs(ph.at(-1).f - f) < 1e-6)), 'each phrase comes home (the key, or its third)');
+  assert.ok(hum.g > 0.9 && hum.mouth === false, `near her: full (${hum.g.toFixed(2)})`);
+  t.diagnostic(`84 bpm: ${phrases.length} phrases, ${phrases.map((p) => p.length).join('/')} notes, ${Math.min(...notes.filter((n) => !n.rest).map((n) => n.f)).toFixed(0)}..${Math.max(...notes.map((n) => n.f)).toFixed(0)} Hz`);
+  // the mouth: as the stage opens and closes it
+  assert.equal(run(humming({ mouth: true }), 1).hum.mouth, true);
+  // no music: her own slow beat; a fast song at half time
+  assert.ok(Math.abs(humBeat(undefined) - 60 / 66) < 1e-9 && Math.abs(humBeat(140) - 60 / 70) < 1e-9 && Math.abs(humBeat(84) - B) < 1e-9);
+  assert.equal(onBeat(null, 0, 1.23, 1), 1.23);
+  const free = run(humming(), 12).notes; assert.ok(free.length >= 6, `without music: ${free.length} notes in 12 s`);
+  // none while she speaks, walks or does something else; it stops when she stops
+  for (const o of [{ talking: true }, { walking: true }, { motion: 'idle' }]) assert.equal(run(humming(o), 10).notes.length, 0, JSON.stringify(o));
+  const p = createPlanner({ rand: mulberry(1) }); p.step(humming(), 0, 1 / 30); const after = p.step(humming({ motion: 'idle' }), 1 / 30, 1 / 30);
+  assert.equal(after.hum.g, 0, 'stopped: silent');
+  // under the music: her level well below a song's (a song plays at about -14 LUFS × the page's 0.6)
+  assert.ok(LEVEL.hum <= -22, `level ${LEVEL.hum} dB`);
+});
+
 // a stand-in AudioContext: every node and every scheduled value is counted
 function fakeCtx() {
   const made = {}; let peak = 0;
@@ -185,7 +222,9 @@ test('the voices: every sound plays without a fault, nothing louder than its lev
   const kinds = ['bird', 'coo', 'frog', 'drop', 'crackle', 'bubble', 'splash', 'knock', 'step', 'tuk', 'cluck', 'meow'];
   const events = []; for (const k of kinds) events.push({ kind: k, t: 1, g: 1.5, pan: 0.4, m: 0, song: 1, seed: 0.3, f: 500, n: 3, surface: 'wood', roof: true });
   for (const s of ['grass', 'stone', 'snow']) events.push({ kind: 'step', t: 1, g: 1, pan: 0, m: 1, surface: s, seed: 0.5 });
-  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5 }, 1);
+  events.push({ kind: 'humNote', t: 1, g: 1, f: 294, d: 0.7 }, { kind: 'humNote', t: 1.7, g: 1, f: 0, d: 0.7, rest: true });
+  v.apply({ beds: { wind: { g: 1, m: 0, f: 400 }, rainRoof: { g: 1, m: 0 }, insects: { g: 1, m: 1 } }, events, soft: 0.5, hum: { g: 1, m: 0, pan: 0.2, mouth: true } }, 1);
+  v.apply({ beds: {}, events: [], soft: 0.5, hum: { g: 0.5, m: 1, pan: 0, mouth: false } }, 1.1);
   assert.ok(ctx.made.osc > 10 && ctx.made.src > 10 && ctx.made.limiter === 1, JSON.stringify(ctx.made));
   const loudest = Math.max(...Object.values(LEVEL));
   assert.ok(loudest <= -15, `the loudest sound's level: ${loudest} dB`);

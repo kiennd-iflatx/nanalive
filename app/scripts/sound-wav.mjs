@@ -1,5 +1,5 @@
 // app-sound: 60 s of the place's sound, rendered offline on the real stage (no browser, no GPU), with its loudness.
-//   cd app && npm i --no-save node-web-audio-api && node scripts/sound-wav.mjs [out.wav] [--creatures]
+//   cd app && npm i --no-save node-web-audio-api && node scripts/sound-wav.mjs [out.wav] [--creatures | --hum]
 // (node-web-audio-api needs libpipewire-0.3 on Linux; without it the stream's recording is the way: nana-ops.)
 // The story (the camera beside her, as a medium shot): a spring morning in the yard (birds, the hens fed), her walk in
 // over the stepping stones and the porch to the kitchen, the knife on the board by the boiling pot and the stove, the
@@ -21,6 +21,37 @@ if (process.argv.includes('--creatures')) {
   const v = createVoices(c, c.destination, { rand: mulberry(3) });
   items.forEach(([k, song, seed], i) => v.apply({ beds: {}, events: [{ kind: k, t: 0.3 + i * 2.5, g: 1, pan: 0, m: 0, song: song ?? 0, seed: seed ?? 0.37, n: 3 }], soft: 1 }, 0.3 + i * 2.5));
   const b = await c.startRendering(); writeWav(out, b.getChannelData(0), b.getChannelData(1), SRc, 3); console.log('wrote', out, items.map((x) => x[0]).join(' ')); process.exit(0);
+}
+// --hum (docs-hum): 20 s of her humming on the porch on a spring afternoon, the camera beside her (a medium shot), on the
+// beat of 'drifting into moonlight' (70 bpm, the director's bpmOf) as if it played from 0 s; her mouth as the stage
+// moves it. Prints the notes, the mouth's opening/closing, the loudness with and without her.
+if (process.argv.includes('--hum')) {
+  const { bpmOf } = await import('../../director/scripts.js');
+  const SRh = 48000; const SECh = 20; const FPSh = 30; const bpm = bpmOf('drifting into moonlight');
+  const mk = (seed) => { const c = new WA.OfflineAudioContext({ numberOfChannels: 2, length: SRh * SECh, sampleRate: SRh }); return { c, v: createVoices(c, c.destination, { rand: mulberry(7) }), p: createPlanner({ rand: mulberry(seed) }) }; };
+  const withHer = mk(11); const without = mk(11); const herOnly = mk(11);
+  const st = await createStage(null, { library: false, rand: mulberry(3) }); const nn = st.nana; const fl = async () => { for (let k = 0; k < 8; k += 1) await null; };
+  st.setSeason('spring', { instant: true }); st.setTimeOfDay(15.5, { instant: true }); st.setWeather({ kind: 'clear', intensity: 0, wind: 0.2, instant: true });
+  const at = st.spots.porch || st.spots.yard; nn.position.set(at.x, st.heightAt(at.x, at.z), at.z); nn.heading = 0;
+  const cam = new PerspectiveCamera(45, 16 / 9, 0.15, 400);
+  let notes = 0; let opens = 0; let was = false; const log = [];
+  for (let i = 0; i < SECh * FPSh; i += 1) {
+    const t = i / FPSh;
+    if (i === 45) nn.actor.act('life_hum', 30);
+    await fl(); st.update(1 / FPSh); nn.object3d.updateMatrixWorld(true);
+    const hp = nn.hipPoint(new Vector3()); cam.position.set(hp.x + 1.4, hp.y + 1.3, hp.z + 1.0); cam.lookAt(hp.x, hp.y + 0.6, hp.z); cam.updateMatrixWorld(true);
+    const sc = sense(st, cam, { beat: { pos: t * bpm / 60, bpm, playing: true } });
+    if (sc.nana.mouth && !was && sc.nana.motion === 'hum') opens += 1; was = sc.nana.mouth;
+    const a = withHer.p.step(sc, t, 1 / FPSh); const b = without.p.step({ ...sc, nana: { ...sc.nana, motion: 'idle' } }, t, 1 / FPSh);
+    for (const e of a.events) if (e.kind === 'humNote') { notes += e.rest ? 0 : 1; log.push(e.rest ? '|' : `${(e.t * bpm / 60).toFixed(1)}:${Math.round(e.f)}`); }
+    withHer.v.apply(a, t); without.v.apply(b, t); herOnly.v.apply({ beds: {}, events: a.events.filter((e) => e.kind === 'humNote'), hum: a.hum, soft: a.soft }, t);
+  }
+  console.log(`motion ${nn.motion}; ${notes} notes at ${bpm} bpm (beat:Hz): ${log.join(' ')}\nmouth opened ${opens} times`);
+  const [A, B, H] = await Promise.all([withHer.c.startRendering(), without.c.startRendering(), herOnly.c.startRendering()]);
+  const L = A.getChannelData(0); const R = A.getChannelData(1); const hs = Math.floor(2 * SRh);
+  const herL = H.getChannelData(0); const herR = H.getChannelData(1);
+  console.log(`with her ${lufs(L.subarray(hs), R.subarray(hs), SRh).toFixed(1)} LUFS, the place alone ${lufs(B.getChannelData(0).subarray(hs), B.getChannelData(1).subarray(hs), SRh).toFixed(1)} LUFS, her hum alone ${lufs(herL.subarray(hs), herR.subarray(hs), SRh).toFixed(1)} LUFS, peak ${peak(L, R).toFixed(1)} dBFS`);
+  writeWav(out, L, R, SRh, 1); writeWav(out.replace(/\.wav$/, '-alone.wav'), herL, herR, SRh, 1); console.log('wrote', out, '(and her hum alone: -alone.wav)'); process.exit(0);
 }
 const SR = 48000; const SEC = 60; const FPS = 30;
 const ctx = new WA.OfflineAudioContext({ numberOfChannels: 2, length: SR * SEC, sampleRate: SR });
@@ -67,15 +98,15 @@ function kweight(x) {
   const biq = (b, a, inp) => { const o = new Float32Array(inp.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < inp.length; i += 1) { const y = b[0] * inp[i] + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2; x2 = x1; x1 = inp[i]; y2 = y1; y1 = y; o[i] = y; } return o; };
   return biq([1.0, -2.0, 1.0], [1, -1.99004745483398, 0.99007225036621], biq([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585], x));
 }
-function lufs(a, b) {
-  const ka = kweight(a); const kb = kweight(b); const blk = Math.floor(0.4 * SR); const hop = Math.floor(0.1 * SR); const z = [];
+function lufs(a, b, sr = 48000) {
+  const ka = kweight(a); const kb = kweight(b); const blk = Math.floor(0.4 * sr); const hop = Math.floor(0.1 * sr); const z = [];
   for (let s0 = 0; s0 + blk <= ka.length; s0 += hop) { let m = 0; for (let i = s0; i < s0 + blk; i += 1) m += ka[i] * ka[i] + kb[i] * kb[i]; z.push(m / blk); }
   const L = (m) => -0.691 + 10 * Math.log10(m);
   const g1 = z.filter((m) => L(m) > -70); if (!g1.length) return -Infinity;
   const rel = L(g1.reduce((p, q) => p + q, 0) / g1.length) - 10;
   const g2 = g1.filter((m) => L(m) > rel); return L(g2.reduce((p, q) => p + q, 0) / g2.length);
 }
-const peak = (a, b) => { let p = 0; for (let i = 0; i < a.length; i += 1) p = Math.max(p, Math.abs(a[i]), Math.abs(b[i])); return 20 * Math.log10(p || 1e-9); };
+function peak(a, b) { let p = 0; for (let i = 0; i < a.length; i += 1) p = Math.max(p, Math.abs(a[i]), Math.abs(b[i])); return 20 * Math.log10(p || 1e-9); }
 const rows = [];
 for (let k = 0; k < PARTS.length; k += 1) {
   const a = Math.floor(PARTS[k][0] * SR); const b = Math.floor((PARTS[k + 1]?.[0] ?? SEC) * SR);

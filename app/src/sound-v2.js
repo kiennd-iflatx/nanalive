@@ -37,6 +37,7 @@ export const LEVEL = {
   bird: -24, coo: -27, insects: -28, frog: -28, wind: -27, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -26, room: -50,
   fire: -31, crackle: -23, boil: -33, bubble: -27, water: -23, splash: -25, sweep: -26, knock: -15, step: -22,
   tuk: -27, cluck: -22, meow: -27,
+  hum: -27, // (docs-hum: her hum; alone about -28 LUFS at a medium shot (1.9 m): under the place's sound, ~10 dB under the music)
 };
 /** The whole bed's level after the voices (measured: docs/APP-SOUND-NOP.md, -24..-30 LUFS at the usual distance). */
 export const MASTER = dB(0);
@@ -53,7 +54,7 @@ const pt = (v) => ({ x: v.x, y: v.y, z: v.z });
 const itemAt = (data, kind) => { const i = (data?.items || []).find((it) => it.kind === kind); return i ? { x: i.at[0], y: 0.6, z: i.at[1] } : null; };
 
 /** What the sound needs to know now (plain numbers; read once a frame). */
-export function sense(stage, camera) {
+export function sense(stage, camera, { beat = null } = {}) {
   const n = stage.nana; const data = stage.data || {}; const house = data.house || null;
   const w = stage.weather || {};
   camera.updateMatrixWorld?.();
@@ -68,7 +69,9 @@ export function sense(stage, camera) {
     hour: stage.timeOfDay ?? 12, season: stage.season || null,
     weather: { kind: w.kind || 'clear', rain: w.rain || 0, snow: w.snow || 0, wind: w.wind || 0, cover: w.cover || 0 },
     cam, right, camIn: insideBox(house, cam.x, cam.z), house, porch: house?.porch || null,
-    nana: { x: hip.x, y: n.position.y, z: hip.z, in: insideBox(house, hip.x, hip.z), motion: n.motion || '', walking: !!n.walk },
+    nana: { x: hip.x, y: n.position.y, z: hip.z, in: insideBox(house, hip.x, hip.z), motion: n.motion || '', walking: !!n.walk,
+      talking: !!n.talking, mouth: (n.model?.face?.talkFrame ?? -1) >= 0, head: bones.Head ? bonePt('Head') : { x: hip.x, y: n.position.y + 1.2, z: hip.z } },
+    beat: beat && beat.playing && beat.bpm > 0 ? { pos: beat.pos, bpm: beat.bpm } : null, // (the music's beat: main-v2 beatNow())
     plant: n.plant ? { foot: n.plant.foot, hold: !!n.plant.hold } : null, feet: { Left: foot('Left'), Right: foot('Right') },
     hand: bonePt('RightHand'), steam: !!stage.states?.steam,
     stove: itemAt(data, 'cookstove'), basin: itemAt(data, 'basin'), pond: itemAt(data, 'pond'),
@@ -115,6 +118,24 @@ export function createPlanner({ rand = Math.random } = {}) {
   const meowAt = { t: null };
   const birds = [0, 1, 2, 3].map(() => [rand(), rand(), rand()]); // (three of each kind)
   const tukAt = { t: null };
+  // her hum: a short tune on the music's beat (its key the same all day: a gentle middle voice)
+  const hum = { on: false, at: 0, q: [], key: HUM_KEYS[Math.floor(rand() * HUM_KEYS.length)], i: 2 };
+  // one phrase: 5–8 notes walking up and down the five-note scale, one beat each (now and then two half beats), the
+  // last held two beats and coming home; then a breath of one beat
+  function phrase() {
+    const n = 5 + Math.floor(rand() * 4); const out = []; let i = rand() < 0.6 ? 2 : 3 + Math.floor(rand() * 2);
+    for (let k = 0; k < n; k += 1) {
+      const last = k === n - 1;
+      if (last) i = rand() < 0.7 ? 2 : 4;
+      else if (k > 0) { const r = rand(); i = clamp(i + (r < 0.35 ? -1 : r < 0.7 ? 1 : r < 0.85 ? -2 : 2), 0, HUM_LADDER.length - 1); }
+      const f = hum.key * 2 ** (HUM_LADDER[i] / 12);
+      const half = !last && k < n - 2 && out.length < 7 && rand() < 0.2;
+      out.push({ f, b: last ? 2 : half ? 0.5 : 1 });
+      if (half) { const j = clamp(i + (rand() < 0.5 ? 1 : -1), 0, HUM_LADDER.length - 1); out.push({ f: hum.key * 2 ** (HUM_LADDER[j] / 12), b: 0.5 }); i = j; k += 1; }
+    }
+    out.push({ f: 0, b: 1, rest: true });
+    return out;
+  }
 
   function step(s, t, dt) {
     const beds = {}; const events = [];
@@ -205,11 +226,38 @@ export function createPlanner({ rand = Math.random } = {}) {
       const q = s.cat?.shown ? near({ ...s.cat, y: (s.cat.y || 0) + 0.25 }) : null;
       if (q && q.g > 0.04) events.push({ kind: 'meow', t, g: q.g * (night > 0.5 ? 0.6 : 1), m: q.m, pan: q.pan, seed: rand() });
     }
+    // her hum (docs-hum): while she hums (not walking, not speaking) a short tune on the music's beat; its sound 'mm'
+    // with her mouth closed, 'la' as it opens (the stage opens and closes it); quiet, under the music
+    let humPlan = null;
+    if (s.nana.motion === 'hum' && !s.nana.walking && !s.nana.talking) {
+      const beatLen = humBeat(s.beat?.bpm);
+      if (!hum.on) { hum.on = true; hum.q = []; hum.at = onBeat(s.beat, t, t + 0.15, beatLen); }
+      while (hum.at < t + dt) {
+        if (!hum.q.length) { hum.q = phrase(); hum.at = onBeat(s.beat, t, hum.at, beatLen); if (hum.at >= t + dt) break; }
+        const n = hum.q.shift(); events.push({ kind: 'humNote', t: hum.at, g: 1, f: n.f, d: n.b * beatLen, rest: !!n.rest });
+        hum.at += n.b * beatLen;
+      }
+      const q = near(s.nana.head || { x: s.nana.x, y: (s.nana.y || 0) + 1.2, z: s.nana.z });
+      humPlan = { g: q.g, m: q.m, pan: q.pan, mouth: !!s.nana.mouth };
+    } else if (hum.on) { hum.on = false; hum.q = []; humPlan = { g: 0, m: 0, pan: 0, mouth: false }; }
     // the whole: duller in the snow (a soft silence)
     const soft = 1 - 0.6 * snow;
-    return { beds, events, soft, steps: footSteps };
+    return { beds, events, soft, steps: footSteps, hum: humPlan };
   }
   return { step };
+}
+
+/** Her hum: the five-note scale (semitones from the key, a fourth below to an octave above) and the keys she hums in. */
+export const HUM_LADDER = [-5, -3, 0, 2, 4, 7, 9, 12];
+export const HUM_KEYS = [261.63, 277.18, 293.66, 311.13]; // (C4..D#4: a gentle middle voice)
+/** One hummed note's length (s) at the music's bpm (the director's bpmOf; none playing: 66), a fast song at half time. */
+export function humBeat(bpm) { const b = bpm > 0 ? bpm : 66; return 60 / (b > 110 ? b / 2 : b); }
+/** The first beat of the music at or after `at` (s, on the planner's clock, t now); no music: `at` itself. */
+export function onBeat(beat, t, at, beatLen) {
+  if (!beat) return at;
+  const B = 60 / beat.bpm; const step = Math.max(1, Math.round(beatLen / B)); // (half time: every other beat)
+  const k = Math.ceil((beat.pos + (at - t) / B - 1e-3) / step) * step;
+  return t + (k - beat.pos) * B;
 }
 
 /** Left -1 .. right 1 of a point as the lens sees it (a little, never hard to one side). */
@@ -311,6 +359,25 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
   const BED_LEVEL = { wind: LEVEL.wind, hush: LEVEL.hush, insects: LEVEL.insects, rainLeaves: LEVEL.rainLeaves, rainRoof: LEVEL.rainRoof, room: LEVEL.room, fire: LEVEL.fire, boil: LEVEL.boil, water: LEVEL.water, sweep: LEVEL.sweep };
   const BED_TAU = { sweep: 0.05, water: 0.25 };
 
+  // her hum (docs-hum): one voice, kept while she hums: a soft glottal tone (a sawtooth with its top rolled off), a
+  // slow vibrato that comes in on a held note; two mouths: 'mm' (lips closed: only the low murmur through the nose)
+  // and 'la' (open: the formants of an 'a', 800 / 1150 / 2900 Hz, the first coming up from an 'l' as she opens)
+  let humV = null; let mouthWas = false;
+  function humVoice() {
+    if (humV) return humV;
+    const src = ctx.createOscillator(); src.type = 'sawtooth'; src.frequency.value = 294;
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.3; const vibG = ctx.createGain(); vibG.gain.value = 0; vib.connect(vibG).connect(src.frequency);
+    const tilt = filt('lowpass', 2400, 0.5); src.connect(tilt);
+    const mm = ctx.createGain(); mm.gain.value = 1; tilt.connect(filt('lowpass', 380, 0.9)).connect(mm);
+    const la = ctx.createGain(); la.gain.value = 0;
+    const F = [[800, 4, 1], [1150, 6, 0.6], [2900, 8, 0.22]].map(([f, q, g]) => { const b = filt('bandpass', f, q); const k = ctx.createGain(); k.gain.value = g * 2.2; tilt.connect(b).connect(k).connect(la); return b; });
+    const note = ctx.createGain(); note.gain.value = 0; mm.connect(note); la.connect(note);
+    const bed = bedNode(() => note);
+    src.start(); vib.start();
+    humV = { ...bed, src, vibG, mm, la, F1: F[0], note };
+    return humV;
+  }
+
   // the one-shot sounds
   // (polish-1) a creature's voice: a source gliding along a pitch path (with its overtones), a slow wobble of pitch
   // (vibrato) and of level (a burr), shaped by formants that move (a mouth, a beak, a throat) and a breath of noise
@@ -405,6 +472,15 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
     },
     // the cat: a soft 'mi-ao': the mouth opening (i → a → o: its two formants move), the pitch up then down, a little
     // vibrato and breath
+    // one note of her hum: the pitch glides to it, a soft new start (a little dip between notes), the vibrato on a held
+    // note; a rest: a breath (silent)
+    humNote: (e) => {
+      const h = humVoice(); const t = e.t;
+      if (e.rest) { h.note.gain.setTargetAtTime(0, t, 0.06); h.vibG.gain.setTargetAtTime(0, t, 0.05); return; }
+      h.src.frequency.setTargetAtTime(e.f, t, 0.03);
+      h.note.gain.setTargetAtTime(0.55, Math.max(0, t - 0.05), 0.015); h.note.gain.setTargetAtTime(1, t, 0.035);
+      h.vibG.gain.setTargetAtTime(0, t, 0.02); if (e.d > 0.45) h.vibG.gain.setTargetAtTime(e.f * 0.012, t + 0.3, 0.15);
+    },
     meow: (e) => {
       const g = e.g * dB(LEVEL.meow); const f = 560 + 120 * pick(e.seed, 1); const d = 0.65 + 0.3 * pick(e.seed, 2);
       voice(e.t, { type: 'sawtooth', path: [[0, f], [d * 0.35, f * 1.3], [d, f * 0.82]], dur: d, a: 0.06, rel: d * 0.4, g, pan: e.pan, m: e.m, vib: [6, f * 0.02], breath: 0.12,
@@ -421,6 +497,15 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
       if (v.p) v.p.pan.setTargetAtTime(clamp(b.pan || 0, -1, 1), t, 0.3);
       if (v.extra?.f && b.f) v.extra.f.setTargetAtTime(b.f, t, 0.8);
     }
+    if (plan.hum && (humV || plan.hum.g > 0.003)) { // her hum: its level by her distance, the mouth's sound by her mouth
+      const h = humVoice(); const hp = plan.hum;
+      h.g.gain.setTargetAtTime(clamp(hp.g) * dB(LEVEL.hum), t, 0.08);
+      h.toWall.gain.setTargetAtTime(hp.m || 0, t, 0.3); h.toDirect.gain.setTargetAtTime(1 - (hp.m || 0), t, 0.3); if (h.p) h.p.pan.setTargetAtTime(clamp(hp.pan || 0, -1, 1), t, 0.3);
+      if (hp.mouth && !mouthWas) { h.F1.frequency.setValueAtTime(380, t); h.F1.frequency.linearRampToValueAtTime(800, t + 0.08); } // ('l' → 'a')
+      h.mm.gain.setTargetAtTime(hp.mouth ? 0.35 : 1, t, 0.03); h.la.gain.setTargetAtTime(hp.mouth ? 1 : 0, t, 0.03);
+      mouthWas = hp.mouth;
+      if (hp.g <= 0) h.note.gain.setTargetAtTime(0, t, 0.08);
+    }
     for (const e of plan.events) if (e.g > 0.003 && ONE[e.kind]) ONE[e.kind]({ ...e, g: Math.min(1, e.g), t: Math.max(t, e.t) });
     top.frequency.setTargetAtTime(2500 + 8500 * clamp(plan.soft ?? 1), t, 2);
   }
@@ -431,7 +516,7 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
 export const soundWanted = (search) => new URLSearchParams(search || '').get('sound') !== '0';
 
 /** The page's glue: an AudioContext of its own (started at once on the stream, else at the first touch). */
-export function startSound({ stage, camera, search = (typeof location !== 'undefined' ? location.search : '') } = {}) {
+export function startSound({ stage, camera, beat = null, search = (typeof location !== 'undefined' ? location.search : '') } = {}) {
   if (!soundWanted(search) || typeof AudioContext === 'undefined') return null;
   const ctx = new AudioContext({ latencyHint: 'playback' });
   const voices = createVoices(ctx, ctx.destination);
@@ -441,6 +526,6 @@ export function startSound({ stage, camera, search = (typeof location !== 'undef
   const AHEAD = 0.03;
   return {
     ctx, planner, voices,
-    update(dt) { if (ctx.state !== 'running') return; try { voices.apply(planner.step(sense(stage, camera), ctx.currentTime + AHEAD, dt), ctx.currentTime + AHEAD); } catch (e) { console.warn('[sound]', e.message); } },
+    update(dt) { if (ctx.state !== 'running') return; try { voices.apply(planner.step(sense(stage, camera, { beat: beat?.() }), ctx.currentTime + AHEAD, dt), ctx.currentTime + AHEAD); } catch (e) { console.warn('[sound]', e.message); } },
   };
 }

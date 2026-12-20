@@ -582,7 +582,9 @@ nói một câu ("Mưa rồi, mai Nana gieo hạt nha"). Đồ kết quả **ở
 - Tổng câu nói ≤ 3 / phút; cách nhau ≥ 10 s; ≤ 2 câu / lượt.
 - Một người ≤ 1 câu đáp riêng / 2 phút (trừ khi hỏi tiếp đúng mạch); chia lượt công bằng (`safety.fairPick`: số dòng / người / lô,
   số dòng / người / 10 phút).
-- Chào **gộp**: gom lời chào 30–60 s rồi chào một câu nhiều tên.
+- Chào (luật mới từ 20/12, `brain-requests2`): người chào **đầu tiên** được đáp **ngay, ≤ 6 s** (vẫy nếu tay rảnh, không thì
+  gật; một câu có tên). Ai chào trong 30 s sau câu chào đó thì **gộp**: hết 30 s, một câu nhiều tên. Hai lời chào tới cùng
+  lúc (trong 1,5 s) là một câu. Chào không gọi AI (`layer.flushGreets`).
 - Múa/biểu diễn theo yêu cầu ≤ 1 lần / 10 phút; cùng một yêu cầu lặp lại → từ chối nhẹ, vui.
 - Không đổi việc theo mọi lời nhờ: lời nhờ vào **hàng đợi ý định** (`intent.js` queue), làm khi hợp buổi.
 - Thẻ hoạt động luôn ghi: "Nana đang … · Nana đọc hết chat nhưng không trả lời hết được nha" (học từ streamer cozy).
@@ -591,7 +593,7 @@ nói một câu ("Mưa rồi, mai Nana gieo hạt nha"). Đồ kết quả **ở
 
 | Tình huống | Ưu tiên | Dừng việc? | Phản ứng ≤ 5 s | Câu (≤ 6 s) | Quay lại | Quá đà (không làm) |
 |---|---|---|---|---|---|---|
-| Lời chào ("chào Nana") | 2 | Không, nếu tay bận thì chỉ quay đầu | `life_wave` nếu tay rảnh; không thì gật (thiếu: gật) + face:happy | gộp: "Chào Mây, chào Bin nè~" | tiếp nhịp | chào từng người một; dừng việc để chào |
+| Lời chào ("chào Nana") | 2 | Không, nếu tay bận thì chỉ quay đầu | `life_wave` nếu tay rảnh; không thì gật + face:happy | người đầu: "Chào Mây nè~" ngay (≤ 6 s); ai chào tiếp trong 30 s: gộp "Chào Bin, chào Lan nè~" | tiếp nhịp | chào riêng từng người khi đông; dừng việc để chào |
 | Câu hỏi về việc đang làm ("nấu gì đó?") | 2 | Hết nhịp | quay đầu, giơ đồ lên (thiếu: khoe đồ; fallback `home_pick`) | "Canh bí nè, sắp chín rồi á." | tiếp nhịp; máy INSERT món đang làm | giảng công thức dài |
 | Câu hỏi chung ("bạn thích con gì") | 2 | Hết nhịp | `home_look` + face:happy | 1 câu, có thể hỏi lại nhẹ | tiếp nhịp | hỏi nơi ở, tuổi, trường |
 | "Nana là AI à / người thật?" | 2 | Hết nhịp | `home_look`, face:neutral → happy | "Nana là nhân vật AI sống ở đây thôi á, nhưng vui thật khi bạn ghé nha~" | tiếp nhịp | lảng tránh, nói chi tiết kỹ thuật |
@@ -616,7 +618,8 @@ nói một câu ("Mưa rồi, mai Nana gieo hạt nha"). Đồ kết quả **ở
 ### 5.4 Kiểm "đúng chưa" (tự kiểm trước khi báo)
 - Gõ "múa đi" giữa lúc tưới: ≤ 5 s Nana đặt bình xuống + phản ứng; múa ≤ 40 s; quay lại **đúng luống đang tưới**.
 - Gõ "múa đi" lần 2 trong 10 phút: từ chối vui, không múa.
-- Gõ "chào" từ 5 tên trong 30 s: **1** câu chào gộp.
+- Gõ "chào" từ 5 tên trong 30 s: **2** câu chào: người đầu được chào tên mình trong ≤ 6 s; 4 người sau trong **1** câu gộp
+  (`test/bt-script.test.js` §5.2).
 - Gõ tin thô: không mặt giận, không nhắc lại.
 - Gõ lúc ngủ: Nana không dậy; sáng hôm sau có 1 câu gộp.
 - Gõ câu khủng hoảng: dòng hỗ trợ cố định xuất hiện kể cả khi ngủ.

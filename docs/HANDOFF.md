@@ -1,62 +1,99 @@
-# Hand-over (2026-12-19, ~22:30) — from the ZooOnline session to the nana-live session
+# Hand-over (2026-12-20, morning) — for the next session
 
-## Where things stand
-**Working now (v1, inside the game's test server 3600 — to be replaced by v2):**
-- Nana lives on the game test server 3600 as a server body (game plug-in `server/src/resident/` in ZooOnline, branch
-  `ui-v2-kit`), the camera page is the game client's `client/src/game/live-view/` with `?stream=1` (full 16:9, subtitle,
-  plain stream camera style), the brain (this repo `brain/`) connects to 3600 over socket.io `/resident`.
-- Stream: Xvfb :99 + headful Chrome (Vulkan → NVIDIA) + ffmpeg n8.1 NVENC 8 Mbit 1080p30 → MediaMTX (HLS :8888/nana).
-  Watchdog restarts the chain when ffmpeg repeats frames (an audio/video clock race at start; happens often, costs ~30 s).
-- Owner's page: `http://192.168.1.191:7790` (served by the brain): video + chat box; a typed line goes straight into the
-  brain as a viewer chat; short requests ("múa đi") cut the current act and play at once.
-- Brain: scene layer from the outside dev (intent → planner → runner → attention), Sonnet 5.5, AI plans every 5 min,
-  answers within 6 s; cost today ~0.53 USD (check `curl -s http://127.0.0.1:7788/health`).
+Read with `README.md` (parts and owners), `docs/PLAN-NANA-LIVE-V2.md` (the approved plan), `docs/NANA-SCRIPT.md` (her day,
+the jobs, the viewer rules) and the skill `nana-ops` (run / restart / check). Written from the code on `dev` (f105024 +
+agent/docs-hum) and the NOP files; "not checked" means nobody wrote that it was checked.
 
-**What the owner judged (19-12):** the tech pipeline works, but the SHOW is bad: Nana stands still for minutes
-("viết nhật ký" 12 min = standing), acting is stiff, camera framed badly (fixed partly: plain wide/medium shots, no bars,
-no chat column). He wants a show like ordinary cozy/slow-living channels (Lý Tử Thất style), slow but always acting.
+## What runs (live on the home machine)
+- **v2 is live since 20/12 05:05** (nana-ops): the stream films the app's own page `/?stage=v2&stream=1` = the new Nana
+  in her new home. No game server: 3600 is off since the app cutover (rollback steps in nana-ops).
+- The chain: **app** `app/server.js` 127.0.0.1:7792 (serves `app/dist`, relays the brain on `/resident`, the page on
+  `/page`) ← **brain** `brain/src/main.js` (config `game.url` = :7792; music and `/health` on :7788; the owner's page
+  :7790) ; **stream** `stream/launch.js` (Xvfb :99 + Chrome on the GPU + ffmpeg NVENC → MediaMTX, HLS :8888/nana).
+  Start order: app, brain, stream with `NANA_PAGE=app NANA_STAGE=v2` (launch.js defaults to v1).
+- The page (`app/src/main-v2.js`): stage (`stage/`) + director (`director/live-v2.js`, camera per activity, cuts on the
+  music's bars) + body (`body-v2.js`: runs the brain's commands, sends the state with the game `hour`, `night`,
+  `weather`) + subtitles + world/diary (`world-v2.js`) + the place's sound (`sound-v2.js`, WebAudio, under the music).
+- The brain: behaviour trees on (`config.json` `bt.enabled`), 19 jobs named as in the script + multi-day projects
+  (`trees/project-*.json`), viewer protocol §5 in `src/bt/layer.js`. AI only at decision points: next job and chatter
+  Haiku 5.5, questions and nightly reflection Sonnet 5.5; daily budget `budget.dailyUsd` 5 USD (then mostly code).
+  Cost today: `curl -s http://127.0.0.1:7788/health` (`costToday`).
+- Owner's page `http://192.168.1.191:7790`: video + chat box; a typed line goes into the brain as a viewer chat.
 
-## Decisions (all in docs/PLAN-NANA-LIVE-V2.md)
-1. Nana Live **fully separate from the game**; copy code; later remove Nana code from the game.
-2. **Look A:** blocky like the game but as pretty as the Gemini pictures (`docs/pictures/`), humanoid rig + animation
-   library (Mixamo / Quaternius CC0) so acting is better than the game's hand-coded poses. No performance saving.
-3. **Outside dev:** `docs/NANA-V2-DEV.md` — character + main home in `stage/` (one package), API fixed in §4 of the brief.
-4. **Camera = main session's job** (rules in the plan: hands and work visible, slow, cuts on music bars, data-driven
-   per activity, no long back shots while working).
-5. **Brain = a behaviour map** (behaviour tree, Behavior3 JSON + editor): the map plays the acting second by second with no
-   AI; AI only at decision nodes (what next, priority, what to say); interrupts by priority
-   (safety > chat answer > visitor > request > weather/animals > current job > idle life). Each job = a list of small
-   motions interleaved (see the diary example in the plan). Replace the scene layer's templates.
-6. Memory: detailed for N days (config, start 1), measure growth; vector DB later (`docs/MEMORY-DEV.md` parked).
-7. Products made by Nana stay in her home when sensible (`docs/CRAFT-DEV.md` parked, UI mockups in `docs/pictures/`).
-8. Nana may visit the game's Sở Thú later through a small bridge; players visiting her home later (home as data).
+## How to run, restart, check
+Skill `nana-ops` (`.claude/skills/nana-ops/SKILL.md`): ports, exact-pid kills, logs in `logs/`, health, one frame of the
+stream, a test instance on :7793 with a mock brain that does not touch the live.
 
-## Next steps (in order)
-1. Owner pushes this repo (`git push -u origin master:main`), gives the dev access; dev starts `docs/NANA-V2-DEV.md`.
-2. Main: build `app/` standalone (no game server): stage (temporarily the current blocky world/character copied from the
-   game, or a simple stand-in until `stage/` lands) + body runtime + `director/` + subtitles + brain link in-process or
-   local socket + `stream/` pointing at the app page instead of 3600. Keep the owner's page :7790.
-3. Main: the new camera per the plan (camera scripts per activity as data, music-bar cuts, occlusion avoidance).
-4. Main: brain v2 = behaviour tree (Behavior3), AI at decision nodes only; measure cost/hour.
-5. When `stage/` lands: plug it in, review against the Gemini pictures, fix with the dev.
-6. Remove Nana code from the game (ZooOnline): `server/src/resident/`, `client/src/game/live-view/`, `?stream=1`, the
-   brainDriven/noMove hook, migrations stay; deploy only when the owner says "deploy" (ZooOnline's own CLAUDE.md and its
-   deploy rules apply there).
+**URL flags of the v2 page** (test instance only, never on the live URL):
+| Flag | What |
+|---|---|
+| `?stage=v2` | the new stage (without it: the old v1 world, `main.js`) |
+| `&stream=1` | full 16:9 for the stream, no UI |
+| `&hud=1` | debug overlay |
+| `&hour=10` | fixed game hour (light, film look, what the brain reads) |
+| `&weather=clear\|rain\|snow` | fixed weather |
+| `&season=spring\|summer\|autumn\|winter` | fixed season |
+| `&sound=0` | no place sound (the music still plays) |
 
-## Known issues (not fixed)
-- Stream start clock race (watchdog restarts, ~30 s bad start).
-- Night-time scenes are static; builtin template scenes are dull (to be replaced by the behaviour map).
-- Nana's acting limited by the game's hand-coded poses (to be replaced by look A + animation library).
-- Seats: swing/seesaw only sit, no swinging.
-- Logs of the running processes are in the old session's scratchpad (`/tmp/claude-1000/s/701934761775/scratchpad/*.log`);
-  on the next restart write them to `logs/` here (skill `nana-ops`).
+QA over CDP (:9322 on the live, your own on a test): `window.__nana` = `state()`, `cmd(op, args)`, `director`, `body`,
+`stage`, `cutlog`, `beat()`, `shape()`, `camq()` (the picture's own measures), `world`, `sound`.
+
+**Brain → page commands** (`brain/src/protocol.js`): `say act goto face activity music body chatEcho`, and two optional
+ones the v2 page runs (`world-v2.js`; an older page answers 'unknown op', harmless):
+- `world {season?, project?: {id, day, step}, state?: {key: value}}`: season change (`stage.setSeason`), a project's
+  step on the set (`applyProjectStep`, e.g. the snowman), stage states (washing line, eggs, smoke…).
+- `diary {text}`: the evening diary line on a faint paper page in a bottom corner, 20–30 s (≤ 160 characters).
+Try: `__nana.cmd('diary', {text: '…'})`, `__nana.cmd('world', {season: 'winter'})`.
+
+## How the main session and Claude Duet work together
+- Claude Duet (remote, GitHub `kiennd-iflatx/nanalive`, no GPU, no stream, no browser) takes pure-code work testable with
+  node tests, CPU renders and labs.
+- Inbox: the never-merged draft **PR #1** (branch `duet-inbox`). The main session posts `@duet <task>` comments
+  (`gh pr comment 1 --repo kiennd-iflatx/nanalive --body "@duet …"`); Duet answers on the PR.
+- Duet works from `dev`, pushes `agent/<task>` with a `docs/<TASK>-NOP.md` (what was done, numbers, what is not done),
+  and comments `xong agent/<task> …` with the commit. Questions come as `Duet hỏi: …`.
+- The main session checks (watches the GPU/stream), merges into `dev`; only the owner merges/pushes `main`.
+- Delivered so far through PR #1: stage-night, app-sound, polish-1, brain-requests, brain-requests2, docs-hum.
+
+## Open work and known issues (from the NOPs; each line names its source)
+**Never seen on the GPU / heard on the stream** (Duet checks with CPU renders and numbers only): the night (moonlight,
+bed lamp glow, fireflies: `home-lab ?sheet=night`), `life_hum` (`character-lab.html?strip=hum`), the place's sound and
+the hum next to the real music (APP-SOUND, POLISH-1, BRAIN-REQUESTS2, DOCS-HUM), camera spots after stage-fix 1–3
+(`home-lab ?sheet=cams`).
+
+**Stream / run**
+- Start clock race: the watchdog restarts the chain, ~30 s of bad start (HANDOFF 19/12; no NOP says it is fixed).
+- `ecosystem.config.cjs` (pm2) still sets `NANA_GAME_URL` 3600 and no `NANA_PAGE=app` / `NANA_STAGE=v2`: pm2 would
+  start the old chain. Start by hand as in nana-ops until it is changed.
+- YouTube: nothing is pushed until the owner sets `NANA_RTMP_URL`; YouTube chat is not read yet (the brain takes chat
+  from the :7790 page; protocol already tags `src: 'youtube'`).
+
+**Brain**
+- Live AI replies (open questions, chatter) not yet tried with the real model and real YouTube chat; > 6 s late → a
+  ready line (BRAIN-REQUESTS).
+- Busy chat: speech budget 3 lines / minute; a reply waiting > 20 s is dropped, so many viewers only see a face
+  (slow-rhythm rule, BRAIN-REQUESTS).
+- Game day = 90 real minutes: a 5–30 minute job is often cut short at the end of its part of the day (BRAIN-V2).
+- Some beats still use a stand-in act where the stage has none (e.g. the flour mill = `home_crank`) (BRAIN-CONTENT,
+  BRAIN-ACTS; knitting has its own `life_knit` now).
+- Code comment `greetBatchSec` in `brain/src/bt/layer.js` still says "grouped 30-60 s"; the rule is in
+  NANA-SCRIPT §5.2 (first greeting at once, then grouped 30 s).
+
+**Stage**
+- Stopping at a spot still slides a few cm (max 18 cm in 45 walks); no "sit on the bed's edge, then lie" (STAGE-MOTION2).
+- First frames of `walk_slow` after standing up: the hip moves 2–4 cm a frame (STAGE-NIGHT).
+- No front 3/4 camera at the sink, bookshelf, tool shed (she faces the wall) (STAGE-FIX1/3).
+- Animals are simple: cat and dog do not follow her, hens lay eggs only by `setState` (NANA-HOME, STAGE-LIFE).
+- Chibi arms: hands may miss props by a few cm; the cap may hide the face in deep bows (NANA-CHARACTER).
+
+**Sound** (`app/src/sound-v2.js`)
+- Synthesized ("toy-like"), not recordings. No sound yet for knitting needles, page turns, the rocking chair, her
+  speech lines; rain does not change with what she stands under (APP-SOUND).
+- Her hum (docs-hum) keeps the track's beat by its name's bpm (`bpmOf`), not by listening; its key is fixed per session
+  and does not follow the track's key (DOCS-HUM-NOP).
 
 ## Useful paths
-- Game repo: /home/kiennd/Xhouse_proj/ZooOnline (main checkout on branch `ui-v2-kit`, build worktree
-  `.claude/worktrees/ui-v2-kit`, test server env file `/home/kiennd/Xhouse_proj/grok-work/the-viec/ui-v2/.env3600` — never print).
-- Game test account of Nana on 3600: username `nana` (user id 70), `is_resident` set.
-- Outside dev's old repo (game client snapshot, earlier briefs): /home/kiennd/Xhouse_proj/battle_POC (zoobattle on GitHub).
-- Tools (not in git): `bin/mediamtx-v1.22.1/mediamtx`, `bin/ffmpeg-n8.1/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg` (NVENC; the
-  n9.1 build needs NVIDIA driver ≥ 610, this machine has 595).
-- Music: `music/*.mp3` (Suno, free to use per owner) + `music/catalog.md`.
-- Research: `docs/camera-film-research.md`, `docs/persona-research.md`.
+- Game repo (only for reference; Nana no longer runs there): /home/kiennd/Xhouse_proj/ZooOnline.
+- Tools (not in git): `bin/mediamtx-v1.22.1/`, `bin/ffmpeg-n8.1/…/bin/ffmpeg` (NVENC; the n9.1 build needs driver ≥ 610).
+- Music: `music/*.mp3` (not in git) + `music/catalog.md`; bpm per track name in `director/scripts.js` `BPM`.
+- Review renders: `docs/review/<task>/` (ogg + pictures). Research: `docs/camera-film-research.md`, `docs/persona-research.md`.
