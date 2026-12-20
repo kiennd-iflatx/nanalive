@@ -126,6 +126,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const built = full ? buildHome(home) : null;
   // a home in a bigger yard (app/src/zoo-layout.js: the new house in the Zoo yard): the yard's ground height round the house
   if (built && home.groundAt) { const own = built.heightAt; built.heightAt = (x, z) => home.groundAt(x, z, own); }
+  let lastCut = null;
   const roofFade = built ? createRoofFade(built.roofs) : null; // (stage-fix3: roofs before the lens go see-through)
   if (built) scene.add(built.root);
   else {
@@ -367,12 +368,15 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       const T = target ? new THREE.Vector3(target.x, target.y ?? 0.8, target.z) : new THREE.Vector3(nana.position.x, nana.position.y + 0.8, nana.position.z);
       const C = camera.isObject3D ? camera.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(camera.x, camera.y, camera.z);
       const r = cutaway(built.walls, home.house, C, T);
+      lastCut = r;
       for (const w of built.walls) w.group.visible = !r.hidden.includes(w.name);
       built.roof.visible = !r.roof;
       built.porchRoof.visible = !(r.roof && C.y > home.house.wallH);
       r.roofs = roofFade.update(C, T, camera.isPerspectiveCamera ? camera : null); // { house, porch, coop, shed, well: opacity }
       return r;
     },
+    /** The last cutaway's verdict { hidden, roof, camIn, tgtIn }: the live reads it to soften the outdoor light for a room view. */
+    get cut() { return lastCut; },
     roofFade, // (stage-fix3: .enabled = false shows the roofs as they are)
     night, // (stage-night: the blanket, the curtains, the moon; night.settle() puts them where they are going at once)
     setCutTarget(t) { cutTarget = t; },

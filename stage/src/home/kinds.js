@@ -55,7 +55,7 @@ function cuttingBoard() {
 function basin() { // a washstand with a basin and a jug, under the window (stage-fix3: no mirror, she looks out over it)
   return {
     size: [0.8, 0.5],
-    boxes: [B(0.8, 0.46, 0.5, 'woodDark'), B(0.84, 0.04, 0.54, 'wood', 0, 0.48), B(0.44, 0.1, 0.34, 'white', 0, 0.55, 0.02), B(0.36, 0.02, 0.26, 'water', 0, 0.59, 0.02),
+    boxes: [B(0.8, 0.46, 0.5, 'woodDark'), B(0.84, 0.04, 0.54, 'wood', 0, 0.48), B(0.44, 0.1, 0.34, 'white', 0, 0.55, 0.02), B(0.36, 0.02, 0.26, 'water', 0, 0.595, 0.02),
       B(0.1, 0.2, 0.1, 'blue', 0.3, 0.6, -0.12)],
     hooks: { water: [0, 0.6, 0.02], jug: [0.3, 0.68, -0.12] },
   };
@@ -121,7 +121,7 @@ function sideTable() { return { size: [0.4, 0.4], boxes: [B(0.4, 0.04, 0.4, 'woo
 function bookshelf() {
   const books = [];
   [0.3, 0.75, 1.2].forEach((y, r) => { for (let i = 0; i < 9; i += 1) books.push(B(0.08, 0.26 + ((i * 7 + r * 3) % 5) * 0.02, 0.22, ['red', 'blue', 'green', 'yellow', 'cream', 'purple', 'orange', 'teal', 'redDark'][(i + r * 4) % 9], -0.45 + i * 0.11, y + 0.15, 0.02)); });
-  return { size: [1.1, 0.36], boxes: [B(1.1, 1.66, 0.04, 'woodDark', 0, 0.83, -0.16), B(0.05, 1.66, 0.36, 'wood', -0.53, 0.83), B(0.05, 1.66, 0.36, 'wood', 0.53, 0.83),
+  return { size: [1.1, 0.36], boxes: [B(1.1, 1.66, 0.036, 'woodDark', 0, 0.83, -0.16), B(0.05, 1.66, 0.36, 'wood', -0.53, 0.83), B(0.05, 1.66, 0.36, 'wood', 0.53, 0.83),
     ...[0.05, 0.28, 0.73, 1.18, 1.64].map((y) => B(1.1, 0.04, 0.36, 'wood', 0, y)), ...books, B(0.14, 0.14, 0.14, 'leaf', 0.35, 1.73)], hooks: { book: [0, 0.85, 0.18] } };
 }
 function windowSeat() { // a cushioned bench under the big front window (she sits on it facing out: the camera outside sees her)

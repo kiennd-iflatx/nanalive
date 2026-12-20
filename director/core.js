@@ -432,7 +432,7 @@ export function createDirector(o = {}) {
       // the stream: never her back while she stays in place (a walk may be followed from behind); her size in the picture
       let share = 1;
       if (SCRIPT && subjId === 'nana') {
-        if (!n.moving && !n.lying && type !== 'FOLLOW' && !(extra.master && roaming(st))) {
+        if (!n.moving && !n.lying && type !== 'FOLLOW' && !(extra.master && roaming(st) && !n.act)) { // (20/12: the set's master wide was let stand behind her for the settle seconds at the sink while she washed: a back shot while she works; only before she has an act)
           const off = angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0));
           if (off > (R.backDeg || 120) - 10) return no('her back');
           if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)

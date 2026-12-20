@@ -19,3 +19,15 @@
 - ĐÃ SỬA: chat tên thô (vẫn trả lời, gọi "bạn", nhắc đặt tên đẹp 1 lần/10 phút, mọi dòng chat ghi brain.log, tên thô che). Nguyên nhân im lặng: câu trả lời chứa tên thô bị sayIsSafe chặn.
 - ĐÃ SỬA: chăn phòng ngủ (đầu hiện trên gối), bỏ khung sky + coop đêm, đom đóm không vào nhà, cắt sớm khi mèo trả lời + ẩn thẻ "đang ngủ" khi mèo nói, trí nhớ sinh nhật theo giờ VN, planMaxSec 6→8 (bt.director), sticker reflex "happy".
 - CHƯA XONG: giếng Zoo vẫn có vài lần 'covered' (10 -> 3 lần/50 s); bồn rửa WIDE sau lưng; T-pose 12:28 (không clip nào dang tay 1,3 m: nghi lúc tải lại trang 12:27); mục 9 (ánh sáng cam trong nhà).
+- 20-12 12:51: tuyết rơi ban ngày gần như không thấy (chấm game nhỏ nhạt trên trời sáng) → to/dày hơn cho live ban ngày.
+- 20-12: thời tiết đổi quá nhanh: game clock weatherAt cho đợt tuyết 5–7 phút, cách 10–15 phút (quang↔tuyết liên tục) → live cần đợt dài 20–40 phút, thưa hơn (chỉnh riêng cho live, không đụng game).
+- 20-12: Nana nói "Chiều nay nắng đẹp quá" khi sân đầy tuyết → não cần biết lớp tuyết phủ (cover), không chỉ "đang rơi gì".
+- 20-12: trong nhà Nana đứng XUYÊN bàn ăn (bàn của nhà mới/stage chưa là vật cản hoặc act ngồi bàn đặt sai chỗ); máy quay sát sau đầu. (đã giao thợ trong nhà)
+- 20-12: bồn rửa trong bếp nhấp nháy (mặt nước xanh z-fight với mặt trong/trên bồn) — giao thợ trong nhà, kiểm luôn đồ phẳng trùng mặt khác.
+
+## Đợt sửa 20/12 (nội thất + máy quay)
+- ĐÃ SỬA (trong nhà rực cam): app/src/zoo-world.js indoorLight (máy quay trong nhà: nắng ngoài trời giảm còn 40%, màu nắng/trời kéo về trắng ấm; mượt khi cắt); build.js: tường trong kem nhạt, sàn nâu đậm, đồ nội thất màu riêng (bếp sơn kem, xưởng óc chó, bàn ăn mật ong, phòng ngủ gỗ anh đào). Game không có ánh sáng trong nhà riêng để chép (chỉ ban ngày/đêm): ảnh đối chiếu cabin game ban đêm chụp không dùng được.
+- ĐÃ SỬA: bồn rửa (nước trùng mặt với thành bồn) nâng 5 mm; giá sách (lưng trùng mặt cạnh) mỏng đi.
+- ĐÃ SỬA: Nana ngồi xuyên bàn ăn/bàn viết/bàn may: ghế + điểm ngồi lùi 0,2-0,26 m (home.json), có khoảng hở giữa ngực và mặt bàn.
+- ĐÃ SỬA (chưa xem trên live): bồn rửa, cảnh WIDE sau lưng khi đang rửa: director/core.js không còn miễn luật 'her back' cho master wide khi Nana đã có act.
+- CHƯA XÁC NHẬN: giếng Zoo INSERT:covered (không dựng lại được: ở bản thử Nana không tới giếng); T-pose 12:28 (không dựng lại: sau tải trang Nana đứng ở hiên tư thế bình thường, không clip nào giữ 2 tay ngang; chỉ dance/cheer/shovel_snow lướt qua 2 khung).

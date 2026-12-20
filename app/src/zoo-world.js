@@ -234,9 +234,28 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     }
     if (hit) ffMesh.instanceMatrix.needsUpdate = true;
   }
+  // A room view (owner 20/12, many times: "trong nhà rực cam một màu"): the roof is hidden for the camera, so the outdoor sun
+  // (golden at 17:00) and the sky's hemisphere tint pour straight in and every wood tone turns the same orange. While the
+  // camera is inside, the sun is taken down and its tint pulled to a neutral warm white, the sky light made paler and
+  // steadier (the lamps' own warm light stays); it eases in and out so a cut does not pop. Done after the game's ambience,
+  // which writes these lights every frame.
+  const INDOOR = { sun: 0.4, sunTint: 0.8, hemiTint: 0.6, hemiGain: 1.12 };
+  const _sunW = new THREE.Color(0xfff3e4), _hemiW = new THREE.Color(0xf4f2f4), _grdW = new THREE.Color(0xd9d3c8);
+  let indoorK = 0;
+  function indoorLight(dt) {
+    const c = stage.cut;
+    const want = !globalThis.__noIndoorLight && c && (c.camIn || (c.tgtIn && c.roof)) ? 1 : 0;
+    indoorK += (want - indoorK) * (1 - Math.exp(-dt * 6));
+    if (indoorK < 0.003) return;
+    const k = indoorK * (1 - 0.6 * Math.min(1, Math.max(0, Ambience.night || 0))); // (at night the moon is weak already, the lamps carry)
+    const { sun, hemi } = engine;
+    sun.intensity *= 1 - (1 - INDOOR.sun) * k; sun.color.lerp(_sunW, INDOOR.sunTint * k);
+    hemi.intensity *= 1 + (INDOOR.hemiGain - 1) * k; hemi.color.lerp(_hemiW, INDOOR.hemiTint * k); hemi.groundColor.lerp(_grdW, INDOOR.hemiTint * k);
+  }
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
+    indoorLight(dt);
     keepFirefliesOutside();
     updateWater(performance.now() / 1000); // (the water's caustic net drifts: the game calls this every frame)
     if (Ambience.weather === 'snow') {

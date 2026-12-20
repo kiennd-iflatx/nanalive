@@ -13,7 +13,7 @@ const box = (w, h, d, c, x, y, z, rot) => (rot ? [w, h, d, c, x, y, z, rot] : [w
 // map-zoo (owner 20/12: the house must match the Zoo yard): the walls are built as the Zoo game's cabin is
 // (game-copy homestead/cabin.js): a dark core, rows of planks of their own length and tone outside (a stone row at the
 // foot) and lighter planks inside, a dark gap between them; never flush with the core or a frame (no flicker)
-const ZOO = { wood: [0xb7803f, 0xa87038, 0xc28a4a, 0x9e6a36], plankIn: [0xe6b774, 0xdcad6a, 0xedc182, 0xd5a564], stone: [0xa39d90, 0x948e82, 0xb0aa9c, 0x8a857a], core: 0x5b3a21 };
+const ZOO = { wood: [0xb7803f, 0xa87038, 0xc28a4a, 0x9e6a36], plankIn: [0xf0dfba, 0xe8d6ad, 0xf4e5c4, 0xe3d0a5], stone: [0xa39d90, 0x948e82, 0xb0aa9c, 0x8a857a], core: 0x5b3a21 };
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 /** A tone of a list, a little varied (paint.js vary): every plank its own. */
@@ -24,7 +24,16 @@ export function zooTone(list, k = 0.05) {
 }
 const ZOO_ROOF = [0x7e4a29, 0x88532f, 0x74432a, 0x8e5b35];
 const shade = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
-const ZOO_FLOOR = [0xc9a46e, 0xc19b66, 0xcfab76, 0xb8955f];
+const ZOO_FLOOR = [0x9b6b3e, 0x936434, 0xa4733f, 0x8a5c31]; // (owner 20/12: inside was one orange: walls pale cream, floor darker, the furniture its own tones)
+// the furniture's own wood by item, so a room is not one colour: a pale painted kitchen, a walnut workshop, honey dining set,
+// cherry bedroom; a key not named keeps the home's colour
+const K = (a, b, c, d, e) => ({ wood: a, woodDark: b, woodLight: c, plank: d, plankDark: e });
+const PAINT = K(0xece4d2, 0xb4a78c, 0xf5efe0, 0xe2d8c0, 0xc4b79c); const WALNUT = K(0x77492b, 0x54331d, 0x8f5d38, 0x82522f, 0x64401f);
+const HONEY = K(0xd39a55, 0x9a6a3a, 0xe6b878, 0xc98d4b, 0xa87238); const CHERRY = K(0xa65a3c, 0x7a3e28, 0xc2754f, 0x9a5236, 0x7a3e28);
+const OAK = K(0xc9a46e, 0x8b6a40, 0xdcbc8a, 0xbf9a62, 0x9a7a4a);
+export const ITEM_PALETTE = { counter: PAINT, cuttingBoard: PAINT, spiceShelf: PAINT, potRack: WALNUT, breadTable: HONEY, breadBoard: HONEY, diningTable: HONEY, diningChairN: HONEY, diningChairS: HONEY,
+  workbench: WALNUT, toolRack: WALNUT, sewingTable: OAK, sewingStool: OAK, yarnShelf: OAK, sideTable: OAK, bookshelf: WALNUT, windowSeat: PAINT,
+  desk: CHERRY, deskChair: CHERRY, bed: CHERRY, nightstand: CHERRY, flourSack: PAINT, honeyJars: PAINT };
 const ROW = 0.3;
 function wallBoxes(len, H, T, openings, colours) {
   const out = [];
@@ -158,8 +167,8 @@ export function buildHome(data, { material = null } = {}) {
   const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, emissive: 0x000000 });
   const root = new THREE.Group(); root.name = 'home';
   // (map-zoo: every block its own tone, a little off its colour, as the Zoo game's blocks are; the glass and lights keep theirs)
-  const jit = (list) => list.map((e) => (Array.isArray(e) ? (typeof e[3] === 'string' && !/^(glass|glow|white|ink)$/.test(e[3]) && HOME_COLOURS[e[3]] != null ? [e[0], e[1], e[2], zooTone([HOME_COLOURS[e[3]]], 0.04), ...e.slice(4)] : e) : { ...e, boxes: jit(e.boxes) }));
-  const mesh = (boxes, name, m = mat) => { const g = bake(m === mat && data.zooLook ? jit(boxes) : boxes, HOME_COLOURS, [0, 0, 0], 1); const ms = new THREE.Mesh(g, m); ms.name = name; ms.castShadow = true; ms.receiveShadow = true; return ms; };
+  const jit = (list, pal = HOME_COLOURS) => list.map((e) => (Array.isArray(e) ? (typeof e[3] === 'string' && !/^(glass|glow|white|ink)$/.test(e[3]) && pal[e[3]] != null ? [e[0], e[1], e[2], zooTone([pal[e[3]]], 0.04), ...e.slice(4)] : e) : { ...e, boxes: jit(e.boxes, pal) }));
+  const mesh = (boxes, name, m = mat, own = null) => { const pal = own ? { ...HOME_COLOURS, ...own } : HOME_COLOURS; const g = bake(m === mat && data.zooLook ? jit(boxes, pal) : boxes, pal, [0, 0, 0], 1); const ms = new THREE.Mesh(g, m); ms.name = name; ms.castShadow = true; ms.receiveShadow = true; return ms; };
   const h = data.house;
   const hp = houseParts(h);
   const walls = [];
@@ -229,7 +238,7 @@ export function buildHome(data, { material = null } = {}) {
     const y = k.absolute || k.floors ? 0 : heightAt(it.at[0], it.at[1]); // (stage-fix2: a thing that makes floors, the hill, stands on the ground, not on its own top)
     const g = new THREE.Group(); g.name = `item:${it.id}`;
     if (!k.absolute) { g.position.set(it.at[0], y, it.at[1]); g.rotation.y = it.rot || 0; }
-    if (k.boxes.length) g.add(mesh(k.boxes, `item:${it.id}:mesh`));
+    if (k.boxes.length) g.add(mesh(k.boxes, `item:${it.id}:mesh`, mat, ITEM_PALETTE[it.id]));
     if (k.roof?.length) { const rm = mesh(k.roof, `item:${it.id}:roof`); g.add(rm); roofs.push({ name: it.id, object: rm }); } // (stage-fix3: fades before the lens, roofs.js)
     root.add(g);
     const M = k.absolute ? new THREE.Matrix4() : itemMatrix(it, y);
