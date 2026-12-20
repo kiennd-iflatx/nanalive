@@ -8,6 +8,8 @@
 // A pose: { Bone: [x°, y°, z°] } (Euler XYZ in the bone's rest frame, rig.js conventions); a bone not named is at rest.
 // Left and right: L(...) writes the left side, mirror() gives the right.
 
+import { DANCE_CLIPS } from './dances.js';
+
 const SIDE = { Left: 'Right', Right: 'Left' };
 export function mirror(pose) {
   const out = {};
@@ -583,5 +585,6 @@ clip('blow_fire', 'thổi lửa', 'chore', 2.2, cycle(2.2, [
 ]), { loop: true, root: cycle(2.2, [[0, KNEEL_Y, -0.4], [0, KNEEL_Y - 0.04, -0.34], [0, KNEEL_Y, -0.42]]), face: 'focus' });
 void HOLD_LOW;
 
+C.push(...DANCE_CLIPS); // (donations: the dances, one clip each: dances.js)
 export const CLIPS = Object.fromEntries(C.map((c) => [c.name, { then: c.loop ? 'hold' : c.then || 'back', ...c }]));
 export const CLIP_NAMES = Object.keys(CLIPS);
