@@ -204,7 +204,7 @@ export class Visitors {
     const spot = this.pickSpot(v, v.role, groups);
     if (!spot || spot === v.spot) return;
     v.spot = spot;
-    this.send({ op: 'visitor', action: 'goto', id: v.id, spot });
+    this.send({ op: 'visitor', action: 'goto', vid: v.id, spot });
   }
 
   // ---------- the chat ----------
@@ -260,8 +260,8 @@ export class Visitors {
     this.present.set(v.id, v);
     this.stats.entered += 1;
     const soft = this.soft();
-    this.send({ op: 'visitor', action: 'enter', id: v.id, name: v.name, platform: v.platform, look: v.look, role, ...(soft ? { soft: true } : {}) });
-    this.send({ op: 'visitor', action: 'role', id: v.id, role });
+    this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role, ...(soft ? { soft: true } : {}) });
+    this.send({ op: 'visitor', action: 'role', vid: v.id, role });
     this.place(v, this.storyFor ? ['campfire'] : null);
     this.L.journal(now, { kind: 'visitor_enter', who: v.name, role, n: this.present.size, platform: v.platform });
     if (this.live.on('records')) this.live.records.peak?.('visitorsAtOnce', this.present.size);
@@ -277,7 +277,7 @@ export class Visitors {
     if (!this.present.has(v.id)) return;
     this.present.delete(v.id);
     this.stats.left += 1;
-    this.send({ op: 'visitor', action: 'leave', id: v.id });
+    this.send({ op: 'visitor', action: 'leave', vid: v.id });
     this.duoQueue = this.duoQueue.filter((d) => d.id !== v.id);
     this.invites = this.invites.filter((x) => x.id !== v.id);
     this.L.journal(now, { kind: 'visitor_leave', who: v.name, why, n: this.present.size });
@@ -286,7 +286,7 @@ export class Visitors {
 
   setRole(v, role, now) {
     v.role = role;
-    this.send({ op: 'visitor', action: 'role', id: v.id, role });
+    this.send({ op: 'visitor', action: 'role', vid: v.id, role });
     if (!this.storyFor) this.place(v);
     if (role === 'helper' && !v.invited) this.invites.push({ id: v.id, at: now });
   }
@@ -301,7 +301,7 @@ export class Visitors {
     if (!t || now - v.bubbleAt < this.S.bubbleGapSec * 1000) return;
     v.bubbleAt = now;
     const max = this.S.bubbleMaxChars;
-    this.send({ op: 'visitor', action: 'say', id: v.id, text: t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t, ...(this.soft() ? { soft: true } : {}) });
+    this.send({ op: 'visitor', action: 'say', vid: v.id, text: t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t, ...(this.soft() ? { soft: true } : {}) });
   }
 
   // ---------- her lines ----------
@@ -364,7 +364,7 @@ export class Visitors {
     if (now - v.cmdAt < this.S.cmdGapSec * 1000) { L.nodAck(now); return true; }
     v.cmdAt = now;
     if (cmd === 'hug' || cmd === 'highfive' || cmd === 'wave') {
-      this.send({ op: 'visitor', action: 'emote', id: v.id, emote: cmd, ...(this.soft() ? { soft: true } : {}) });
+      this.send({ op: 'visitor', action: 'emote', vid: v.id, emote: cmd, ...(this.soft() ? { soft: true } : {}) });
       this.sayLine(cmd, v);
       L.director.sticker(cmd === 'hug' ? 'loving' : 'happy', now);
       L.journal(now, { kind: 'visitor_touch', who: v.name, what: cmd });
@@ -416,7 +416,7 @@ export class Visitors {
       L.side.request.push({ tree: 'perform', act: 'life_dance', who: v.from, title: `Nhảy cùng ${v.name}`, topic: null, at: now, dance: null });
       this.sayLine('dance', v);
     } else {
-      this.send({ op: 'visitor', action: 'emote', id: v.id, emote: 'dance', ...(this.soft() ? { soft: true } : {}) });
+      this.send({ op: 'visitor', action: 'emote', vid: v.id, emote: 'dance', ...(this.soft() ? { soft: true } : {}) });
       this.sayLine('danceWatch', v);
     }
     L.journal(now, { kind: 'visitor_dance', who: v.name, nana: can });
@@ -425,7 +425,7 @@ export class Visitors {
   /** she dances (the dance op): the whole yard dances */
   onNanaDance() {
     if (!this.on()) return;
-    for (const v of this.present.values()) if (this.duo?.id !== v.id) this.send({ op: 'visitor', action: 'emote', id: v.id, emote: 'dance' });
+    for (const v of this.present.values()) if (this.duo?.id !== v.id) this.send({ op: 'visitor', action: 'emote', vid: v.id, emote: 'dance' });
   }
 
   // ---------- the page, the loop ----------
@@ -445,9 +445,9 @@ export class Visitors {
     if (!this.on()) return;
     for (const v of this.present.values()) {
       v.arrived = false;
-      this.send({ op: 'visitor', action: 'enter', id: v.id, name: v.name, platform: v.platform, look: v.look, role: v.role });
-      this.send({ op: 'visitor', action: 'role', id: v.id, role: v.role });
-      if (v.spot) this.send({ op: 'visitor', action: 'goto', id: v.id, spot: v.spot });
+      this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role: v.role });
+      this.send({ op: 'visitor', action: 'role', vid: v.id, role: v.role });
+      if (v.spot) this.send({ op: 'visitor', action: 'goto', vid: v.id, spot: v.spot });
     }
   }
 

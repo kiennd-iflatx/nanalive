@@ -372,7 +372,7 @@ export class BtLayer {
   pageOp(a, owner = {}) {
     if (a.op === 'wear') { this.wear.choose({ item: a.item || null, plain: !a.item, who: owner.side?.who || null }); return; }
     if (a.op === 'dance') { this.b.queue.push({ op: 'dance', ...(a.id ? { id: a.id } : {}), sec: a.sec || 12 }); this.bodyGen += 1; this.lastDanceOp = { id: a.id || null, at: this.now() }; if (this.live?.visitorsOn()) this.live.visitors.onNanaDance(); return; } // (visitors: the whole yard dances)
-    if (a.op === 'duo') { const d = owner.side?.duo; if (d && this.live?.visitorsOn() && this.live.visitors.get(d.id)) { this.b.queue.push({ op: 'duo', kind: d.kind, id: d.id, sec: d.sec }); this.bodyGen += 1; } return; } // (visitors: hold hands / piggyback, trees/duo.json)
+    if (a.op === 'duo') { const d = owner.side?.duo; if (d && this.live?.visitorsOn() && this.live.visitors.get(d.id)) { this.b.queue.push({ op: 'duo', kind: d.kind, vid: d.id, sec: d.sec }); this.bodyGen += 1; } return; } // (visitors: hold hands / piggyback, trees/duo.json)
     if (a.op === 'fx') this.b.queue.push({ op: 'fx', kind: a.kind, sec: a.sec || 4 });
     if (a.op === 'pet_call') this.b.queue.push({ op: 'pet_call', animal: a.animal === 'dog' ? 'dog' : 'cat' });
   }

@@ -43,13 +43,13 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // and stays there a while, before she pets it (bt/perform.js: the pet asks).
 export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
 // (visitors wave 1, docs/VISITORS.md) viewers as visitors in Nana's home (brain/src/bt/live/visitors.js):
-// visitor {action, id, name?, platform?, look?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
+// visitor {action, vid, name?, platform?, look?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
 // platform mark, look = a fixed look index from their id), leave (waves, walks out), goto (a visitor spot of
 // stage/data/visitor-spots.json), role (helper | chat | wander), say (a short bubble over the head, filtered; soft = at night,
-// tiptoe and whisper), emote (wave hug highfive cheer bow dance). duo {kind, id, sec}: Nana and one visitor together (holdhands:
+// tiptoe and whisper), emote (wave hug highfive cheer bow dance). duo {kind, vid, sec}: Nana and one visitor together (holdhands:
 // she leads them round the yard; piggyback), the body is the page's for sec. say {to}: the visitor id her line answers (her
-// bubble shows "@name"). page -> brain: event visitor {action: arrived | left | near, id}. NOTE: in visitor / duo the
-// command's `id` IS the visitor id (the contract); both are light ops, so their done (if any) only matters as 'unknown op'.
+// bubble shows "@name"). page -> brain: event visitor {action: arrived | left | near, id}. In visitor / duo the visitor id is
+// `vid` (the command's own `id` stays the command id, so its done matches; the page reads vid ?? id).
 export const VISITOR_ACTIONS = ['enter', 'leave', 'goto', 'role', 'say', 'emote'];
 export const VISITOR_ROLES = ['helper', 'chat', 'wander'];
 export const VISITOR_EMOTES = ['wave', 'hug', 'highfive', 'cheer', 'bow', 'dance'];
@@ -233,8 +233,8 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
     }
     case 'visitor': {
       if (!VISITOR_ACTIONS.includes(fields.action)) throw new Error(`unknown visitor action ${fields.action}`);
-      const id = vid(fields.id); if (!id) throw new Error('visitor without id');
-      c.action = fields.action; c.id = id;
+      const id = vid(fields.vid ?? fields.id); if (!id) throw new Error('visitor without vid');
+      c.action = fields.action; c.vid = id;
       if (c.action === 'enter') {
         c.name = String(fields.name || 'Guest').replace(/[<>]/g, '').slice(0, 24) || 'Guest';
         c.platform = VISITOR_PLATFORMS.includes(fields.platform) ? fields.platform : 'dev';
@@ -250,8 +250,8 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
     }
     case 'duo': {
       if (!DUO_KINDS.includes(fields.kind)) throw new Error(`unknown duo ${fields.kind}`);
-      const id = vid(fields.id); if (!id) throw new Error('duo without id');
-      c.kind = fields.kind; c.id = id; c.sec = Math.max(3, Math.min(30, Math.round(num(fields.sec) ?? 10)));
+      const id = vid(fields.vid ?? fields.id); if (!id) throw new Error('duo without vid');
+      c.kind = fields.kind; c.vid = id; c.sec = Math.max(3, Math.min(30, Math.round(num(fields.sec) ?? 10)));
       break;
     }
     case 'pet_call': c.animal = PETS.includes(fields.animal) ? fields.animal : 'cat'; break;

@@ -29,11 +29,11 @@ test('the first chat brings a viewer in, with a fixed look and id from their uid
   const e = enters(vis());
   assert.equal(e.length, 1);
   assert.equal(e[0].name, 'Bin'); assert.equal(e[0].platform, 'yt');
-  assert.equal(e[0].id, visitorIdOf('youtube:uid-Bin')); assert.equal(e[0].look, lookOf('youtube:uid-Bin', 24));
+  assert.equal(e[0].vid, visitorIdOf('youtube:uid-Bin')); assert.equal(e[0].look, lookOf('youtube:uid-Bin', 24));
   assert.ok(Number.isInteger(e[0].look) && e[0].look >= 0 && e[0].look < 24);
-  assert.ok(vis().some((c) => c.action === 'role' && c.id === e[0].id), 'role');
-  assert.ok(vis().some((c) => c.action === 'goto' && c.id === e[0].id && c.spot), 'goto a spot');
-  assert.ok(vis().some((c) => c.action === 'say' && c.id === e[0].id && c.text === 'chào Nana'), 'the line as a bubble');
+  assert.ok(vis().some((c) => c.action === 'role' && c.vid === e[0].vid), 'role');
+  assert.ok(vis().some((c) => c.action === 'goto' && c.vid === e[0].vid && c.spot), 'goto a spot');
+  assert.ok(vis().some((c) => c.action === 'say' && c.vid === e[0].vid && c.text === 'chào Nana'), 'the line as a bubble');
   yt('Bin', 'Nana ơi hôm nay trời đẹp ghê');
   await sim.advance(1000);
   assert.equal(enters(vis()).length, 1, 'no second enter while in');
@@ -44,7 +44,7 @@ test('the first chat brings a viewer in, with a fixed look and id from their uid
   yt('Bin (đổi tên)', 'tui quay lại nè', 'uid-Bin');
   await sim.advance(1000);
   const again = enters(vis(from));
-  assert.equal(again.length, 1); assert.equal(again[0].id, e[0].id); assert.equal(again[0].look, e[0].look);
+  assert.equal(again.length, 1); assert.equal(again[0].vid, e[0].vid); assert.equal(again[0].look, e[0].look);
   // the channel's own account and the channel owner never come in
   const f2 = sim.now();
   sim.send({ t: 'event', kind: 'chat', from: 'nanalivefarm', text: 'test', src: 'twitch', uid: 'self1' });
@@ -82,7 +82,7 @@ test('at most max visitors: the rest wait at the gate (one "full house" line), c
   sim.chat('P3', '!leave');
   await sim.advance(1500);
   const l = leaves(vis(from));
-  assert.equal(l.length, 1); assert.equal(l[0].id, visitorIdOf('dev:p3'));
+  assert.equal(l.length, 1); assert.equal(l[0].vid, visitorIdOf('dev:p3'));
   const e = enters(vis(from));
   assert.equal(e.length, 1); assert.equal(e[0].name, 'P10');
   assert.equal(V.count(), 10); assert.equal(V.gate.length, 2);
@@ -138,7 +138,7 @@ test('her answer to a visitor carries `to` = their id (a greeting, a compliment,
   await sim.start(); await sim.advance(3000);
   sim.chat('Tom', 'Nana dễ thương quá');
   await sim.advance(20e3);
-  const id = enters(vis())[0].id;
+  const id = enters(vis())[0].vid;
   const says = sim.cmds().filter((c) => c.op === 'say' && c.to);
   assert.ok(says.length >= 1 && says.every((c) => c.to === id), JSON.stringify(sim.cmds().filter((c) => c.op === 'say')));
   const from = sim.now();
@@ -157,7 +157,7 @@ test('commands: hug / highfive / wave are emotes, holding hands is a duo of 20 s
   sim.chat('A', '!hug'); sim.chat('B', 'high five!'); sim.chat('C', 'vẫy tay đi');
   await sim.advance(1000);
   const em = vis().filter((c) => c.action === 'emote');
-  assert.deepEqual(em.map((c) => [c.id, c.emote]).sort(), [[id('A'), 'hug'], [id('B'), 'highfive'], [id('C'), 'wave']].sort());
+  assert.deepEqual(em.map((c) => [c.vid, c.emote]).sort(), [[id('A'), 'hug'], [id('B'), 'highfive'], [id('C'), 'wave']].sort());
   // holding hands: A now, B waits (a line), B after A's duo ends
   await sim.advance(10e3);
   const f1 = sim.now();
@@ -170,10 +170,10 @@ test('commands: hug / highfive / wave are emotes, holding hands is a duo of 20 s
   await sim.advance(15e3);
   assert.ok(sim.cmds(f1).some((c) => c.op === 'say' && /hai tay|two hands|tới bạn|you're next/i.test(c.text)), `the wait line: ${sim.cmds(f1).filter((c) => c.op === 'say').map((c) => c.text)}`);
   const d1 = sim.cmds(f1).filter((c) => c.op === 'duo');
-  assert.deepEqual(d1.map((c) => [c.kind, c.id, c.sec]), [['holdhands', id('A'), 20]]);
+  assert.deepEqual(d1.map((c) => [c.kind, c.vid, c.sec]), [['holdhands', id('A'), 20]]);
   await sim.advance(90e3, () => sim.cmds(f1).filter((c) => c.op === 'duo').length >= 2);
   const d2 = sim.cmds(f1).filter((c) => c.op === 'duo');
-  assert.deepEqual(d2.map((c) => c.id), [id('A'), id('B')], 'B after A');
+  assert.deepEqual(d2.map((c) => c.vid), [id('A'), id('B')], 'B after A');
   assert.ok(d2[1].at - d2[0].at >= 20e3, 'never two at once');
   // piggyback: 10 s
   await sim.advance(60e3);
@@ -190,7 +190,7 @@ test('commands: hug / highfive / wave are emotes, holding hands is a duo of 20 s
   await sim.advance(1000);
   const dances = sim.cmds(f3).filter((c) => c.op === 'visitor' && c.action === 'emote' && c.emote === 'dance');
   assert.ok(sim.cmds(f3).some((c) => c.op === 'dance'), 'she dances');
-  assert.equal(new Set(dances.map((c) => c.id)).size, 3, 'everyone dances');
+  assert.equal(new Set(dances.map((c) => c.vid)).size, 3, 'everyone dances');
 });
 
 test('spam bots never come in; a rude name is "Guest"; rude words never show as a bubble', async () => {
@@ -278,12 +278,12 @@ test('a 2-hour sim: 15 chatters come and go over time (enters, leaves, the gate 
     if (m % 10 === 9) log.push(`min ${m + 1}: in ${V.count()} gate ${V.gate.length} (entered ${V.stats.entered}, left ${V.stats.left})`);
   }
   const e = enters(vis()); const l = leaves(vis());
-  const summary = [`enters ${e.length} (distinct ${new Set(e.map((c) => c.id)).size}), leaves ${l.length}, most in at once ${maxIn}, most at the gate ${maxGate}, queued in all ${V.stats.queued}`, ...log];
+  const summary = [`enters ${e.length} (distinct ${new Set(e.map((c) => c.vid)).size}), leaves ${l.length}, most in at once ${maxIn}, most at the gate ${maxGate}, queued in all ${V.stats.queued}`, ...log];
   t.diagnostic(summary.join('\n'));
   console.log(`[visitors sim 2h]\n${summary.join('\n')}`);
   assert.ok(maxIn <= 10);
   assert.ok(maxGate >= 1, 'the rush filled the yard: some waited at the gate');
-  assert.equal(new Set(e.map((c) => c.id)).size, 15, 'all 15 came in at some time');
+  assert.equal(new Set(e.map((c) => c.vid)).size, 15, 'all 15 came in at some time');
   assert.equal(V.count(), 0, 'everyone gone at the end'); assert.equal(V.gate.length, 0);
   assert.equal(e.length, l.length);
 });
@@ -311,8 +311,8 @@ test('the page\'s visitor events (arrived / near / left) and a page reload; visi
   const from = sim.now();
   sim.send({ t: 'hello', who: 'nana' });
   await sim.advance(1000);
-  assert.deepEqual(enters(sim.cmds(from).filter((c) => c.op === 'visitor')).map((c) => c.id).sort(), [b.id, m.id].sort());
-  assert.ok(sim.cmds(from).some((c) => c.op === 'visitor' && c.action === 'goto' && c.id === b.id && c.spot === b.spot));
+  assert.deepEqual(enters(sim.cmds(from).filter((c) => c.op === 'visitor')).map((c) => c.vid).sort(), [b.id, m.id].sort());
+  assert.ok(sim.cmds(from).some((c) => c.op === 'visitor' && c.action === 'goto' && c.vid === b.id && c.spot === b.spot));
   // the page lost one (walked out): gone here too, no leave sent back
   const f2 = sim.now();
   sim.send({ t: 'event', kind: 'visitor', action: 'left', id: m.id });

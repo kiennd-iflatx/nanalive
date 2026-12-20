@@ -51,17 +51,18 @@ test('brain commands have the protocol shape', () => {
 });
 
 test('(visitors wave 1) visitor / duo commands, say.to, the page\'s visitor events', () => {
-  assert.deepEqual(makeCmd('visitor', { action: 'enter', id: 'v1abc', name: 'Bin', platform: 'yt', look: 7, role: 'helper' }, 'c1'), { t: 'cmd', id: 'v1abc', op: 'visitor', action: 'enter', name: 'Bin', platform: 'yt', look: 7, role: 'helper' });
-  assert.deepEqual(makeCmd('visitor', { action: 'enter', id: 'v2', name: '<b>Mai</b>', platform: 'myspace', look: 5000 }, 'c'), { t: 'cmd', id: 'v2', op: 'visitor', action: 'enter', name: 'bMai/b', platform: 'dev', look: 999 });
-  assert.deepEqual(makeCmd('visitor', { action: 'leave', id: 'v1' }), { t: 'cmd', id: 'v1', op: 'visitor', action: 'leave' });
-  assert.deepEqual(makeCmd('visitor', { action: 'goto', id: 'v1', spot: 'porch_steps_1' }), { t: 'cmd', id: 'v1', op: 'visitor', action: 'goto', spot: 'porch_steps_1' });
-  assert.deepEqual(makeCmd('visitor', { action: 'role', id: 'v1', role: 'boss' }), { t: 'cmd', id: 'v1', op: 'visitor', action: 'role', role: 'wander' });
+  assert.deepEqual(makeCmd('visitor', { action: 'enter', vid: 'v1abc', name: 'Bin', platform: 'yt', look: 7, role: 'helper' }, 'c1'), { t: 'cmd', id: 'c1', op: 'visitor', action: 'enter', vid: 'v1abc', name: 'Bin', platform: 'yt', look: 7, role: 'helper' });
+  assert.deepEqual(makeCmd('visitor', { action: 'enter', vid: 'v2', name: '<b>Mai</b>', platform: 'myspace', look: 5000 }, 'c'), { t: 'cmd', id: 'c', op: 'visitor', action: 'enter', vid: 'v2', name: 'bMai/b', platform: 'dev', look: 999 });
+  const auto = makeCmd('visitor', { action: 'leave', vid: 'v1' }); assert.ok(auto.id && auto.id !== 'v1', 'the command keeps its own id (its done matches)'); assert.equal(auto.vid, 'v1');
+  assert.deepEqual(makeCmd('visitor', { action: 'leave', vid: 'v1' }, 'c3'), { t: 'cmd', id: 'c3', op: 'visitor', action: 'leave', vid: 'v1' });
+  assert.deepEqual(makeCmd('visitor', { action: 'goto', vid: 'v1', spot: 'porch_steps_1' }, 'c4'), { t: 'cmd', id: 'c4', op: 'visitor', action: 'goto', vid: 'v1', spot: 'porch_steps_1' });
+  assert.deepEqual(makeCmd('visitor', { action: 'role', vid: 'v1', role: 'boss' }, 'c5'), { t: 'cmd', id: 'c5', op: 'visitor', action: 'role', vid: 'v1', role: 'wander' });
   assert.deepEqual(makeCmd('visitor', { action: 'say', id: 'v1', text: 'x'.repeat(200), soft: true }).text.length, 80);
   assert.equal(makeCmd('visitor', { action: 'say', id: 'v1', text: 'hi', soft: true }).soft, true);
-  assert.deepEqual(makeCmd('visitor', { action: 'emote', id: 'v1', emote: 'hug' }), { t: 'cmd', id: 'v1', op: 'visitor', action: 'emote', emote: 'hug' });
+  assert.deepEqual(makeCmd('visitor', { action: 'emote', vid: 'v1', emote: 'hug' }, 'c6'), { t: 'cmd', id: 'c6', op: 'visitor', action: 'emote', vid: 'v1', emote: 'hug' });
   assert.equal(makeCmd('visitor', { action: 'emote', id: 'v1', emote: 'kick' }).emote, 'wave');
-  for (const bad of [{ action: 'fly', id: 'v1' }, { action: 'enter' }, { action: 'enter', id: 'a b' }, { action: 'goto', id: 'v1' }, { action: 'say', id: 'v1', text: '  ' }]) assert.throws(() => makeCmd('visitor', bad), JSON.stringify(bad));
-  assert.deepEqual(makeCmd('duo', { kind: 'holdhands', id: 'v1', sec: 20 }), { t: 'cmd', id: 'v1', op: 'duo', kind: 'holdhands', sec: 20 });
+  for (const bad of [{ action: 'fly', id: 'v1' }, { action: 'enter' }, { action: 'enter', vid: 'a b' }, { action: 'goto', id: 'v1' }, { action: 'say', id: 'v1', text: '  ' }]) assert.throws(() => makeCmd('visitor', bad), JSON.stringify(bad));
+  assert.deepEqual(makeCmd('duo', { kind: 'holdhands', vid: 'v1', sec: 20 }, 'c7'), { t: 'cmd', id: 'c7', op: 'duo', kind: 'holdhands', vid: 'v1', sec: 20 });
   assert.equal(makeCmd('duo', { kind: 'piggyback', id: 'v1', sec: 500 }).sec, 30);
   assert.throws(() => makeCmd('duo', { kind: 'kiss', id: 'v1' }));
   assert.equal(makeCmd('say', { text: 'hi', reply: true, to: 'v1abc' }).to, 'v1abc');
