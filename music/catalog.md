@@ -8,11 +8,11 @@ Suno: tải 19–20/12 từ suno.com/me. YouTube Audio Library: không cần ghi
 
 | File | Title | Set | License | Scenes | E | LUFS | Dur | Fav | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| rain-paper-window-1-835de7e3.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | chill rain evening night | 1 | -15.3 | 5:59 |  | shakuhachi, drone ấm, chuông chùa xa, nam hum trầm hoà sáo, 56 BPM, trang nghiêm yên; camera: cận tay/mặt, giữ lâu |
-| rain-paper-window-2-3a8870d1.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | chill rain evening night study | 1 | -16.2 | 5:59 |  | như trên, reverb sương rộng; camera: như trên |
-| rain-paper-window-3-252fc55e.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | study chill rain | 1 | -16.5 | 5:59 |  | như trên, nam hum crooning legato, điệp khúc đôi giọng; camera: trung cảnh, đẩy chậm |
-| rain-paper-window-4-4d321096.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | kitchen study day rain | 2 | -16.6 | 5:59 |  | nam hum ngắt nhịp staccato, thì thầm giữa câu; camera: cận đồ vật |
-| rain-paper-window-5.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain night sleep evening | 1 | -16.1 | 5:59 |  | (bản nữ: koto dẫn, shakuhachi đáp xa, mưa, pad ấm, nữ hum, 60 BPM) — chưa đối chiếu id; camera: toàn cảnh nhà búp bê ↔ cận |
+| rain-paper-window-1-835de7e3.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain | 1 | -15.3 | 5:59 |  | shakuhachi, drone ấm, chuông chùa xa, nam hum trầm hoà sáo, 56 BPM, trang nghiêm yên; camera: cận tay/mặt, giữ lâu |
+| rain-paper-window-2-3a8870d1.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain | 1 | -16.2 | 5:59 |  | như trên, reverb sương rộng; camera: như trên |
+| rain-paper-window-3-252fc55e.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain | 1 | -16.5 | 5:59 |  | như trên, nam hum crooning legato, điệp khúc đôi giọng; camera: trung cảnh, đẩy chậm |
+| rain-paper-window-4-4d321096.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain | 2 | -16.6 | 5:59 |  | nam hum ngắt nhịp staccato, thì thầm giữa câu; camera: cận đồ vật |
+| rain-paper-window-5.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain | 1 | -16.1 | 5:59 |  | (bản nữ: koto dẫn, shakuhachi đáp xa, mưa, pad ấm, nữ hum, 60 BPM) — chưa đối chiếu id; camera: toàn cảnh nhà búp bê ↔ cận |
 | voice-mountain-mist-1-c0035abe.mp3 | Voice in the Mountain Mist | suno-mist | Suno (của chủ nhân) | night evening sleep | 1 | -14.9 | 5:59 |  | đêm, sương núi, nữ vocalise xa giọng trầm, huyền bí, buồn ngủ, 58 BPM; camera: toàn cảnh rộng, xoay chậm |
 | drifting-moonlight-sleep-1-22b22cb6.mp3 | Drifting Into Moonlight Sleep | suno-moonlight | Suno (của chủ nhân) | sleep night | 1 | -14.3 | 3:43 |  | điện ảnh: shakuhachi + string pad, cello vào giữa bài rồi tắt, nữ hum cao, 70 BPM; camera: đẩy máy rất chậm, mờ dần tối |
 | garden-nocturne-1-edd3fa4a.mp3 | Garden Nocturne | suno-garden-nocturne | Suno (của chủ nhân) | sunset evening rain snow chill | 2 | -14.1 | 4:49 | 1 | new age/neoclassical: violin solo da diết, piano, đàn dây, sáo low whistle, 66 BPM, buồn rồi ấm, cao trào mềm (chủ nhân chọn bản 4:49); camera: rộng, trôi chậm, trời chiều |
