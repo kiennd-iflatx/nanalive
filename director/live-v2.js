@@ -91,10 +91,10 @@ export function nightFrames(data, weather = 'clear', spots = null) {
     { key: 'houseSide', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.8, 3.2], fov: 40, side: -Math.PI / 3, sideK: 120, hold, free, drift, outside },
   ];
   const spot = (key, id, d) => { const a = item(id); if (a) out.push({ key, at: { x: a[0], y: 1, z: a[1] }, pts: [{ x: a[0], y: 0.6, z: a[1] }], dist: d, heights: [1.4, 2], fov: 40, hold, free, drift, outside }); };
-  spot('yardBeds', 'bed_2', [7, 10]); spot('pond', 'pond', [7, 10]); spot('well', 'well', [5, 8]);
+  spot('pond', 'pond', [7, 10]); // (the well and the yard beds read poorly from a low lens: dropped, 20/12)
   // the HIGH farm view (the Zoo game's own angle: from high and far over the yard, the whole farm, the house's lit
   // windows, the fireflies and the sky); the lens high outside: the stage keeps the roof and the walls (pose.cutAt)
-  out.push({ ...farmHigh(data), hold, key: 'farmHigh' });
+  out.push({ ...farmHigh(data), hold: [60, 90], key: 'farmHigh' }); // (the whole farm from high: held longer than the low pictures)
   if (weather === 'rain') out.push({ key: 'roofRain', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0, sideK: 120, hold, free, drift, outside }, { key: 'roofRain2', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0.6, sideK: 120, hold, free, drift, outside });
   return out;
 }
@@ -112,6 +112,14 @@ export function farmHigh(data) {
   return { key: 'farmHigh', high: true, at: { x: cx, y: 0, z: h.z1 + 7 }, look: { x: cx, y: 0, z: h.z1 + 7 },
     pts: [{ x: cx - 6, y: 0, z: h.z1 + 4 }, { x: cx + 6, y: 0, z: h.z1 + 4 }, { x: cx, y: 0, z: h.z1 + 11 }],
     dist: [11, 17], heights: [8, 12], fov: 44, hold: [15, 25], free: true, drift: 1, houseMax: 0.2 };
+}
+/** The DAY's whole-farm overview: higher and farther than farmHigh, the house, the yard and the paths in the picture, Nana small but findable (herMin), 20–30 s. */
+export function farmOverview(data) {
+  const h = data && data.house; if (!h) return null;
+  const cx = (h.x0 + h.x1) / 2;
+  return { key: 'farmOverview', high: true, at: { x: cx, y: 0, z: h.z1 + 9 }, look: { x: cx, y: 0, z: h.z1 + 9 },
+    pts: [{ x: cx - 8, y: 0, z: h.z1 + 3 }, { x: cx + 8, y: 0, z: h.z1 + 3 }, { x: cx - 6, y: 0, z: h.z1 + 15 }, { x: cx + 6, y: 0, z: h.z1 + 15 }],
+    dist: [18, 28], heights: [14, 20], fov: 46, hold: [20, 30], free: true, drift: 1, houseMax: 0.25, herMin: 0.012 };
 }
 export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
   const n = stage.nana; const p = n.position;
@@ -136,7 +144,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
     house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH, ridge: house.ridge, porch: house.porch || null } : null, // (indoors the camera stays near it: core.js indoorOut)
     nightFrames: lying ? nightFrames(stage.data, weather, stage.spots) : null, // (asleep: the director films the night home, not her face)
-    highFrame: farmHigh(stage.data), weather, // (the game's high wide of the farm; a weather change opens on it)
+    highFrame: farmHigh(stage.data), overviewFrame: farmOverview(stage.data), weather, // (the game's high wide of the farm; a weather change opens on it)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
     groundAt: typeof stage.heightAt === 'function' ? (x, z) => stage.heightAt(x, z) : null, // (the lens never under a slope)
   };

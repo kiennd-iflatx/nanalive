@@ -673,20 +673,44 @@ export function createDirector(o = {}) {
       ...(SCRIPT ? { bar, act: st.nana.act || null, job: jobKind(), moving: !!st.nana.moving, ...ended, ...(c.master ? { master: true } : {}), ...(c.lead ? { lead: true } : {}), ...(c.world ? { world: c.world } : {}) } : {}), ...(extra.log || {}) });
   }
 
+  /**
+   * A held shot never freezes (R.holdDrift: a table per shot type, off with holdDrift:null): the lens turns a few degrees
+   * round the picture's centre and goes a little in or out over the hold (rate = total / hold), eased in over 3 s. Each step
+   * ahead is tested (the lens near a trunk / wall, the ground, a new shot's own limits): a blocked way stops it for the shot.
+   */
+  function holdDrift(st, dt, subj, spec) {
+    const tb = R.holdDrift; if (!tb || !(dt > 0) || trans) return;
+    const dc = tb[cur.world ? 'EST' : cur.type]; if (!dc) return;
+    if (cur.orbit && (cur.orbit.on || cur.orbit.stuck)) return; // (the stream's own walk round her)
+    const d = cur.hd || (cur.hd = { acc: 0, sign: stats.cuts % 2 ? 1 : -1, stuck: false, checkAt: 0 });
+    if (d.stuck) return;
+    const k = cur.world ? (cur.drift ? cur.drift.k : 1) : 1, deg = dc.deg * k, dol = (dc.dolly || 0) * k;
+    if (d.acc > deg * 1.3 + 0.01) return;
+    const hold = Math.max(cur.holdTarget || 0, 10), ramp = Math.min(1, (T - cur.at) / 3);
+    const f = cur.world ? cur.pose.target : (cur.pose0.focus || focusOf(spec, subj)), c = { x: f.x, z: f.z };
+    const step = d.sign * (deg / hold) * ramp * dt * Math.PI / 180, sc = 1 - d.sign * (dol / hold) * ramp * dt;
+    const at = (P, n) => { const r = rotY(P, c, step * n); return { x: c.x + (r.x - c.x) * Math.pow(sc, n), y: r.y, z: c.z + (r.z - c.z) * Math.pow(sc, n) }; };
+    if (T >= d.checkAt) { // (the way ahead, 2 s on, a few times a second)
+      d.checkAt = T + 0.25;
+      const ahead = at(cur.pose.pos, 2 / dt), pose = { ...cur.pose, pos: ahead };
+      let bad = sight && typeof sight.near === 'function' && sight.near(ahead, 0.5);
+      if (!bad && R.groundClear != null && typeof st.groundAt === 'function' && ahead.y < st.groundAt(ahead.x, ahead.z) + R.groundClear) bad = true;
+      if (!bad && !cur.world && subj) bad = orbitTest(pose, subj, st) || bad;
+      if (bad) { d.stuck = true; return; }
+    }
+    d.acc += Math.abs(step) * 180 / Math.PI;
+    const P = at(cur.pose.pos, 1);
+    cur.pose.pos = P;
+    if (cur.world) { if (cur.pose.cutAt) { cur.pose.cutAt.x = P.x; cur.pose.cutAt.z = P.z; } }
+    else if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: at(cur.pose0.pos, 1) };
+  }
   /** Keep the current shot's camera moving as its shot moves (pan, push, track). */
   function move(st, dt) {
     if (!cur) return;
     const spec = cur.spec || S[cur.type], subj = personById(st, cur.subject) || st.nana;
     if (cur.type === 'EST' && st.indoor && !SCRIPT) return; // the dollhouse frame stays on the room
-    if (cur.world) { // (a world beat holds its own frame: the chimney, the line; the night home's pictures glide slowly sideways)
-      if (cur.drift && dt > 0) {
-        const P = cur.pose.pos, Tg = cur.pose.target, dx = Tg.x - P.x, dz = Tg.z - P.z, L = Math.hypot(dx, dz) || 1;
-        const v = (R.driftK || 0.0025) * cur.drift.k * Math.hypot(dx, Tg.y - P.y, dz) * Math.min(1, (T - cur.at) / 3); // (eased in over 3 s)
-        const nx = P.x + (-dz / L) * cur.drift.side * v * dt, nz = P.z + (dx / L) * cur.drift.side * v * dt;
-        if (!(sight && typeof sight.near === 'function' && sight.near({ x: nx, y: P.y, z: nz }, 0.4))) { P.x = nx; P.z = nz; if (cur.pose.cutAt) { cur.pose.cutAt.x = nx; cur.pose.cutAt.z = nz; } }
-      }
-      return;
-    }
+    holdDrift(st, dt, subj, spec); // (every held shot, a world beat too, moves a little: R.holdDrift)
+    if (cur.world) return; // (a world beat holds its own frame: the chimney, the line, the night home's pictures)
     const held = T - cur.at;
     if (spec.move === 'pan') {
       const want = aimAt(cur.pose.pos, focusOf(spec, subj), cur.pose0.sx, cur.pose0.sy, spec.fov, aspect);
@@ -1082,18 +1106,17 @@ export function createDirector(o = {}) {
     }
   }
   /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
-  const nightKeys = []; let lastNightCloseT = -Infinity, lastHighT = -Infinity;
+  const nightKeys = []; let lastNightCloseT = -Infinity, lastHighT = -Infinity, overviewDue = 0;
   /** Asleep in bed (st.nightFrames: she lies, still): the NIGHT HOME, not her face. ~70 % the home's own pictures (the house
    * with its lit windows, the high farm view, the sky, the yard, the coop, the pond, the well, rain on the roof; 30–60 s, a
    * slow glide, dissolves), ~20 % the bedroom wide (she is small in it), ≤ 10 % a short close (her face, 10–15 s, ≥ sleepCloseGap
    * apart); never two bedroom shots in a row; never a medium shot or an insert (the blanket) while she sleeps. */
   function asleep(st) { const n = st.nana; return SCRIPT && !!n.lying && !n.moving && Array.isArray(st.nightFrames) && st.nightFrames.length > 0; }
   function sleepPick(st, sc) {
-    const frames = () => {
-      let fs = st.nightFrames.filter(f => !nightKeys.includes(f.key) && !(cur && cur.world === f.key)).sort(() => rnd() - 0.5); // (none of the last three again)
-      if (!fs.length) fs = st.nightFrames.filter(f => !(cur && cur.world === f.key));
-      // (the high farm view, the game's own angle: about one night picture in four)
-      const hi = fs.findIndex(f => f.high); if (hi > 0 && rnd() < 0.25) fs.unshift(fs.splice(hi, 1)[0]);
+    const frames = (onlyHigh = false) => {
+      const ok = f => !(cur && cur.world === f.key); // (never the same picture twice in a row)
+      let fs = onlyHigh ? st.nightFrames.filter(f => f.high && ok(f)) : st.nightFrames.filter(f => !f.high && !nightKeys.includes(f.key) && ok(f)).sort(() => rnd() - 0.5); // (none of the last three again)
+      if (!fs.length && !onlyHigh) fs = st.nightFrames.filter(ok);
       for (const f of fs) { const c = frameShot(st, f); if (c) { nightKeys.push(f.key); if (nightKeys.length > 3) nightKeys.shift(); return c; } }
       return null;
     };
@@ -1107,7 +1130,9 @@ export function createDirector(o = {}) {
     const close = () => { const c = candidates('CLOSE', st, sc, { spec: { ...S.CLOSE, hold: [10, 15] } })[0]; if (c) lastNightCloseT = T; return c || null; };
     const inRoom = cur && (cur.world === 'bedroom' || (!cur.world && cur.subject === 'nana'));
     const r = rnd(), closeOk = T - lastNightCloseT > (R.sleepCloseGap || 240);
-    const order = inRoom ? [frames] : r < 0.7 ? [frames, wide] : r < 0.9 || !closeOk ? [wide, frames] : [close, wide, frames];
+    // (the high farm view: R.nightHighP of the night pictures, whatever else; the rest as before)
+    const hiP = R.nightHighP == null ? 0.4 : R.nightHighP, hi = rnd() < hiP && st.nightFrames.some(f => f.high);
+    const order = hi ? [() => frames(true), frames, wide] : inRoom ? [frames] : r < 0.7 ? [frames, wide] : r < 0.9 || !closeOk ? [wide, frames] : [close, wide, frames];
     for (const f of order) { const c = f(); if (c) return c; }
     return null;
   }
@@ -1119,6 +1144,11 @@ export function createDirector(o = {}) {
     if (!force && T - lastHighT < (R.highEvery || 150)) return null;
     // (by day only round her outside: she readable in it, the yard round her; never the house's roof over the frame)
     if (st.indoor) return null;
+    // (every R.overviewEvery s a natural moment gets the WHOLE farm from high and far, 20–30 s, her small but findable in it; else the high round her)
+    if (st.overviewFrame && R.overviewEvery && T >= overviewDue) {
+      const o = frameShot(st, st.overviewFrame);
+      if (o) { lastHighT = T; overviewDue = T + R.overviewEvery[0] + rnd() * (R.overviewEvery[1] - R.overviewEvery[0]); stats.overviews = (stats.overviews || 0) + 1; return o; }
+    }
     const c = frameShot(st, highOnHer(n));
     if (c) lastHighT = T;
     return c;
@@ -1349,7 +1379,7 @@ export function createDirector(o = {}) {
       prev = null; guest = null; line = null; lastTransEnd = -Infinity; noAngleLogged = false; lastSpeaker = null; speechAt = -Infinity; points = []; events = []; wantTrans = null; trans = null; forced = null;
       hist.length = 0; log.length = 0;
       Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 }, mass: { n: 0, over: 0 }, orbits: 0, orbitDeg: 0, orbitStops: 0 });
-      lastEstT = -Infinity; placeAt = 0; phaseDue = null; lastWeather = null; lastHighT = -Infinity; nightKeys.length = 0; lastNightCloseT = -Infinity; stopAt = -Infinity; moveAt = -Infinity; masterCache.clear();
+      lastEstT = -Infinity; placeAt = 0; phaseDue = null; lastWeather = null; lastHighT = -Infinity; overviewDue = 0; nightKeys.length = 0; lastNightCloseT = -Infinity; stopAt = -Infinity; moveAt = -Infinity; masterCache.clear();
       kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();
     },
