@@ -399,7 +399,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     const D = S.dog; const z = Z(); if (!D) return;
     S.ride = null; nana.riding = null; tilt(0, 0);
     for (const h of ['Left', 'Right']) nana.reach?.(h, null, { blend: 0.3 });
-    const at = z ? besideDog(DOG.sideM + 0.1) : null;
+    const at = z ? besideDog(DOG.sideM + 0.4) : null; // (follow-up 20/12, soak: her stand-up step (~0.3 m) and the flat dog's wide pancake put her legs in it for 30 s: a step farther off)
     if (at) { nana.position.set(at.x, stage.heightAt ? stage.heightAt(at.x, at.z) : 0, at.z); nana.heading = at.facing; }
     nana.hipShift?.set(0, 0, 0); nana.atSpot = null;
     if (z) z.dogRide.off();

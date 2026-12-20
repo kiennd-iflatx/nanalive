@@ -27,7 +27,7 @@ const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 // the turning (rad/s, rad/s²), a turn bigger than this is turned on the spot first, the glide of the last few cm (m/s)
 const GAIT_RATE = [0.45, 1.35];
 const WALK_ACC = 1.1; const WALK_DEC = 0.9; const STOP_AT = 0.06;
-const NEAR_SWITCH = 0.9; const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.6; const GLIDE = 0.25;
+const NEAR_SWITCH = 0.9; const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.0; const GLIDE = 0.25; // (BIG_TURN, follow-up 20/12: from 1.6 rad: a right-angle start walked an arc into the counter)
 const WALKING = /^(ual_)?(walk|jog|turn|crouch_walk)/;
 const D2R = Math.PI / 180; const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _ea = new THREE.Euler(); const _eb = new THREE.Euler();
 const _fl = new THREE.Vector3(); const _fr = new THREE.Vector3(); const _ft = new THREE.Vector3();
@@ -548,10 +548,20 @@ export class Nana {
       }
       const off = Math.abs(wrap(Math.atan2(ax, az) - this.heading));
       this.turnTo(Math.atan2(ax, az), dt, TURN_W * 0.75);
+      // (follow-up 20/12, soak: "walk guard: through counter / diningTable") she walks along her heading while it turns
+      // toward the way: off the stove facing the counter, or round a corner by the table, that arc went into the piece. A
+      // step ahead along her heading in a blocked place of the walk grid (and the way itself not there): she turns on the
+      // spot first, no step forward (not at the walk's two ends: out of a seat, into one)
+      let wall = false;
+      if (this.blocked && off > 0.35 && left > 0.8 && !this.blocked(this.position.x, this.position.z)) {
+        const hx = Math.sin(this.heading), hz = Math.cos(this.heading), r = 0.3 + w.v * 0.25;
+        wall = this.blocked(this.position.x + hx * r, this.position.z + hz * r) && !this.blocked(this.position.x + ax * r, this.position.z + az * r);
+      }
       // the speed: up over the first steps, down over the last ones, slower in a sharp turn; the steps' rate follows
       const top = Math.min(w.speed, natural * GAIT_RATE[1]) * (off > 0.9 ? 0.45 : off > 0.45 ? 0.75 : 1);
       const brake = Math.max(natural * GAIT_RATE[0], Math.sqrt(2 * WALK_DEC * Math.max(0, left - STOP_AT)));
-      const want = Math.min(top, brake) * slow;
+      const want = wall ? 0 : Math.min(top, brake) * slow;
+      if (wall) w.v = Math.min(w.v, 0.15);
       w.v += Math.max(-WALK_DEC * 1.5 * dt, Math.min(WALK_ACC * dt, want - w.v));
       this.anim.setSpeed(Math.max(GAIT_RATE[0], w.v / natural));
       // near the goal: she stops on the foot that stands now, when what is left is where that foot is (her rest
