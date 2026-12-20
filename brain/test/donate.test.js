@@ -163,7 +163,7 @@ test('the page ops: fx / dance / wear / pet_slap (optional for an old page, valu
   donate(sim, 'Mai', '250k', null, 'tặng Nana #scarf xanh #dance robot #cook canh chua');
   await sim.advance(2 * 60e3, () => !D.queue.length && !D.cur);
   let c = sim.cmds(t0);
-  assert.ok(c.some((x) => x.op === 'wear' && x.scarf === 'blue'), 'the blue scarf (the same wear op as the weather outfit)');
+  assert.ok(c.some((x) => x.op === 'wear' && x.item === 'scarf_green'), 'the blue scarf (the same wear op as the weather outfit; the page has a red and a green one)');
   assert.ok(c.some((x) => x.op === 'dance' && x.id === 'robot'), 'the robot dance');
   assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'sparkles'));
   assert.ok(L.job?.requestedBy === 'Mai' || L.decision.ready?.requestedBy === 'Mai' || L.history.rows.some((r) => r.requestedBy === 'Mai'), 'the dish to cook next');
@@ -173,7 +173,7 @@ test('the page ops: fx / dance / wear / pet_slap (optional for an old page, valu
   c = sim.cmds(t1);
   assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'fireworks'), 'fireworks');
   assert.ok(c.some((x) => x.op === 'dance' && x.with?.includes('dog') && x.with?.includes('cat')), 'a dance with the dog and the cat');
-  assert.ok(c.some((x) => x.op === 'wear' && x.hat === 'holiday'), 'the outfit change');
+  assert.ok(c.some((x) => x.op === 'wear' && x.item === 'santa_hat'), 'the outfit change');
   assert.ok(c.some((x) => x.op === 'say' && /Kha/.test(x.en || '') && /fan/i.test(x.en || '')), 'the top fan');
   assert.ok(c.filter((x) => x.op === 'say').every((x) => x.en), 'every line has its English big line');
   assert.ok(SHOW_OPS.every((op) => sim.cmds(t0).every((x) => x.op !== op || x.t === 'cmd')));

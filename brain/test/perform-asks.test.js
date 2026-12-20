@@ -1,0 +1,146 @@
+// (owner 20/12, live test 19:12-19:14: "the brain must know the home") her wardrobe, her 10 dances, her pets and the farm
+// animals are skills: the code routes the viewers' words (bt-perform.json, src/bt/perform.js) with no model, the model's
+// plans may use them (skills.js wear / dance / fx steps), the chat side knows them (persona bio, lore/wardrobe.md), what she
+// wears is kept (memory) and sent again after a page reload. The request table (requests-table.js) runs the lines on the
+// brain in every state; this file checks the routes themselves and the rest.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { makeSim } from '../src/scene/sim.js';
+import { performAsk, Wear, ITEMS, DANCES, PAGE } from '../src/bt/perform.js';
+import { checkPlan, skillList } from '../src/bt/skills.js';
+import { loadLore, matchLore } from '../src/lore.js';
+import { homeLore } from '../src/bt/home-facts.js';
+import { BRAIN_DIR } from '../src/config.js';
+import { onJob, AFTERNOON } from './requests-table.js';
+
+// the owner's three lines + the asks of the brief: each to its route
+const ROUTES = [
+  ['Đi thay đồ đi', { kind: 'wear', pick: 'outfit' }],
+  ['Vậy đổi nón đi', { kind: 'wear', pick: 'hat' }],
+  ['Vuốt con mèo đi', { kind: 'pet', animal: 'cat', how: 'pet' }],
+  ['wear a hat', { kind: 'wear', pick: 'hat' }],
+  ['doi non di', { kind: 'wear', pick: 'hat' }],
+  ['thay đồ', { kind: 'wear', pick: 'outfit' }],
+  ['mặc áo mưa', { kind: 'wear', item: 'raincoat' }],
+  ['đội mũ len đi', { kind: 'wear', item: 'wool_hat' }],
+  ['quàng khăn đỏ đi', { kind: 'wear', item: 'scarf_red' }],
+  ['đeo tai mèo đi', { kind: 'wear', item: 'cat_ears' }],
+  ['đội vương miện đi', { kind: 'wear', item: 'crown' }],
+  ['put on the straw hat please', { kind: 'wear', item: 'straw_hat' }],
+  ['cởi nón ra đi', { kind: 'wear', item: null, slot: 'hat' }],
+  ['mặc lại đồ cũ đi', { kind: 'wear', plain: true }],
+  ['múa đi', { kind: 'dance', id: null }],
+  ['dance please', { kind: 'dance', id: null }],
+  ['nhảy điệu gà', { kind: 'dance', id: 'chicken' }],
+  ['nhảy disco đi', { kind: 'dance', id: 'disco' }],
+  ['dance with the pets please', { kind: 'dance', id: 'pets' }],
+  ['vuốt mèo', { kind: 'pet', animal: 'cat', how: 'pet' }],
+  ['ôm chó', { kind: 'pet', animal: 'dog', how: 'pet' }],
+  ['om be cun di', { kind: 'pet', animal: 'dog', how: 'pet' }],
+  ['pet the cat', { kind: 'pet', animal: 'cat', how: 'pet' }],
+  ['chơi với cún đi', { kind: 'pet', animal: 'dog', how: 'play' }],
+  ['cưỡi chó', { kind: 'ride' }],
+  ['ride the dog please', { kind: 'ride' }],
+  ['vắt sữa bò đi', { kind: 'farm', animal: 'cow', job: 'farm-cow' }],
+  ['cho cừu ăn đi', { kind: 'farm', animal: 'sheep', job: 'farm-sheep' }],
+  ['vuốt lông cừu nha', { kind: 'farm', animal: 'sheep', act: 'life_pat_sheep' }],
+];
+// not asks of these: a question about it, rain, a look, the hens, "cởi đồ", bringing in the laundry
+const NOT = ['Nana có mũ len không?', 'trời mưa à', 'Nana thấy áo đẹp quá', 'cho gà ăn đi', 'cởi đồ ra đi', 'Nana thu đồ đi', 'Nana thay đồ chưa', 'hôm nay mưa to ghê', 'đợi đồ ăn chín đi'];
+
+test('the routes: the owner\'s three lines and the asks of the brief, accents or not, vi / en; questions and look-alikes are not asks', () => {
+  for (const [text, want] of ROUTES) {
+    const got = performAsk(text);
+    assert.ok(got, `"${text}": no route`);
+    for (const [k, v] of Object.entries(want)) assert.deepEqual(got[k], v, `"${text}": ${k} ${JSON.stringify(got)}`);
+  }
+  for (const text of NOT) assert.equal(performAsk(text), null, `"${text}" is not an ask`);
+  // the ids are the page's own (stage/data/perform.json): 17 items, 10 dances
+  assert.equal(ITEMS.size, 17); assert.equal(DANCES.size, 10);
+  for (const [, w] of ROUTES) if (w.item) assert.ok(ITEMS.has(w.item), w.item);
+});
+
+test('on the brain (no model): "đổi nón đi" wears another hat on camera (sparkles, a spin, the change, confetti); kept in memory; sent again after a page reload', async () => {
+  const sim = await onJob('read');
+  const L = sim.brain.bt;
+  const calls = L.director.stats.calls;
+  const t0 = sim.now();
+  sim.chat('Bin', 'Vậy đổi nón đi');
+  await sim.advance(40e3);
+  const c = sim.cmds(t0);
+  const hat = L.wear.current().hat;
+  assert.ok(/_hat$|crown|_ears$/.test(hat || ''), `a hat on: ${hat}`);
+  assert.ok(c.some((x) => x.op === 'wear' && x.item === hat && x.slot === 'hat'), 'the wear op');
+  assert.ok(c.some((x) => x.op === 'dance' && x.id === 'twirl'), 'a spin');
+  assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'confetti'), 'confetti');
+  assert.ok(c.some((x) => x.op === 'say' && /Bin/.test(x.text) && !/mỗi cái nón/.test(x.text)), 'a line');
+  assert.equal(L.director.stats.calls, calls, 'no model call (the director asked nothing)');
+  assert.equal(L.b.memory.meta.wear.hat, hat, 'kept in memory');
+  // a page reload: her own clothes there; the brain sends it again
+  const t1 = sim.now();
+  L.onHello();
+  await sim.advance(2e3);
+  assert.ok(sim.cmds(t1).some((x) => x.op === 'wear' && x.item === hat), 'sent again on hello');
+  // a brain restart: the same choice from memory (the live day)
+  const w2 = new Wear(L);
+  assert.equal(w2.current().hat, hat);
+  // "đổi nón" again: another hat, never the same one
+  sim.chat('Mây', 'đổi nón đi');
+  await sim.advance(40e3);
+  assert.notEqual(L.wear.current().hat, hat);
+  // "cởi nón ra đi": the hat off; "thay đồ": an outfit (with its own hat)
+  sim.chat('Su', 'cởi nón ra đi'); await sim.advance(10e3);
+  assert.equal(L.wear.current().hat, null);
+  sim.chat('Bo', 'thay đồ đi'); await sim.advance(40e3);
+  assert.ok(['sailor', 'party_dress', 'winter_sweater', 'holiday_red'].includes(L.wear.current().outfit), JSON.stringify(L.wear.current()));
+});
+
+test('the dog ride (live on), the farm (a job by day, asleep by night), playing with the cat (her job farm-cat)', async () => {
+  const sim = makeSim({ layer: 'bt', start: AFTERNOON, cfgOverrides: { live: { enabled: true } } });
+  const L = sim.brain.bt;
+  await sim.start();
+  await sim.advance(60e3, () => L.job);
+  sim.chat('Bin', 'cưỡi chó đi');
+  await sim.advance(5 * 60e3, () => L.job?.id === 'dog-ride');
+  assert.equal(L.job?.id, 'dog-ride', 'the dog ride');
+  const sim2 = await onJob('read');
+  const L2 = sim2.brain.bt;
+  sim2.chat('Bin', 'vắt sữa bò đi'); await sim2.advance(5e3);
+  assert.equal(L2.decision.ready?.entry?.id || L2.job?.id, 'farm-cow', 'milking next');
+  sim2.chat('Mây', 'chơi với mèo đi'); await sim2.advance(5e3);
+  assert.equal(L2.decision.ready?.entry?.id || L2.job?.id, 'farm-cat', 'the cat\'s job next');
+  const night = makeSim({ layer: 'bt', start: new Date(2026, 11, 19, 22, 0, 0).getTime() });
+  await night.start(); await night.advance(60e3, () => night.brain.bt.job);
+  const t0 = night.now();
+  night.chat('Bin', 'vắt sữa bò đi'); await night.advance(8e3);
+  const says = night.cmds(t0).filter((x) => x.op === 'say').map((x) => x.text).join(' | ');
+  assert.ok(!night.brain.bt.asleep(), 'awake at 22:00 (the live clock: asleep 23:45-0:30)');
+  assert.match(says, /bò.*ngủ|ngủ.*bò/, says); assert.notEqual(night.brain.bt.decision.ready?.entry?.id, 'farm-cow');
+});
+
+test('the planning side: the model\'s plans may use wear / dance / fx (checked against the page\'s lists); the skill list names them', async () => {
+  const sim = await onJob('read');
+  const L = sim.brain.bt;
+  const ok = checkPlan({ can: true, steps: [{ kind: 'wear', item: 'crown' }, { kind: 'dance', item: 'chicken', sec: 10 }, { kind: 'fx', item: 'hearts' }, { kind: 'wear', item: 'none' }] }, { layer: L });
+  assert.ok(ok.ok, ok.why);
+  assert.deepEqual(ok.plan.steps.map((s) => s.op.op), ['wear', 'dance', 'fx', 'wear']);
+  for (const bad of [{ kind: 'wear', item: 'tuxedo' }, { kind: 'dance', item: 'moonwalk' }, { kind: 'fx', item: 'bomb' }]) assert.equal(checkPlan({ can: true, steps: [bad] }, { layer: L }).ok, false, JSON.stringify(bad));
+  const sk = skillList(L);
+  assert.match(sk.wardrobe.hat, /straw_hat/); assert.match(sk.wardrobe.outfit, /sailor/); assert.match(sk.dances, /chicken/);
+  assert.ok(sk.wearing && 'hat' in sk.wearing, 'what she wears now');
+  assert.ok(JSON.stringify(sk).length - JSON.stringify({ ...sk, wardrobe: 0, dances: 0, fx: 0, wearing: 0 }).length < 1100, 'the list grows a little');
+});
+
+test('the chat side: the bio says she has a wardrobe, dances and pets her cat and dog; the wardrobe lore loads by its words (≤ 150 tokens); the home has no changing room', () => {
+  const bio = fs.readFileSync(path.join(BRAIN_DIR, 'persona', 'nana.md'), 'utf8');
+  assert.match(bio, /wardrobe/); assert.match(bio, /10 little dances/); assert.match(bio, /petting her cat and dog/);
+  const lore = [...loadLore(path.join(BRAIN_DIR, 'persona', 'lore')), ...homeLore()];
+  for (const t of ['Nana đổi nón đi', 'thay đồ đi', 'Nana biết nhảy không', 'can you dance?', 'what outfit is that']) assert.ok(matchLore(lore, t).some((e) => e.name === 'wardrobe'), t);
+  assert.ok(!matchLore(lore, 'trời mưa quá').some((e) => e.name === 'wardrobe'), 'not on rain');
+  const w = lore.find((e) => e.name === 'wardrobe');
+  assert.ok(w.content.length / 4 <= 150, `${w.content.length} chars`);
+  for (const it of PAGE.wardrobe.filter((x) => x.slot === 'outfit')) assert.ok(new RegExp(it.en.split(' ').at(-1), 'i').test(w.content), it.en);
+  assert.ok(matchLore(lore, 'Nana có tủ quần áo không').some((e) => e.name === 'home-wardrobe'));
+});

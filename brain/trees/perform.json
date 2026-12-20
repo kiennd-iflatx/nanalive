@@ -122,37 +122,13 @@
               },
               {
                 "id": "12",
-                "name": "Act",
+                "name": "PageOp",
                 "desc": "múa",
                 "args": {
-                  "name": "life_dance",
-                  "sec": 10,
-                  "face": "happy"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "13",
-                "name": "Activity",
-                "desc": "",
-                "args": {
-                  "text": "Xoay một vòng",
-                  "cam": "MED",
-                  "mood": "happy"
-                },
-                "input": [],
-                "output": [],
-                "children": []
-              },
-              {
-                "id": "14",
-                "name": "Act",
-                "desc": "xoay một vòng",
-                "args": {
-                  "name": "life_dance",
-                  "sec": 7
+                  "op": "dance",
+                  "id": "{dance}",
+                  "sec": 12,
+                  "hold": 12
                 },
                 "input": [],
                 "output": [],

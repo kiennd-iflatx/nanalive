@@ -358,7 +358,7 @@ export class Director {
 // a template is for anyone: the name of the person it was made for becomes {who}
 function stripPlan(plan, who = null) {
   const gen = (t) => (who && t ? String(t).split(who).join('{who}') : t);
-  const steps = plan.steps.map((s) => (s.say ? { kind: 'say', ...(s.say.key ? { key: s.say.key } : { text: gen(s.say.text) }), ...(s.first ? { first: true } : {}) } : s.go ? { go: s.go } : s.act ? { act: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) } : s.sticker ? { sticker: s.sticker } : s.face ? { face: s.face, sec: s.sec } : null)).filter(Boolean);
+  const steps = plan.steps.map((s) => (s.say ? { kind: 'say', ...(s.say.key ? { key: s.say.key } : { text: gen(s.say.text) }), ...(s.first ? { first: true } : {}) } : s.go ? { go: s.go } : s.act ? { act: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) } : s.sticker ? { sticker: s.sticker } : s.face ? { face: s.face, sec: s.sec } : s.op ? { kind: s.op.op, item: s.op.op === 'wear' ? (s.op.item || 'none') : s.op.op === 'dance' ? (s.op.id || 'random') : s.op.kind, ...(s.op.sec ? { sec: s.op.sec } : {}) } : null)).filter(Boolean);
   return { can: plan.can, card: gen(plan.card) || null, steps };
 }
 function partName(h) { return h >= 5 && h < 11 ? 'sáng' : h >= 11 && h < 17 ? 'chiều' : h >= 17 && h < 21 ? 'tối' : 'đêm'; }

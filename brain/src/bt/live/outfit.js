@@ -1,9 +1,10 @@
 // (lively-1, owner 20/12: "she dresses for the weather, and sometimes viewers vote") her outfit: the whole set {hat, scarf,
-// coat} sent to the page as `wear` (src/protocol.js) when it changes. Rules (bt-live.json outfit): cold (the season, the real
+// coat}, given to the layer's wear state (bt/perform.js Wear: the page's items, a viewer's choice over it) when it changes. Rules (bt-live.json outfit): cold (the season, the real
 // month or snow) -> a wool hat and a scarf; sun in the daytime -> the straw hat; a holiday -> the red holiday hat and a
 // red scarf; a job in the rain with rainGear (bt-jobs.json) -> the raincoat while it runs. A viewers' vote (a poll option
 // with wear: {hat?, scarf?}) holds for the rest of the live day (the raincoat still comes with the rain). No model call.
 import { liveDate } from './flavour.js';
+import { itemsOf } from '../perform.js';
 
 export class Outfit {
   constructor(live) {
@@ -53,8 +54,8 @@ export class Outfit {
     const k = JSON.stringify(set);
     if (k === this.sent) return;
     this.sent = k;
-    this.live.send({ op: 'wear', ...set });
-    this.L.log(`wear ${k}`);
+    // (owner 20/12) the page's items: the layer's one wear state (bt/perform.js Wear) sends them; a viewer's choice wins
+    if (this.L.wear) this.L.wear.setAuto(itemsOf(set));
   }
 
   onHello(now) { this.sent = null; this.step(now); }

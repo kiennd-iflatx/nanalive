@@ -1535,6 +1535,50 @@
     ]
   },
   {
+    "name": "PageOp",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Lệnh biểu diễn cho trang (PERFORM-OPS.md): op wear (item = id trong tủ đồ stage/data/perform.json, null = đồ quen), dance (id trong 10 điệu, {dance} = điệu người xem gọi, trống = ngẫu nhiên), fx (hearts confetti sparkles fireworks). hold: giây chờ.",
+    "args": [
+      {
+        "name": "op",
+        "type": "string",
+        "desc": "wear | dance | fx"
+      },
+      {
+        "name": "item",
+        "type": "string?",
+        "desc": "wear: id"
+      },
+      {
+        "name": "id",
+        "type": "string?",
+        "desc": "dance: id"
+      },
+      {
+        "name": "kind",
+        "type": "string?",
+        "desc": "fx: kind"
+      },
+      {
+        "name": "sec",
+        "type": "float?",
+        "desc": "giây"
+      },
+      {
+        "name": "hold",
+        "type": "float?",
+        "desc": "giây chờ"
+      }
+    ],
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
     "name": "PetSay",
     "type": "Action",
     "group": [

@@ -186,7 +186,7 @@ test('"múa đi" in the middle of a job: a reaction within 5 s, a dance ≤ 40 s
   const react = sim.cmds(t0).find((c) => c.op === 'act' && /clap|dance/.test(c.name));
   assert.ok(react && react.at - t0 <= 5000, 'a reaction within 5 s');
   await sim.advance(60_000, () => !L.side.request.length);
-  const dances = sim.cmds(t0).filter((c) => c.op === 'act' && /dance/.test(c.name));
+  const dances = sim.cmds(t0).filter((c) => ((c.op === 'act' && /dance/.test(c.name)) || c.op === 'dance'));
   assert.ok(dances.length && dances.at(-1).at + dances.at(-1).sec * 1000 - t0 <= 45_000, 'the dance is short');
   assert.equal(L.side.request.length, 0, 'the dance is over');
   assert.equal(L.job, job, 'the same job, not a new one');
@@ -298,7 +298,7 @@ test('crisis words: the fixed reply and a gentle line, her hands down and still,
   const t1 = sim.now();
   sim.chat('Bin', 'Nana múa đi');
   await sim.advance(45_000);
-  assert.ok(!sim.cmds(t1).some((x) => x.op === 'act' && /dance/.test(x.name)), 'no dance in the calm after a crisis');
+  assert.ok(!sim.cmds(t1).some((x) => ((x.op === 'act' && /dance/.test(x.name)) || x.op === 'dance')), 'no dance in the calm after a crisis');
   await sim.advance(3 * 60e3, () => L.job?.tree === 'tea');
   assert.equal(L.job?.tree, 'tea', 'the next job is tea');
   const t2 = sim.now();
