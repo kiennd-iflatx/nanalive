@@ -57,9 +57,12 @@ function head(o) {
     [1.3, 1.16, 0.18, 'hair', 0, hy(0.66), -0.67], [1.1, 0.2, 0.12, 'hairDark', 0, hy(0.08), -0.66],
     [0.07, 0.98, 1.06, 'hairDark', -0.64, hy(0.74), -0.06], [0.07, 0.98, 1.06, 'hairDark', 0.64, hy(0.74), -0.06],
     [0.06, 0.4, 0.5, 'hairLight', -0.675, hy(0.95), -0.2], [0.06, 0.4, 0.5, 'hairLight', 0.675, hy(0.95), -0.2],
+    // (visitors, docs/VISITORS.md: the Zoo players' hair styles, cut to this head) o.hair: 'buns' (Nana's) | 'short' | 'ponytail' |
+    // 'bob' | 'spiky' | 'pigtails' | 'long' | 'buzz'
+    ...hairStyle(o, hy),
     // the buns: farm: two square buns, turned a little, with a pink clip; ranger: two round buns (stacked blocks) up on
     // the sides of the head, above the ears, beside the cap (turnaround.png)
-    ...(o.bun === 'round'
+    ...(o.hair && o.hair !== 'buns' ? [] : o.bun === 'round'
       ? sides((s) => ({ pos: [0.76 * s, hy(1.26), -0.08], boxes: [
         [0.54, 0.42, 0.42, 'hair', 0, 0, 0], [0.42, 0.54, 0.42, 'hair', 0, 0, 0], [0.42, 0.42, 0.54, 'hair', 0, 0, 0],
         [0.34, 0.08, 0.34, 'hairLight', 0, 0.25, 0], [0.1, 0.34, 0.34, 'hairDark', -0.26 * s, -0.02, 0]] }))
@@ -68,6 +71,19 @@ function head(o) {
         [0.12, 0.3, 0.44, 'clip', -0.24 * s, -0.02, 0]] }))),
   ];
   return boxes;
+}
+
+
+// a visitor's hair beyond the shared crown, fringe and back (boxes in the head's drawing units, as head())
+function hairStyle(o, hy) {
+  switch (o.hair) {
+    case 'ponytail': return [[0.36, 0.14, 0.36, 'hairDark', 0, hy(1.12), -0.78], { pos: [0, hy(0.72), -0.86], rot: [0.25, 0, 0], boxes: [[0.32, 0.72, 0.3, 'hair', 0, 0, 0], [0.26, 0.16, 0.26, 'hairLight', 0, 0.3, 0.03], [0.22, 0.16, 0.24, 'hairDark', 0, -0.4, 0]] }];
+    case 'bob': return sides((s) => [0.2, 0.86, 1.14, 'hair', 0.7 * s, hy(0.52), 0.02]).concat([[1.34, 0.9, 0.22, 'hair', 0, hy(0.5), -0.7]]);
+    case 'spiky': return [[-0.4, 0.05], [-0.1, -0.2], [0.25, 0.1], [0.45, -0.25], [0, 0.35], [-0.35, -0.4]].map(([x, z], i) => [0.24, 0.34 + (i % 3) * 0.08, 0.24, i % 2 ? 'hairLight' : 'hair', x, hy(1.42 + (i % 3) * 0.04), z, [0.2 * Math.sign(z || 1), 0, -0.25 * Math.sign(x || 1)]]);
+    case 'pigtails': return sides((s) => ({ pos: [0.82 * s, hy(0.55), -0.18], rot: [0, 0, 0.18 * s], boxes: [[0.3, 0.16, 0.3, 'clip', 0, 0.34, 0], [0.3, 0.62, 0.3, 'hair', 0, 0, 0], [0.24, 0.14, 0.24, 'hairDark', 0, -0.36, 0]] }));
+    case 'long': return [[1.34, 1.5, 0.22, 'hair', 0, hy(0.2), -0.7], [1.0, 0.16, 0.2, 'hairDark', 0, hy(-0.58), -0.7], ...sides((s) => [0.18, 1.1, 0.3, 'hair', 0.68 * s, hy(0.3), 0.4])];
+    case 'short': case 'buzz': default: return [];
+  }
 }
 
 // stage-night: the hat on its own (a mesh of its own on the head bone, so she can take it off and put it down)
@@ -124,12 +140,12 @@ function torso(o) {
       [W + 0.06, 0.44, 0.08, 'cloth', 0, 2.04, -D / 2 - 0.02], ...sides((s) => [0.08, 0.44, D + 0.04, 'cloth', (W / 2 + 0.02) * s, 2.04, 0]),
       ...sides((s) => [0.36, 0.44, 0.08, 'cloth', 0.37 * s, 2.04, D / 2 + 0.02]), ...sides((s) => [0.04, 0.44, 0.09, 'clothDark', 0.2 * s, 2.04, D / 2 + 0.025]),
       ...sides((s) => [0.14, 0.1, 0.03, 'clothDark', 0.38 * s, 2.12, D / 2 + 0.065]), // the chest pockets' flaps
-      ...sides((s) => [0.035, 0.34, 0.03, 'cord', 0.09 * s, 2.06, D / 2 + 0.01, [0, 0, -0.25 * s]]));
+      ...(o.whistle === false ? [] : sides((s) => [0.035, 0.34, 0.03, 'cord', 0.09 * s, 2.06, D / 2 + 0.01, [0, 0, -0.25 * s]])));
     lower.push([W - 0.02, 0.4, D - 0.02, 'shirt', 0, 1.68, 0],
       [W + 0.04, 0.4, 0.08, 'cloth', 0, 1.68, -D / 2 - 0.01], ...sides((s) => [0.08, 0.4, D + 0.02, 'cloth', (W / 2 + 0.01) * s, 1.68, 0]),
       ...sides((s) => [0.36, 0.4, 0.08, 'cloth', 0.37 * s, 1.68, D / 2 + 0.01]), ...sides((s) => [0.04, 0.4, 0.09, 'clothDark', 0.2 * s, 1.68, D / 2 + 0.015]),
       ...sides((s) => [0.22, 0.16, 0.03, 'clothDark', 0.37 * s, 1.62, D / 2 + 0.055]),
-      [0.13, 0.2, 0.09, 'whistle', 0, 1.88, D / 2 + 0.05], [0.07, 0.07, 0.1, 'cord', 0, 1.99, D / 2 + 0.04]); // the whistle
+      ...(o.whistle === false ? [] : [[0.13, 0.2, 0.09, 'whistle', 0, 1.88, D / 2 + 0.05], [0.07, 0.07, 0.1, 'cord', 0, 1.99, D / 2 + 0.04]])); // the whistle
     hips.push([W + 0.02, 0.2, D + 0.02, 'shorts', 0, 1.47, 0]);
   }
   if (o.outfit !== 'overalls') hips.push([1.1, 0.11, 0.78, 'belt', 0, 1.57, 0], [0.14, 0.13, 0.04, 'buckle', 0, 1.57, 0.4]);
@@ -159,8 +175,10 @@ function legs(o) {
     out[`${L(s)}UpLeg`] = o.outfit === 'overalls'
       ? [[0.48, 0.46, 0.56, 'cloth', x, 1.2, 0], [0.5, 0.09, 0.58, 'clothDark', x, 0.96, 0], [0.36, 0.1, 0.36, 'skin', x, 0.88, 0]]
       : [[0.52, 0.44, 0.66, 'shorts', x, 1.2, 0], [0.55, 0.09, 0.69, 'shortsCuff', x, 1.0, 0], [0.36, 0.14, 0.36, 'skin', x, 0.9, 0]];
+    const shin = o.pants === 'long' ? 'shorts' : 'skin'; // (visitors: long trousers down to the boots)
+    if (o.pants === 'long' && o.outfit !== 'overalls') out[`${L(s)}UpLeg`] = out[`${L(s)}UpLeg`].map((b) => (b[3] === 'skin' ? [0.4, 0.16, 0.4, 'shorts', ...b.slice(4)] : b[3] === 'shortsCuff' ? [b[0], b[1], b[2], 'shorts', ...b.slice(4)] : b));
     out[`${L(s)}Leg`] = [
-      [0.36, 0.3, 0.36, 'skin', x, 0.7, 0], [0.4, 0.14, 0.4, 'sock', x, 0.52, 0],
+      [o.pants === 'long' ? 0.4 : 0.36, 0.3, o.pants === 'long' ? 0.4 : 0.36, shin, x, 0.7, 0], [0.4, 0.14, 0.4, o.pants === 'long' ? 'shortsCuff' : 'sock', x, 0.52, 0],
       [0.43, 0.36, 0.44, 'boot', x, 0.27, 0], [0.45, 0.06, 0.46, 'bootDark', x, 0.46, 0], [0.2, 0.12, 0.03, 'bootLace', x, 0.33, 0.225],
     ];
     out[`${L(s)}Foot`] = [[0.45, 0.08, 0.62, 'bootDark', x, 0.04, 0.07], [0.43, 0.14, 0.2, 'boot', x, 0.14, 0.26]];
@@ -177,11 +195,17 @@ export const LOOKS = {
 export function lookData(name = 'ranger', { hat = true } = {}) {
   const o = { ...(LOOKS[name] || LOOKS.ranger) };
   if (!hat) o.hat = null;
+  return lookFrom(o, LOOKS[name] ? name : 'ranger');
+}
+/** The same boxes from a look's options (visitors: visitor-look.js): { palette, hat: 'cap'|'straw'|null, outfit: 'vest'|'overalls',
+ *  bun, hair (hairStyle), whistle: false, pants: 'long' }. */
+export function lookFrom(o, name = 'custom') {
   return {
-    name: LOOKS[name] ? name : 'ranger',
-    palette: { ...o.palette, ...FACE_COLOURS },
+    name,
+    palette: { ...PALETTES.ranger, ...o.palette, ...FACE_COLOURS },
     parts: { Head: head(o), ...torso(o), ...arms(), ...legs(o) },
     hat: hatBoxes(o),
     face: { y0: H0, z: FZ },
   };
 }
+export { PALETTES };

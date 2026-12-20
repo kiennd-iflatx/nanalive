@@ -108,12 +108,13 @@ export function gaitSpeed(name) {
   return c._gait;
 }
 
-export function createNana({ look = 'ranger', hat = true, spots = null, obstacles = null, rand = Math.random } = {}) {
-  return new Nana({ look, hat, spots, obstacles, rand });
+export function createNana({ look = 'ranger', hat = true, spots = null, obstacles = null, rand = Math.random, lookData = null } = {}) {
+  return new Nana({ look, hat, spots, obstacles, rand, lookData });
 }
 
 export class Nana {
-  constructor({ look, hat, spots, obstacles, rand }) {
+  constructor({ look, hat, spots, obstacles, rand, lookData = null }) {
+    this.lookData = lookData; // (a visitor: its own boxes and colours, visitor-look.js; null: Nana's look by name)
     this.object3d = new THREE.Group();
     this.object3d.name = 'nana-root';
     this.spots = spots || {};
@@ -151,7 +152,7 @@ export class Nana {
 
   build() {
     if (this.model) { this.object3d.remove(this.model.group); this.model.hat?.parent?.remove(this.model.hat); }
-    this.model = buildModel({ look: this.lookName, hat: this.hatOn });
+    this.model = buildModel({ look: this.lookName, hat: this.hatOn, data: this.lookData });
     this.object3d.add(this.model.group);
     // the hat's points a hand reaches for (stage-night): its crown's top where it is now, and where that top is on her head
     const hat = this.model.hat;

@@ -15,6 +15,7 @@
  */
 import HS from '../game-copy/shared/game-data/homestead.json' with { type: 'json' };
 import HOME from '../../stage/data/home.json' with { type: 'json' };
+import VSPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
 
 const D0 = HS.homestead;
 const DOOR = [-9.0, -0.2]; // the old cabin's door (entry.door) in the yard's metres
@@ -179,6 +180,10 @@ export function zooHome() {
   if (CS) toyAt('carousel', CS, CS.x, CS.z + 3.0);
   if (SW) { const sw = spots.swing; const c = toStage(SW.x, SW.z); sw.facing = +Math.atan2(c.x - sw.x, c.z - sw.z).toFixed(4); }
   // the house's names the old yard had (porch, steps, the stove…) stay the house's; the snowman and the wheat in the yard
+  { // (visitors) her own stool at the campfire (the ring's seat `nana`, stage/data/visitor-spots.json): the night story's place
+    const CF = VSPOTS.places.campfire; const R = CF && CF.ring;
+    if (R && R.nana != null) { const a = (R.nana / R.n) * 2 * Math.PI + 0.2; const fx = CF.fire[0], fz = CF.fire[1]; spots.nana_campfire = { x: +(fx + Math.sin(a) * R.r).toFixed(2), z: +(fz + Math.cos(a) * R.r).toFixed(2), facing: +Math.atan2(Math.sin(a + Math.PI), Math.cos(a + Math.PI)).toFixed(4), seat: true, stool: true, seatTop: R.seatTop }; }
+  }
   spots.snowman = { x: +(sm.x - 0.55).toFixed(2), z: +(sm.z - 0.6).toFixed(2), facing: 0.83, item: 'snowman' };
   spots.wheatField = { x: +(wh.x + 1.75).toFixed(2), z: +wh.z.toFixed(2), facing: -Math.PI / 2, item: 'wheatField' };
   const L = D0.pieces.find((p) => p.id === 'laundry');
@@ -200,6 +205,8 @@ export function zooHome() {
   });
   // a holiday's tree (holidays.json) is a solid only while it is shown: registered off, main-v2.js switches it on with the decor (nav.setObstacle)
   for (const hd of HOLIDAYS.holidays || []) (hd.items || []).forEach((it, i) => { if (it.kind === 'tree') solids.push({ ...holidayTreeSolid(hd.id, i, it), toggle: true }); });
+  // the campfire (visitors at night: ./campfire.js, stage/data/visitor-spots.json places.campfire): its ring of stones is in the way
+  const CF = VSPOTS.places.campfire; if (CF && CF.fire) solids.push({ id: 'yard:campfire', kind: 'yard', x: CF.fire[0], z: CF.fire[1], w: 1.3, d: 1.3, rot: 0, pad: 0.1 });
   const br = D0.pieces.find((p) => p.kind === 'bridge'); const bc = toStage(br.x, br.z);
   // (owner 20/12 "đi lại còn xuyên cầu": the whole deck was walkable, rails and all, and the straight-pulled path ran along a
   // rail) the deck is a walkable surface only inside its rails, her body clear of them: the pass clears a strip down the
