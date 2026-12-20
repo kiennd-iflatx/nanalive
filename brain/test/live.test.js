@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { makeSim } from '../src/scene/sim.js';
 import { makeCmd, CMD_OPS, OPTIONAL_OPS } from '../src/protocol.js';
 import { parseLine } from '../src/bt/lines.js';
+import { Polls } from '../src/bt/live/polls.js';
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
 const LIVE = read('bt-live.json'); const LINES = read('bt-live-lines.json'); const TREE_LINES = read('bt-lines.json'); const STORIES = read('bt-stories.json').stories;
@@ -300,4 +301,12 @@ test('polls (poll-queue): a winner that cannot start in her fixed job is queued 
   assert.equal(p.pending, null); assert.equal(started.length, 0);
   ({ p, said } = mkP(false)); p.launchWinner({ job: 'tea', label: 'x' }, 0);
   assert.equal(p.pending, null); assert.equal(said.length, 0);
+});
+
+test('poll votes (live 20/12: "A đi" and "Singing a song" counted nothing): particles, leading words, English labels, a short line only', () => {
+  const P = new Polls({ L: { cfg: { limits: {} } }, data: { polls: {} }, on: () => true, S: {} });
+  P.active = { options: [{ label: 'hát một bài', labelEn: 'sing a song' }, { label: 'nhạc nhảy', labelEn: 'dance music' }] };
+  const want = { 'A đi': 0, 'chọn B nha': 1, 'b!!': 1, 'I vote A': 0, 'option 2 pls': 1, 'Singing a song': 0, 'dance music please': 1, 'A nhé': 0, 'vote A please': 0, 'A!!': 0, 'tôi chọn số 1': 0, 'hát một bài đi': 0, 'A đi chơi không': -1, 'hôm nay trời đẹp ghê': -1, 'a': 0, '3': -1 };
+  const got = Object.fromEntries(Object.keys(want).map((t) => [t, P.parseVote(t)]));
+  assert.deepEqual(got, want);
 });

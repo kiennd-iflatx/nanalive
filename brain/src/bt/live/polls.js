@@ -16,6 +16,12 @@ const nameList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', 
 export const QUEUED_LINE = 'Xong việc này Nana làm liền nha!';
 export const QUEUED_EN = 'As soon as I finish this, I\'ll do it!';
 const LETTERS = ['a', 'b', 'c', 'd'];
+// (parseVote) words before a vote ("chọn", "tôi chọn", "i vote for", "option", "số") and particles after it ("đi", "nha", "pls")
+const VOTE_LEAD = /^(?:(?:toi|minh|tui|em|to|i|my)\s+)?(?:chon|vote for|vote|bau|cho|choose|pick|go with|option|so|phuong an|dap an|cau)\s+/;
+const VOTE_TAIL = new Set(['di', 'nha', 'nhe', 'nhaa', 'nhee', 'ne', 'a', 'luon', 'pls', 'plz', 'please', 'nhe', 'nghen', 'hen', 'nhaaa', 'thoi', 'lun', 'nka']);
+const STOP = new Set(['a', 'an', 'the', 'to', 'of', 'and', 'or', 'some', 'mot', 'cai', 'cac', 'nhung', 'va', 'hay', 'voi', 'di', 'cho', 'nha']);
+const stem = (x) => (x.length > 4 && x.endsWith('ing') ? x.slice(0, -3) : x.length > 3 && x.endsWith('es') ? x.slice(0, -2) : x.length > 3 && x.endsWith('s') ? x.slice(0, -1) : x.length > 4 && x.endsWith('ed') ? x.slice(0, -2) : x);
+const contentWords = (label) => [...new Set(plain(label).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((x) => x && !STOP.has(x)).map(stem))];
 
 export class Polls {
   constructor(live) { this.live = live; this.L = live.L; this.S = live.data.polls; this.active = null; this.lastAskAt = -Infinity; this.lastStartAt = -Infinity; this.dirty = false; this.sentAt = -Infinity; this.pending = null; this.chat = []; this.waiting = []; }
@@ -49,15 +55,28 @@ export class Polls {
     return true;
   }
 
-  // the index of the option a line votes for, or -1
+  // the index of the option a line votes for, or -1. (live 20/12: "A đi", "chọn B nha", "I vote A", "option 2 pls", "Singing a
+  // song" counted nothing: the letter had to end the line, the words matched only the Vietnamese label.) Leading words (chọn,
+  // vote, i pick…) and trailing particles (đi, nha, nhé, pls…) go; one letter / number left = a vote; else the words of the line
+  // against BOTH labels (vi and en, light stemming): ≥ 60 % of a label's content words, exactly one option, a short line only.
   parseVote(text) {
     const a = this.active;
     if (!a) return -1;
-    const p = plain(text);
-    const m = /^(?:chon |vote |toi chon |minh chon |cho )?(?:so |phuong an |dap an )?([1-4a-d])\s*[.!)~]*$/.exec(p);
-    if (m) { const i = /\d/.test(m[1]) ? Number(m[1]) - 1 : LETTERS.indexOf(m[1]); return i >= 0 && i < a.options.length ? i : -1; }
-    const hits = a.options.map((o, i) => [i, plain(o.label)]).filter(([, l]) => l.length >= 3 && p.includes(l));
-    return hits.length === 1 ? hits[0][0] : -1;
+    let w = plain(text).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!w.length) return -1;
+    for (let k = 0; k < 4; k += 1) { const s = w.join(' '); const m = VOTE_LEAD.exec(s); if (!m || m[0].length >= s.length) break; w = s.slice(m[0].length).trim().split(' '); }
+    while (w.length > 1 && VOTE_TAIL.has(w.at(-1))) w.pop();
+    if (w.length === 1 && /^([1-4]|[a-d])$/.test(w[0])) { const i = /\d/.test(w[0]) ? Number(w[0]) - 1 : LETTERS.indexOf(w[0]); return i >= 0 && i < a.options.length ? i : -1; }
+    const mine = new Set(w.map(stem));
+    const hits = [];
+    a.options.forEach((o, i) => {
+      for (const label of [o.label, o.labelEn || toEn(o.label) || '']) {
+        const cw = contentWords(label); if (!cw.length) continue;
+        const got = cw.filter((x) => mine.has(x)).length;
+        if (got / cw.length >= 0.6 && w.length <= cw.length + 3) { hits.push(i); break; }
+      }
+    });
+    return hits.length === 1 ? hits[0] : -1;
   }
 
   // a chat line: counted when it is a vote (true = consumed, no answer to it)
