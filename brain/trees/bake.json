@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Làm {topic} nha, dùng trứng nhà luôn.",
-                "Chiều rồi, làm bánh ăn nè."
-              ],
+              "key": "bake.open",
               "chance": 0.7
             },
             "input": [],
@@ -565,10 +562,7 @@
                     "name": "Say",
                     "desc": "",
                     "args": {
-                      "text": [
-                        "Thơm lừng luôn á.",
-                        "Sắp phồng lên chưa ta…"
-                      ],
+                      "key": "bake.mid",
                       "chance": 0.25
                     },
                     "input": [],
@@ -760,9 +754,7 @@
                 "name": "Say",
                 "desc": "",
                 "args": {
-                  "text": [
-                    "Phồng lên rồi nè!"
-                  ],
+                  "key": "bake.rise",
                   "chance": 0.5
                 },
                 "input": [],
@@ -904,10 +896,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "{topic} xong rồi nè, mời mọi người!",
-                "Bánh ngon ghê á."
-              ],
+              "key": "bake.close",
               "chance": 0.6
             },
             "input": [],

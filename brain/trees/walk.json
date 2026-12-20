@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Đi dạo xíu cho khoẻ nè.",
-                "Ra ngoài hít thở chút đi mọi người."
-              ],
+              "key": "walk.open",
               "chance": 0.7
             },
             "input": [],
@@ -1134,10 +1131,7 @@
             "name": "Say",
             "desc": "câu kết việc",
             "args": {
-              "text": [
-                "Đi một vòng khoẻ ghê.",
-                "Về nhà thôi."
-              ],
+              "key": "walk.close",
               "chance": 0.6
             },
             "input": [],

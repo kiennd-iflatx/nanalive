@@ -41,7 +41,7 @@
             "args": {
               "name": "life_knit",
               "sec": 12,
-              "secMax": 15.0,
+              "secMax": 15,
               "face": "happy"
             },
             "input": [],
@@ -55,7 +55,7 @@
             "args": {
               "name": "home_look",
               "sec": 4,
-              "secMax": 5.0
+              "secMax": 5
             },
             "input": [],
             "output": [],
@@ -66,9 +66,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Đan khăn len cho mùa đông nè."
-              ],
+              "key": "project.khan-len.d1",
               "chance": 0.7
             },
             "input": [],
@@ -121,7 +119,7 @@
             "args": {
               "name": "life_knit",
               "sec": 14,
-              "secMax": 15.0
+              "secMax": 15
             },
             "input": [],
             "output": [],
@@ -134,7 +132,7 @@
             "args": {
               "name": "home_stretch",
               "sec": 4,
-              "secMax": 5.0
+              "secMax": 5
             },
             "input": [],
             "output": [],
@@ -145,9 +143,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Khăn dài được một nửa rồi đó."
-              ],
+              "key": "project.khan-len.d2",
               "chance": 0.7
             },
             "input": [],
@@ -200,7 +196,7 @@
             "args": {
               "name": "life_knit",
               "sec": 12,
-              "secMax": 15.0
+              "secMax": 15
             },
             "input": [],
             "output": [],
@@ -226,7 +222,7 @@
             "args": {
               "name": "life_cheer",
               "sec": 4,
-              "secMax": 5.0,
+              "secMax": 5,
               "face": "happy"
             },
             "input": [],
@@ -238,9 +234,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Xong khăn rồi! Mai quàng đi dạo nha."
-              ],
+              "key": "project.khan-len.d3",
               "kind": "event"
             },
             "input": [],
@@ -340,9 +334,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Khăn len tự đan ấm ghê á."
-              ],
+              "key": "project.khan-len.d4",
               "kind": "event"
             },
             "input": [],

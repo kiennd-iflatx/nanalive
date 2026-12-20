@@ -430,14 +430,7 @@
             "name": "Say",
             "desc": "câu chúc ngủ ngon (thì thầm)",
             "args": {
-              "text": [
-                "Chúc mọi người ngủ ngon nha~",
-                "Ngủ ngon nha cả nhà~",
-                "Khuya rồi, Nana ngủ đây. Ngủ ngon nha.",
-                "Mai gặp lại nha, ngủ ngon~",
-                "Tắt đèn thôi, ngủ ngon mọi người.",
-                "Chúc cả nhà mơ đẹp nha~"
-              ],
+              "key": "bedtime.goodnight",
               "kind": "event"
             },
             "input": [],

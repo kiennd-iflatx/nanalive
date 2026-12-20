@@ -1,5 +1,5 @@
 {
-  "_doc": "Seasons (docs/NANA-SCRIPT.md §2.4: the details change, not the frame). The season comes from the body's state.season when it sends one (spring|summer|autumn|winter, or xuân|hạ|hè|thu|đông), else from the game day: daysPerSeason game days each (a game day is 90 real minutes: 7 game days = 10.5 real hours, a whole year in ~42 real hours), in this order from game day 0. weights = a job tree's weight × this in the season; topics = what exactly (by job id, then by tree) in place of the job's own list; morning = one line once a game morning (chance), change = the line on the first morning of a new season; projects that name seasons in bt-projects.json run only then.",
+  "_doc": "Seasons (docs/NANA-SCRIPT.md §2.4: the details change, not the frame). The season comes from the body's state.season when it sends one (spring|summer|autumn|winter, or xuân|hạ|hè|thu|đông), else from the game day: daysPerSeason game days each (a game day is 90 real minutes: 7 game days = 10.5 real hours, a whole year in ~42 real hours), in this order from game day 0. weights = a job tree's weight × this in the season; topics = what exactly (by job id, then by tree) in place of the job's own list; morning = one line once a game morning (chance; brain-lines: ≥ 8 a season, never the same within 2 real hours, tags as in bt-lines.json), change = the line on the first morning of a new season; projects that name seasons in bt-projects.json run only then.",
   "daysPerSeason": 7,
   "order": ["spring", "summer", "autumn", "winter"],
   "morningChance": 0.6,
@@ -13,8 +13,23 @@
         "bake": ["bánh hoa", "bánh bông lan", "bánh dâu"],
         "tea": ["trà hoa cúc", "trà nhài"]
       },
-      "morning": ["Sáng xuân mát ghê, hoa nở rồi kìa.", "Chim hót sớm ghê, xuân thiệt rồi."],
-      "change": ["Vào xuân rồi nè, Nana gieo hạt mới thôi."]
+      "morning": [
+        "Sáng xuân mát ghê, hoa nở rồi kìa.",
+        "Chim hót sớm ghê, xuân thiệt rồi.",
+        "Cây đào trổ bông rồi nè.",
+        "Mưa xuân lất phất, vườn xanh hẳn ra.",
+        "Mầm non nhú khắp vườn luôn.",
+        "Gió xuân nhẹ nhẹ, dễ chịu ghê.",
+        "Sáng nay sương còn đọng trên lá nè.",
+        "Xuân rồi, gà cũng siêng đẻ hơn á.",
+        "[mưa] Mưa phùn mùa xuân, mát rượi luôn.",
+        "[nắng] Nắng xuân ấm áp ghê."
+      ],
+      "change": [
+        "Vào xuân rồi nè, Nana gieo hạt mới thôi.",
+        "Xuân về rồi, vườn sắp nở hoa hết nè.",
+        "Mùa xuân tới rồi, trồng cây thôi!"
+      ]
     },
     "summer": {
       "name": "hạ",
@@ -25,8 +40,22 @@
         "bake": ["bánh flan", "bánh chuối"],
         "tea": ["trà chanh", "trà bạc hà", "trà mật ong"]
       },
-      "morning": ["Nắng hè lên sớm ghê.", "Hôm nay chắc nóng lắm, tưới vườn sớm thôi."],
-      "change": ["Vào hè rồi, đêm nay chắc nhiều đom đóm lắm."]
+      "morning": [
+        "Nắng hè lên sớm ghê.",
+        "Hôm nay chắc nóng lắm, tưới vườn sớm thôi.",
+        "Ve kêu rồi kìa, hè thiệt rồi.",
+        "Sáng hè trời xanh ngắt luôn.",
+        "Dậy sớm cho mát nè.",
+        "Hè rồi, trái cây chín nhiều ghê.",
+        "Gió sớm mát rượi, tranh thủ làm việc nha.",
+        "Mặt hồ sáng lấp lánh nè.",
+        "[mưa] Mưa rào mùa hè, mát hẳn luôn."
+      ],
+      "change": [
+        "Vào hè rồi, đêm nay chắc nhiều đom đóm lắm.",
+        "Hè tới rồi nè, nắng vàng rực luôn.",
+        "Mùa hè rồi, đi câu cá thôi!"
+      ]
     },
     "autumn": {
       "name": "thu",
@@ -37,8 +66,22 @@
         "bake": ["bánh mì", "bánh bí đỏ", "bánh táo"],
         "tea": ["trà gừng mật ong", "trà ổi"]
       },
-      "morning": ["Lá rụng đầy sân rồi kìa.", "Gió thu mát ghê, lúa vàng hết rồi."],
-      "change": ["Vào thu rồi nè, lúa sắp gặt được rồi."]
+      "morning": [
+        "Lá rụng đầy sân rồi kìa.",
+        "Gió thu mát ghê, lúa vàng hết rồi.",
+        "Trời thu trong veo ghê.",
+        "Sáng thu se se lạnh nè.",
+        "Lá phong đỏ rực luôn.",
+        "Thu rồi, bí đỏ chín nhiều lắm.",
+        "Sương mỏng trên ruộng lúa nè.",
+        "Mùa thu đẹp nhất năm luôn á.",
+        "[mưa] Mưa thu rả rích, buồn buồn dễ thương."
+      ],
+      "change": [
+        "Vào thu rồi nè, lúa sắp gặt được rồi.",
+        "Thu sang rồi, lá bắt đầu vàng nè.",
+        "Mùa thu tới rồi, mát ghê!"
+      ]
     },
     "winter": {
       "name": "đông",
@@ -49,8 +92,22 @@
         "bake": ["bánh quy gừng", "bánh mì nướng"],
         "tea": ["trà gừng", "cacao nóng"]
       },
-      "morning": ["Lạnh ghê, Nana pha trà gừng cho ấm nha.", "Sáng đông lạnh, nhưng nhà ấm lắm."],
-      "change": ["Vào đông rồi, Nana đan khăn len thôi."]
+      "morning": [
+        "Lạnh ghê, Nana pha trà gừng cho ấm nha.",
+        "Sáng đông lạnh, nhưng nhà ấm lắm.",
+        "Thở ra khói luôn nè, lạnh ghê.",
+        "Đông rồi, mặc thêm áo ấm thôi.",
+        "Gà co ro trong chuồng hết rồi.",
+        "Bếp lửa sáng sớm ấm ghê.",
+        "Sương giá trắng trên cỏ nè.",
+        "Trời đông xám xám mà nhà vẫn ấm.",
+        "[tuyết] Tuyết phủ trắng sân rồi kìa."
+      ],
+      "change": [
+        "Vào đông rồi, Nana đan khăn len thôi.",
+        "Mùa đông tới rồi, nhớ giữ ấm nha.",
+        "Đông về rồi, bếp lửa ấm nhất luôn."
+      ]
     }
   }
 }

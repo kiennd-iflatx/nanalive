@@ -78,7 +78,7 @@
             "args": {
               "name": "life_bundle_wheat",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -89,9 +89,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Lúa vàng ươm rồi, gặt về làm bánh nha."
-              ],
+              "key": "project.lua-banh.d1",
               "chance": 0.7
             },
             "input": [],
@@ -155,7 +153,7 @@
             "args": {
               "name": "home_stretch",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -193,9 +191,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Phơi một nắng là lúa khô giòn."
-              ],
+              "key": "project.lua-banh.d2",
               "chance": 0.7
             },
             "input": [],
@@ -259,7 +255,7 @@
             "args": {
               "name": "home_crank",
               "sec": 12,
-              "secMax": 15.0
+              "secMax": 15
             },
             "input": [],
             "output": [],
@@ -285,7 +281,7 @@
             "args": {
               "name": "home_look",
               "sec": 4,
-              "secMax": 5.0
+              "secMax": 5
             },
             "input": [],
             "output": [],
@@ -296,9 +292,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Cối quay đều đều, bột mịn ghê."
-              ],
+              "key": "project.lua-banh.d3",
               "chance": 0.7
             },
             "input": [],
@@ -362,7 +356,7 @@
             "args": {
               "name": "life_knead",
               "sec": 12,
-              "secMax": 15.0
+              "secMax": 15
             },
             "input": [],
             "output": [],
@@ -375,7 +369,7 @@
             "args": {
               "name": "life_knead",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -400,9 +394,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Bột từ lúa nhà xay đó, thơm ghê."
-              ],
+              "key": "project.lua-banh.d4",
               "chance": 0.7
             },
             "input": [],
@@ -504,7 +496,7 @@
             "args": {
               "name": "life_feed_hens",
               "sec": 8,
-              "secMax": 10.0
+              "secMax": 10
             },
             "input": [],
             "output": [],
@@ -515,9 +507,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Ổ bánh mì từ lúa nhà mình nè, gà cũng có phần~"
-              ],
+              "key": "project.lua-banh.d5",
               "kind": "event"
             },
             "input": [],

@@ -112,7 +112,7 @@ test('§5.4 chat while she sleeps: she does not get up; the next morning one gro
   assert.ok(!sim.cmds(t0).some((c) => c.op === 'say'), 'no line at night');
   assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && !/sleep|yawn|water/.test(c.name)), 'still in bed');
   await sim.advance(40 * 60e3, () => L.history.rows.some((r) => r.id === 'wake' && r.at > t0));
-  const thanks = says(sim, t0).filter((c) => /Tối qua/.test(c.text));
+  const thanks = says(sim, t0).filter((c) => /Mây|Bin/.test(c.text) && /cảm ơn/i.test(c.text)); // (bt-lines.json morningThanks)
   assert.equal(thanks.length, 1, `one morning line (${says(sim, t0).map((c) => c.text)})`);
   assert.ok(/Mây/.test(thanks[0].text) && /Bin/.test(thanks[0].text), thanks[0].text);
 });

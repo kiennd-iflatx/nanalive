@@ -334,10 +334,7 @@
                     "name": "Say",
                     "desc": "",
                     "args": {
-                      "text": [
-                        "Chào buổi sáng nha~",
-                        "Hôm nay trời đẹp ghê."
-                      ],
+                      "key": "wake.morning",
                       "chance": 0.6
                     },
                     "input": [],

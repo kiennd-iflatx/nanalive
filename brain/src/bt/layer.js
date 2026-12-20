@@ -25,6 +25,7 @@ import { NanaContext, readTreeDir } from './context.js';
 import { weightedIndex } from './nodes.js';
 import { checkTrees } from './check.js';
 import { realMinUntil, phaseOf, phaseEnd } from './clock.js';
+import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -63,6 +64,8 @@ export const BT_DEFAULTS = {
   projectsFile: 'bt-projects.json',
   projectRestartDays: 3,    // a finished project starts again (a new round) after a few game days
   seasonsFile: 'bt-seasons.json', // §2.4 seasons: the season from the game day (or state.season), weights, topics, lines
+  linesFile: 'bt-lines.json',   // (brain-lines) her lines by key, ≥ 8 each, tags by season / weather / part of the day
+  repeatMin: 120,            // (brain-lines) the same line never again within this many real minutes (kept in memory)
 };
 
 const BT_LINES = {
@@ -123,6 +126,8 @@ export class BtLayer {
     this.problems = problems;
     this.projectDefs = readProjects(path.resolve(base, this.S.projectsFile));
     this.seasons = readSeasons(path.resolve(base, this.S.seasonsFile));
+    this.bank = readBank(path.resolve(base, this.S.linesFile));
+    this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
     this.seasonTalkDay = null;   // the game day her morning season line was decided ({ day, want })
     this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
@@ -235,7 +240,19 @@ export class BtLayer {
   fix(x) { this.fixes.push(x); this.log(`goto ${x.spot} failed (${x.why || '?'})${x.alt ? `: trying ${x.alt}` : ': staying here'}`); }
   lines(key) {
     if (key === 'morningThanks') return this.morningThanks();
-    return BT_LINES[key] || LINES[key] || [];
+    return this.bank[key] || BT_LINES[key] || LINES[key] || [];
+  }
+  // (brain-lines) what the tags of a line are checked against: the season, the weather, the part of the game day
+  lineNow() {
+    const w = this.b.state.weather || '';
+    return { season: SEASON_VI[this.season()] || null, weather: this.raining() ? 'mưa' : /snow|tuyết/i.test(w) ? 'tuyết' : 'nắng', part: partOf(this.hour()) };
+  }
+  /** One line of a list or a bank key, filled, not said in the last 2 hours, not opening like the last line; an answer
+   *  to a viewer (kind reply) always gets one (the one said longest ago), her own lines none (null: she stays quiet). */
+  pickLine(listOrKey, { fill = (x) => x, vars = null, kind = 'own' } = {}) {
+    const list = typeof listOrKey === 'string' ? this.lines(listOrKey) : listOrKey;
+    const f = vars ? (x) => fillLine(x, vars) : fill;
+    return chooseLine(list, { fill: f, rand: this.rand, mem: this.lineMem, now: this.now(), at: this.lineNow(), force: kind === 'reply' });
   }
 
   // "{topic}", "{title}", "{who}", "{act}" from the job / the request of this tree instance
@@ -277,16 +294,23 @@ export class BtLayer {
   // §1 / §5.2 the speech budget. kind: own (her own line: ≤ 1 / 4 min, none while chat is on), event (rain, good night,
   // a greeting group), reply (to a viewer: waits for the budget, dropped after replyKeepSec), crisis (always), sleep (a
   // word in her dream, ≤ 1 / 10 min). All but crisis: ≤ 3 lines / min, ≥ 10 s apart; asleep: nothing.
-  say(text, { reply = false, kind = null } = {}) {
+  // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
+  // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
+  say(text, { reply = false, kind = null, again = false } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text || !this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
     const line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: kind === 'reply' || kind === 'crisis' };
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
+    if (!again && (this.lineMem.recent(line.text, now) || this.sayQueue.some((x) => x.line.text === line.text))) {
+      this.stats.repeatsHeld = (this.stats.repeatsHeld || 0) + 1;
+      if (kind === 'reply' && !this.asleep()) this.nodAck(now);
+      return false;
+    }
     if (kind === 'sleep') {
       if (now - this.lastSleepTalk < 10 * 60e3) return false;
       this.lastSleepTalk = now;
-      this.b.queue.push(line); return true;
+      this.b.queue.push(line); this.lineMem.note(line.text, now); return true;
     }
     if (this.asleep()) return false;
     if (kind === 'reply') {
@@ -302,6 +326,7 @@ export class BtLayer {
     }
     this.b.queue.push(line);
     this.saidAt.push(now);
+    this.lineMem.note(line.text, now);
     return true;
   }
 
@@ -315,8 +340,10 @@ export class BtLayer {
   flushSay(now) {
     this.sayQueue = this.sayQueue.filter((x) => now - x.at <= this.S.replyKeepSec * 1000);
     if (this.sayQueue.length && this.sayRoom(now)) {
-      this.b.queue.push(this.sayQueue.shift().line);
+      const { line } = this.sayQueue.shift();
+      this.b.queue.push(line);
       this.saidAt.push(now);
+      this.lineMem.note(line.text, now);
     }
   }
 
@@ -387,7 +414,7 @@ export class BtLayer {
     const names = [...this.nightVisitors].slice(0, 3);
     this.nightVisitors.clear();
     const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} với ${names[names.length - 1]}`;
-    return [`Tối qua có ${who} ghé nè, cảm ơn nha~`];
+    return (this.bank.morningThanks || ['Tối qua có {who} ghé nè, cảm ơn nha~']).map((x) => x.replace(/\{who\}/g, who));
   }
 
   onChat(rec, now) {
@@ -404,7 +431,7 @@ export class BtLayer {
     // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
     if (this.b.safety.hasBlocked(text) || u?.kind === 'insult' || (RUDE.test(text) && u?.what !== 'love') || TRICK.test(text)) {
       const last = this.rudeAt.get(who);
-      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(pick(BT_LINES.rude, this.rand), { kind: 'reply' }); }
+      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(this.pickLine('rude', { kind: 'reply' }), { kind: 'reply', again: true }); }
       this.journal(now, { kind: 'chat_rude', who });
       this.b.inbox.ack([rec.seq]);
       return;
@@ -413,7 +440,7 @@ export class BtLayer {
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
       const last = this.privacyAt.get(who);
-      if (last == null || now - last >= 10 * 60e3) { this.privacyAt.set(who, now); this.say(BT_LINES.privacy[0], { kind: 'reply' }); }
+      if (last == null || now - last >= 10 * 60e3) { this.privacyAt.set(who, now); this.say(BT_LINES.privacy[0], { kind: 'reply', again: true }); }
       this.b.inbox.ack([rec.seq]);
       return;
     }
@@ -423,7 +450,7 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
-    if (IS_AI.test(text)) { this.heard(now); this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply' }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
+    if (IS_AI.test(text)) { this.heard(now); this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
     const kind = classify(text);
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
     this.heard(now); // (§5.1 ≤ 1 s: she heard it; the words come with the answer)
@@ -453,7 +480,7 @@ export class BtLayer {
     const who = rec.ev.from;
     const h = this.hour(); const ate = !(h < 7.5 || (h >= 11 && h < 12.5) || (h >= 17.5 && h < 19)); // (before a meal: not yet)
     const lang = guessLangOf(rec.ev.text);
-    const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate }, this.rand);
+    const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate, choose: (key, list, f) => this.pickLine(this.bank[key] || list || [], { fill: f, kind: 'reply' }) }, this.rand);
     if (!r) return;
     if (r.face) { this.heardAt = now; this.light({ op: 'face', name: r.face, sec: r.faceSec || 4 }); }
     const last = this.quickAt.get(who);
@@ -470,7 +497,7 @@ export class BtLayer {
     if (req.wish) this.b.memory.wish(req.wish, now);
     if (!topicIsFit(req.topic) || !topicIsFit(rec.ev.text)) {
       const alt = req.kind === 'cook' ? 'bánh flan' : 'trà gừng';
-      this.say(fillLine(pick(LINES.unfit, this.rand), { who, alt }), { kind: 'reply' });
+      this.say(this.pickLine('unfit', { vars: { who, alt }, kind: 'reply' }), { kind: 'reply' });
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
     const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: thingInHand(this.curAct?.name) || THINGS[this.job?.tree] || 'đồ' };
@@ -480,32 +507,32 @@ export class BtLayer {
       const show = dance || song; const lastAt = song ? this.lastHumAt : this.lastDanceAt;
       // §5.2 / §5.3: a dance ≤ 1 / 10 min, a song too (brain-requests2: each its own); the same ask again: a cheerful
       // no; never during the calm after a crisis
-      if (show && this.calm()) { this.say(fillLine(pick(BT_LINES.danceCalm, this.rand), v), { kind: 'reply' }); return; }
-      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(fillLine(pick(song ? BT_LINES.songAgain : BT_LINES.danceAgain, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
-      if (this.queue.quotaLeft(who, now) <= 0) { this.say(fillLine(pick(LINES.quota, this.rand), v), { kind: 'reply' }); return; }
+      if (show && this.calm()) { this.say(this.pickLine('danceCalm', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
+      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(this.pickLine(song ? 'songAgain' : 'danceAgain', { vars: v, kind: 'reply' }), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
+      if (this.queue.quotaLeft(who, now) <= 0) { this.say(this.pickLine('quota', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
       this.queue.countAsk(who, now);
-      if (this.side.request.length >= 2) { this.say(fillLine(pick(LINES.full, this.rand), v), { kind: 'reply' }); return; }
+      if (this.side.request.length >= 2) { this.say(this.pickLine('full', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
       if (dance) this.lastDanceAt = now;
       if (song) this.lastHumAt = now;
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
-      if (!this.canCut()) this.say(fillLine(pick(BT_LINES.handsBusy, this.rand), v), { kind: 'reply' });
-      else this.say(song ? fillLine(pick(BT_LINES.songNow, this.rand), v) : dance ? 'Múa nè!' : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
+      if (!this.canCut()) this.say(this.pickLine(BT_LINES.handsBusy, { vars: v, kind: 'reply' }), { kind: 'reply' });
+      else this.say(this.pickLine(song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: v, kind: 'reply' }), { kind: 'reply' });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
     // (brain-requests) "đi ngủ đi" by day: a playful no (bedtime is hers), nothing queued
-    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(fillLine(pick(BT_LINES.sleepDay, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
+    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(this.pickLine('sleepDay', { vars: v, kind: 'reply' }), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
     const r = this.queue.offer({ who, ...req }, now);
-    if (r !== 'ok') { this.say(fillLine(pick(LINES[r], this.rand), v), { kind: 'reply' }); return; }
+    if (r !== 'ok') { this.say(this.pickLine(r, { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
     if (this.bedTime()) {
-      this.say(fillLine(pick(BT_LINES.lateNight, this.rand), v), { kind: 'reply' }); // waits for the morning (after wake)
+      this.say(this.pickLine('lateNight', { vars: v, kind: 'reply' }), { kind: 'reply' }); // waits for the morning (after wake)
     } else if (this.job && !this.job.requestedBy && !/^(wake|bedtime|sleep)$/.test(this.job.tree)) {
       this.job.wrap = true; // her own job wraps up (its closing part plays), then the request
-      this.say(fillLine(pick(LINES.promiseSwitch, this.rand), v), { kind: 'reply' });
+      this.say(this.pickLine('promiseSwitch', { vars: v, kind: 'reply' }), { kind: 'reply' });
     } else if (this.job) {
-      this.say(fillLine(pick(LINES.promiseQueue, this.rand), v), { kind: 'reply' });
+      this.say(this.pickLine('promiseQueue', { vars: v, kind: 'reply' }), { kind: 'reply' });
     } else {
-      this.say(fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
+      this.say(this.pickLine('shortNow', { vars: v, kind: 'reply' }), { kind: 'reply' });
     }
     // a decision for her own next job that is not started yet is replaced by the request
     if (this.decision.ready && !this.decision.ready.requestedBy && !this.bedTime()) this.decision.ready = null;
@@ -526,22 +553,22 @@ export class BtLayer {
         this.urgent = 'laundry-rain';
         if (this.job && !this.job.requestedBy) this.job.wrap = 'urgent';
         if (this.decision.ready && !this.decision.ready.requestedBy) this.decision.ready = null;
-        if (now - this.lastWeatherLineAt >= this.S.weatherLineGapSec * 1000) { this.say(pick(BT_LINES.rainLaundry, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; }
+        if (now - this.lastWeatherLineAt >= this.S.weatherLineGapSec * 1000) { this.say(this.pickLine('rainLaundry'), { kind: 'event' }); this.lastWeatherLineAt = now; }
         this.log('rain with the washing out: laundry-rain next');
         return;
       }
       if (now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
       // ≤ 1 line a change: snow starts / stops
-      if (snowy(ev.to) && !snowy(ev.from)) { this.say(pick(BT_LINES.snowIn, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
-      if (snowy(ev.from) && !snowy(ev.to) && !isRain(ev.to)) { this.say(pick(BT_LINES.snowOut, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
+      if (snowy(ev.to) && !snowy(ev.from)) { this.say(this.pickLine('snowIn'), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
+      if (snowy(ev.from) && !snowy(ev.to) && !isRain(ev.to)) { this.say(this.pickLine('snowOut'), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
       if (isRain(ev.to)) {
         // outdoors the tree takes her under the porch (RainOnJob); indoors a glance out of the window, a rare line
         if (!(this.job && this.job.outdoor && !this.job.rainHandled)) {
           if (this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'home_look', at: now });
-          if (this.rand() < 0.5) this.say(pick(BT_LINES.rainHome, this.rand), { kind: 'event' });
+          if (this.rand() < 0.5) this.say(this.pickLine('rainHome'), { kind: 'event' });
           this.lastWeatherLineAt = now;
         }
-      } else if (isRain(ev.from)) { this.say(pick(BT_LINES.sun, this.rand), { kind: 'event' }); this.lastWeatherLineAt = now; }
+      } else if (isRain(ev.from)) { this.say(this.pickLine('sun'), { kind: 'event' }); this.lastWeatherLineAt = now; }
       return;
     }
     if (ev.kind === 'visitor' || ev.kind === 'near') {
@@ -573,12 +600,9 @@ export class BtLayer {
     this.lastGreetLineAt = now;
     const names = this.greets.map((g) => g.who);
     this.greets = [];
-    let line;
-    if (names.length === 1) line = `Chào ${names[0]} nè~`;
-    else if (names.length === 2) line = `Chào ${names[0]}, chào ${names[1]} nè~`;
-    else if (names.length <= 4) line = `Chào ${names.slice(0, -1).join(', ')} với ${names[names.length - 1]} nè~`;
-    else line = `Chào ${names.slice(0, 3).join(', ')} và mọi người nè~`;
-    this.say(line, { kind: 'reply' });
+    const list = names.length <= 4 ? names : [...names.slice(0, 3), 'mọi người'];
+    const joined = list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} với ${list[list.length - 1]}`;
+    this.say(this.pickLine('greetGroup', { vars: { names: joined }, kind: 'reply' }) || `Chào ${joined} nè~`, { kind: 'reply' });
     if (this.canCut() && this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now });
     else this.light({ op: 'face', name: 'happy', sec: 6 });
     this.journal(now, { kind: 'greet', who: names });
@@ -607,7 +631,7 @@ export class BtLayer {
     if (!item) return FAILURE;
     if (!this.sideInst[k]) {
       this.sideInst[k] = this.instance(item.tree, { side: item });
-      if (item.key) this.say(pick(BT_LINES[item.key] || [], this.rand), { kind: 'event' });
+      if (item.key) this.say(this.pickLine(item.key), { kind: 'event' });
       if (item.face) this.light({ op: 'face', name: item.face, sec: 6 });
     }
     const s = this.sideInst[k].tick();
@@ -808,7 +832,7 @@ export class BtLayer {
     // anchors first in the morning and at night
     if (!this.bedTime() && !this.anchorDue(this.hour(), 0.3)) {
       const { next, expired } = this.queue.take(now);
-      for (const x of expired) this.say(fillLine(pick(LINES.expired, this.rand), { who: x.who, topic: x.topic || lower(x.title) }), { kind: 'event' });
+      for (const x of expired) this.say(this.pickLine('expired', { vars: { who: x.who, topic: x.topic || lower(x.title) }, kind: 'reply' }), { kind: 'event' });
       if (next) {
         const d = this.requestJob(next, ending);
         if (this.requestFits(d.entry)) { this.decision.ready = d; this.stats.codeDecides += 1; return; }
@@ -907,7 +931,7 @@ export class BtLayer {
       if (!step || step.job !== tree || st.lastDay === this.gameDay) continue;
       const outdoor = this.jobs.some((j) => j.tree === tree && j.outdoor);
       if (outdoor && this.raining()) {
-        if (st.rainDay !== this.gameDay) { st.rainDay = this.gameDay; this.say(fillLine(BT_LINES.rainLater[0], { step: lower(step.text) }), { kind: 'event' }); }
+        if (st.rainDay !== this.gameDay) { st.rainDay = this.gameDay; this.say(this.pickLine('rainLater', { vars: { step: lower(step.text) } }), { kind: 'event' }); }
         continue;
       }
       return { id: p.id, title: p.title, day: st.done + 1, days: p.days.length, step: step.text, topic: step.topic || null };
@@ -1007,12 +1031,12 @@ export class BtLayer {
     const s = this.season();
     if (m.btSeason == null) { m.btSeason = s; return; } // the first run ever: no "a new season" line
     if (m.btSeason !== s) {
-      if (this.say(pick(def.change || [], this.rand), { kind: 'event' })) { m.btSeason = s; this.seasonTalkDay = { day: this.gameDay, want: false }; this.log(`season: ${def.name}`); }
+      if (this.say(this.pickLine(def.change || []), { kind: 'event' })) { m.btSeason = s; this.seasonTalkDay = { day: this.gameDay, want: false }; this.log(`season: ${def.name}`); }
       return;
     }
     if (this.seasonTalkDay?.day !== this.gameDay) this.seasonTalkDay = { day: this.gameDay, want: h < 10 && this.rand() < (this.seasons.morningChance ?? 0.5) };
     if (!this.seasonTalkDay.want || h >= 10) return;
-    if (this.say(pick(def.morning || [], this.rand), { kind: 'own' })) this.seasonTalkDay.want = false;
+    if (this.say(this.pickLine(def.morning || []), { kind: 'own' })) this.seasonTalkDay.want = false;
   }
 
   // ---------- the diary line (§3.12, §7.5): one model call a game day, else by code ----------
@@ -1111,7 +1135,7 @@ export class BtLayer {
       a.held = true;
       this.stats.holds += 1;
       const doing = /(đang )?làm gì|đang làm|nấu gì|làm chi/i.test(normalize(a.text || '')) && this.job;
-      const line = doing ? fillLine(pick(BT_LINES.cannedDoing, this.rand), { who: a.who, doing: lower(this.job.title) }) : fillLine(pick(BT_LINES.canned, this.rand), { who: a.who });
+      const line = doing ? this.pickLine('cannedDoing', { vars: { who: a.who, doing: lower(this.job.title) }, kind: 'reply' }) : this.pickLine('canned', { vars: { who: a.who }, kind: 'reply' });
       this.say(line, { kind: 'reply' });
       this.answering = null; // the next question may go on
     }
@@ -1163,6 +1187,10 @@ function readProjects(file) {
 }
 const SEASON_NAMES = { spring: 'spring', 'xuân': 'spring', xuan: 'spring', summer: 'summer', 'hạ': 'summer', 'hè': 'summer', ha: 'summer', he: 'summer', autumn: 'autumn', fall: 'autumn', thu: 'autumn', winter: 'winter', 'đông': 'winter', dong: 'winter' };
 const normSeason = (x) => (typeof x === 'string' ? SEASON_NAMES[x.trim().toLowerCase().replace(/^mùa\s+/, '')] || null : null);
+// (brain-lines) the bank of lines: { key: [line, …] } (keys starting with _ are notes); none: {}
+function readBank(file) {
+  try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Object.fromEntries(Object.entries(j).filter(([k, v]) => !k.startsWith('_') && Array.isArray(v))); } catch { return {}; }
+}
 function readSeasons(file) {
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));

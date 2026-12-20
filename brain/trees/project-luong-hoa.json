@@ -76,9 +76,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Chỗ này làm luống hoa nè, dọn cỏ trước đã."
-              ],
+              "key": "project.luong-hoa.d1",
               "chance": 0.6
             },
             "input": [],
@@ -179,9 +177,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Đất mềm rồi, mai gieo hạt nha."
-              ],
+              "key": "project.luong-hoa.d2",
               "chance": 0.6
             },
             "input": [],
@@ -282,9 +278,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Gieo hạt rồi nè, mau lên nha mấy bạn hoa."
-              ],
+              "key": "project.luong-hoa.d3",
               "chance": 0.6
             },
             "input": [],
@@ -372,9 +366,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Mầm nhú lên rồi nè, xinh ghê!"
-              ],
+              "key": "project.luong-hoa.d4",
               "chance": 0.7
             },
             "input": [],
@@ -486,9 +478,7 @@
             "name": "Say",
             "desc": "",
             "args": {
-              "text": [
-                "Luống hoa nở rồi! Bình hoa này để trên bàn nhật ký nha."
-              ],
+              "key": "project.luong-hoa.d5",
               "kind": "event"
             },
             "input": [],

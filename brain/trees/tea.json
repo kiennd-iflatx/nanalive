@@ -50,10 +50,7 @@
             "name": "Say",
             "desc": "câu mở việc",
             "args": {
-              "text": [
-                "Nghỉ xíu đã~",
-                "Pha ấm trà nóng ngồi nghỉ nha."
-              ],
+              "key": "tea.open",
               "chance": 0.7
             },
             "input": [],
@@ -406,10 +403,7 @@
                     "name": "Say",
                     "desc": "",
                     "args": {
-                      "text": [
-                        "Trà gừng thơm ghê á.",
-                        "Mọi người hôm nay sao rồi?"
-                      ],
+                      "key": "tea.mid",
                       "chance": 0.25
                     },
                     "input": [],
