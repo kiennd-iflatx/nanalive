@@ -81,6 +81,10 @@ export const ACT_MAP = {
   // --- stage-night: waking (in bed: the blanket down, up onto the edge, a stretch, the hat on, up: bed.js), the curtains
   // (home_* names: the brain takes any home_ act without a list of its own)
   home_wake: { clip: 'idle', wake: true, face: 'sleepy' },
+  // brain-requests2: a song for a viewer (sway, eyes closed, notes rising); a nod toward the camera over whatever she
+  // is doing (a reaction: it does not replace her act)
+  life_hum: { clip: 'hum', face: 'hum' },
+  home_nod: { clip: 'nod', react: 'yes', look: 'camera' },
   home_curtains_open: { clip: 'curtains_open', face: 'happy', turn: 'window' },
   home_curtains_close: { clip: 'curtains_close', turn: 'window' },
 
@@ -186,6 +190,11 @@ export function createActor(nana, { rand = Math.random } = {}) {
     act(name, { mood = 'calm', hold, variant = true } = {}) {
       const entry = actEntry(name);
       if (!entry) return Promise.reject(new Error(`no act "${name}"`));
+      // a reaction act (home_nod): over what she is doing, her act goes on (brain-requests2)
+      if (entry.react) {
+        if (entry.look === 'camera') { const cam = (nana.interests?.() || []).find((p) => p.kind === 'camera'); if (cam && nana.lookFor) nana.lookFor(cam, 1.6); }
+        return this.react(entry.react);
+      }
       const alts = (entry.alt || []).filter((c) => CLIPS[c]);
       const lib = nana.useLibrary !== false;
       const clip = preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);

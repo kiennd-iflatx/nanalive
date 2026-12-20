@@ -141,3 +141,18 @@ test('sleep far from the bed (at the bookshelf, across the house): she walks to 
   assert.ok(Math.hypot(stage.nana.position.x - bed.x, stage.nana.position.z - bed.z) < 0.8, 'in bed');
   assert.equal(body.snapshot().act, 'sleep');
 });
+
+test('brain-requests2: a nod (home_nod) over her act: done at once, her act and its hold go on', async () => {
+  const { stage, body, step, cmd } = await rig();
+  body.spawn('porch');
+  await cmd('body', { on: false });
+  await cmd('act', { name: 'life_hum', sec: 10 }); step(1);
+  const hold = { ...body.state.hold };
+  assert.equal(stage.nana.motion, 'hum');
+  const r = await cmd('act', { name: 'home_nod', sec: 1.2 });
+  assert.ok(r.ok);
+  step(2);
+  assert.equal(stage.nana.motion, 'hum', 'the song goes on');
+  assert.equal(body.state.hold.act, hold.act, 'the act still held');
+  assert.equal(body.state.hold.until, hold.until);
+});

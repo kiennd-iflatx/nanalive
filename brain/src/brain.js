@@ -220,7 +220,7 @@ export class Brain {
     }
     while (this.queue.length) {
       const c = this.queue[0];
-      const heavy = c.op === 'act' || c.op === 'goto';
+      const heavy = (c.op === 'act' && !c.overlay) || c.op === 'goto'; // (overlay: a nod over her act, brain-requests2: goes at once, her act goes on)
       if (heavy && this.inFlight) return;
       if (c.op === 'say' && !c.bypass) {
         const v = this.limiter.allow(now, { reply: !!c.reply });
@@ -229,7 +229,7 @@ export class Brain {
       }
       this.queue.shift();
       if (this.bodyOn !== false) this.sendNow('body', { on: false });
-      const { bypass, reply, ...fields } = c;
+      const { bypass, reply, overlay, ...fields } = c;
       const sent = this.sendNow(c.op, fields);
       if (!sent) return;
       if (heavy) this.inFlight = { id: sent.id, op: c.op, sec: c.sec, sentAt: now };

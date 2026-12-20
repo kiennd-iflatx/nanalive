@@ -66,16 +66,17 @@ test('§5.4 "múa đi" a second time within 10 minutes: a cheerful no, no dance'
   assert.ok(sim.cmds(t1).some((c) => c.op === 'act' && /dance/.test(c.name)), 'after 10 min: a dance');
 });
 
-test('§5.4 "chào" from 5 names within 30 s: one greeting line with the names (and a wave)', async () => {
+test('§5.2 greetings (brain-requests2): the first one answered at once (a wave, its name, ≤ 6 s); the next four within 30 s in one line', async () => {
   const sim = await onJob('read', { start: new Date(2026, 11, 19, 14, 0, 0).getTime() });
   const t0 = sim.now();
   const names = ['Mây', 'Bin', 'Lan', 'Tú', 'Kha'];
   for (const n of names) { sim.chat(n, n === 'Lan' ? 'hello Nana' : 'chào Nana'); await sim.advance(5000); }
   await sim.advance(60_000);
   const greet = says(sim, t0).filter((c) => /chào/i.test(c.text));
-  assert.equal(greet.length, 1, `one greeting line (${greet.map((c) => c.text)})`);
-  assert.ok(names.slice(0, 3).every((n) => greet[0].text.includes(n)), greet[0].text);
-  assert.ok(sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave'), 'a wave');
+  assert.equal(greet.length, 2, `two greeting lines (${greet.map((c) => c.text)})`);
+  assert.ok(/Mây/.test(greet[0].text) && greet[0].at - t0 <= 6000, `Mây at once (${(greet[0].at - t0) / 1000} s)`);
+  assert.ok(names.slice(1).every((n) => greet[1].text.includes(n)) || /mọi người/.test(greet[1].text), greet[1].text);
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_wave' && c.at - t0 <= 6000), 'a wave within 6 s');
   assert.equal(sim.brain.bt.stats.calls.answer || 0, 0, 'no model call for greetings');
 });
 

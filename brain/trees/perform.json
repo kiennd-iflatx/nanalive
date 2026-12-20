@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "name": "perform",
-  "desc": "Lời nhờ ngắn (§5.3): \"múa đi\" = vỗ tay phản ứng rồi nhịp 2–6 của music (≤ 40 s); lời nhờ khác ({act}: vẫy, vỗ tay, ôm thú). Đặt đồ xuống trước, xong thì quay về đúng nhịp đang dở của việc.",
+  "desc": "Lời nhờ ngắn (§5.3): \"múa đi\" = vỗ tay phản ứng rồi nhịp 2–6 của music (≤ 40 s); \"hát đi\" = ngân nga life_hum 8–12 s (brain-requests2); lời nhờ khác ({act}: vẫy, vỗ tay, ôm thú). Đặt đồ xuống trước, xong thì quay về đúng nhịp đang dở của việc.",
   "group": [
     "Nana"
   ],
@@ -207,6 +207,70 @@
                     "Hihi, tặng {who} đó!"
                   ],
                   "chance": 0.5,
+                  "kind": "reply"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "28",
+            "name": "Sequence",
+            "desc": "hát (ngân nga): lắc lư, mắt nhắm, nốt nhạc bay lên (8–12 s)",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "24",
+                "name": "SideIs",
+                "desc": "",
+                "args": {
+                  "act": "life_hum"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "25",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Ngân nga một bài cho {who}",
+                  "cam": "CLOSE",
+                  "mood": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "26",
+                "name": "Act",
+                "desc": "ngân nga",
+                "args": {
+                  "name": "life_hum",
+                  "sec": 8,
+                  "secMax": 12,
+                  "face": "happy"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "27",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "text": [
+                    "Bài này tặng {who} nè~",
+                    "Hihi, hát dở mà {who} đừng cười nha."
+                  ],
+                  "chance": 0.6,
                   "kind": "reply"
                 },
                 "input": [],

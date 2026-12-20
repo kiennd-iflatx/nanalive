@@ -48,6 +48,8 @@ const blush = (y = 0.47) => [[0.22, 0.1, 0.025, 'blush', -0.42, y, Z], [0.22, 0.
   ...[-0.48, -0.4, 0.36, 0.44].map((x) => [0.03, 0.08, 0.027, 'mouthIn', x, y, Z + 0.002, [0, 0, 0.5]])];
 const tears = () => [-1, 1].flatMap((s) => [[0.06, 0.2, 0.03, 'tear', ex(s) + 0.07 * s, 0.42, Z], [0.08, 0.06, 0.03, 'tear', ex(s) + 0.07 * s, 0.31, Z]]);
 const sweat = [[0.06, 0.1, 0.03, 'tear', 0.47, 0.55, Z], [0.04, 0.05, 0.03, 'tear', 0.47, 0.62, Z]];
+// a music note ♪ (brain-requests2: notes rise while she hums, nana.js): a head, a stem, a flag
+export const NOTE = [[0.15, 0.11, 0.05, 'zz', 0, 0, 0.2, [0, 0, 0.45]], [0.035, 0.3, 0.05, 'zz', 0.065, 0.15, 0.2], [0.13, 0.04, 0.05, 'zz', 0.12, 0.28, 0.2, [0, 0, -0.6]]];
 export const ZZ = [ // a "zZ" beside the head
   [0.16, 0.035, 0.04, 'zz', 0.92, 1.12, 0.2], [0.16, 0.035, 0.04, 'zz', 0.92, 0.98, 0.2], [0.2, 0.035, 0.04, 'zz', 0.92, 1.05, 0.2, [0, 0, 0.75]],
   [0.24, 0.05, 0.05, 'zz', 1.12, 1.44, 0.2], [0.24, 0.05, 0.05, 'zz', 1.12, 1.24, 0.2], [0.3, 0.05, 0.05, 'zz', 1.12, 1.34, 0.2, [0, 0, 0.75]]];
@@ -74,6 +76,7 @@ export const FACES = {
   angry: { eyes: both(narrow), mouth: pout, extra: [...brow(-1, 0.25), ...brow(1, 0.25), ...cheeks(0.44)], blink: true },
   scared: { eyes: both(wide), mouth: wobble, extra: [...brow(-1, -0.18), ...brow(1, -0.18), ...sweat], blink: false },
   shy: { eyes: both((s) => open(s, 0.62, -0.03)), mouth: small, extra: [...blush(0.46)], blink: true },
+  hum: { eyes: both((s) => line(s, 0.58)), mouth: sleepyO, extra: [...blush(0.46)], blink: false, hum: true },    // ngân nga: mắt nhắm, miệng tròn (brain-requests2)
 };
 void pair;
 for (const f of Object.values(FACES)) {

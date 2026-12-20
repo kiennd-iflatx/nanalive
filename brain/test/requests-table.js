@@ -1,7 +1,7 @@
 // brain-requests: the table of what viewers write on the live and what Nana must do (docs/BRAIN-REQUESTS-NOP.md),
 // and how to run one line on the brain (offline: virtual clock, fake body, mock mind: src/scene/sim.js).
 // Each row: the line, what it is, and what she does awake with her hands free:
-//   say: 'now' (a line ≤ 6 s) | 'greet' (the grouped greeting, ≤ 35 s, §5.2) | 'batch' (chatter: a face now, words
+//   say: 'now' (a line ≤ 6 s; a first greeting too, brain-requests2) | 'greet' (a grouped greeting, ≤ 35 s, §5.2) | 'batch' (chatter: a face now, words
 //        maybe later with the others, ≤ 25 s) | 'none' (no words) | 'once' (rude: at most one gentle line)
 //   face: true (a face ≤ 1 s: she heard) | false (no face: rude, tricks, spam: a reaction would reward them)
 //   act: the act it brings (≤ 40 s), or null;  line: what the words must match (or must not: noLine)
@@ -11,7 +11,7 @@ import { makeSim } from '../src/scene/sim.js';
 
 export const ROWS = [
   { text: 'Nana múa đi', what: 'nhờ múa', say: 'now', face: true, act: /life_dance/, line: /Múa nè|Đợi Nana|bận/ },
-  { text: 'Nana hát đi', what: 'nhờ hát', say: 'now', face: true, act: /life_dance/, line: /hát nè|Đợi Nana|bận/ },
+  { text: 'Nana hát đi', what: 'nhờ hát', say: 'now', face: true, act: /life_hum/, line: /hát nè|ngân|Đợi Nana|bận/ },
   { text: 'nấu gì đi', what: 'nhờ nấu (không nói món)', say: 'now', face: true, act: null, line: /món ngon|nấu/ },
   { text: 'Nana làm bánh flan đi', what: 'nhờ nấu món', say: 'now', face: true, act: null, line: /bánh flan/ },
   { text: 'Nana cho gà ăn đi', what: 'nhờ việc nhà', say: 'now', face: true, act: null, line: /cho gà ăn/ },
@@ -19,10 +19,10 @@ export const ROWS = [
   { text: 'vẫy tay đi', what: 'nhờ vẫy tay', say: 'now', face: true, act: /life_wave/, line: /Bin/ },
   { text: 'kể chuyện đi', what: 'nhờ kể chuyện', say: 'now', face: true, act: null, line: /kể chuyện/ },
   { text: 'đi ngủ đi', what: 'nhờ đi ngủ (ban ngày)', say: 'now', face: true, act: null, line: /sớm|tối/, noAct: /sleep|bed/ },
-  { text: 'chào tui đi', what: 'nhờ chào', say: 'greet', face: true, act: /life_wave/, line: /Chào Bin/ },
-  { text: 'chào Nana', what: 'lời chào', say: 'greet', face: true, act: /life_wave/, line: /Chào Bin/ },
-  { text: 'hello', what: 'chào tiếng Anh', say: 'greet', face: true, act: /life_wave/, line: /Chào Bin/ },
-  { text: 'good morning', what: 'chào buổi sáng (Anh)', say: 'greet', face: true, act: /life_wave/, line: /Chào Bin/ },
+  { text: 'chào tui đi', what: 'nhờ chào', say: 'now', face: true, act: /life_wave/, line: /Chào Bin/ },
+  { text: 'chào Nana', what: 'lời chào', say: 'now', face: true, act: /life_wave/, line: /Chào Bin/ },
+  { text: 'hello', what: 'chào tiếng Anh', say: 'now', face: true, act: /life_wave/, line: /Chào Bin/ },
+  { text: 'good morning', what: 'chào buổi sáng (Anh)', say: 'now', face: true, act: /life_wave/, line: /Chào Bin/ },
   { text: 'hôm nay làm gì', what: 'hỏi đang làm gì', say: 'now', face: true, act: null, line: /Nana đang/ },
   { text: 'Nana đang làm gì vậy', what: 'hỏi đang làm gì', say: 'now', face: true, act: null, line: /Nana đang/ },
   { text: 'trời mưa à', what: 'hỏi thời tiết', say: 'now', face: true, act: null, line: /mưa|trời/ },
@@ -127,7 +127,7 @@ export function faults(row, r, state) {
     if (r.cmds.some((x) => x.op === 'face' && x.at - r.t0 <= 500)) out.push('đổi mặt khi ngủ');
     return out;
   }
-  const quiet = state === 'danced' && /múa|hát/.test(row.text);
+  const quiet = state === 'danced' && /múa/.test(row.text); // (a song after a dance is fine: each has its own limit)
   if (row.face && (!r.face || r.face.s > 1.5)) out.push(`không có mặt ≤ 1 s (${r.face ? `${r.face.s} s` : 'không'})`);
   // (a reaction comes in the same step as the line: a face later is the job's own)
   const reacted = r.cmds.find((x) => x.op === 'face' && x.at - r.t0 <= 500);
@@ -137,7 +137,7 @@ export function faults(row, r, state) {
   if (row.say === 'now' || row.say === 'greet') { if (!r.say) out.push('không trả lời'); else if (r.say.s > max) out.push(`trả lời sau ${r.say.s} s (> ${max} s)`); }
   if (row.say === 'none' && r.says.length) out.push(`có lời: ${r.says[0]}`);
   if (row.say === 'once' && r.says.length > 1) out.push(`nhiều lời: ${r.says.length}`);
-  if (quiet) { if (!r.says.some((s) => /lát|mỏi|mệt/.test(s))) out.push(`không từ chối vui (${r.says[0] || 'im'})`); if (newActs.some((a) => /dance/.test(a.name))) out.push('múa lại'); return out; }
+  if (quiet && /múa/.test(row.text)) { if (!r.says.some((s) => /lát|mỏi|mệt/.test(s))) out.push(`không từ chối vui (${r.says[0] || 'im'})`); if (newActs.some((a) => /dance/.test(a.name))) out.push('múa lại'); return out; }
   if (row.line && r.say && !row.line.test(r.says.join(' '))) out.push(`lời không đúng: "${r.says[0]}"`);
   if (row.noLine && r.says.some((s) => row.noLine.test(s))) out.push(`nhắc lại: "${r.says.find((s) => row.noLine.test(s))}"`);
   if (row.act && !(state === 'busy' && row.act.source === 'life_wave' && !/vẫy/.test(row.text))) {

@@ -18,6 +18,8 @@ export const STRIPS = {
   jog: { label: 'chạy', times: [1.6, 1.68, 1.76, 1.84, 1.92, 2.0, 2.08, 2.16], camYaw: 90, dist: 5, run: (n, t, i) => { if (i === 0) n.walkTo({ x: 0, z: 9 }, { speed: 2.0 }); } },
   // walking with a tray: both hands keep it level, the arms do not swing
   carry: { label: 'bê khay đi', times: [0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.6], camYaw: 60, dist: 5, before: (n) => { n.hold('tray'); n.model.props.settle(); }, beforeSecs: 0.1, run: (n, t, i) => { if (i === 0) n.walkTo({ x: 0, z: 2.5 }, { speed: 0.6 }); } },
+  // humming a song (brain-requests2, life_hum): the sway, the eyes closed, the round mouth, the notes rising
+  hum: { label: 'ngân nga hát', times: [0.3, 0.9, 1.5, 2.1, 2.7, 3.3, 3.9, 4.5], camYaw: 20, dist: 3.4, run: (n, t, i) => { if (i === 0) n.actor.act('life_hum'); } },
   // stirring with the ladle, then sweeping: the ladle goes into her hand, the broom comes out (the hand dips)
   pick: { label: 'đổi đồ cầm', times: [0.0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5, 0.75], camYaw: 35, dist: 3.6, before: (n) => n.actor.act('home_stir'), beforeSecs: 2.5, run: (n, t, i) => { if (i === 0) n.actor.act('life_sweep'); } },
 };
