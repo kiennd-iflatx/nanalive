@@ -142,7 +142,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // the weather's falling rain, snow and leaves, and the small life's fireflies and butterflies: the game's (ambience.js ->
   // sky-life.js, on its clock or the test switch); the stage's own are off (its snow cover on the ground and the house stay)
   const stageFall = sscene.getObjectByName('weather');
-  if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /rain|snow|flake|drop|streak|leaves/i.test(c.name)) c.visible = false;
+  // (the stage's weather.update sets rain/snow .visible every frame, so a plain `visible = false` came back: pin it off)
+  if (stageFall) for (const c of stageFall.children) if (c.isInstancedMesh && /^(rain|snow|splashes|drips|leaves)$|flake|drop|streak/i.test(c.name)) Object.defineProperty(c, 'visible', { get: () => false, set: () => {}, configurable: true });
   const stageSmall = [];
   // the chimney's smoke: the game cabin's (chimney-smoke.js), over the new house's chimney; the stage's box puffs are off
   const hs = stage.data.house, nKids = stage.home.root.children.length, smoke = hs.chimney ? chimneySmoke(stage.home.root, { x: hs.chimney[0], y: hs.ridge + 1.1, z: hs.chimney[1] }) : null;
