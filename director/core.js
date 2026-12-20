@@ -69,7 +69,7 @@ export function createDirector(o = {}) {
   // the stream's camera scripts (./scripts.js): one script per kind of job, cuts on the music's bars (st.beat)
   const SCRIPT = !!o.scripts, SCR = SCRIPT && typeof o.scripts === 'object' ? o.scripts : SCRIPTS;
   let kind = null, kindCand = null, jobOpen = false, cycleIdx = 0, due = null, beatPrev = null, clock = null;
-  let lastEstT = -Infinity, placeAt = 0, phaseDue = null;
+  let lastEstT = -Infinity, placeAt = 0, phaseDue = null, lastWeather = null;
   const mon = { backT: 0, backMax: 0, hidMax: 0, shareMin: 1, handsN: 0, handsOk: 0, coverMax: 0, medN: 0, medOk: 0 };
   /** The scene's sight test counts indoors only once the dollhouse has opened and the grid was folded again (gridSettle). */
   const sightOn = st => !!sight && (!st.indoor || !SCRIPT || T - placeAt >= (R.gridSettle || 3.5));
@@ -113,6 +113,7 @@ export function createDirector(o = {}) {
   }
   /** Her whole route: where she is, then her path's corners and its goal. */
   const routeOf = n => [{ x: n.x, z: n.z }, ...(Array.isArray(n.path) ? n.path : [])];
+  const routeLen = n => { const p = routeOf(n); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z); return L; };
   /**
    * Round 7: how long (s) she would walk AWAY from a lens at `pos` (the lens more than walkBackDeg behind her way) along
    * her route, before its last walkAwayEnd s (a walk away at the end, into a scene, is fine). { early, L }.
@@ -183,22 +184,27 @@ export function createDirector(o = {}) {
    * round fr.at (fr.dist m, fr.heights m over the ground), every point of fr.pts in the picture and in sight, no thing at
    * the lens or across the picture; scored by its distance, the side asked (fr.side, radians round fr.at), her in it.
    */
-  function frameShot(st, fr) {
+  function frameShot(st, fr, why = null) {
+    const no = (k) => { if (why) why[k] = (why[k] || 0) + 1; };
     const at = fr.at, pts = fr.pts && fr.pts.length ? fr.pts : [at], h = st.house, fov = fr.fov || 40, look = fr.look || at, out = [];
     const [d0, d1] = fr.dist || [8, 14], n = st.nana, nf = focusOf(S.WIDE, n);
+    // a thing in the house (the cat on her bed): the lens in the house too (the stage cuts the walls before it as for her);
+    // else the lens outside, and the stage keeps every wall and the roof for it (pose.cutAt: the house as seen from out there)
+    const indoorAt = !!(h && !fr.outside && at.x > h.x0 && at.x < h.x1 && at.z > h.z0 && at.z < h.z1 && (at.y || 0) < (h.wallH || 2.7)); // (fr.outside: the house itself, framed from out there)
     for (let az = 0; az < 360; az += 15) for (const d of [d0, (d0 + d1) / 2, d1]) for (const hy of fr.heights || [1.7, 2.2]) {
       const a = az * Math.PI / 180, x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d;
-      if (h && x > h.x0 - 0.5 && x < h.x1 + 0.5 && z > h.z0 - 0.5 && z < h.z1 + 0.5) continue;
-      const gy = typeof st.groundAt === 'function' ? st.groundAt(x, z) : 0, pos = { x, y: gy + hy, z };
-      // (the lens under the eaves' height: the stage takes the roof (and the chimney with it) off for a lens higher up while she is inside)
-      if (h && h.wallH && pos.y > h.wallH - 0.45) continue;
+      if (indoorAt ? !(x > h.x0 + 0.35 && x < h.x1 - 0.35 && z > h.z0 + 0.35 && z < h.z1 - 0.35) : h && x > h.x0 - 0.5 && x < h.x1 + 0.5 && z > h.z0 - 0.5 && z < h.z1 + 0.5) { no('house'); continue; }
+      const gy = typeof st.groundAt === 'function' ? st.groundAt(x, z) : 0, pos = { x, y: (indoorAt ? n.y || 0 : gy) + hy, z };
+      if (indoorAt && h.wallH && pos.y > h.wallH - 0.3) { no('ceiling'); continue; }
       const pose = { pos, target: aimAt(pos, look, 0, fr.sy || 0, fov, aspect), fov };
-      if (pts.some(p => { const q = project(pose, p, aspect); return q.behind || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85; })) continue;
-      if (sight && ((!fr.free && pts.some(p => sight(pos, p))) || (typeof sight.near === 'function' && sight.near(pos, 0.3)))) continue;
+      if (pts.some(p => { const q = project(pose, p, aspect); return q.behind || Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85; })) { no('out of frame'); continue; }
+      if (sight && ((!fr.free && pts.some(p => sight(pos, p))) || (typeof sight.near === 'function' && sight.near(pos, 0.3)))) { no('sight'); continue; }
+      // (the high farm view: the lens over the trees' tops; a trunk or crown within 6 m of it is no picture)
+      if (fr.high && sight && typeof sight.near === 'function' && sight.near(pos, 2.5)) { no('near'); continue; }
       const fg = foreground(pose, sight, Math.min(R.fgReach || 10, 0.5 * d), aspect);
-      if (fg >= 0.3) continue;
+      if (fg >= 0.3) { no('foreground'); continue; }
       const cv = sight && !fr.free ? coverShare(pose, sight, 0.5 * d, aspect, 8, 5, gy) : 0;
-      if (cv > 0.12) continue;
+      if (cv > 0.12) { no('cover'); continue; }
       let sc = -Math.abs(d - (fr.best || (d0 + d1) / 2)) * 0.2 - cv * 4 - fg * 2 + rnd() * 0.3;
       if (fr.side != null) sc -= angleDeg(a, fr.side) / (fr.sideK || 90);
       const nq = project(pose, nf, aspect);
@@ -208,7 +214,9 @@ export function createDirector(o = {}) {
     if (!out.length) return null;
     out.sort((p, q) => q.score - p.score);
     const b = out[0].pose, spec = { ...S.EST, fov, hold: fr.hold || R.worldHold || [9, 14], move: 'static' };
-    return { type: 'EST', spec, pose: { ...b, az: 0, focus: look, sx: 0, sy: fr.sy || 0 }, share: 0, cover: 0, work: null, subject: 'nana', world: fr.key || true, score: out[0].score };
+    // (drift: the lens glides sideways a little over the hold, the look point held: a slow parallax, never a still)
+    const drift = fr.drift ? { k: fr.drift, side: rnd() < 0.5 ? 1 : -1 } : null;
+    return { type: 'EST', spec, pose: { ...b, az: 0, focus: look, sx: 0, sy: fr.sy || 0, ...(indoorAt ? {} : { cutAt: { ...b.pos } }) }, share: 0, cover: 0, work: null, subject: 'nana', world: fr.key || true, drift, high: !!fr.high, score: out[0].score };
   }
   /**
    * The lens close behind her head (within behindHeadM of its surface, more than behindHeadDeg round from her face and from
@@ -373,7 +381,7 @@ export function createDirector(o = {}) {
         const P = pose.pos, h = st.house, out = Math.max(h.x0 - P.x, P.x - h.x1, h.z0 - P.z, P.z - h.z1, 0);
         if (out > R.indoorOut + (relax ? 2 : 0)) return no('far outside the house');
         // (round 7: an indoor wide stands inside the room, not at a cut wall: the desk WIDE had a third of the picture yard)
-        if (type === 'WIDE' && R.indoorInWide && !extra.spotCam && Math.min(P.x - h.x0, h.x1 - P.x, P.z - h.z0, h.z1 - P.z) < R.indoorInWide) return no('at the wall');
+        if (type === 'WIDE' && R.indoorInWide && !extra.spotCam && !n.lying && Math.min(P.x - h.x0, h.x1 - P.x, P.z - h.z0, h.z1 - P.z) < R.indoorInWide) return no('at the wall');
       } else if (inside) {
         const inRoom = st.room && pose.pos.x > st.room[0] + R.roomInset && pose.pos.x < st.room[2] - R.roomInset && pose.pos.z > st.room[1] + R.roomInset && pose.pos.z < st.room[3] - R.roomInset;
         const open = st.openAz == null || angleDeg(azOf(subj, pose.pos), st.openAz) <= R.openSpan;
@@ -397,7 +405,7 @@ export function createDirector(o = {}) {
         // lying: never from her feet's end (the live sleep sheet: her boots big in front of the picture, the same MED 5 of 12)
         // (a close at her head, the home's own (stage-night: 0.8 m over her face): her feet far down out of it)
         const nearHead = extra.spotCam && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.z - subj.head.z) < 1.2;
-        if (n.lying && R.lieFeetDeg && !extra.look && !nearHead && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet');
+        if (n.lying && R.lieFeetDeg && type !== 'WIDE' && !extra.look && !nearHead && feetEnd(pose.pos, subj) < R.lieFeetDeg) return no('her feet'); // (the bedroom wide: her feet small far down the bed, fine)
         if (R.minShare && R.minShare[type] != null) { share = shareOf(pose, subj, aspect); if (share < (extra.lead ? (R.leadMinShare || 0.1) : R.minShare[type])) return no(`small ${Math.round(share * 100)}%`); }
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
@@ -616,7 +624,7 @@ export function createDirector(o = {}) {
     cur = {
       type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null, spotCam: !!c.spotCam, coverAt: T + 0.5,
       holdMin: mn, holdMax: mx, holdTarget: target,
-      pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov }, pose0: c.pose,
+      pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov, ...(c.pose.cutAt ? { cutAt: copy(c.pose.cutAt) } : {}) }, pose0: c.pose, drift: c.drift || null,
       master: !!c.master, lead: !!c.lead, world: c.world || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, handsOut: 0, lookAt: T + 0.5, work: c.work || null,
     };
@@ -635,7 +643,15 @@ export function createDirector(o = {}) {
     if (!cur) return;
     const spec = cur.spec || S[cur.type], subj = personById(st, cur.subject) || st.nana;
     if (cur.type === 'EST' && st.indoor && !SCRIPT) return; // the dollhouse frame stays on the room
-    if (cur.world) return; // (a world beat holds its own frame: the chimney, the line)
+    if (cur.world) { // (a world beat holds its own frame: the chimney, the line; the night home's pictures glide slowly sideways)
+      if (cur.drift && dt > 0) {
+        const P = cur.pose.pos, Tg = cur.pose.target, dx = Tg.x - P.x, dz = Tg.z - P.z, L = Math.hypot(dx, dz) || 1;
+        const v = (R.driftK || 0.0025) * cur.drift.k * Math.hypot(dx, Tg.y - P.y, dz) * Math.min(1, (T - cur.at) / 3); // (eased in over 3 s)
+        const nx = P.x + (-dz / L) * cur.drift.side * v * dt, nz = P.z + (dx / L) * cur.drift.side * v * dt;
+        if (!(sight && typeof sight.near === 'function' && sight.near({ x: nx, y: P.y, z: nz }, 0.4))) { P.x = nx; P.z = nz; if (cur.pose.cutAt) { cur.pose.cutAt.x = nx; cur.pose.cutAt.z = nz; } }
+      }
+      return;
+    }
     const held = T - cur.at;
     if (spec.move === 'pan') {
       const want = aimAt(cur.pose.pos, focusOf(spec, subj), cur.pose0.sx, cur.pose0.sy, spec.fov, aspect);
@@ -783,6 +799,7 @@ export function createDirector(o = {}) {
   /** Start the shot of a fade or black's middle (the new place / time / day opens wide). */
   function openingShot(st, sc) {
     const est = (!cur || cur.type !== 'EST' || trans) && (!SCRIPT || T - lastEstT >= (R.estAfterOpen || 60)); // (across a fade the same size is a new scene; a plain cut changes it; the stream: one establishing shot a minute at most)
+    if (asleep(st)) { const c = sleepPick(st, sc); if (c) return c; }
     // (round 7: a new scene in a set (the kitchen) opens on its master wide)
     if (setOn(st)) { const m = candidates('WIDE', st, sc, {}).find(c => c.master); if (m) return m; }
     const wide = (est && choose(st, sc, 'EST')) || choose(st, sc, 'WIDE');
@@ -968,6 +985,9 @@ export function createDirector(o = {}) {
       onBar: frac <= 0.25 || beats - frac <= 0.05,
     };
     const n = st.nana;
+    // (the weather turns: a dissolve on the bar to the high wide of the farm, as a new time of day)
+    if (st.weather && lastWeather && st.weather !== lastWeather && !phaseDue) phaseDue = `weather:${st.weather}`;
+    if (st.weather) lastWeather = st.weather;
     if (n.moving) { if (stopAt !== Infinity) moveAt = T; stopAt = Infinity; } else if (stopAt === Infinity) stopAt = T;
     if (!n.moving) { // (walking past spots is no job)
       const k = kindOf(n.act, st.spot, kindCand ? kindCand.kind : kind);
@@ -1027,26 +1047,58 @@ export function createDirector(o = {}) {
     }
   }
   /** The next shot of the script of her job (`want` first: a job's opening, an event's shot), within the cut rules. */
-  let lastNightKey = null, lastNightCloseT = -Infinity;
+  const nightKeys = []; let lastNightCloseT = -Infinity, lastHighT = -Infinity;
+  /** Asleep in bed (st.nightFrames: she lies, still): the NIGHT HOME, not her face. ~70 % the home's own pictures (the house
+   * with its lit windows, the high farm view, the sky, the yard, the coop, the pond, the well, rain on the roof; 30–60 s, a
+   * slow glide, dissolves), ~20 % the bedroom wide (she is small in it), ≤ 10 % a short close (her face, 10–15 s, ≥ sleepCloseGap
+   * apart); never two bedroom shots in a row; never a medium shot or an insert (the blanket) while she sleeps. */
+  function asleep(st) { const n = st.nana; return SCRIPT && !!n.lying && !n.moving && Array.isArray(st.nightFrames) && st.nightFrames.length > 0; }
+  function sleepPick(st, sc) {
+    const frames = () => {
+      let fs = st.nightFrames.filter(f => !nightKeys.includes(f.key) && !(cur && cur.world === f.key)).sort(() => rnd() - 0.5); // (none of the last three again)
+      if (!fs.length) fs = st.nightFrames.filter(f => !(cur && cur.world === f.key));
+      // (the high farm view, the game's own angle: about one night picture in four)
+      const hi = fs.findIndex(f => f.high); if (hi > 0 && rnd() < 0.25) fs.unshift(fs.splice(hi, 1)[0]);
+      for (const f of fs) { const c = frameShot(st, f); if (c) { nightKeys.push(f.key); if (nightKeys.length > 3) nightKeys.shift(); return c; } }
+      return null;
+    };
+    // (the bedroom wide: from high in the room, 2.6–4.2 m off, she small in her bed, the lens in the house and her in sight)
+    const wide = () => {
+      const n = st.nana, b = n.box, c0 = b ? { x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 } : { x: n.x, y: (n.y || 0) + 0.3, z: n.z };
+      const pts = [c0, ...(n.head ? [n.head] : [])];
+      return frameShot(st, { key: 'bedroom', at: c0, look: c0, pts, dist: [2.6, 4.2], heights: [1.6, 1.95], fov: 50, hold: [20, 35], sy: 0.08 })
+        || candidates('WIDE', st, sc, { spec: { ...S.WIDE, hold: [20, 35] } })[0] || null;
+    };
+    const close = () => { const c = candidates('CLOSE', st, sc, { spec: { ...S.CLOSE, hold: [10, 15] } })[0]; if (c) lastNightCloseT = T; return c || null; };
+    const inRoom = cur && (cur.world === 'bedroom' || (!cur.world && cur.subject === 'nana'));
+    const r = rnd(), closeOk = T - lastNightCloseT > (R.sleepCloseGap || 240);
+    const order = inRoom ? [frames] : r < 0.7 ? [frames, wide] : r < 0.9 || !closeOk ? [wide, frames] : [close, wide, frames];
+    for (const f of order) { const c = f(); if (c) return c; }
+    return null;
+  }
+  /** The game's high wide of the whole farm (st.highFrame) for the day: to open a job / a part of the day / a weather change,
+   * a walk between places, a lull; 15–25 s; never while she works with her hands or talks, ≥ highEvery apart. */
+  function highPick(st, force = false) {
+    const n = st.nana, fr = st.highFrame;
+    if (!SCRIPT || !fr || n.talking || n.lying || (!n.moving && HAND_ACTS.includes(n.act))) return null;
+    if (!force && T - lastHighT < (R.highEvery || 150)) return null;
+    // (she outside: she must be in it (small, on her way); inside the house: the farm itself opens the scene)
+    const pts = st.indoor ? fr.pts : fr.pts.concat([{ x: n.x, y: (n.y || 0) + 0.8, z: n.z }], n.moving && Array.isArray(n.path) && n.path.length ? [{ ...n.path[n.path.length - 1], y: 0.5 }] : []);
+    const c = frameShot(st, { ...fr, pts, hold: fr.hold || [15, 25] });
+    if (c) lastHighT = T;
+    return c;
+  }
   function scriptPick(st, sc, want) {
+    if (asleep(st)) return sleepPick(st, sc);
+    // the high farm view: a job's or a time of day's opening (an establishing shot asked), a long walk outside, a lull
+    if (want === 'EST' || (sc === 'walk' && !st.indoor && Array.isArray(st.nana.path) && routeLen(st.nana) > (R.highWalkM || 8)) || (kind === 'idle' && !st.nana.act)) {
+      const c = highPick(st); if (c) return c;
+    }
     // round 7: in a set (the kitchen) while she moves between its spots or has not settled at one: its master wide
     if (setOn(st) && (roaming(st) || want === 'WIDE')) { const m = candidates('WIDE', st, sc, {}).find(c => c.master); if (m) return m; }
     if (sc === 'walk' && R.walkPlan) return (want && choose(st, sc, want)) || choose(st, sc, 'WIDE') || choose(st, sc);
     if (sc === 'walk' || sc === 'talk') return (want && choose(st, sc, want)) || choose(st, sc);
     const scr = SCR[kind] || SCR.idle, order = [], n = st.nana;
-    // asleep: the NIGHT HOME, not her face: ~70 % the home's own pictures (st.nightFrames: house, sky, yard, coop, pond; long
-    // holds, slow), ~20 % the bedroom wide, <= 10 % a short close (her face / the cat), minutes apart
-    if (kind === 'sleep' && Array.isArray(st.nightFrames) && st.nightFrames.length && !n.moving) {
-      const r = rnd();
-      if (r < 0.7) {
-        const fs = st.nightFrames.filter(f => f.key !== lastNightKey).sort(() => rnd() - 0.5);
-        for (const f of fs) { const c = frameShot(st, f); if (c) { lastNightKey = f.key; return c; } }
-      } else if (r > 0.92 && T - lastNightCloseT > 240) {
-        const c = candidates('CLOSE', st, sc, { spec: { ...S.CLOSE, hold: [10, 15] } });
-        if (c.length) { lastNightCloseT = T; return c[0]; }
-      }
-      order.push(['WIDE', -1]);
-    }
     // an insert only on hand work going on (her hands and the thing she works on); else the medium shot of her
     const handWork = !n.moving && HAND_ACTS.includes(n.act);
     if (want) order.push([want === 'INSERT' && !handWork ? 'MED' : want, -1]);
@@ -1122,6 +1174,9 @@ export function createDirector(o = {}) {
     // (a hidden or empty picture overrides a hard cut that waits for its bar: never a hidden shot over ~2 s)
     // (her back waiting for its bar while the camera walks round her again: no cut)
     if (due && due.reason === 'back' && !hard && orbitCan(n)) due = null;
+    // she has lain down to sleep under a medium shot, an insert or a long close (picked while she got into bed): to the
+    // night home on the next bar (never the blanket held)
+    if (!hard && !(due && due.hard) && asleep(st) && !cur.world && (cur.type === 'MED' || cur.type === 'INSERT' || (cur.type === 'CLOSE' && cur.holdMax > 16)) && T - lastCutT >= 2) due = { reason: 'asleep', hard: true, barOnly: true, dissolve: R.dissolve || 1.5 };
     if (hard && !(due && due.now) && (!(due && due.hard) || (due.barOnly && /^(hidden|exit-frame)/.test(hard)))) due = { reason: hard, hard: true, open: !!pl, barOnly: hard === 'back' || hard === 'hands-out' || hard === 'covered' || !!pl, want: hard === 'hands-out' ? (cur.type === 'MED' ? (!n.moving && HAND_ACTS.includes(n.act) ? 'INSERT' : 'WIDE') : 'MED') : /^(hidden|exit-frame)/.test(hard) && cur.type !== 'WIDE' ? 'WIDE' : null };
     if (!due) {
       if (events.length) {
@@ -1202,7 +1257,7 @@ export function createDirector(o = {}) {
     return {
       t: T,
       shot: cur ? { type: cur.type, subject: cur.subject, short: cur.short, held: T - cur.at, holdMin: cur.holdMin, holdTarget: cur.holdTarget } : null,
-      pose: cur ? { pos: copy(cur.pose.pos), target: copy(cur.pose.target), fov: cur.pose.fov } : null,
+      pose: cur ? { pos: copy(cur.pose.pos), target: copy(cur.pose.target), fov: cur.pose.fov, ...(cur.pose.cutAt ? { cutAt: copy(cur.pose.cutAt) } : {}) } : null,
       curtain: curtainAt(),
       transition: trans ? { kind: trans.kind, reason: trans.reason, t: T - trans.t0, end: trans.end } : null,
       cut, entry: row,
@@ -1232,6 +1287,8 @@ export function createDirector(o = {}) {
       return true;
     },
     /** Why shot `type` has no clean angle in `state` now (the lab): the refusals of each candidate. */
+    /** QA: a world frame tried now (fr: { key, at, pts, dist, heights, … }): { ok, why: { refusal: count }, pose }. */
+    frame(fr, st) { const why = {}; const c = frameShot(st, fr, why); return { ok: !!c, why, pose: c && c.pose }; },
     explain(type, st) { const why = []; const c = candidates(type, st, sceneOf(st, guest, focus), { why }); return { ok: c.length, why }; },
     /** Cut to `type` at the next tick, whatever the rules (the lab's buttons). */
     force(type) { if (S[type]) forced = type; },
@@ -1257,7 +1314,7 @@ export function createDirector(o = {}) {
       prev = null; guest = null; line = null; lastTransEnd = -Infinity; noAngleLogged = false; lastSpeaker = null; speechAt = -Infinity; points = []; events = []; wantTrans = null; trans = null; forced = null;
       hist.length = 0; log.length = 0;
       Object.assign(stats, { cuts: 0, fades: 0, blacks: 0, events: 0, merged: 0, eventMaxWait: 0, minGap: Infinity, cutsTalking: 0, earlyCuts: 0, byType: {}, lengths: [], onBar: 0, offBar: 0, dissolves: 0, share: {}, insert: { n: 0, ok: 0 }, cover: { n: 0, over: 0 }, med: { n: 0, ok: 0 }, mass: { n: 0, over: 0 }, orbits: 0, orbitDeg: 0, orbitStops: 0 });
-      lastEstT = -Infinity; placeAt = 0; phaseDue = null; stopAt = -Infinity; moveAt = -Infinity; masterCache.clear();
+      lastEstT = -Infinity; placeAt = 0; phaseDue = null; lastWeather = null; lastHighT = -Infinity; nightKeys.length = 0; lastNightCloseT = -Infinity; stopAt = -Infinity; moveAt = -Infinity; masterCache.clear();
       kind = null; kindCand = null; jobOpen = false; cycleIdx = 0; due = null; beatPrev = null; clock = null; mon.backT = 0; mon.backMax = 0; mon.hidMax = 0;
       seen.clear();
     },

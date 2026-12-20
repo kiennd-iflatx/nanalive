@@ -85,22 +85,38 @@ export function insideHouse(house, x, z) { return !!house && x > house.x0 && x <
 export function nightFrames(data, weather = 'clear', spots = null) {
   const h = data && data.house; if (!h) return [];
   const item = (id) => { const a = ((data.items || []).find((i) => i.id === id) || {}).at; const sp = spots && spots[id]; return a || (sp ? [sp.x, sp.z] : null); }; // (the yard's own things are not in the page's items: its spots)
-  const cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2, r = h.ridge || 4.4, W = h.wallH || 2.7, hold = [30, 60], free = true; // (free: the night pictures look AT the house: its walls are no cover)
+  const cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2, r = h.ridge || 4.4, W = h.wallH || 2.7, hold = [30, 60], free = true, drift = 1, outside = true; // (drift: a slow sideways glide of the lens over the hold) // (free: the night pictures look AT the house: its walls are no cover)
   const out = [
-    { key: 'houseFront', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.6, 2.3], fov: 40, side: 0, sideK: 120, hold, free },
-    { key: 'houseSide', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.6, 2.3], fov: 40, side: -Math.PI / 3, sideK: 120, hold, free },
-    { key: 'sky', at: { x: cx, y: 3, z: cz }, look: { x: cx, y: 6.5, z: cz }, pts: [{ x: cx, y: r, z: cz }, { x: cx, y: r + 3.5, z: cz }], dist: [14, 20], heights: [1.2, 1.8], fov: 46, side: 0, sideK: 120, hold, free },
+    { key: 'houseFront', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.8, 3.2], fov: 40, side: 0, sideK: 120, hold, free, drift, outside },
+    { key: 'houseSide', at: { x: cx, y: 1.6, z: cz }, look: { x: cx, y: 2.2, z: cz }, pts: [{ x: h.x0, y: 0.3, z: h.z1 }, { x: h.x1, y: 0.3, z: h.z1 }, { x: cx, y: r, z: cz }], dist: [16, 22], heights: [1.8, 3.2], fov: 40, side: -Math.PI / 3, sideK: 120, hold, free, drift, outside },
+    { key: 'sky', at: { x: cx, y: 3, z: cz }, look: { x: cx, y: 6.5, z: cz }, pts: [{ x: cx, y: r, z: cz }, { x: cx, y: r + 3.5, z: cz }], dist: [14, 20], heights: [1.2, 1.8], fov: 46, side: 0, sideK: 120, hold, free, drift, outside },
   ];
-  const spot = (key, id, d) => { const a = item(id); if (a) out.push({ key, at: { x: a[0], y: 1, z: a[1] }, pts: [{ x: a[0], y: 0.6, z: a[1] }], dist: d, heights: [1.4, 2], fov: 40, hold, free }); };
+  const spot = (key, id, d) => { const a = item(id); if (a) out.push({ key, at: { x: a[0], y: 1, z: a[1] }, pts: [{ x: a[0], y: 0.6, z: a[1] }], dist: d, heights: [1.4, 2], fov: 40, hold, free, drift, outside }); };
   spot('yardBeds', 'bed_2', [7, 10]); spot('coop', 'coop', [6, 9]); spot('pond', 'pond', [7, 10]); spot('well', 'well', [5, 8]);
-  if (weather === 'rain') out.push({ key: 'roofRain', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0, sideK: 120, hold, free }, { key: 'roofRain2', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0.6, sideK: 120, hold, free });
+  // the HIGH farm view (the Zoo game's own angle: from high and far over the yard, the whole farm, the house's lit
+  // windows, the fireflies and the sky); the lens high outside: the stage keeps the roof and the walls (pose.cutAt)
+  out.push({ ...farmHigh(data), hold, key: 'farmHigh' });
+  if (weather === 'rain') out.push({ key: 'roofRain', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0, sideK: 120, hold, free, drift, outside }, { key: 'roofRain2', at: { x: cx, y: r - 0.6, z: cz }, look: { x: cx, y: r - 0.4, z: cz }, pts: [{ x: cx - 3, y: r - 1, z: h.z1 }, { x: cx + 3, y: r - 1, z: h.z1 }], dist: [8, 11], heights: [2.2, 2.6], fov: 40, side: 0.6, sideK: 120, hold, free, drift, outside });
   return out;
+}
+
+/**
+ * The HIGH wide of the whole farm, like the Zoo game's camera: from high (14–19 m) and far (24–32 m), pitched down over
+ * the yard, the house and its yard in the picture. Day: the establishing shot of a job / a part of the day / a weather
+ * change / a walk / a lull (core.js highPick, 15–25 s); night: one of the night home's pictures.
+ */
+export function farmHigh(data) {
+  const h = data && data.house; if (!h) return null;
+  const cx = (h.x0 + h.x1) / 2, r = h.ridge || 4.4;
+  return { key: 'farmHigh', high: true, at: { x: cx, y: 0, z: h.z1 + 3 }, look: { x: cx, y: 0.5, z: h.z1 + 2 },
+    pts: [{ x: h.x0, y: r * 0.6, z: (h.z0 + h.z1) / 2 }, { x: h.x1, y: r * 0.6, z: (h.z0 + h.z1) / 2 }, { x: cx, y: 0, z: h.z1 + 9 }],
+    dist: [24, 32], heights: [14, 19], fov: 42, side: 0, sideK: 60, hold: [15, 25], free: true, drift: 1 };
 }
 
 export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
   const n = stage.nana; const p = n.position;
   const motion = n.motion || '';
-  const lying = /^sleep|lie_down/.test(motion);
+  const lying = /^(sleep|lie_down|lie_in|pull_blanket)/.test(motion); // (in bed: lying down, turning over, the blanket pulled up)
   const sitting = /^sit|^fish|^sew|^knit|^ual_sit/.test(motion);
   const shape = stageShape(n);
   // her height as framed: her measured box (right standing, seated or lying), else the new Nana's 1.46 m
@@ -120,6 +136,7 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
     house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH } : null, // (indoors the camera stays near it: core.js indoorOut)
     nightFrames: lying ? nightFrames(stage.data, weather, stage.spots) : null, // (asleep: the director films the night home, not her face)
+    highFrame: farmHigh(stage.data), weather, // (the game's high wide of the farm; a weather change opens on it)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
     groundAt: typeof stage.heightAt === 'function' ? (x, z) => stage.heightAt(x, z) : null, // (the lens never under a slope)
   };
