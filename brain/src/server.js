@@ -30,13 +30,13 @@ ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background
 li{margin:2px 0}b{color:#8a3b1a}
 #tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:18px 28px;font-size:clamp(18px,3vw,32px);border-radius:14px}#tap.gone{display:none}
 li .yt{display:inline-block;margin-right:5px;padding:0 4px;border-radius:4px;background:#e0261b;color:#fff;font:700 10px/16px system-ui;vertical-align:1px}li .tw{background:#9146ff}li .kk{background:#53fc18;color:#0b0e0f}li.nana{background:#ffe9d6;border-radius:6px;padding:2px 6px}li.nana b{color:#c2457a}li .t{color:#9a8a78;font-size:12px;margin-left:6px}
-</style><script src="/player.js"></script></head><body><div class="wrap">
+</style><script src="/player.js"></script></head><body><div class="wrap"><!--NANA_BADGE-->
 <div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button><button type="button" id="tap" class="gone">▶ Bấm để xem Nana</button></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
 <details id="dd" style="margin-top:8px;color:#e8d8c0"><summary>Thử donate (chỉ để thử, không có tiền thật)</summary><form id="df" style="flex-wrap:wrap"><input id="dname" value="Bin" maxlength="24" style="flex:0 0 22%"><input id="damt" value="50000" inputmode="decimal" style="flex:0 0 18%"><select id="dcur" style="padding:10px;border-radius:8px"><option>VND</option><option>USD</option><option>EUR</option><option>JPY</option></select><input id="dmsg" placeholder="Lời nhắn (#hat len, #scarf do, #dance robot, #cook canh chua)" maxlength="140" style="flex:1 1 40%"><button>Donate</button></form></details>
 <ul id="log"></ul></div><script>
 (function () { const df = document.getElementById('df'); if (!df) return; df.addEventListener('submit', async function (e) { e.preventDefault(); try { await fetch('/donate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: document.getElementById('dname').value, amount: Number(document.getElementById('damt').value), currency: document.getElementById('dcur').value, text: document.getElementById('dmsg').value }) }); } catch (err) {} }); })();
-NanaPlayer.start({ video: document.getElementById('v'), off: document.getElementById('off'), msg: document.getElementById('offmsg'), box: document.querySelector('.vid'), tap: document.getElementById('tap') });
+NanaPlayer.start({ /*NANA_OPTS*/video: document.getElementById('v'), off: document.getElementById('off'), msg: document.getElementById('offmsg'), box: document.querySelector('.vid'), tap: document.getElementById('tap') });
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
 // (interact) the chat box shows every line as it happens: the viewers' and Nana's own (GET /feed, every 800 ms)
 const mine = new Set(); let seq = 0;
@@ -59,12 +59,31 @@ unm.addEventListener('click', function () { vv.muted = false; vv.volume = 1; vv.
 setInterval(chk, 1000); chk();
 </script></body></html>`;
 
+// (dev stack) the HLS path / port the page plays: config hls { path, port, proxy } (dev: nana-dev on the dev MediaMTX); default nana :8888
+export function hlsOf(cfg = {}) {
+  const path = /^[A-Za-z0-9-]+$/.test(cfg.hls?.path || '') ? cfg.hls.path : 'nana';
+  return { path, port: Number(process.env.NANA_HLS_PORT || cfg.hls?.port || 8888), proxy: cfg.hls?.proxy === true };
+}
+/** the owner's page for this brain: the donate box only when donate is on; a test profile gets its badge and its own HLS path */
+export function renderTestPage(cfg = {}) {
+  let page = cfg.donate?.enabled === true && cfg.donate?.fakeInput !== false ? TEST_PAGE : TEST_PAGE.replace(/<details id="dd"[\s\S]*?<\/details>\n?/, '');
+  const hls = hlsOf(cfg);
+  if (hls.path !== 'nana' || hls.proxy) page = page.replace('/*NANA_OPTS*/', `path: ${JSON.stringify(hls.path)}, proxy: ${hls.proxy}, `);
+  if (cfg.badge) {
+    const b = String(cfg.badge).replace(/[<>&"]/g, '');
+    page = page.replace('<!--NANA_BADGE-->', `<div id="badge" style="position:fixed;top:8px;left:8px;z-index:50;padding:6px 14px;border-radius:8px;background:#d4161c;color:#fff;font:800 18px/1.2 system-ui;letter-spacing:.06em;box-shadow:0 2px 12px #000a">${b}</div><div style="margin:0 0 8px;padding:6px 10px 6px 160px;border:2px dashed #d4161c;border-radius:8px;color:#ffb4b4;font:600 14px system-ui">${b}: không phải live; không đẩy lên nền tảng nào. Trang live thật là :${cfg.liveTestPort || 7790}.</div>`)
+      .replace('<title>Nana live – thử</title>', `<title>[${b}] Nana – thử</title>`);
+  }
+  return page;
+}
+
 /** (interact: exported for the tests) the test page's requests: /, /player.js, /hls.min.js, GET /feed, POST /chat */
 export function testPageHandler({ brain }) {
+  const hls = hlsOf(brain.cfg);
   return (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(brain.cfg?.donate?.enabled === true && brain.cfg?.donate?.fakeInput !== false ? TEST_PAGE : TEST_PAGE.replace(/<details id="dd"[\s\S]*?<\/details>\n?/, '')); return;
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(renderTestPage(brain.cfg)); return;
     }
     if (req.method === 'GET' && url.pathname === '/player.js') { // (interact) the low-latency player with its phone fallbacks
       try { res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' }); res.end(fs.readFileSync(new URL('../static/player.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
@@ -78,10 +97,10 @@ export function testPageHandler({ brain }) {
     }
     if (req.method === 'GET' && url.pathname.startsWith('/hls/')) { // the video through this port (ngrok tunnels only 7790): MediaMTX HLS, only /nana/
       const sub = url.pathname.slice(4);
-      if (!/^\/nana\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
-      const hdr = { host: '127.0.0.1:8888' };
+      if (!sub.startsWith(`/${hls.path}/`) || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
+      const hdr = { host: `127.0.0.1:${hls.port}` };
       if (req.headers.range) hdr.range = req.headers.range;
-      const up = http.request({ host: '127.0.0.1', port: Number(process.env.NANA_HLS_PORT || 8888), path: sub + url.search, method: 'GET', headers: hdr }, (ur) => {
+      const up = http.request({ host: '127.0.0.1', port: hls.port, path: sub + url.search, method: 'GET', headers: hdr }, (ur) => {
         const h = {};
         if (ur.headers['content-type']) h['content-type'] = ur.headers['content-type'];
         if (ur.headers['content-length']) h['content-length'] = ur.headers['content-length'];

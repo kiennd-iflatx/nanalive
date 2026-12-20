@@ -1,5 +1,5 @@
 // Entry: npm run brain [-- --mock] [-- --config path] [-- --port N] [-- --game http://127.0.0.1:3600]
-import { loadConfig, loadEnvFile } from './config.js';
+import { loadConfig, loadEnvFile, profileClashes } from './config.js';
 import { Brain } from './brain.js';
 import { startServer } from './server.js';
 import { MockMind } from './mind/mock.js';
@@ -20,6 +20,11 @@ const stamp = () => new Date().toTimeString().slice(0, 8);
 const log = (s) => console.log(`${stamp()} ${s}`);
 
 loadEnvFile(); // the secrets file: RESIDENT_BRIDGE_KEY (the link) and CLAUDE_API_KEY (the mind); never printed
+if (cfg.profile !== 'prod') { // (dev stack) a test brain refuses to start on anything of the live's
+  const clash = profileClashes(cfg);
+  if (clash.length) { log(`profile ${cfg.profile}: refusing to start: ${clash.join('; ')}`); process.exit(1); }
+  log(`profile ${cfg.profile}: own ports (brain ${cfg.port}, page ${process.env.NANA_TEST_PORT || cfg.testPort}), data ${cfg.paths.data}, no platform chat, no push`);
+}
 let mind = null;
 if (!flag('--mock')) {
   if (process.env.CLAUDE_API_KEY) {

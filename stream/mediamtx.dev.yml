@@ -1,0 +1,75 @@
+# (dev stack) The TEST MediaMTX: a copy of mediamtx.yml for path nana-dev / nana-dev-web only. Run by the dev stream (pm2
+# nana-dev-stream, NANA_PORT_OFFSET=100 -> API 10097, RTSP 8654, RTMP 2035, HLS 8988); it never shares a port or a path with the live one.
+# Keep it in step with mediamtx.yml (only the path names differ). The live MediaMTX and its file are never touched by the dev stack.
+# MediaMTX for the Nana live (v1.22.1, bin/mediamtx-v1.22.1/mediamtx). Started by stream/launch.js:
+#   the camera page (headless Chrome) PUBLISHES with WHIP to http://127.0.0.1:8989/nana-dev/whip (this machine only);
+#   the local preview (owner's test): http://<host>:8989/nana-dev (MediaMTX's built-in WebRTC page; WHEP http://<host>:8989/nana-dev/whep),
+#   or LL-HLS               http://<host>:8988/nana-dev/index.m3u8  (~2-4 s late).
+#   YouTube (later): launch.js pushes the path to the RTMP address of env NANA_RTMP_URL; unset = no push.
+# Ports can be moved with env (MTX_WEBRTCADDRESS, MTX_HLSADDRESS, MTX_APIADDRESS, MTX_RTSPADDRESS, MTX_WEBRTCLOCALUDPADDRESS: launch.js sets them from NANA_PORT_OFFSET).
+logLevel: info
+
+# the control API: this machine only (launch.js and `nana status` read it)
+api: yes
+apiAddress: 127.0.0.1:10097
+metrics: no
+pprof: no
+playback: no
+
+# WebRTC in (the camera page) and out (MediaMTX's own page http://<host>:8989/nana-dev is the local preview); LL-HLS out; RTSP on this machine
+# only (launch.js reads it with ffmpeg to push to YouTube when NANA_RTMP_URL is set); the rest off
+rtsp: yes
+rtspAddress: 127.0.0.1:8654
+rtspTransports: [tcp]
+rtmp: yes
+rtmpAddress: 127.0.0.1:2035
+srt: no
+moq: no
+
+webrtc: no   # owner 19-12: one LAN port only for the preview (HLS :8988); the dev page :7795 shows it
+webrtcAddress: :8989
+webrtcAllowOrigins: ['*']
+webrtcLocalUDPAddress: :8289
+webrtcLocalTCPAddress: ''
+# the address viewers on the LAN reach this machine by (more with NANA_HOSTS in launch.js)
+webrtcAdditionalHosts: [192.168.1.191]
+webrtcIPsFromInterfaces: yes
+
+hls: yes
+hlsAddress: :8988
+hlsAllowOrigins: ['*']
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsPartDuration: 200ms
+hlsSegmentDuration: 1s
+# remux only while somebody watches
+hlsAlwaysRemux: no
+
+# who may do what: publishing and the API from this machine only; reading from anywhere
+authMethod: internal
+authInternalUsers:
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: publish
+        path: nana-dev
+      - action: publish
+        path: nana-dev-web
+      - action: api
+      - action: read
+        path: nana-dev
+      - action: read
+        path: nana-dev-web
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path: nana-dev
+      - action: read
+        path: nana-dev-web
+
+paths:
+  nana-dev:
+  nana-dev-web:

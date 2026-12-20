@@ -1,0 +1,18 @@
+{
+  "_doc": "(dev stack, docs/VISITORS.md wave 0) NANA_PROFILE=dev merges this over config.json: the TEST stack (npm run dev:up / dev:down, ecosystem.dev.config.cjs). Own ports, own data, no platform chat, never pushes (the push URLs in .env are ignored under any profile). The `dev` block is read by ecosystem.dev.config.cjs for the app and the stream. Only while testing.",
+  "port": 7797,
+  "testPort": 7795,
+  "dataDir": "data-dev",
+  "game": { "url": "http://127.0.0.1:7796" },
+  "youtube": { "enabled": false },
+  "twitch": { "enabled": false },
+  "kick": { "enabled": false },
+  "hls": { "path": "nana-dev", "port": 8988, "proxy": true },
+  "badge": "DEV / TEST",
+  "dev": {
+    "appPort": 7796,
+    "appDist": "app/dist-dev",
+    "logDir": "logs/dev",
+    "stream": { "portOffset": 100, "display": 98, "size": "1920x1080", "fps": 30, "bitrateK": 6000, "path": "nana-dev", "sink": "nanadev", "mtxConfig": "stream/mediamtx.dev.yml", "chromePrefix": "nana-dev-chrome-" }
+  }
+}

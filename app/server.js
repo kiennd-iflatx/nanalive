@@ -60,7 +60,7 @@ const io = new Server(server, { serveClient: false, maxHttpBufferSize: 64 * 1024
 let brain = null, page = null;
 // the brain's last music, played again to a page that (re)connects (the stream's page reloads; the brain sends music only
 // when a scene picks a new track, and the stream's audio clock and the camera's cuts on the bar need it): kept in logs/
-const MUSIC_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'logs', 'app-last-music.json');
+const MUSIC_FILE = path.join(path.resolve(HERE, '..', process.env.NANA_LOG_DIR || 'logs'), 'app-last-music.json'); // (dev stack: NANA_LOG_DIR=logs/dev)
 let lastMusic = null;
 try { lastMusic = JSON.parse(fs.readFileSync(MUSIC_FILE, 'utf8')); } catch { /* none yet */ }
 

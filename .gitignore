@@ -11,3 +11,5 @@ music/*.mp3
 youtube/
 logs/
 app/dist/
+brain/data-dev/
+app/dist-dev/

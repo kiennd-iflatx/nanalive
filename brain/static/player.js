@@ -35,9 +35,10 @@
   var LINES = ['Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha 🕯️', 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè 📡', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé 🔥', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha ☕', 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây 🐈', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn ✨'];
   P.start = function (o) {
     var v = o.video, off = o.off, msg = o.msg, box = o.box, tap = o.tap;
-    var proxy = location.port !== '7790' || /[?&]hls=proxy\b/.test(location.search); // tunnel (ngrok): only 7790 is reachable, the brain relays /hls/*
+    var name = o.path || 'nana'; // (dev stack: nana-dev, always through the brain's relay: o.proxy)
+    var proxy = o.proxy === true || location.port !== '7790' || /[?&]hls=proxy\b/.test(location.search); // tunnel (ngrok): only 7790 is reachable, the brain relays /hls/*
     var host = proxy ? location.protocol + '//' + location.host + '/hls' : location.protocol + '//' + location.hostname + ':8888';
-    var src = host + '/nana/index.m3u8';
+    var src = host + '/' + name + '/index.m3u8';
     var li = Math.floor(Math.random() * LINES.length);
     msg.textContent = LINES[li];
     setInterval(function () { li = (li + 1) % LINES.length; msg.textContent = LINES[li]; }, 8000);
@@ -64,7 +65,7 @@
       mode = P.pickMode(env(), failed);
       if (mode === 'iframe') {
         v.style.display = 'none';
-        if (!frame) { frame = document.createElement('iframe'); frame.src = host + '/nana/'; frame.allow = 'autoplay; fullscreen'; frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0'; box.appendChild(frame); }
+        if (!frame) { frame = document.createElement('iframe'); frame.src = host + '/' + name + '/'; frame.allow = 'autoplay; fullscreen'; frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0'; box.appendChild(frame); }
         show(false);
         return;
       }
