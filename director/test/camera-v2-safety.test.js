@@ -11,6 +11,7 @@ import { project, rayDir } from '../frame.js';
 
 const MARGIN = 0.12;  // the lens at least this far outside any thing
 const CLEAR = 0.45;   // … and this far from her body's box and her head's surface
+const NEAR_CLEAR = 0.3; // … (a hands insert: near.js NEAR.clear)
 const COVER = 0.15;   // a thing near the lens covers at most this share of the picture
 
 /** Where the segment a→b first enters box k (0..1), or null (slab test). */
@@ -79,7 +80,9 @@ function yard(seed) {
 function faults(type, pose, n, boxes) {
   const out = [], p = pose.pos;
   if (boxes.some(b => inBox(p, b, MARGIN))) out.push('inside');
-  if (boxDist(p, n.box) < CLEAR || Math.hypot(p.x - n.head.x, p.y - n.head.y, p.z - n.head.z) < n.head.r + CLEAR) out.push('near');
+  // (near shots 20/12: the hands insert stands 0.6-0.9 m from her hands, so 0.3 m from her body's box / head (near.js NEAR.clear) as from any solid)
+  const clear = type === 'INSERT' ? NEAR_CLEAR : CLEAR;
+  if (boxDist(p, n.box) < clear || Math.hypot(p.x - n.head.x, p.y - n.head.y, p.z - n.head.z) < n.head.r + clear) out.push('near');
   const f = { x: (n.box.min.x + n.box.max.x) / 2, y: (n.box.min.y + n.box.max.y) / 2, z: (n.box.min.z + n.box.max.z) / 2 }, reach = 0.6 * Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z);
   let hit = 0;
   for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
@@ -129,8 +132,9 @@ test('each rule is load-bearing: turned off, the same yards show its fault', () 
   off({ lensClear: false }, 'inside');
   off({ bodyClear: null, headClear: null, spotLens: [5, 120] }, 'near'); // (any lens: the home's points next to her are takeable)
   off({ coverMax: null }, 'cover');
-  off({ insertHands: false }, 'insert-hands');
-  off({ medHands: false }, 'med-face-only');
+  // (the near shots built from her body (near.js) show her hands by construction: these two rules guard the old placement)
+  off({ insertHands: false, nearShots: false }, 'insert-hands');
+  off({ medHands: false, nearShots: false }, 'med-face-only');
 });
 
 test('she walks at the lens: the shot is cut before the lens is within 0.45 m of her, and the next one is not in her way', () => {
@@ -163,7 +167,7 @@ test('the home\'s bad camera points are passed over: at standing face height ove
   const bent = { ...nanaAt(0, 0, 0, true), faceDir: { x: 0.55, y: -0.83, z: 0 } };
   const capCam = { shot: 'MED', pos: [2.26, 1.02, 0.82] };
   assert.equal(run(bent, capCam), false, 'took the point that sees only her cap');
-  assert.equal(run(bent, capCam, [], {}, { faceCone: 0 }), true, '(the rule off: the point is taken)');
+  assert.equal(run(bent, capCam, [], {}, { faceCone: 0, nearShots: false }), true, '(the rule off: the point is taken; the near rule (near.js) refuses it too: her hands under her cap)');
   // on a hill: the ground rises to 1.4 m under the point
   const stand = nanaAt(0, 0, 0, false), hillCam = { shot: 'MED', pos: [2.0, 1.0, 0.8] };
   const ground = (x) => (x > 1.5 ? 1.4 : 0);

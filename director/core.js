@@ -35,6 +35,7 @@
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
+import { nearEntry, workPoint, nearRule, workShots, handShots, NEAR } from './near.js';
 import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, propHides, leadSign, rayDir, PERSON_H } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
@@ -104,6 +105,7 @@ export function createDirector(o = {}) {
   function insertSees(pose, subj, st, work, kPick = null) {
     const hands = handsOf(subj), m = { x: 0, y: 0, z: 0 };
     const no = (k) => { const W = stats.insertWhy || (stats.insertWhy = {}); W[k] = (W[k] || 0) + 1; return false; }; // (QA: why an insert pose fails)
+    if (pose.near) return nearSees(pose, subj, st, no);
     for (const h of hands) { m.x += h.x / hands.length; m.y += h.y / hands.length; m.z += h.z / hands.length; }
     const w = work || workOf(subj, m);
     for (const p of [...hands, w]) { const s = project(pose, p, aspect); if (s.behind || Math.abs(s.x) > 0.88 || Math.abs(s.y) > 0.88) return no('hands out'); }
@@ -112,6 +114,27 @@ export function createDirector(o = {}) {
     if (sightOn(st) && (sight(pose.pos, m) || hands.some(h => sight(pose.pos, h)))) return no('sight');
     return SCRIPT && R.insertBody ? insertBody(pose, subj, st, hands, no) : true;
   }
+  /**
+   * (near shots 20/12, live 19:14: the desk's near shot was half her head, cut at the top) a near pose built from her body
+   * (near.js): while it holds, the rule (her head whole or out, her hands and the work in the picture), her hands not behind
+   * her head (a hands insert) nor all behind a thing; bent low over the ground her torso too (insertBody).
+   */
+  function nearSees(pose, subj, st, no = (k) => { const W = stats.nearWhy || (stats.nearWhy = {}); W[k] = (W[k] || 0) + 1; return false; }) { // (QA: stats().nearWhy)
+    const entry = nearEntry(subj.act) || nearEntry('home_look'), work = workPoint(entry, subj, st.groundAt);
+    const why = nearRule(pose, subj, work, aspect, { headOut: pose.near !== 'work' });
+    if (why) return no(why);
+    const hands = handsOf(subj), m = midOf(hands);
+    if (pose.near !== 'work' && subj.head && (headHides(pose.pos, m, subj.head, 1) || hands.every(h => headHides(pose.pos, h, subj.head, 1)))) return no('head');
+    // (the lines from the lens to her hands, the work and her head when it is in: at least seeMin clear; a desk's edge, a pot)
+    if (sightOn(st)) {
+      const hs = subj.head ? project(pose, subj.head, aspect) : null, lines = [...hands, { ...work, y: work.y + 0.03 }, ...(pose.near === 'work' && hs && !hs.behind ? [subj.head] : [])];
+      if (hands.every(h => sight(pose.pos, h)) || lines.filter(p => !sight(pose.pos, p)).length / lines.length < (R.seeMin || 0.7)) return no('sight');
+    }
+    if (entry.torso && R.insertBody) return insertBody(pose, subj, st, hands, no);
+    return true;
+  }
+  /** Near shots are built from her body (near.js) for the stream while she works in place (not lying, riding, walking). */
+  const nearOn = (st, subjId, type) => SCRIPT && R.nearShots !== false && subjId === 'nana' && (type === 'MED' || type === 'CLOSE' || type === 'INSERT') && !st.nana.moving && !st.nana.lying && !st.nana.riding && !st.nana.mount && !!st.nana.head && !!(st.nana.hands && st.nana.hands.length) && !!st.nana.act && !!nearEntry(st.nana.act);
   /**
    * (follow-up 20/12, live 17:2x: the watering insert showed the can filling the frame, Nana lost) a hands shot is her hands,
    * the thing she holds, the work AND her body: her chest in the picture and in sight, the lens at least R.insertBody.minM from
@@ -514,7 +537,7 @@ export function createDirector(o = {}) {
         if (!n.moving && !n.lying && type !== 'FOLLOW' && !(extra.master && roaming(st) && !n.act)) { // (20/12: the set's master wide was let stand behind her for the settle seconds at the sink while she washed: a back shot while she works; only before she has an act)
           const off = angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0));
           if (off > (R.backDeg || 120) - 10) return no('her back');
-          if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type]) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
+          if (R.faceMax && R.faceMax[type] != null && off > R.faceMax[type] && !extra.near) return no(`side ${Math.round(off)}°`); // (her big head from the side: hair only)
         }
         // lying: never from her feet's end (the live sleep sheet: her boots big in front of the picture, the same MED 5 of 12)
         // (a close at her head, the home's own (stage-night: 0.8 m over her face): her feet far down out of it)
@@ -524,11 +547,12 @@ export function createDirector(o = {}) {
         // (and no wide shot that is a near one: a "wide" two metres over her cap)
         if (R.maxShare && R.maxShare[type] != null && (share = shareOf(pose, subj, aspect)) > R.maxShare[type]) return no(`near ${Math.round(share * 100)}%`);
         if (type === 'INSERT' && R.insertHands !== false && !insertSees(pose, subj, st, extra.work, R.insertPickK || null)) return no('hands not seen');
-        if (type === 'MED' && R.medHands && !medSees(pose, subj, R.medHideK || R.headHideK, st)) return no('face only');
+        if (type === 'CLOSE' && extra.near && !nearSees(pose, subj, st)) return no('near rule');
+        if (type === 'MED' && R.medHands && !(extra.near ? nearSees(pose, subj, st) : medSees(pose, subj, R.medHideK || R.headHideK, st))) return no('face only');
         // (seated-acts-view) her head from behind / the side filling the picture (the dining chair's lens right behind her cap): her face and hands are the picture
         if (R.headFrameMax != null && subj.head && !n.moving && !n.lying && type !== 'FOLLOW' && angleDeg(azOf(subj, pose.pos), facingAz(subj.heading || 0)) > (R.headFrameOff || 65)) { const hp = project(pose, subj.head, aspect); if (!hp.behind && 2 * (subj.head.r || 0.35) / (2 * hp.depth * Math.tan(deg(pose.fov) / 2)) > R.headFrameMax) return no('her head fills'); }
-        if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + R.headClear) return no('at her head');
-        if (R.bodyClear != null && boxDist(pose.pos, subj) < R.bodyClear) return no('at her body');
+        if (R.headClear != null && subj.head && Math.hypot(pose.pos.x - subj.head.x, pose.pos.y - subj.head.y, pose.pos.z - subj.head.z) < (subj.head.r || 0.35) + (extra.near ? Math.min(R.headClear, NEAR.clear) : R.headClear)) return no('at her head');
+        if (R.bodyClear != null && boxDist(pose.pos, subj) < (extra.near ? Math.min(R.bodyClear, NEAR.clear) : R.bodyClear)) return no('at her body'); // (a near shot: >= 0.3 m from her, as from any solid; her box spans her arms and big head)
         if (behindHead(pose.pos, subj)) return no('behind her head'); // (the live sheet: a close shot from right behind her head)
         if (R.groundClear != null && typeof st.groundAt === 'function' && pose.pos.y < st.groundAt(pose.pos.x, pose.pos.z) + R.groundClear) return no('under the ground');
         if ((type === 'MED' || type === 'CLOSE') && R.faceCone && subj.head && !n.moving && !(extra.look && n.lying)) {
@@ -539,7 +563,7 @@ export function createDirector(o = {}) {
           const f = subj.faceDir;
           if (f && f.y < -0.3) {
             const v = { x: pose.pos.x - subj.head.x, y: pose.pos.y - subj.head.y, z: pose.pos.z - subj.head.z }, l = Math.hypot(v.x, v.y, v.z) || 1, fl = Math.hypot(f.x, f.y, f.z) || 1;
-            if (Math.acos(Math.max(-1, Math.min(1, (v.x * f.x + v.y * f.y + v.z * f.z) / (l * fl)))) * 180 / Math.PI > R.faceCone) return no('her cap');
+            if (Math.acos(Math.max(-1, Math.min(1, (v.x * f.x + v.y * f.y + v.z * f.z) / (l * fl)))) * 180 / Math.PI > (extra.near ? Math.max(R.faceCone, NEAR.faceCone || 100) : R.faceCone)) return no('her cap'); // (a near work shot from her side at chest height: her profile bent over the work)
           }
         }
       }
@@ -580,7 +604,7 @@ export function createDirector(o = {}) {
       const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
       // (fishing-rod-pose) the thing in her hands (a rod, a broom) across her head or a pole before the lens: not this lens
-      if (SCRIPT && !relax && R.propOccluder && subj.prop && subj.prop.length && !extra.ots && subj.prop.some((sg) => propHides(pose, sg, subj.head, aspect, R.propNear || 1.6))) return no('held thing in the way');
+      if (SCRIPT && !relax && R.propOccluder && subj.prop && subj.prop.length && !extra.ots && subj.prop.some((sg) => propHides(pose, sg, subj.head, aspect, extra.near && type === 'INSERT' ? (extra.propNear || 0.5) : R.propNear || 1.6))) return no('held thing in the way'); // (a hands insert holds the rod: in it, never at the lens)
       // the stream: the lens itself in a thing (a box, a coop wall, the tree-house's hut: the sight rays start a little off
       // the lens and miss it). Always, even before a place's sight settles: a lens in a solid is a flat frame
       if (SCRIPT && R.lensClear && sight && !lensClear(pose)) return no('lens in a thing');
@@ -597,7 +621,7 @@ export function createDirector(o = {}) {
       // an insert: the hands and the work themselves in sight (not only her body)
       if (type === 'INSERT' && !SCRIPT && !inside && sight && pose.focus && sight(pose.pos, pose.focus)) return no('hands hidden');
       out.push({ type, spec: extra.spec || spec, pose, share, cover, work: extra.work || null, subject: subjId, onto: extra.onto || null, side: extra.side || 0, spotCam: !!extra.spotCam, master: !!extra.master, lead: !!extra.lead,
-        score: (extra.master ? (R.masterBonus || 2) : 0) + (extra.lead ? (R.leadBonus || 1) : 0) - wAway * 0.5 + (turn >= R.angleMin ? 1 : 0) - repeatOf(type, pose.pos, n) - lost * 3 - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - mass * 2 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
+        score: (extra.nearScore || 0) + (extra.master ? (R.masterBonus || 2) : 0) + (extra.lead ? (R.leadBonus || 1) : 0) - wAway * 0.5 + (turn >= R.angleMin ? 1 : 0) - repeatOf(type, pose.pos, n) - lost * 3 - blocked * 3 - fg * 2.5 - fragile * 2 - cover * 4 - mass * 2 - (extra.lift ? 0.3 : 0) + (extra.spotCam ? (R.spotCamBonus || 0.8) : 0) + rnd() * 0.6 });
     };
     if (type === 'OTS') {
       if (!g) return out;
@@ -627,6 +651,10 @@ export function createDirector(o = {}) {
       const yawList = lie ? R.lieYaw : SCRIPT && inside && R.indoorYaw && R.indoorYaw[type] ? R.indoorYaw[type] : spec.yaw;
       if (lie && R.liePitch && R.liePitch[type] != null) spec = { ...spec, pitch: R.liePitch[type] };
       const yaws = yawList.flatMap(y => (y === 0 ? [0] : rnd() < 0.5 ? [y, -y] : [-y, y]));
+      // (near shots 20/12) at work in place: the near shots are built from her body (near.js), not stood on the yaw list and
+      // filtered: (a) the work shot (MED / CLOSE) her head whole with headroom, her hands and the work, from her front
+      // three-quarter to her side; (b) the hands insert (INSERT) from her side / over her shoulder / above a table, her head out.
+      // Indoors against a wall the free side first (a lens with room round it scores higher).
       // the stream sizes a shot by her (the share of the picture she fills), an insert by her hands and the work
       let o2 = {};
       if (SCRIPT && type === 'INSERT') {
@@ -654,8 +682,23 @@ export function createDirector(o = {}) {
           const look = !!(n.lying && cam.look && (cam.shot === 'MED34' || cam.shot === 'INSERT'));
           if ((look ? 'CLOSE' : cam.shot === 'MED34' ? 'MED' : cam.shot) !== type) continue;
           const p = look ? lookPose(cam, spec, subj) : spotCamPose(type, spec, subj, cam, o2);
-          if (p) tryPose(p.pose, subjId, { spotCam: true, look, spec: p.spec, ...(o2.work ? { work: o2.work } : {}) });
+          // (near shots 20/12: at work the home's point keeps the near rule too: her head whole or out, her hands and the work in it)
+          const nr = !look && nearOn(st, subjId, type) ? (type === 'INSERT' ? 'hands' : 'work') : null;
+          if (p && nr && !nearSees({ ...p.pose, near: nr }, subj, st)) continue;
+          if (p) tryPose(nr ? { ...p.pose, near: nr } : p.pose, subjId, { spotCam: true, look, spec: p.spec, ...(o2.work ? { work: o2.work } : {}) });
         }
+      }
+      // (the home's own camera points above come first, as before: the live home has none)
+      if (nearOn(st, subjId, type)) {
+        const entry = nearEntry(n.act), ga = typeof st.groundAt === 'function' ? st.groundAt : null;
+        const built = type === 'INSERT' ? handShots(subj, { aspect, groundAt: ga, entry }) : workShots(subj, { aspect, type, groundAt: ga, entry, anchor: (s) => focusOf(spec, s) });
+        const room = (p) => (sight && typeof sight.near === 'function' ? (sight.near(p, 0.45) ? -0.4 : 0) + (sight.near(p, 0.7) ? -0.4 : 0) : 0);
+        for (const b of built) {
+          const sp = { ...spec, fov: b.pose.fov, move: 'static', ...(b.top ? { hold: NEAR.hands.topHold } : {}) };
+          tryPose(b.pose, subjId, { near: b.pose.near, spec: sp, work: b.work, nearScore: b.score + room(b.pose.pos), propNear: entry.propNear });
+        }
+        out.sort((a, b) => b.score - a.score);
+        return out;
       }
       // round 7: the set's master wide (st.set: the kitchen) from inside the room over all its spots, panning with her
       if (SCRIPT && type === 'WIDE' && subjId === 'nana' && setOn(st)) {
@@ -757,7 +800,7 @@ export function createDirector(o = {}) {
     cur = {
       type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null, spotCam: !!c.spotCam, coverAt: T + 0.5,
       holdMin: mn, holdMax: mx, holdTarget: target,
-      pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov, ...(c.pose.cutAt ? { cutAt: copy(c.pose.cutAt) } : {}) }, pose0: c.pose, drift: c.drift || null,
+      pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov, ...(c.pose.cutAt ? { cutAt: copy(c.pose.cutAt) } : {}), ...(c.pose.near ? { near: c.pose.near, focus: c.pose.focus } : {}) }, pose0: c.pose, drift: c.drift || null,
       master: !!c.master, lead: !!c.lead, beat: c.beat || null, sway: c.sway || null, world: c.world || null, pin: c.pin || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, handsOut: 0, lookAt: T + 0.5, work: c.work || null,
     };
@@ -801,6 +844,7 @@ export function createDirector(o = {}) {
       let bad = sight && typeof sight.near === 'function' && sight.near(ahead, 0.5);
       if (!bad && R.groundClear != null && typeof st.groundAt === 'function' && ahead.y < st.groundAt(ahead.x, ahead.z) + R.groundClear) bad = true;
       if (!bad && !cur.world && subj) bad = orbitTest(pose, subj, st) || bad;
+      if (!bad && cur.pose.near && subj) bad = !nearSees(pose, subj, st); // (a near shot: the drift keeps its rule)
       if (bad) { d.stuck = true; return; }
     }
     d.acc += Math.abs(step) * 180 / Math.PI;
@@ -955,6 +999,7 @@ export function createDirector(o = {}) {
   }
   function orbitTest(pose, subj, st) {
     const useSight = sightOn(st), P = pose.pos, Q = cur.pose.pos;
+    if (cur.pose.near && !nearSees({ ...pose, near: cur.pose.near }, subj, st, (k) => { orbitWhy['near:' + k] = (orbitWhy['near:' + k] || 0) + 1; return false; })) return 'near'; // (a near shot walks round her keeping its rule: her whole head, her hands and the work)
     if (R.groundClear != null && typeof st.groundAt === 'function' && P.y < st.groundAt(P.x, P.z) + R.groundClear) return 'ground';
     const out = X => (st.house ? Math.max(st.house.x0 - X.x, X.x - st.house.x1, st.house.z0 - X.z, X.z - st.house.z1, 0) : 0);
     if (st.indoor && st.house && R.indoorOut != null && out(P) > Math.max(R.indoorOut, out(Q) + 0.05)) return 'out';
@@ -1289,7 +1334,7 @@ export function createDirector(o = {}) {
       cur.handsOut = ok ? 0 : cur.handsOut + dt; // (her hands left the picture: a cut, as an empty frame)
     }
     if (cur.type === 'MED' && subj.hands && subj.hands.length) {
-      const ok = medSees(cur.pose, subj, R.headHideK, st); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; }
+      const ok = cur.pose.near ? nearSees(cur.pose, subj, st) : medSees(cur.pose, subj, R.headHideK, st); mon.medN++; stats.med.n++; if (ok) { mon.medOk++; stats.med.ok++; }
       cur.handsOut = ok || !R.medHands ? 0 : cur.handsOut + dt; // (her hat over her hands: her face only, a cut as an insert's lost hands)
     }
     // the picture covered near the lens (a post the pan swung onto): measured twice a second
@@ -1444,6 +1489,7 @@ export function createDirector(o = {}) {
       if (cur.subject === 'nana' && cur.type !== 'FOLLOW' && cur.type !== 'EST' && !(cur.master && setOn(st)) && Array.isArray(n.path) && n.path.length
         && walkAway(cur.pose.pos, n).early > (R.walkAwayEarly == null ? 1 : R.walkAwayEarly) && !(due && due.hard)) due = { reason: 'walk-plan', hard: true, barOnly: true, want: 'WIDE' };
     }
+    if (cur.subject === 'nana' && cur.pose.near && n.moving && !(due && due.now)) due = { reason: 'near-walk', hard: true, now: true, want: 'WIDE' }; // (a near shot of her work: she gets up and walks off, the wide at once)
     if (cur.subject === 'nana' && T - lastCutT >= 1 && !cur.world) {
       const bh = behindHead(cur.pose.pos, n);
       if (bh && !(due && due.now)) due = { reason: 'behind-head', hard: true, now: true, want: 'WIDE' };
@@ -1489,7 +1535,7 @@ export function createDirector(o = {}) {
     if (!due && ready && ready.reason === 'move-start' && !((I[sc][cur.type] || 0) > 0)) due = { reason: 'walk-off' };
     // an empty or hidden picture does not wait for the end of her line (a line is a subtitle; a wall is no picture)
     if (!due || (!quiet && !(due.hard && (due.now || /^(hidden|exit-frame|back|hands-out|covered|walk-in|behind-head|walk-away)/.test(due.reason))))) return;
-    if (T - lastCutT < (due.now ? 1 : due.hard ? 2 : R.minGap)) return;
+    if (T - lastCutT < (due.now ? (due.reason === 'near-walk' ? 0.25 : 1) : due.hard ? 2 : R.minGap)) return; // (a near shot's lens is 1.3-1.8 m off her: she walks off at once, the cut at once)
     // hand work: the script's next shot is the hands, but her hands rest this moment: a soft cut waits for them (within the hold)
     if (!due.hard && !due.job && !due.dissolve && cur.type !== 'INSERT') {
       const scr = SCR[kind] || SCR.idle, next = scr.cycle[cycleIdx % scr.cycle.length];
@@ -1579,7 +1625,7 @@ export function createDirector(o = {}) {
     frame(fr, st) { const why = {}; const c = frameShot(st, fr, why); return { ok: !!c, why, pose: c && c.pose }; },
     explain(type, st) { const why = []; const c = candidates(type, st, sceneOf(st, guest, focus), { why }); return { ok: c.length, why }; },
     /** QA (app/test/camera-solids.test.js): every pose the director could pick for shot `type` now (relaxed: the hard cut's second try). */
-    shots(type, st, { relaxed = false } = {}) { relax = !!relaxed; try { return candidates(type, st, sceneOf(st, guest, focus)).map((c) => c.pose); } finally { relax = false; } },
+    shots(type, st, { relaxed = false, why = null } = {}) { relax = !!relaxed; try { return candidates(type, st, sceneOf(st, guest, focus), why ? { why } : {}).map((c) => c.pose); } finally { relax = false; } }, // (why: an array, the refusals' reasons: QA)
     /** QA: the last resort's pose now (a wide one verified clear), or null. */
     safeShot(st) { return safeShot(st); },
     /**
@@ -1605,7 +1651,7 @@ export function createDirector(o = {}) {
     log,
     stats() {
       const L = stats.lengths;
-      return { insertWhy: stats.insertWhy ? { ...stats.insertWhy } : null, rideCuts: stats.rideCuts || 0, rideLost: stats.rideLost || 0, pinned: stats.pinned || 0, cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
+      return { insertWhy: stats.insertWhy ? { ...stats.insertWhy } : null, nearWhy: stats.nearWhy ? { ...stats.nearWhy } : null, rideCuts: stats.rideCuts || 0, rideLost: stats.rideLost || 0, pinned: stats.pinned || 0, cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
         ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops, orbitWhy: { ...orbitWhy }, lensIn: stats.lensIn || 0, recuts: stats.recuts || 0 } : {}) };

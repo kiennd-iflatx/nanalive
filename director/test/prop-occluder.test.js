@@ -34,7 +34,8 @@ test('director: with a rod up before her no cut stands where the rod covers her 
       const d = createDirector({ seed, sight: null, ...STREAM_STYLE_V2, rules: { ...STREAM_STYLE_V2.rules, ...rules } });
       for (let t = 0; t < 150; t += DT) {
         const o = d.tick({ nana: nana(), people: [], place: 'yard', indoor: false, room: null, day: 0, phase: 'afternoon', t }, DT);
-        if (o.cut && o.pose) { cuts++; if (propHides(o.pose, nana().prop[0], head, 16 / 9)) bad++; }
+        // (a hands insert of the fishing holds the rod in the picture by design (near.js): only never at the lens (0.45 m) nor across her head)
+        if (o.cut && o.pose) { cuts++; if (propHides(o.pose, nana().prop[0], head, 16 / 9, o.shot.type === 'INSERT' ? 0.45 : 1.6)) bad++; }
       }
     }
     return { bad, cuts };

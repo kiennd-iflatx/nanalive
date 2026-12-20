@@ -64,7 +64,8 @@ test('the insert of the new Nana: her hands and the work, her face out of the pi
 });
 
 test('the home\'s camera point of her spot is taken first when it is clean', () => {
-  const n = nanaAt(3, 0, -Math.PI / 2, { act: 'home_water' }); // (facing +z)
+  // (a look round at the bed: watering, the near rule (near.js) also wants the plants on the ground in her medium shot, which this point leaves out)
+  const n = nanaAt(3, 0, -Math.PI / 2, { act: 'home_look' }); // (facing +z)
   const cam = { shot: 'MED34', pos: [4.6, 1.25, 1.6], look: [3, 0.9, 0] };
   for (const seed of [1, 2, 3, 4, 5]) {
     const d = createDirector({ seed, sight, ...STREAM_STYLE_V2 });
@@ -224,9 +225,12 @@ test('the way round her blocked on the near side: the camera goes round it (near
   const s2 = (from, to) => { const dx = from.x - to.x, dy = from.y - to.y, dz = from.z - to.z, len = Math.hypot(dx, dy, dz); for (let t = 0.35; t < len - 0.2; t += 0.05) { const k = t / len, x = to.x + dx * k, y = to.y + dy * k, z = to.z + dz * k; if (W.some(([x1, z1, x2, z2, hh]) => x >= x1 && x <= x2 && z >= z1 && z <= z2 && y >= 0 && y <= hh)) return true; } return false; };
   s2.near = (p, r) => W.some(([x1, z1, x2, z2, hh]) => Math.hypot(Math.max(x1 - p.x, 0, p.x - x2), Math.max(-p.y, 0, p.y - hh), Math.max(z1 - p.z, 0, p.z - z2)) < r);
   const azq = (q) => Math.atan2(q.p.x - 6, q.p.z - 6);
-  const open = turnRun('MED', { seed: 1, sight: s2 });
+  // (the slab is sized for the old medium shot's ring round her; the near work shot (near.js) stands nearer, inside it: the
+  // way-finding is tested on the old ring)
+  const NR = { nearShots: false };
+  const open = turnRun('MED', { seed: 1, sight: s2, rules: NR });
   const a0 = azq(open.rows[0]), a1 = azq(open.rows[open.rows.length - 1]), mid = open.rows.find((q) => angleDeg(azq(q), a0) >= angleDeg(a1, a0) / 2);
-  const r = turnRun('MED', { seed: 1, sight: s2, onStart: () => W.push([mid.p.x - 0.35, mid.p.z - 0.35, mid.p.x + 0.35, mid.p.z + 0.35, 4]) });
+  const r = turnRun('MED', { seed: 1, sight: s2, rules: NR, onStart: () => W.push([mid.p.x - 0.35, mid.p.z - 0.35, mid.p.x + 0.35, mid.p.z + 0.35, 4]) });
   assert.ok(Math.hypot(r.rows[0].p.x - open.rows[0].p.x, r.rows[0].p.z - open.rows[0].p.z) < 0.05, 'set-up: the same first shot');
   assert.deepEqual(r.cuts, [], `cuts ${r.cuts} (stops ${r.stats.orbitStops})`);
   const end = r.rows[r.rows.length - 1];

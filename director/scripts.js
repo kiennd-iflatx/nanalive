@@ -12,7 +12,10 @@
  */
 
 export const HAND_ACTS = Object.freeze(['life_cook', 'home_stir', 'life_stir', 'home_water', 'life_water', 'home_crank',
-  'life_write', 'life_read', 'life_sweep', 'life_feed_hens', 'home_pick', 'home_tea']);
+  'life_write', 'life_read', 'life_sweep', 'life_feed_hens', 'home_pick', 'home_tea',
+  // (near shots 20/12: every act with its hands insert in director/near.js NEAR_ACTS)
+  'life_chop', 'life_peel', 'life_knead', 'life_wash_dishes', 'life_wipe', 'life_taste', 'life_pour_honey', 'sew', 'life_knit',
+  'fishing', 'life_fish_wait', 'life_fish_bait', 'life_fish_reel', 'life_milk_cow', 'life_feed_sheep', 'life_water_dipper']);
 
 /** Kind by act (unambiguous acts only), then by spot; `keep` spots keep a kind already read there (a sip while reading). */
 export const JOBS = Object.freeze({
@@ -20,6 +23,9 @@ export const JOBS = Object.freeze({
     life_cook: 'cook', life_stir: 'cook', home_stir: 'cook', life_read: 'read', life_write: 'write', life_sweep: 'sweep',
     life_feed_hens: 'hens', life_water: 'water', home_crank: 'water', home_water: 'water', home_tea: 'tea',
     home_sleep: 'sleep', sleep: 'sleep', life_sit_porch: 'porch', life_swing: 'swing', life_rock_chair: 'rock',
+    life_chop: 'cook', life_peel: 'cook', life_knead: 'cook', life_wash_dishes: 'cook', life_wipe: 'cook', life_taste: 'cook',
+    sew: 'craft', life_knit: 'craft', fishing: 'fish', life_fish_wait: 'fish', life_fish_bait: 'fish', life_fish_reel: 'fish', life_fish_cast: 'fish',
+    life_milk_cow: 'hens', life_feed_sheep: 'hens', life_water_dipper: 'water',
   },
   spot: {
     stove: 'cook', coop: 'hens', coopGate: 'hens', coopNest: 'hens', shed: 'hens',
@@ -31,6 +37,7 @@ export const JOBS = Object.freeze({
     bed_1: 'water', bed_2: 'water', bed_3: 'water', bed_4: 'water', bed_5: 'water', bed_6: 'water', vegRows: 'water', plot: 'water',
     swing: 'swing',
     porch_rocker: 'porch', porch_table: 'porch', porchStepsSeat: 'porch', rocker: 'porch', compost: 'water',
+    sewing: 'craft', workbench: 'craft', jetty: 'fish', jettyEnd: 'fish',
   },
   // at these spots a kind read from an act stays (reading / writing at the tea table is not tea)
   keep: { teaNorth: ['read', 'write', 'tea'], teaSouth: ['read', 'write', 'tea'], stove: ['cook', 'tea'], wellFront: ['water'], porch: ['porch', 'sweep', 'tea'],
@@ -50,6 +57,9 @@ export const SCRIPTS = Object.freeze({
   hens: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.55, 0.3, 28), holdK: 0.35 },
   read: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.3, 0.42, 28), holdK: 0.35 },
   write: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.35, 0.42, 30), holdK: 0.35 },
+  // (near shots 20/12) sewing / knitting at the sewing table or in the armchair, fishing at the jetty: the hands insert in turn
+  craft: { hands: true, open: 'EST', cycle: ['MED', 'INSERT', 'WIDE', 'INSERT'], insert: HANDS(0.3, 0.4, 28), holdK: 0.35 },
+  fish: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.35, 0.4, 24), holdK: 0.35 },
   sweep: { hands: true, open: 'EST', cycle: ['WIDE', 'INSERT', 'MED', 'INSERT'], insert: HANDS(0.6, 0.22, 26), holdK: 0.35 },
   porch: { hands: false, open: 'EST', cycle: ['WIDE', 'MED', 'WIDE', 'EST'], holdK: 1 },
   // the swing and the rocker (owner 20/12): beats from a table (`beats`, tried in turn, each its own lens spec over the shot type's):
