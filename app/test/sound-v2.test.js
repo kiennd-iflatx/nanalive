@@ -15,8 +15,10 @@ const scene = (o = {}) => ({
   cam: { x: 2, y: 1.5, z: 6 }, right: { x: 1, z: 0 }, camIn: false, house: HOUSE, porch: HOUSE.porch,
   nana: { x: 2, y: 0, z: 5, in: false, motion: 'idle', walking: false }, plant: null, feet: { Left: { x: 2, y: 0, z: 5 }, Right: { x: 2.1, y: 0, z: 5 } },
   hand: { x: 2, y: 0.8, z: 5.2 }, steam: false, stove: { x: -4.2, y: 0.6, z: -6.6 }, basin: { x: -5.55, y: 0.6, z: -5.5 }, pond: { x: 10, y: 0.6, z: 13.8 },
-  stones: [{ x: 0, z: 3.2 }], bridge: { x: 10, y: 0.6, z: 13.8 }, hens: [], cat: null, ...o,
+  stones: [{ x: 0, z: 3.2 }], bridge: { x: 10, y: 0.6, z: 13.8 }, hens: [], cat: null, trees: [{ x: 3, z: 13 }, { x: -1, z: 14 }], pens: [{ x: 9, z: 7, animal: 'hen' }], ...o,
 });
+// out in the yard among the trees (the birds sing from the trees, never near the house: owner 20/12)
+const YARD = { cam: { x: 2, y: 1.5, z: 12 }, nana: { x: 2, y: 0, z: 11, in: false, motion: 'idle', walking: false } };
 // runs the planner over secs on a fixed scene: events by kind (per second), the beds at the end
 function runPlan(sc, secs = 120, seed = 5) {
   const p = createPlanner({ rand: mulberry(seed) }); const kinds = {}; let last = null;
@@ -26,34 +28,34 @@ function runPlan(sc, secs = 120, seed = 5) {
 }
 
 test('the hour, the season and the weather: birds in the morning, insects and frogs at night, rain on the roof inside and on the leaves outside, snow nearly silent', (t) => {
-  const morning = runPlan(scene({ hour: 6.8, season: 'spring' }));
+  const morning = runPlan(scene({ ...YARD, hour: 6.8, season: 'spring' }));
   assert.ok(morning.rate.bird + (morning.rate.coo || 0) > 0.8 && morning.rate.bird < 2, `a morning: ${morning.rate.bird.toFixed(2)} songs/s`);
   assert.equal(morning.beds.insects.g, 0, 'no insects by day');
-  const noon = runPlan(scene({ hour: 13 }));
+  const noon = runPlan(scene({ ...YARD, hour: 13 }));
   assert.ok(noon.rate.bird > 0.1 && noon.rate.bird < morning.rate.bird / 2, `fewer at noon: ${noon.rate.bird.toFixed(2)}/s`);
-  const night = runPlan(scene({ hour: 23, cam: { x: 9, y: 1.5, z: 11 } }));
+  const night = runPlan(scene({ ...YARD, hour: 23, cam: { x: 9, y: 1.5, z: 11 } }));
   assert.ok(!night.rate.bird && !night.rate.coo, 'no birds at night');
   assert.ok(night.beds.insects.g > 0.9, `insects on a summer night: ${night.beds.insects.g.toFixed(2)}`);
   assert.ok(night.rate.frog > 0.3, `frogs by the pond: ${night.rate.frog?.toFixed(2)}/s`);
-  const winter = runPlan(scene({ hour: 23, season: 'winter', cam: { x: 9, y: 1.5, z: 11 } }));
+  const winter = runPlan(scene({ ...YARD, hour: 23, season: 'winter', cam: { x: 9, y: 1.5, z: 11 } }));
   assert.ok(Math.abs(winter.beds.insects.g - 0.5) < 0.01 && !winter.rate.frog, 'winter: the crickets sing on (half), no frogs');
-  const rainOut = runPlan(scene({ hour: 7, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
-  const rainIn = runPlan(scene({ hour: 7, camIn: true, cam: { x: 0, y: 1.5, z: -4 }, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
+  const rainOut = runPlan(scene({ ...YARD, hour: 7, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
+  const rainIn = runPlan(scene({ ...YARD, hour: 7, camIn: true, cam: { x: 0, y: 1.5, z: -4 }, weather: { kind: 'rain', rain: 0.8, snow: 0, wind: 0.4, cover: 0 } }));
   assert.ok(rainOut.beds.rainLeaves.g > 0.7 && rainOut.beds.rainRoof.g === 0, 'outside: on the leaves');
   assert.ok(rainIn.beds.rainRoof.g > 0.7 && rainIn.beds.rainLeaves.g === 0, 'inside: on the roof');
   assert.ok(rainOut.rate.drop > 8, `drops: ${rainOut.rate.drop.toFixed(1)}/s`);
   assert.ok((rainOut.rate.bird || 0) < morning.rate.bird * 0.25, 'few birds in the rain');
   assert.ok(rainIn.beds.wind.m === 1 && rainIn.beds.room.g === 1, 'inside: the wind through the walls, the room');
-  const snow = runPlan(scene({ hour: 8, season: 'winter', weather: { kind: 'snow', rain: 0, snow: 0.8, wind: 0.3, cover: 0.6 } }));
+  const snow = runPlan(scene({ ...YARD, hour: 8, season: 'winter', weather: { kind: 'snow', rain: 0, snow: 0.8, wind: 0.3, cover: 0.6 } }));
   assert.ok(!snow.rate.bird && snow.beds.insects.g === 0 && snow.beds.hush.g > 0.7, 'snow: no birds, no insects, a soft hush');
   t.diagnostic(`songs/s: morning ${(morning.rate.bird + (morning.rate.coo || 0)).toFixed(2)}, noon ${noon.rate.bird.toFixed(2)}, rain ${(rainOut.rate.bird || 0).toFixed(2)}, snow 0; insects night ${night.beds.insects.g.toFixed(2)}; frogs ${night.rate.frog.toFixed(2)}/s; drops ${rainOut.rate.drop.toFixed(1)}/s; snow soft ${snow.soft.toFixed(2)}`);
   assert.ok(snow.soft < 0.6 && morning.soft === 1, `snow: duller (${snow.soft.toFixed(2)})`);
-  assert.ok(snow.beds.wind.g < runPlan(scene({ hour: 8, weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.3, cover: 0 } })).beds.wind.g, 'the wind softer in the snow');
+  assert.ok(snow.beds.wind.g < runPlan(scene({ ...YARD, hour: 8, weather: { kind: 'clear', rain: 0, snow: 0, wind: 0.3, cover: 0 } })).beds.wind.g, 'the wind softer in the snow');
 });
 
 test('the birds: the magpie robin most at dawn, the sparrows by day; a few birds that sing their own phrase again', () => {
   const count = (hour) => { const p = createPlanner({ rand: mulberry(8) }); const by = [0, 0, 0, 0]; const seeds = [new Set(), new Set(), new Set(), new Set()];
-    for (let i = 0; i < 600 * 30; i += 1) for (const e of p.step(scene({ hour, season: 'spring' }), i / 30, 1 / 30).events) if (e.kind === 'bird') { by[e.song] += 1; seeds[e.song].add(e.seed); }
+    for (let i = 0; i < 600 * 30; i += 1) for (const e of p.step(scene({ ...YARD, hour, season: 'spring' }), i / 30, 1 / 30).events) if (e.kind === 'bird') { by[e.song] += 1; seeds[e.song].add(e.seed); }
     return { by, seeds }; };
   const dawn = count(6.5); const day = count(13);
   assert.ok(dawn.by[0] > dawn.by[1] && day.by[1] > day.by[0], `robin, sparrow, bulbul, flock: dawn ${dawn.by.join('/')}, noon ${day.by.join('/')}`);
@@ -254,7 +256,7 @@ test('a real render (node-web-audio-api, when installed): 3 s of a kitchen, soft
 test('live ambience: no breeze bed; wind only with real wind; crickets at night in every season; farm calls few; winter rain share', async () => {
   const { createPlanner } = await import('../src/sound-v2.js');
   const { liveWeatherAt } = await import('../src/live-weather.js');
-  const scene = (hour, beat, kind = 'clear') => ({ hour, season: 'summer', weather: { kind, rain: 0, snow: 0, wind: 0, cover: 0 }, cam: { x: 0, y: 1, z: 0 }, right: { x: 1, z: 0 }, camIn: false, house: null, porch: null, nana: { x: 5, y: 0, z: 5, motion: '', walking: false, talking: false }, beat, plant: null, feet: {}, hand: { x: 5, y: 1, z: 5 }, hens: [], cat: null, stones: [] });
+  const scene = (hour, beat, kind = 'clear') => ({ hour, season: 'summer', weather: { kind, rain: 0, snow: 0, wind: 0, cover: 0 }, cam: { x: 0, y: 1, z: 0 }, right: { x: 1, z: 0 }, camIn: false, house: null, porch: null, nana: { x: 5, y: 0, z: 5, motion: '', walking: false, talking: false }, beat, plant: null, feet: {}, hand: { x: 5, y: 1, z: 5 }, hens: [], cat: null, stones: [], pens: [{ x: 9, z: 7, animal: 'hen' }] });
   const p = createPlanner({ rand: mulberry(3) }); let farm = 0;
   assert.equal(p.step(scene(13, null), 0, 0.05).beds.breeze, undefined, 'the synthetic breeze is gone');
   assert.equal(p.step(scene(13, null), 0.05, 0.05).beds.wind.g, 0, 'a calm day: no wind bed');
@@ -300,4 +302,20 @@ test('a real render: the four states (winter night awake, asleep, windy day, cal
   assert.ok(out['windy day'] > out['calm day'] + 20, 'windy day: the wind is there');
   assert.ok(out['winter night awake'] > -70 && out['winter night asleep'] > -70, 'the crickets sing awake and asleep');
   assert.ok(out['winter night asleep'] < out['winter night awake'] + 1, 'asleep: no wind added to the crickets');
+});
+
+// owner 20/12: "tắt tiếng chim khi Nana ở trong nhà hoặc gần nhà, chỉ khi đi gần cây cối thì mới nghe": the birds' loudness
+// (songs per second x their gain, the LEVEL in dB) at four places on a spring morning
+test('the birds sing from the trees: none indoors or by the house (porch too), few mid-yard far from trees, clear under a tree', () => {
+  const at = (o) => { const p = createPlanner({ rand: mulberry(9) }); let e = 0; let n = 0; for (let i = 0; i < 300 * 30; i += 1) for (const ev of p.step(scene({ hour: 7, season: 'spring', ...o }), i / 30, 1 / 30).events) if (ev.kind === 'bird' || ev.kind === 'coo') { e += ev.g ** 2; n += 1; } return { n, energy: e / 300 }; };
+  const trees = [{ x: 3, z: 14 }, { x: 14, z: 16 }];
+  const indoors = at({ camIn: true, cam: { x: 0, y: 1.5, z: -4 }, nana: { x: 0, y: 0, z: -4, in: true }, trees });
+  const porch = at({ cam: { x: 1, y: 1.5, z: 3.5 }, nana: { x: 0, y: 0, z: 1.5, in: false }, trees });
+  const far = at({ cam: { x: -16, y: 1.5, z: 26 }, nana: { x: -16, y: 0, z: 25, in: false }, trees });
+  const under = at({ cam: { x: 4, y: 1.5, z: 16 }, nana: { x: 3, y: 0, z: 15, in: false }, trees });
+  const db = (x) => (x.energy > 0 ? 10 * Math.log10(x.energy) : -Infinity);
+  assert.equal(indoors.n, 0, 'indoors: no birds'); assert.equal(porch.n, 0, 'on the porch, by the house: no birds');
+  assert.ok(under.n > 100, `under a tree: ${under.n} songs in 5 min`);
+  assert.ok(db(under) - db(far) > 10, `far from the trees ${db(far).toFixed(1)} dB, under one ${db(under).toFixed(1)} dB`);
+  console.log(`# birds (songs in 5 min, energy dB re one full song/s): indoors ${indoors.n}, porch ${porch.n}, far ${far.n} ${db(far).toFixed(1)} dB, under a tree ${under.n} ${db(under).toFixed(1)} dB`);
 });

@@ -37,6 +37,7 @@ export const WALL = dB(-9);
 export const AMBIENCE = {
   birdMul: 0.65, birdWinter: 0.5, // (winter birds were 0.3: too few to hear; owner 20/12 'chim buổi sáng vẫn quá to': half the calls (-3 dB) with LEVEL.bird -5 dB = -8 dB)
   pondDb: -33, pondRef: 6, // water by the pond when the camera is near it
+  birdHouseM: 6, birdRef: 6, farmRef: 8, // (birds off within 6 m of the house; a tree's song full within 6 m, then by distance)
   farmPerMin: 2.5, farmDb: -36, // (-6 dB, owner 20/12: under the music and her voice) // a hen, cow, sheep or duck far off, a few a minute at most (day, fair weather)
   duckDb: -6,           // the ambience under the music while a track plays
 };
@@ -56,6 +57,8 @@ const SWEEP = /^(sweep|sweep_small)$/;
 const KNOCK = /^(chop|chop_board)$/;
 const FIRE_WORK = /^(stoke_fire|blow_fire)$/;
 const nightOf = (h) => smooth(19.5, 21, h) + 1 - smooth(4, 5.5, h); // (1 at night, 0 by day)
+/** How far (x, z) is outside a box { x0, x1, z0, z1 } (0 inside; Infinity with no box). */
+export const boxDist = (b, x, z) => (b ? Math.hypot(Math.max(0, b.x0 - x, x - b.x1), Math.max(0, b.z0 - z, z - b.z1)) : Infinity);
 const insideBox = (h, x, z) => !!h && x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1;
 const _v = new Vector3(); const _w = new Vector3();
 const pt = (v) => ({ x: v.x, y: v.y, z: v.z });
@@ -87,7 +90,27 @@ export function sense(stage, camera, { beat = null } = {}) {
     bridge: itemAt(data, 'plankBridge'),
     hens: zoo?.hens ? zoo.hens.map((h) => ({ x: h.object3d.position.x, z: h.object3d.position.z, cluck: h.cluck || 0, shown: h.object3d.visible !== false })) : [],
     cat: zoo?.cat ? { x: zoo.cat.object3d.position.x, y: zoo.cat.object3d.position.y, z: zoo.cat.object3d.position.z, shown: zoo.cat.object3d.visible !== false } : null,
+    trees: treesOf(data), pens: pensOf(stage),
   };
+}
+/** Where the birds sing from (owner 20/12): the trees of the home and of the yard (the home's tree items, the yard's tree solids). */
+const _trees = new WeakMap();
+export function treesOf(data) {
+  if (!data) return [];
+  if (_trees.has(data)) return _trees.get(data);
+  const out = [];
+  for (const it of data.items || []) if (/tree/i.test(it.kind || '') && !/treehouse/i.test(it.kind || '')) out.push({ x: it.at[0], z: it.at[1] });
+  for (const so of data.solids || []) if (/^yard:tree/.test(so.id || '')) out.push({ x: so.x, z: so.z });
+  _trees.set(data, out);
+  return out;
+}
+/** Where the far farm calls come from: the hens' pen, the meadow, the orchard, the pig pen, the pond (the spots that exist). */
+function pensOf(stage) {
+  const out = []; const pen = stage.data?.pen;
+  if (pen) out.push({ x: (pen.x0 + pen.x1) / 2, z: (pen.z0 + pen.z1) / 2, animal: 'hen' });
+  const sp = stage.spots || {};
+  for (const [k, animal] of [['meadow', 'cow'], ['orchard', 'sheep'], ['pigPen', 'sheep'], ['pond', 'duck']]) if (sp[k]) out.push({ x: sp[k].x, z: sp[k].z, animal });
+  return out;
 }
 
 /** What her foot meets at (x, z): 'wood' (indoors, the porch, the bridge), 'stone' (a stepping stone), 'snow', 'grass'. */
@@ -166,20 +189,27 @@ export function createPlanner({ rand = Math.random } = {}) {
     if (t > gustAt) { gustTo = 0.15 + 0.85 * rand(); gustAt = t + 1.5 + 3 * rand(); }
     gust += (gustTo - gust) * (1 - Math.exp(-dt / 1.8));
 
-    poisson('bird', AMBIENCE.birdMul * BIRD_RATE(s.hour) * bySeason('birds', s.season) * (1 - 0.85 * wet) * (1 - snow) * day, t, dt, (at) => {
-      const a = rand() * Math.PI * 2; const d = 5 + 20 * rand(); const p = { x: s.cam.x + Math.cos(a) * d, y: 4, z: s.cam.z + Math.sin(a) * d };
+    // the birds sing from the trees (owner 20/12 "tắt tiếng chim khi Nana ở trong nhà hoặc gần nhà, chỉ khi đi gần cây cối thì
+    // mới nghe"): none while the camera is inside or she is in or near the house (porch too); near trees, by their distance
+    const off = s.camIn || (s.nana && (s.nana.in || boxDist(s.house, s.nana.x, s.nana.z) < AMBIENCE.birdHouseM)) || boxDist(s.house, s.cam.x, s.cam.z) < AMBIENCE.birdHouseM;
+    const trees = off ? [] : (s.trees || []).map((tr) => ({ tr, g: distanceGain(Math.hypot(tr.x - s.cam.x, 4 - s.cam.y, tr.z - s.cam.z), AMBIENCE.birdRef) })).filter((x) => x.g > 0.01);
+    const treeK = Math.min(1, trees.reduce((a, x) => a + x.g, 0));
+    poisson('bird', AMBIENCE.birdMul * BIRD_RATE(s.hour) * bySeason('birds', s.season) * (1 - 0.85 * wet) * (1 - snow) * day * treeK, t, dt, (at) => {
+      let u = rand() * trees.reduce((a, x) => a + x.g, 0); let pick = trees[0]; for (const x of trees) { u -= x.g; if (u <= 0) { pick = x; break; } }
+      const p = { x: pick.tr.x + (rand() - 0.5) * 2, y: 4, z: pick.tr.z + (rand() - 0.5) * 2 };
       const k = s.hour < 9.5 && rand() < 0.22 ? 'coo' : 'bird';
       // which bird (polish-1): the magpie robin sings most at dawn, the sparrows all day; each one of a few birds living
       // round the home, who sing their own phrase again and again (as real ones do)
       const W = s.hour < 9.5 ? [0.42, 0.25, 0.2, 0.13] : [0.18, 0.37, 0.22, 0.23];
-      let u = rand(); let song = 0; while (song < 3 && u > W[song]) { u -= W[song]; song += 1; }
-      events.push({ kind: k, t: at, dawn: s.hour < 9.5, g: distanceGain(d, 6) * (s.camIn ? WALL : 1) * duck, m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
+      let v = rand(); let song = 0; while (song < 3 && v > W[song]) { v -= W[song]; song += 1; }
+      events.push({ kind: k, t: at, dawn: s.hour < 9.5, g: pick.g * duck, m: 0, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
     });
-    // a farm animal far off, now and then (by day, fair weather)
-    poisson('farm', AMBIENCE.farmPerMin / 60 * day * (1 - wet) * (1 - snow), t, dt, (at) => {
-      const a = rand() * Math.PI * 2; const d = 10 + 16 * rand(); const p = { x: s.cam.x + Math.cos(a) * d, y: 0.5, z: s.cam.z + Math.sin(a) * d };
-      const r = rand(); const animal = r < 0.3 ? 'hen' : r < 0.5 ? 'cow' : r < 0.75 ? 'sheep' : 'duck';
-      events.push({ kind: 'farm', animal, t: at, g: distanceGain(d, 8) * (s.camIn ? WALL : 1) * duck, m: outM, pan: panOf(s, p), seed: rand() });
+    // a farm animal now and then (by day, fair weather), from its pen, by its distance
+    const pens = s.pens || [];
+    poisson('farm', pens.length ? AMBIENCE.farmPerMin / 60 * day * (1 - wet) * (1 - snow) : 0, t, dt, (at) => {
+      const pen = pens[Math.floor(rand() * pens.length) % pens.length]; const p = { x: pen.x, y: 0.5, z: pen.z };
+      const d = Math.hypot(p.x - s.cam.x, p.y - s.cam.y, p.z - s.cam.z);
+      events.push({ kind: 'farm', animal: pen.animal, t: at, g: distanceGain(d, AMBIENCE.farmRef) * (s.camIn ? WALL : 1) * duck, m: outM, pan: panOf(s, p), seed: rand() });
     });
     const pond = near(s.pond, 6);
     poisson('frog', 0.9 * night * bySeason('frogs', s.season) * (1 + 0.6 * wet) * (1 - snow) * (pond.g > 0.02 ? 1 : 0), t, dt, (at) => {
