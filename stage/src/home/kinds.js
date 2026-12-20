@@ -96,7 +96,7 @@ function toolRack() {
 function sewingTable() {
   return { size: [0.9, 0.55], boxes: [B(0.9, 0.05, 0.55, 'woodLight', 0, 0.45), ...legs4(0.84, 0.5, 0.43), B(0.34, 0.2, 0.2, 'white', 0.1, 0.57, -0.08),
     B(0.08, 0.12, 0.1, 'white', -0.02, 0.73, -0.08), B(0.3, 0.02, 0.24, 'fabricRed', -0.2, 0.485, 0.08), B(0.08, 0.06, 0.08, 'yarnYellow', 0.35, 0.5, 0.15)],
-  hooks: { cloth: [-0.2, 0.5, 0.08] } };
+  hooks: { cloth: [-0.2, 0.5, 0.08], sewLeft: [0.17, 0.5, -0.22], sewRight: [-0.12, 0.5, -0.22] } }; // (sewLeft/Right: where her hands rest on the table's near side: clips.js knit)
 }
 function yarnShelf() {
   const balls = [];
@@ -109,7 +109,7 @@ function yarnShelf() {
 // ---------- the sitting corner, the desk, the bed ----------
 function rug({ w = 2.0, dd = 1.5 } = {}) { return { size: [w, dd], walk: true, boxes: [B(w, 0.02, dd, 'fabricRed', 0, 0.035), B(w - 0.2, 0.022, dd - 0.2, 'fabricCream', 0, 0.037), B(w - 0.5, 0.024, dd - 0.5, 'fabricRed', 0, 0.038)] }; } // (map-zoo: on the floor's top (0.025), not in it: the rug flickered with the boards)
 function armchair() {
-  return { size: [0.8, 0.75], sit: [0, 0.24, 0.05], boxes: [B(0.8, 0.22, 0.72, 'fabric', 0, 0.13), B(0.6, 0.06, 0.6, 'fabricCream', 0, 0.25, 0.05),
+  return { size: [0.8, 0.75], sit: [0, 0.28, 0.05], boxes: [B(0.8, 0.22, 0.72, 'fabric', 0, 0.13), B(0.6, 0.06, 0.6, 'fabricCream', 0, 0.25, 0.05),
     B(0.8, 0.6, 0.16, 'fabric', 0, 0.5, -0.3), B(0.14, 0.24, 0.66, 'blueDark', -0.36, 0.34), B(0.14, 0.24, 0.66, 'blueDark', 0.36, 0.34),
     ...legs4(0.72, 0.64, 0.04, 'woodDark', 0.06), B(0.3, 0.2, 0.08, 'yarnYellow', 0.15, 0.4, -0.18, [0.2, 0, 0.1])] };
 }
@@ -125,14 +125,14 @@ function bookshelf() {
     ...[0.05, 0.28, 0.73, 1.18, 1.64].map((y) => B(1.1, 0.04, 0.36, 'wood', 0, y)), ...books, B(0.14, 0.14, 0.14, 'leaf', 0.35, 1.73)], hooks: { book: [0, 0.85, 0.18] } };
 }
 function windowSeat() { // a cushioned bench under the big front window (she sits on it facing out: the camera outside sees her)
-  return { size: [1.5, 0.5], sit: [0, 0.3, 0.02], boxes: [B(1.5, 0.28, 0.5, 'wood'), B(1.44, 0.08, 0.44, 'fabricRed', 0, 0.32), B(0.3, 0.24, 0.12, 'fabricCream', -0.5, 0.45, -0.16, [0.2, 0, 0]),
+  return { size: [1.5, 0.5], sit: [0, 0.36, 0.02], boxes: [B(1.5, 0.28, 0.5, 'wood'), B(1.44, 0.08, 0.44, 'fabricRed', 0, 0.32), B(0.3, 0.24, 0.12, 'fabricCream', -0.5, 0.45, -0.16, [0.2, 0, 0]),
     B(0.3, 0.24, 0.12, 'yarnYellow', 0.5, 0.45, -0.16, [0.2, 0, 0])] };
 }
 function pottedPlant() { return { size: [0.36, 0.36], boxes: [B(0.3, 0.28, 0.3, 'brick', 0, 0.14), B(0.34, 0.04, 0.34, 'roofDark', 0, 0.29), B(0.36, 0.3, 0.36, 'leaf', 0, 0.48), B(0.24, 0.22, 0.24, 'leafLight', 0.05, 0.64, 0.02), B(0.2, 0.2, 0.2, 'leafDark', -0.07, 0.6, -0.06)] }; }
 function desk() { // under the back window, her chair on the room side: she looks out of the window (the camera outside sees her face)
   return { size: [1.2, 0.6], boxes: [B(1.2, 0.05, 0.6, 'wood', 0, 0.45), B(0.05, 0.43, 0.56, 'woodDark', -0.57, 0.215), B(0.4, 0.43, 0.56, 'woodDark', 0.4, 0.215),
-    B(0.3, 0.02, 0.22, 'paper', -0.1, 0.485), B(0.2, 0.04, 0.28, 'blue', -0.35, 0.49, -0.1), B(0.04, 0.1, 0.04, 'ink', 0.12, 0.52, -0.12)],
-  hooks: { paper: [-0.1, 0.49, 0.05] } };
+    B(0.3, 0.02, 0.22, 'paper', -0.1, 0.485, 0.14), B(0.2, 0.04, 0.28, 'blue', -0.35, 0.49, -0.1), B(0.04, 0.1, 0.04, 'ink', 0.12, 0.52, -0.12)],
+  hooks: { paper: [-0.1, 0.49, 0.14], deskLeft: [-0.3, 0.49, 0.18] } }; // (20/12: the paper and the hands' marks at the front, where her hands reach from the chair: clips.js sit_write)
 }
 function deskLamp() {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.12, 0.03, 0.12, 'copper', 0, 0.49), B(0.03, 0.26, 0.03, 'copper', 0, 0.62, 0, [0.3, 0, 0]), B(0.16, 0.08, 0.14, 'copper', 0, 0.74, 0.08), B(0.1, 0.02, 0.08, 'glow', 0, 0.7, 0.08)],
@@ -158,7 +158,7 @@ function foldedBlanket() { return { size: [0.01, 0.01], walk: true, boxes: [B(0.
 
 // ---------- the porch ----------
 function rocker() {
-  return { size: [0.6, 0.7], sit: [0, 0.26, 0.04], boxes: [B(0.5, 0.05, 0.46, 'wood', 0, 0.26), B(0.5, 0.6, 0.05, 'wood', 0, 0.56, -0.22, [-0.15, 0, 0]),
+  return { size: [0.6, 0.7], sit: [0, 0.33, 0.04], boxes: [B(0.5, 0.05, 0.46, 'wood', 0, 0.26), B(0.5, 0.6, 0.05, 'wood', 0, 0.56, -0.22, [-0.15, 0, 0]),
     B(0.05, 0.08, 0.8, 'woodDark', -0.24, 0.05), B(0.05, 0.08, 0.8, 'woodDark', 0.24, 0.05), ...[-1, 1].flatMap((s) => [B(0.04, 0.22, 0.04, 'woodDark', 0.24 * s, 0.16, 0.16), B(0.04, 0.22, 0.04, 'woodDark', 0.24 * s, 0.16, -0.16)]),
     B(0.06, 0.05, 0.4, 'woodDark', -0.27, 0.42), B(0.06, 0.05, 0.4, 'woodDark', 0.27, 0.42), B(0.42, 0.06, 0.4, 'yarnBlue', 0, 0.3)] };
 }
@@ -167,7 +167,7 @@ function lantern({ y = 2.0 } = {}) {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.3, 0.02, 'ironDark', 0, y + 0.3), B(0.18, 0.04, 0.18, 'ironDark', 0, y + 0.14), B(0.14, 0.2, 0.14, 'glow', 0, y), B(0.18, 0.04, 0.18, 'ironDark', 0, y - 0.12)],
     lights: [{ at: [0, y, 0.05], colour: 'glow', power: 1.2, range: 6.5, kind: 'lantern' }] }; // (stage-fix1: 0.8 / 4.5 was too dim on the stream)
 }
-function bench() { return { size: [1.2, 0.4], sit: [0, 0.26, 0], boxes: [B(1.2, 0.06, 0.38, 'plank', 0, 0.26), B(0.06, 0.23, 0.32, 'woodDark', -0.5, 0.115), B(0.06, 0.23, 0.32, 'woodDark', 0.5, 0.115)] }; }
+function bench() { return { size: [1.2, 0.4], sit: [0, 0.29, 0], boxes: [B(1.2, 0.06, 0.38, 'plank', 0, 0.26), B(0.06, 0.23, 0.32, 'woodDark', -0.5, 0.115), B(0.06, 0.23, 0.32, 'woodDark', 0.5, 0.115)] }; }
 
 // ---------- the yard ----------
 function vegBed({ crop = 'carrot' } = {}) { // 2.0 × 1.0 m, a wooden frame; the crop is drawn by crops.js (setCrop)

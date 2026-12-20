@@ -21,7 +21,7 @@ test('sit_write: the back straighter and the head about 12° down (the cameras s
 test('the desk: through the window, a low 3/4 from the room, her writing hand from the side', async () => {
   const s = await stageP; const sp = s.spots.desk; const c = s.cams('desk');
   assert.ok(c.some((k) => k.through === 'window'));
-  assert.ok(c.some((k) => k.shot === 'MED34' && Math.abs(camAngle(sp, k)) <= 45 && k.pos[1] - (sp.y || 0) <= 1.0), 'low 3/4');
+  assert.ok(c.some((k) => k.shot === 'MED34' && Math.abs(camAngle(sp, k)) <= 55 && k.pos[1] - (sp.y || 0) <= 1.0), 'low 3/4'); // (20/12: the chair tucked to the desk: she sits 0.44 m nearer the back wall, the 3/4 stands 49° off the front)
   const ins = c.find((k) => k.shot === 'INSERT');
   assert.ok(ins && camAngle(sp, ins) < -45 && camAngle(sp, ins) > -100, `the right hand's side (${ins && camAngle(sp, ins).toFixed(0)}°)`);
 });

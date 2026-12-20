@@ -305,13 +305,13 @@ clip('write', 'viết (đứng, sổ trên tay)', 'work', 1.2, cycle(1.2, [merge
 // (stage-fix3: seated at the desk she bent so low the cameras saw only her cap: the back straighter, the head 12° down,
 // the eyes do the rest)
 const SIT_WRITE = merge(WRITE, { Spine: [6, 0, 0], Head: [12, 0, 0] });
-clip('sit_write', 'ngồi viết', 'work', 1.2, cycle(1.2, [sitting(merge(SIT_WRITE, arm('R', [-34, 0, -6], [-50, 0, 10]))), sitting(merge(SIT_WRITE, arm('R', [-36, 0, -2], [-54, 0, 18])))]), { loop: true, root: SIT_ROOT, prop: { name: 'diary_pen' }, face: 'focus' });
+clip('sit_write', 'ngồi viết', 'work', 1.2, cycle(1.2, [sitting(merge(SIT_WRITE, arm('R', [-34, 0, -6], [-50, 0, 10]))), sitting(merge(SIT_WRITE, arm('R', [-36, 0, -2], [-54, 0, 18])))]), { loop: true, root: SIT_ROOT, prop: { name: 'diary_pen' }, face: 'focus', reach: [{ hand: 'Right', target: 'paper', near: 0.9 }, { hand: 'Left', target: 'deskLeft', near: 0.9 }] });
 clip('sew', 'may', 'work', 1.6, cycle(1.6, [
   sitting(merge(arm('L', [-18, 0, 2], [-64, 0, -20]), arm('R', [-20, 0, -4], [-64, 0, 20]), { Head: [20, 0, 0] })),
   sitting(merge(arm('L', [-18, 0, 2], [-64, 0, -20]), arm('R', [-40, 0, -40], [-80, 0, 0]), { Head: [16, -10, 0] }))]), { loop: true, root: SIT_ROOT, prop: { name: 'needle' }, face: 'focus' });
 clip('knit', 'đan len', 'work', 0.8, cycle(0.8, [
   sitting(merge(arm('L', [-20, 0, 0], [-66, 0, -20]), arm('R', [-22, 0, -2], [-62, 0, 24]), { Head: [18, 0, 0] })),
-  sitting(merge(arm('L', [-22, 0, -2], [-62, 0, -24]), arm('R', [-20, 0, 0], [-66, 0, 20]), { Head: [18, 0, 0] }))]), { loop: true, root: SIT_ROOT, prop: { name: 'knitting' }, face: 'focus' });
+  sitting(merge(arm('L', [-22, 0, -2], [-62, 0, -24]), arm('R', [-20, 0, 0], [-66, 0, 20]), { Head: [18, 0, 0] }))]), { loop: true, root: SIT_ROOT, prop: { name: 'knitting' }, face: 'focus', reach: [{ hand: 'Left', target: 'sewLeft', near: 0.9 }, { hand: 'Right', target: 'sewRight', near: 0.9 }] });
 const CUP = arm('R', [-45, 0, 12], [-50, 0, 20]);
 const SIP = (h) => [[0, CUP], [0.8, arm('R', [-112, 0, 30], [-12, 0, 0])], [1.6, merge(arm('R', [-118, 0, 30], [-8, 0, 0]), { Head: [-8, 0, 0] })], [2.4, CUP], [h, CUP]];
 clip('drink_tea', 'uống trà (đứng)', 'work', 3.4, SIP(3.4).map(([t, p]) => [t, merge(STAND, arm('L', [-45, 0, -12], [-50, 0, -20]), p)]), { loop: true, prop: { name: 'teacup' } });
