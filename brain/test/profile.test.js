@@ -6,7 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { loadConfig, loadEnvFile, profileName, profileClashes, PUSH_KEYS } from '../src/config.js';
-import { renderTestPage, hlsOf } from '../src/server.js';
+import http from 'node:http';
+import { renderTestPage, hlsOf, testPageHandler, devTargetOf } from '../src/server.js';
+import { Feed } from '../src/feed.js';
 
 const require = createRequire(import.meta.url);
 const live = loadConfig(undefined, {}, { profile: '' });
@@ -91,4 +93,79 @@ test('the dev page: DEV / TEST badge, plays nana-dev through its own relay; the 
   assert.ok(pd.includes('DEV / TEST') && pd.includes('id="badge"'));
   assert.ok(pd.includes('path: "nana-dev", proxy: true'));
   assert.ok(!pl.includes('id="badge"') && !pl.includes('nana-dev') && pl.includes('/*NANA_OPTS*/'));
+});
+
+test('the live page: LIVE | TEST switch; TEST mode = orange banner, /dev API, /dev/hls video; a test brain has no switch', () => {
+  const pl = renderTestPage(live), pt = renderTestPage(live, { mode: 'test' });
+  assert.ok(pl.includes('id="sw"') && pl.includes('href="/?mode=test"') && !pl.includes('id="tb"'));
+  assert.ok(pl.includes("var API = '';") && !pl.includes('hlsBase'), 'LIVE plays nana through /hls as before');
+  assert.ok(pt.includes('id="tb">TEST') && pt.includes("var API = '/dev';") && pt.includes(`path: "nana-dev", hlsBase: '/dev/hls'`));
+  assert.ok(pt.includes('var test=true') && pl.includes('var test=false'));
+  assert.equal(devTargetOf(dev), null);
+  assert.ok(!renderTestPage(dev, { mode: 'test' }).includes('id="sw"'));
+  assert.deepEqual(devTargetOf(live), { port: 7795, hlsPort: 8988, path: 'nana-dev' });
+});
+
+const listen = (h) => new Promise((r) => { const s = http.createServer(h); s.listen(0, '127.0.0.1', () => r(s)); });
+const req = (base, p, { method = 'GET', body } = {}) => new Promise((resolve, reject) => {
+  const data = body === undefined ? null : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+  const u = new URL(base);
+  const r = http.request({ host: u.hostname, port: u.port, path: p, method, headers: data ? { 'content-type': 'application/json', 'content-length': data.length } : {} }, (res) => {
+    let b = ''; res.on('data', (c) => { b += c; }); res.on('end', () => resolve({ status: res.statusCode, body: b, headers: res.headers }));
+  });
+  r.on('error', reject); r.end(data || undefined);
+});
+
+test('the /dev/* proxy: only its paths, inputs checked, forwarded to the dev brain / dev HLS; 503 when the dev stack is down', async () => {
+  const seen = [];
+  const devBrain = await listen((q, s) => {
+    let b = ''; q.on('data', (c) => { b += c; }); q.on('end', () => {
+      seen.push({ m: q.method, u: q.url, b: b ? JSON.parse(b) : null });
+      s.writeHead(200, { 'content-type': 'application/json' });
+      s.end(q.url === '/status' ? JSON.stringify({ ok: true, profile: 'dev', donate: false }) : JSON.stringify({ ok: true, via: 'dev', seq: 7, items: [] }));
+    });
+  });
+  const devHls = await listen((q, s) => { seen.push({ hls: q.url }); s.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' }); s.end('#EXTM3U'); });
+  const cfg = { ...live, devStack: { port: devBrain.address().port, hlsPort: devHls.address().port, path: 'nana-dev' } };
+  const liveSrv = await listen(testPageHandler({ brain: { cfg, feed: new Feed(5) } }));
+  const base = `http://127.0.0.1:${liveSrv.address().port}`;
+  try {
+    assert.deepEqual(JSON.parse((await req(base, '/dev/status')).body), { up: true, donate: false });
+    assert.equal(JSON.parse((await req(base, '/dev/feed?after=3')).body).via, 'dev');
+    assert.equal(seen.at(-1).u, '/feed?after=3');
+    assert.equal((await req(base, '/dev/feed?after=x;rm')).status, 200); assert.equal(seen.at(-1).u, '/feed?after=0', 'a bad after = 0');
+    const c = await req(base, '/dev/chat', { method: 'POST', body: { from: '  Bin \n ', text: '  xin   chào ' + 'a'.repeat(300), extra: 'dropped' } });
+    assert.equal(c.status, 200);
+    assert.deepEqual(seen.at(-1).b, { from: 'Bin', text: ('xin chào ' + 'a'.repeat(300)).slice(0, 140) });
+    const n = seen.length;
+    assert.equal((await req(base, '/dev/chat', { method: 'POST', body: { text: '   ' } })).status, 400);
+    assert.equal((await req(base, '/dev/chat', { method: 'POST', body: '{bad json' })).status, 400);
+    assert.equal((await req(base, '/dev/donate', { method: 'POST', body: { amount: -5 } })).status, 400);
+    assert.equal((await req(base, '/dev/donate', { method: 'POST', body: { amount: 1e12 } })).status, 400);
+    assert.equal(seen.length, n, 'nothing bad is forwarded');
+    assert.equal((await req(base, '/dev/donate', { method: 'POST', body: { from: 'Bin', amount: 50000, currency: 'VND', text: 'hi' } })).status, 200);
+    assert.deepEqual(seen.at(-1).b, { from: 'Bin', amount: 50000, currency: 'VND', text: 'hi' });
+    const h = await req(base, '/dev/hls/nana-dev/index.m3u8');
+    assert.equal(h.status, 200); assert.equal(h.body, '#EXTM3U'); assert.equal(seen.at(-1).hls, '/nana-dev/index.m3u8');
+    for (const p of ['/dev/hls/nana/index.m3u8', '/dev/hls/nana-dev/../nana/index.m3u8', '/dev/hls/other/x', '/dev/x', '/dev/feedx', '/dev/hls/nana-dev/%2e%2e/nana/index.m3u8', '/dev/hls/nana-dev']) assert.equal((await req(base, p)).status, 404, p);
+    assert.equal((await req(base, '/dev/feed', { method: 'POST' })).status, 404);
+    // the dev stack goes down
+    await new Promise((r) => devBrain.close(r)); await new Promise((r) => devHls.close(r));
+    assert.equal((await req(base, '/dev/status')).status, 503);
+    assert.equal(JSON.parse((await req(base, '/dev/status')).body).up, false);
+    assert.equal((await req(base, '/dev/feed?after=0')).status, 503);
+    assert.equal((await req(base, '/dev/chat', { method: 'POST', body: { text: 'hi' } })).status, 503);
+    assert.equal((await req(base, '/dev/hls/nana-dev/index.m3u8')).status, 503);
+    assert.equal((await req(base, '/feed?after=0')).status, 200, 'the live feed is not affected');
+  } finally { liveSrv.close(); devBrain.close(); devHls.close(); }
+});
+
+test('a dev brain answers /status with its profile; it has no /dev/* proxy', async () => {
+  const srv = await listen(testPageHandler({ brain: { cfg: dev, feed: new Feed(5) } }));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    assert.deepEqual(JSON.parse((await req(base, '/status')).body), { ok: true, profile: 'dev', donate: false });
+    assert.equal((await req(base, '/dev/status')).status, 404);
+    assert.equal(dev.testHost, '127.0.0.1', 'the dev page is localhost only');
+  } finally { srv.close(); }
 });

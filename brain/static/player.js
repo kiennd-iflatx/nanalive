@@ -37,7 +37,8 @@
     var v = o.video, off = o.off, msg = o.msg, box = o.box, tap = o.tap;
     var name = o.path || 'nana'; // (dev stack: nana-dev, always through the brain's relay: o.proxy)
     var proxy = o.proxy === true || location.port !== '7790' || /[?&]hls=proxy\b/.test(location.search); // tunnel (ngrok): only 7790 is reachable, the brain relays /hls/*
-    var host = proxy ? location.protocol + '//' + location.host + '/hls' : location.protocol + '//' + location.hostname + ':8888';
+    var host = o.hlsBase ? location.protocol + '//' + location.host + o.hlsBase // (the live page's TEST mode: /dev/hls, the dev MediaMTX through this port)
+      : proxy ? location.protocol + '//' + location.host + '/hls' : location.protocol + '//' + location.hostname + ':8888';
     var src = host + '/' + name + '/index.m3u8';
     var li = Math.floor(Math.random() * LINES.length);
     msg.textContent = LINES[li];

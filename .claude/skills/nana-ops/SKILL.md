@@ -37,10 +37,10 @@ npm run dev:down     # pm2 delete of the three, checks every dev port free and n
 Both are idempotent (`dev:up` again = rebuild + restart the dev three). The live three are never started/stopped/restarted by them.
 | | live (prod) | test (dev) |
 |---|---|---|
-| owner page (video + chat) | :7790 | **:7795** (red DEV / TEST badge; plays `nana-dev` through its own `/hls/` relay) |
+| owner page (video + chat) | :7790 LIVE | **the same :7790, switch LIVE \| TEST** (`/?mode=test`: orange TEST banner; the live brain proxies `/dev/feed`, `/dev/chat`, `/dev/donate` → dev brain 127.0.0.1:7795 and `/dev/hls/nana-dev/*` → 127.0.0.1:8988; 503 + greyed "dev stack off" when down). The dev brain's own page :7795 is localhost only |
 | brain /health, /music | :7788 | :7797 |
 | app page server (dist) | :7792, `app/dist` | :7796, `app/dist-dev` (working tree; `app/dist` untouched) |
-| MediaMTX (own process) | API 9997, RTMP 1935, RTSP 8554, HLS 8888, path `nana` (`stream/mediamtx.yml`) | API 10097, RTMP 2035, RTSP 8654, HLS 8988, path `nana-dev` (`stream/mediamtx.dev.yml`) |
+| MediaMTX (own process) | API 9997, RTMP 1935, RTSP 8554, HLS 8888, path `nana` (`stream/mediamtx.yml`) | API 10097, RTMP 2035, RTSP 8654, HLS 127.0.0.1:8988, path `nana-dev` (`stream/mediamtx.dev.yml`) |
 | render | 2560x1440 30 fps 16000k, Xvfb :99, sink `nana`, CDP 9322 | 1920x1080 30 fps 6000k, Xvfb :98, sink `nanadev`, CDP 9422 |
 | data / logs | `brain/data`, `logs/*.log` | `brain/data-dev`, `logs/dev/*.log` |
 | platform chat / pushes | YouTube/Twitch/Kick as config + .env | **all off**; the push URLs are dropped under any NANA_PROFILE (brain/src/config.js loadEnvFile, stream/launch.js) |
@@ -49,8 +49,9 @@ means a config reload of the live media server. The dev one is a child of nana-d
 The dev brain refuses to start if it would share the live app, a live port, the live data dir or a platform chat (`profileClashes`).
 Its AI calls are real money (own budget in `brain/data-dev`; a fresh data dir runs one reflection at start, ~$0.04).
 GPU with both up (21/12): GPU ~52–60 % (live alone ~41 %), NVENC ~40–45 %, live still 30.0 fps dup 10.
+The switch needs the live brain to run the code of 21/12 (one `pm2 restart nana-brain`, done by the main session).
 Never `pm2 save` while the dev stack is up (a reboot would bring it back). Deploy flow: a worker finishes → `npm run dev:up` → test on
-:7795 → `npm run dev:down` → deploy the live once (`npm run build --prefix app && pm2 restart nana-app`, `pm2 restart nana-brain` /
+:7790 TEST → `npm run dev:down` → deploy the live once (`npm run build --prefix app && pm2 restart nana-app`, `pm2 restart nana-brain` /
 `nana-stream` as needed).
 
 ## Ports (LAN-visible ones are the only ones the owner should know)
@@ -64,7 +65,7 @@ Never `pm2 save` while the dev stack is up (a reboot would bring it back). Deplo
 | 7788 | brain: /music, /health | local |
 | 1935 / 8554 / 9997 | MediaMTX RTMP / RTSP / API | local |
 | 9322 | stream Chrome DevTools | local |
-| 7795 / 7796 / 7797 / 8988 | TEST stack (only while `dev:up`): page / app / brain / HLS `nana-dev` | 7795, 8988 LAN; 7796, 7797 local |
+| 7795 / 7796 / 7797 / 8988 | TEST stack (only while `dev:up`): dev brain page / app / brain / HLS `nana-dev`; the owner sees it on :7790 TEST | local |
 
 ## Health
 ```bash

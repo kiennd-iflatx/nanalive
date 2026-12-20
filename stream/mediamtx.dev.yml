@@ -36,7 +36,7 @@ webrtcAdditionalHosts: [192.168.1.191]
 webrtcIPsFromInterfaces: yes
 
 hls: yes
-hlsAddress: :8988
+hlsAddress: 127.0.0.1:8988
 hlsAllowOrigins: ['*']
 hlsVariant: lowLatency
 hlsSegmentCount: 7

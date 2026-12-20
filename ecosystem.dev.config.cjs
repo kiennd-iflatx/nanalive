@@ -43,7 +43,7 @@ module.exports = {
       env: {
         ...base, NANA_PAGE: 'app', NANA_PAGE_URL: appUrl, NANA_GAME_URL: appUrl, NANA_STAGE: 'v2', NANA_CHROME_FLAGS: '--lang=vi',
         NANA_SIZE: s.size, NANA_FPS: String(s.fps), NANA_BITRATE_K: String(s.bitrateK), NANA_PORT_OFFSET: String(s.portOffset),
-        NANA_DISPLAY_NUM: String(s.display), NANA_MTX_PATH: s.path, NANA_MTX_CONFIG: s.mtxConfig, NANA_SINK: s.sink, NANA_CHROME_PREFIX: s.chromePrefix,
+        NANA_DISPLAY_NUM: String(s.display), NANA_MTX_PATH: s.path, NANA_MTX_CONFIG: s.mtxConfig, NANA_SINK: s.sink, NANA_CHROME_PREFIX: s.chromePrefix, NANA_MTX_HLS_HOST: s.hlsHost || '127.0.0.1',
       },
       out_file: log('stream'), error_file: log('stream'),
       kill_timeout: 15000,

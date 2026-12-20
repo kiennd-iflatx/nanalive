@@ -58,7 +58,7 @@ async function up() {
     await sleep(500);
   }
   const h = await fetch(`http://127.0.0.1:${DEV.port}/health`).then((x) => x.json()).catch(() => null);
-  log(`up: page http://<this machine>:${DEV.testPort}/  brain /health :${DEV.port} ${h ? `ok=${h.ok} link=${h.link}` : 'not answering yet'}  app :${DEV.dev.appPort}  HLS ${S.path} on :${8888 + OFF} (relayed by :${DEV.testPort}/hls/${S.path}/)`);
+  log(`up: the owner's page http://<this machine>:7790/?mode=test (LIVE | TEST switch; the live brain must run the switch code)  dev page 127.0.0.1:${DEV.testPort} (localhost)  brain /health :${DEV.port} ${h ? `ok=${h.ok} link=${h.link}` : 'not answering yet'}  app :${DEV.dev.appPort}  HLS ${S.path} on :${8888 + OFF} (localhost; relayed as :7790/dev/hls/${S.path}/)`);
   log('the stream needs ~20 s for its first picture; logs in logs/dev/. When done: npm run dev:down');
 }
 

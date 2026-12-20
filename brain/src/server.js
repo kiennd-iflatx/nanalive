@@ -35,7 +35,8 @@ li .yt{display:inline-block;margin-right:5px;padding:0 4px;border-radius:4px;bac
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
 <details id="dd" style="margin-top:8px;color:#e8d8c0"><summary>Thử donate (chỉ để thử, không có tiền thật)</summary><form id="df" style="flex-wrap:wrap"><input id="dname" value="Bin" maxlength="24" style="flex:0 0 22%"><input id="damt" value="50000" inputmode="decimal" style="flex:0 0 18%"><select id="dcur" style="padding:10px;border-radius:8px"><option>VND</option><option>USD</option><option>EUR</option><option>JPY</option></select><input id="dmsg" placeholder="Lời nhắn (#hat len, #scarf do, #dance robot, #cook canh chua)" maxlength="140" style="flex:1 1 40%"><button>Donate</button></form></details>
 <ul id="log"></ul></div><script>
-(function () { const df = document.getElementById('df'); if (!df) return; df.addEventListener('submit', async function (e) { e.preventDefault(); try { await fetch('/donate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: document.getElementById('dname').value, amount: Number(document.getElementById('damt').value), currency: document.getElementById('dcur').value, text: document.getElementById('dmsg').value }) }); } catch (err) {} }); })();
+var API = /*NANA_API*/'';
+(function () { const df = document.getElementById('df'); if (!df) return; df.addEventListener('submit', async function (e) { e.preventDefault(); try { await fetch(API + '/donate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: document.getElementById('dname').value, amount: Number(document.getElementById('damt').value), currency: document.getElementById('dcur').value, text: document.getElementById('dmsg').value }) }); } catch (err) {} }); })();
 NanaPlayer.start({ /*NANA_OPTS*/video: document.getElementById('v'), off: document.getElementById('off'), msg: document.getElementById('offmsg'), box: document.querySelector('.vid'), tap: document.getElementById('tap') });
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
 // (interact) the chat box shows every line as it happens: the viewers' and Nana's own (GET /feed, every 800 ms)
@@ -43,7 +44,7 @@ const mine = new Set(); let seq = 0;
 function line(who, text, cls, at, src) { const li = document.createElement('li'); if (cls) li.className = cls; const b = document.createElement('b'); b.textContent = who + ': '; if (src === 'youtube' || src === 'twitch' || src === 'kick') { const y = document.createElement('span'); y.className = src === 'twitch' ? 'yt tw' : src === 'kick' ? 'yt kk' : 'yt'; y.textContent = src === 'twitch' ? 'TW' : src === 'kick' ? 'KICK' : 'YT'; li.append(y); } li.append(b, text); if (at) { const s = document.createElement('span'); s.className = 't'; s.textContent = new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); li.append(s); } log.prepend(li); while (log.children.length > 80) log.lastChild.remove(); return li; }
 async function poll() {
   try {
-    const r = await fetch('/feed?after=' + seq, { cache: 'no-store' });
+    const r = await fetch(API + '/feed?after=' + seq, { cache: 'no-store' });
     if (r.ok) { const j = await r.json(); for (const x of j.items) { if (!mine.delete(x.seq)) line(x.who, x.text, x.kind === 'nana' ? 'nana' : '', x.at, x.src); } seq = j.seq; }
   } catch (e) {}
   setTimeout(poll, 800);
@@ -51,7 +52,7 @@ async function poll() {
 poll();
 f.onsubmit = async (e) => { e.preventDefault(); const text = t.value.trim(); if (!text) return; t.value = '';
   const li = line(n.value, text, '', Date.now());
-  try { const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); else { const j = await r.json(); if (j.seq > seq) mine.add(j.seq); } } catch { li.append(' (lỗi)'); } };
+  try { const r = await fetch(API + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); else { const j = await r.json(); if (j.seq > seq) mine.add(j.seq); } } catch { li.append(' (lỗi)'); } };
 const vv = document.getElementById('v'), unm = document.getElementById('unm');
 function chk() { unm.classList.toggle('gone', !(vv.muted && !vv.paused)); }
 unm.addEventListener('click', function () { vv.muted = false; vv.volume = 1; vv.play(); try { localStorage.setItem('nanaUnmuted', '1'); } catch (e) {} chk(); });
@@ -64,11 +65,57 @@ export function hlsOf(cfg = {}) {
   const path = /^[A-Za-z0-9-]+$/.test(cfg.hls?.path || '') ? cfg.hls.path : 'nana';
   return { path, port: Number(process.env.NANA_HLS_PORT || cfg.hls?.port || 8888), proxy: cfg.hls?.proxy === true };
 }
-/** the owner's page for this brain: the donate box only when donate is on; a test profile gets its badge and its own HLS path */
-export function renderTestPage(cfg = {}) {
-  let page = cfg.donate?.enabled === true && cfg.donate?.fakeInput !== false ? TEST_PAGE : TEST_PAGE.replace(/<details id="dd"[\s\S]*?<\/details>\n?/, '');
+// MediaMTX HLS relayed through the owner's page port (sub = '/<path>/...', already checked); `prefix` maps MediaMTX's redirects
+function relayHls(req, res, url, sub, port, prefix, errCode = 502) {
+  const hdr = { host: `127.0.0.1:${port}` };
+  if (req.headers.range) hdr.range = req.headers.range;
+  const up = http.request({ host: '127.0.0.1', port, path: sub + url.search, method: 'GET', headers: hdr }, (ur) => {
+    const h = {};
+    if (ur.headers['content-type']) h['content-type'] = ur.headers['content-type'];
+    if (ur.headers['content-length']) h['content-length'] = ur.headers['content-length'];
+    if (ur.headers['content-range']) h['content-range'] = ur.headers['content-range'];
+    if (ur.headers.location) h.location = ur.headers.location.startsWith('/') ? prefix + ur.headers.location : ur.headers.location; // MediaMTX's cookieCheck redirect
+    h['cache-control'] = /\.m3u8$/.test(url.pathname) ? 'no-store' : (ur.headers['cache-control'] || 'no-cache');
+    res.writeHead(ur.statusCode, h);
+    ur.pipe(res);
+  });
+  up.on('error', () => { if (!res.headersSent) res.writeHead(errCode); res.end(); });
+  res.on('close', () => up.destroy());
+  up.end();
+}
+
+// (dev stack) The live brain's way to the TEST stack for the ONE owner page (:7790, LIVE | TEST switch): the dev brain's page port
+// (localhost only) and the dev MediaMTX HLS, from brain/config.dev.json (cfg.devStack overrides, for tests). A test brain has none.
+export function devTargetOf(cfg = {}) {
+  if (!cfg || (cfg.profile && cfg.profile !== 'prod') || cfg.devStack === false) return null;
+  let file = {};
+  try { file = JSON.parse(fs.readFileSync(path.join(cfg.paths?.brain || path.join(path.dirname(new URL(import.meta.url).pathname), '..'), 'config.dev.json'), 'utf8')); } catch { /* no dev stack */ }
+  const t = { port: Number(file.testPort) || 0, hlsPort: Number(file.hls?.port) || 0, path: file.hls?.path || 'nana-dev', ...(cfg.devStack || {}) };
+  return t.port && t.hlsPort && /^[A-Za-z0-9-]+$/.test(t.path) ? t : null;
+}
+const SWITCH = `<style>#sw{display:flex;gap:6px;align-items:center;margin:0 0 8px}#sw a{padding:6px 16px;border-radius:8px;border:2px solid #7a5230;background:#2a1f16;color:#e8d8c0;font:800 15px system-ui;text-decoration:none;letter-spacing:.05em}#sw a.on{background:#6f9a3a;border-color:#4d6b2a;color:#fff}#sw a#swt.on{background:#f07c12;border-color:#b25600}#sw a.dis{opacity:.4;pointer-events:none}#swn{color:#c9b59c;font:13px system-ui}#tb{margin:0 0 8px;padding:10px;border-radius:10px;background:#f07c12;color:#fff;text-align:center;font:900 clamp(22px,4vw,40px)/1.1 system-ui;letter-spacing:.2em}#tb small{display:block;letter-spacing:0;font:600 13px system-ui;margin-top:4px}</style>
+<div id="sw"><a href="/" id="swl">LIVE</a><a href="/?mode=test" id="swt" class="dis">TEST</a><span id="swn">…</span></div>`;
+const SWITCH_JS = `<script>(function(){var test=/*NANA_TEST*/false,t=document.getElementById('swt'),l=document.getElementById('swl'),n=document.getElementById('swn'),dd=document.getElementById('dd');(test?t:l).classList.add('on');
+function st(){fetch('/dev/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{up:false}}).catch(function(){return{up:false}}).then(function(j){t.classList.toggle('dis',!j.up);n.textContent=j.up?(test?'đang xem TEST (dev stack)':'dev stack đang bật'):'dev stack off';if(test&&dd)dd.style.display=j.up&&j.donate?'':'none';});}
+st();setInterval(st,5000);})();</script>`;
+
+/** the owner's page for this brain: the donate box only when donate is on; a test profile gets its badge and its own HLS path.
+ *  The live brain's page has the LIVE | TEST switch (when a dev stack is configured); mode 'test' = the dev stack through /dev/*. */
+export function renderTestPage(cfg = {}, { mode = 'live' } = {}) {
+  const dev = devTargetOf(cfg);
+  const test = mode === 'test' && !!dev;
+  let page = test || (cfg.donate?.enabled === true && cfg.donate?.fakeInput !== false) ? TEST_PAGE : TEST_PAGE.replace(/<details id="dd"[\s\S]*?<\/details>\n?/, '');
   const hls = hlsOf(cfg);
-  if (hls.path !== 'nana' || hls.proxy) page = page.replace('/*NANA_OPTS*/', `path: ${JSON.stringify(hls.path)}, proxy: ${hls.proxy}, `);
+  if (test) {
+    page = page.replace('/*NANA_OPTS*/', `path: ${JSON.stringify(dev.path)}, hlsBase: '/dev/hls', `).replace("/*NANA_API*/''", "'/dev'")
+      .replace('<details id="dd"', '<details id="dd" style="display:none"')
+      .replace('<title>Nana live – thử</title>', '<title>[TEST] Nana – thử</title>');
+  } else if (hls.path !== 'nana' || hls.proxy) page = page.replace('/*NANA_OPTS*/', `path: ${JSON.stringify(hls.path)}, proxy: ${hls.proxy}, `);
+  page = page.replace("/*NANA_API*/''", "''");
+  if (dev) {
+    page = page.replace('<!--NANA_BADGE-->', SWITCH + (test ? '<div id="tb">TEST<small>dev stack: không phải live, không lên nền tảng nào; chat ở đây đi vào brain TEST</small></div>' : '') + '<!--NANA_BADGE-->')
+      .replace('</body></html>', SWITCH_JS.replace('/*NANA_TEST*/false', String(test)) + '</body></html>');
+  }
   if (cfg.badge) {
     const b = String(cfg.badge).replace(/[<>&"]/g, '');
     page = page.replace('<!--NANA_BADGE-->', `<div id="badge" style="position:fixed;top:8px;left:8px;z-index:50;padding:6px 14px;border-radius:8px;background:#d4161c;color:#fff;font:800 18px/1.2 system-ui;letter-spacing:.06em;box-shadow:0 2px 12px #000a">${b}</div><div style="margin:0 0 8px;padding:6px 10px 6px 160px;border:2px dashed #d4161c;border-radius:8px;color:#ffb4b4;font:600 14px system-ui">${b}: không phải live; không đẩy lên nền tảng nào. Trang live thật là :${cfg.liveTestPort || 7790}.</div>`)
@@ -77,14 +124,84 @@ export function renderTestPage(cfg = {}) {
   return page;
 }
 
+// (dev stack) /dev/status, /dev/feed, /dev/chat, /dev/donate -> the dev brain (127.0.0.1:dev.port); /dev/hls/<dev path>/* -> the dev
+// MediaMTX. Inputs are checked here the same way as the live ones; only these paths; 503 when the dev stack does not answer.
+const clean = (v, n, d = '') => String(v ?? d).replace(/\s+/g, ' ').trim().slice(0, n);
+function readJson(req, cb) {
+  let body = '', big = false;
+  req.on('data', (c) => { body += c; if (body.length > 2000) { big = true; req.destroy(); } });
+  req.on('end', () => { if (big) return cb(null); try { cb(JSON.parse(body || '{}')); } catch { cb(null); } });
+}
+function devCall(dev, method, p, body, res) {
+  const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
+  const up = http.request({ host: '127.0.0.1', port: dev.port, path: p, method, timeout: 4000, headers: data ? { 'content-type': 'application/json', 'content-length': data.length } : {} }, (ur) => {
+    res.writeHead(ur.statusCode, { 'content-type': ur.headers['content-type'] || 'application/json', 'cache-control': 'no-store' });
+    ur.pipe(res);
+  });
+  const down = () => { if (!res.headersSent) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, up: false, err: 'dev stack off' })); } else res.end(); };
+  up.on('timeout', () => up.destroy(new Error('timeout')));
+  up.on('error', down);
+  up.end(data || undefined);
+}
+export function devProxy(req, res, url, dev) {
+  if (!dev) { res.writeHead(404); res.end(); return; }
+  const p = url.pathname.slice(4);
+  if (req.method === 'GET' && p === '/status') {
+    const up = http.get({ host: '127.0.0.1', port: dev.port, path: '/status', timeout: 1500 }, (ur) => {
+      let b = ''; ur.on('data', (c) => { b += c; }); ur.on('end', () => {
+        let j = {}; try { j = JSON.parse(b); } catch { /* not the dev brain */ }
+        const ok = ur.statusCode === 200 && j.ok === true && j.profile && j.profile !== 'prod';
+        res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ up: !!ok, donate: !!(ok && j.donate) }));
+      });
+    });
+    up.on('timeout', () => up.destroy(new Error('timeout')));
+    up.on('error', () => { if (!res.headersSent) { res.writeHead(503, { 'content-type': 'application/json' }); res.end(JSON.stringify({ up: false })); } });
+    return;
+  }
+  if (req.method === 'GET' && p === '/feed') {
+    const after = Math.max(0, Math.floor(Number(url.searchParams.get('after') || 0))) || 0;
+    devCall(dev, 'GET', `/feed?after=${after}`, undefined, res); return;
+  }
+  if (req.method === 'POST' && p === '/chat') {
+    readJson(req, (m) => {
+      const text = m && clean(m.text, 140);
+      if (!text) { res.writeHead(400); res.end(); return; }
+      devCall(dev, 'POST', '/chat', { from: clean(m.from, 24, 'Khách') || 'Khách', text }, res);
+    });
+    return;
+  }
+  if (req.method === 'POST' && p === '/donate') {
+    readJson(req, (m) => {
+      const amount = Number(m?.amount);
+      if (!m || !Number.isFinite(amount) || amount <= 0 || amount > 1e9) { res.writeHead(400); res.end(); return; }
+      devCall(dev, 'POST', '/donate', { from: clean(m.from, 24, 'Khách') || 'Khách', amount, currency: clean(m.currency, 8, 'VND') || 'VND', text: clean(m.text, 140) }, res);
+    });
+    return;
+  }
+  if (req.method === 'GET' && p.startsWith('/hls/')) {
+    const sub = p.slice(4);
+    if (!sub.startsWith(`/${dev.path}/`) || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
+    relayHls(req, res, url, sub, dev.hlsPort, '/dev/hls', 503); // (the dev MediaMTX down: 503)
+    return;
+  }
+  res.writeHead(404); res.end();
+}
+
 /** (interact: exported for the tests) the test page's requests: /, /player.js, /hls.min.js, GET /feed, POST /chat */
 export function testPageHandler({ brain }) {
   const hls = hlsOf(brain.cfg);
+  const dev = devTargetOf(brain.cfg);
   return (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(renderTestPage(brain.cfg)); return;
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(renderTestPage(brain.cfg, { mode: url.searchParams.get('mode') === 'test' ? 'test' : 'live' })); return;
     }
+    if (req.method === 'GET' && url.pathname === '/status') { // (dev stack) what the live page's switch asks the dev brain
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, profile: brain.cfg?.profile || 'prod', donate: brain.cfg?.donate?.enabled === true && brain.cfg?.donate?.fakeInput !== false }));
+      return;
+    }
+    if (url.pathname.startsWith('/dev/')) { devProxy(req, res, url, dev); return; }
     if (req.method === 'GET' && url.pathname === '/player.js') { // (interact) the low-latency player with its phone fallbacks
       try { res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' }); res.end(fs.readFileSync(new URL('../static/player.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
       return;
@@ -98,21 +215,7 @@ export function testPageHandler({ brain }) {
     if (req.method === 'GET' && url.pathname.startsWith('/hls/')) { // the video through this port (ngrok tunnels only 7790): MediaMTX HLS, only /nana/
       const sub = url.pathname.slice(4);
       if (!sub.startsWith(`/${hls.path}/`) || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
-      const hdr = { host: `127.0.0.1:${hls.port}` };
-      if (req.headers.range) hdr.range = req.headers.range;
-      const up = http.request({ host: '127.0.0.1', port: hls.port, path: sub + url.search, method: 'GET', headers: hdr }, (ur) => {
-        const h = {};
-        if (ur.headers['content-type']) h['content-type'] = ur.headers['content-type'];
-        if (ur.headers['content-length']) h['content-length'] = ur.headers['content-length'];
-        if (ur.headers['content-range']) h['content-range'] = ur.headers['content-range'];
-        if (ur.headers.location) h.location = ur.headers.location.startsWith('/') ? '/hls' + ur.headers.location : ur.headers.location; // MediaMTX's cookieCheck redirect
-        h['cache-control'] = /\.m3u8$/.test(url.pathname) ? 'no-store' : (ur.headers['cache-control'] || 'no-cache');
-        res.writeHead(ur.statusCode, h);
-        ur.pipe(res);
-      });
-      up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
-      res.on('close', () => up.destroy());
-      up.end();
+      relayHls(req, res, url, sub, hls.port, '/hls');
       return;
     }
     if (req.method === 'GET' && url.pathname === '/hls.min.js') { // vendored hls.js (Apache-2.0), no CDN
@@ -163,7 +266,8 @@ function startTestPage({ cfg, brain, log }) {
   if (!port) return null;
   const srv = http.createServer(testPageHandler({ brain }));
   srv.on('error', (err) => log(`test page: ${err.message}`));
-  srv.listen(port, '0.0.0.0', () => log(`test page: http://<this machine>:${port}/ (video + chat)`));
+  const host = cfg.testHost || '0.0.0.0'; // (dev stack: 127.0.0.1, the owner sees it through the live page's TEST switch)
+  srv.listen(port, host, () => log(`test page: http://${host === '0.0.0.0' ? '<this machine>' : host}:${port}/ (video + chat)`));
   return srv;
 }
 

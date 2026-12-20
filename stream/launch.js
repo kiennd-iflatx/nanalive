@@ -52,6 +52,7 @@ const cfg = {
   path: /^[A-Za-z0-9-]+$/.test(env.NANA_MTX_PATH || '') ? env.NANA_MTX_PATH : 'nana', // the MediaMTX path (+ `<path>-web`)
   mtxConfig: env.NANA_MTX_CONFIG ? path.resolve(ROOT, env.NANA_MTX_CONFIG) : path.join(HERE, 'mediamtx.yml'),
   sink: /^[a-z0-9_]+$/.test(env.NANA_SINK || '') ? env.NANA_SINK : 'nana', // the pulse null sink (no '-': the old-sink sweep matches sink_name=<name>\b)
+  hlsHost: /^[0-9.]+$/.test(env.NANA_MTX_HLS_HOST || '') ? env.NANA_MTX_HLS_HOST : '', // ('' = all interfaces, the live; dev: 127.0.0.1, relayed by :7790)
   chromePrefix: /^[a-z0-9-]+-$/.test(env.NANA_CHROME_PREFIX || '') ? env.NANA_CHROME_PREFIX : 'nana-chrome-',
   mode: env.NANA_STREAM_MODE === 'whip' ? 'whip' : 'x11',
   display: Number(env.NANA_DISPLAY_NUM) || 99,
@@ -68,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── MediaMTX ──────────────────────────────────────────────────
 function startMediamtx() {
-  const e = { ...env, MTX_APIADDRESS: `127.0.0.1:${cfg.ports.api}`, MTX_RTSPADDRESS: `127.0.0.1:${cfg.ports.rtsp}`, MTX_RTMPADDRESS: `127.0.0.1:${cfg.ports.rtmp}`, MTX_HLSADDRESS: `:${cfg.ports.hls}`, MTX_WEBRTCADDRESS: `:${cfg.ports.whep}`, MTX_WEBRTCLOCALUDPADDRESS: `:${cfg.ports.udp}` };
+  const e = { ...env, MTX_APIADDRESS: `127.0.0.1:${cfg.ports.api}`, MTX_RTSPADDRESS: `127.0.0.1:${cfg.ports.rtsp}`, MTX_RTMPADDRESS: `127.0.0.1:${cfg.ports.rtmp}`, MTX_HLSADDRESS: `${cfg.hlsHost}:${cfg.ports.hls}`, MTX_WEBRTCADDRESS: `:${cfg.ports.whep}`, MTX_WEBRTCLOCALUDPADDRESS: `:${cfg.ports.udp}` };
   delete e.RESIDENT_BRIDGE_KEY; delete e.CLAUDE_API_KEY; delete e.NANA_RTMP_URL; delete e.NANA_TWITCH_URL; delete e.NANA_KICK_URL;
   const p = spawn(cfg.mtxBin, [cfg.mtxConfig], { env: e, stdio: ['ignore', 'pipe', 'pipe'] });
   kids.add(p);
