@@ -304,10 +304,13 @@ export class Incidents {
       const w = named ? { vi: named, en: named } : d.askWord || { vi: '', en: '' };
       return [{ ask: key, words: [named, ...(d.askWords || []), w.vi, w.en].filter(Boolean), line: this.line(key, { word: w.vi }, { word: w.en }) }];
     };
+    // (the page's incidents, 20/12) where she watches it from, when the page has that place (else where she is): the hen-yard's
+    // gate (the hens run loose there), the porch steps (the roof's cat, the dog's butterfly in the front yard)
+    const goIf = (name) => { const have = L.b.state.spots; const known = !have || typeof have !== 'object' ? false : Array.isArray(have) ? have.includes(name) : name in have; return known ? [{ go: name }] : []; };
     const steps = [];
     if (kind === 'hens_escape') {
       const [a, b] = d.n || [2, 3]; const n = a + Math.floor(this.rand() * (b - a + 1));
-      steps.push(card, op({ phase: 'start', n }, 2), { sticker: 'startled' }, say('hens.start'), ...ask('hens.ask'));
+      steps.push(card, ...goIf('coopGate'), op({ phase: 'start', n }, 2), { sticker: 'startled' }, say('hens.start'), ...ask('hens.ask'));
       for (let i = 0; i < n; i += 1) {
         steps.push({ act: 'home_pick', sec: 3 }, op({ phase: 'step', i }, 1));
         if (i === 0) steps.push(say('hens.catch'));
@@ -321,13 +324,13 @@ export class Incidents {
       steps.push({ ...card, cam: 'MED' }, op({ phase: 'start' }, 1), { act: 'life_shock', sec: 2 }, { sticker: 'startled' }, say('cow.kick'),
         { act: 'life_sulk', sec: 3 }, say('cow.sigh'), { act: 'life_wipe', sec: 8 }, op({ phase: 'end' }), say('cow.end'));
     } else if (kind === 'cat_roof') {
-      steps.push(card, op({ phase: 'start' }, 2), { sticker: 'worried' }, say('cat.start'), ...ask('cat.ask'), say('cat.ladder'),
+      steps.push(card, ...goIf('steps'), op({ phase: 'start' }, 2), { sticker: 'worried' }, say('cat.start'), ...ask('cat.ask'), say('cat.ladder'),
         op({ phase: 'step', what: 'ladder' }, 1), { act: 'home_pick', sec: 4 }, { act: 'home_look', sec: 3 }, op({ phase: 'end' }, 2),
         { act: 'life_shock', sec: 2 }, { sticker: 'puzzled' }, say('cat.end'));
     } else if (kind === 'dog_butterfly') {
       const sec = d.sec || 12;
       const knock = this.rand() < (d.knockChance ?? 0.5);
-      steps.push(card, op({ phase: 'start', sec }, 2), { sticker: 'laugh' }, say('dog.start'), { act: 'life_clap', sec: 3 }, ...ask('dog.ask'));
+      steps.push(card, ...goIf('steps'), op({ phase: 'start', sec }, 2), { sticker: 'laugh' }, say('dog.start'), { act: 'life_clap', sec: 3 }, ...ask('dog.ask'));
       if (knock) steps.push(op({ phase: 'step', what: 'knock' }, 1), { act: 'life_shock', sec: 2 }, say('dog.knock'));
       steps.push({ untilSec: sec }, op({ phase: 'end' }), { act: 'life_hug_pet', sec: 4 }, say('dog.end'));
     } else if (kind === 'snowman') {

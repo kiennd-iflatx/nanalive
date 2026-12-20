@@ -102,6 +102,12 @@ const scarf = (c, dark, stripe) => [
 const NECK = {
   scarf_red: scarf(C.red, C.redDark, C.cream),
   scarf_green: scarf(C.green, C.greenDark, C.cream),
+  // (live check 20/12: the polls' colours map 1:1) yellow, blue, pink, white, brown
+  scarf_yellow: scarf(C.yellow, C.yellowDark, C.white),
+  scarf_blue: scarf(C.blue, C.navy, C.cream),
+  scarf_pink: scarf(C.pink, 0xd9668f, C.white),
+  scarf_white: scarf(C.white, 0xd9d3c6, C.red),
+  scarf_brown: scarf(C.fur, C.furDark, C.cream),
 };
 
 // ---------- outfits: her own clothes repainted (look.js palette keys), with what goes with them
@@ -121,7 +127,9 @@ const NAMES = {
   straw_hat: ['Mũ rơm', 'Straw hat'], wool_hat: ['Mũ len', 'Wool hat'], santa_hat: ['Mũ Noel', 'Santa hat'], rain_hat: ['Mũ đi mưa', 'Rain hat'],
   flower_crown: ['Vòng hoa', 'Flower crown'], party_hat: ['Mũ tiệc', 'Party hat'], crown: ['Vương miện', 'Crown'], chef_hat: ['Mũ đầu bếp', "Chef's hat"],
   cat_ears: ['Băng đô tai mèo', 'Cat ears'], bunny_ears: ['Băng đô tai thỏ', 'Bunny ears'],
-  scarf_red: ['Khăn len đỏ', 'Red scarf'], scarf_green: ['Khăn len xanh', 'Green scarf'],
+  scarf_red: ['Khăn len đỏ', 'Red scarf'], scarf_green: ['Khăn len xanh lá', 'Green scarf'],
+  scarf_yellow: ['Khăn len vàng', 'Yellow scarf'], scarf_blue: ['Khăn len xanh dương', 'Blue scarf'], scarf_pink: ['Khăn len hồng', 'Pink scarf'],
+  scarf_white: ['Khăn len trắng', 'White scarf'], scarf_brown: ['Khăn len nâu', 'Brown scarf'],
   raincoat: ['Áo mưa vàng', 'Yellow raincoat'], holiday_red: ['Đồ Noel đỏ', 'Red holiday outfit'], winter_sweater: ['Áo len mùa đông', 'Winter sweater'],
   sailor: ['Đồ thủy thủ', 'Sailor outfit'], party_dress: ['Đồ tiệc hồng', 'Pink party outfit'],
 };

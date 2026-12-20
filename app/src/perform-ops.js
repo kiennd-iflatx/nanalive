@@ -11,6 +11,10 @@ export const FX_SEC_MIN = 2, FX_SEC_MAX = 30;
 export const fxSec = (kind, sec) => { const s = Number(sec); return Number.isFinite(s) && s > 0 ? Math.min(FX_SEC_MAX, Math.max(FX_SEC_MIN, s)) : FX_SEC[kind]; };
 
 export const PERFORM_OPS = ['fx', 'dance', 'wear'];
+/** (live check 20/12: one outfit change is 3 wear ops, one a slot: 3 smoke puffs on top of each other) the ops of one change
+ *  come together: one puff for all that come within WEAR_PUFF_GAP_MS of the last puff. -> true: puff now */
+export const WEAR_PUFF_GAP_MS = 1500;
+export const wearPuffDue = (lastAt, now, gap = WEAR_PUFF_GAP_MS) => !(Number.isFinite(lastAt) && now - lastAt >= 0 && now - lastAt < gap);
 export const DANCE_SEC_MIN = 4, DANCE_SEC_MAX = 45;
 
 /** Check an op's args (pure: the test runs it). -> { ok, args } | { ok: false, why } */

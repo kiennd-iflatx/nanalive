@@ -169,8 +169,38 @@
   {
    "id": "scarf_green",
    "slot": "neck",
-   "vi": "Khăn len xanh",
+   "vi": "Khăn len xanh lá",
    "en": "Green scarf"
+  },
+  {
+   "id": "scarf_yellow",
+   "slot": "neck",
+   "vi": "Khăn len vàng",
+   "en": "Yellow scarf"
+  },
+  {
+   "id": "scarf_blue",
+   "slot": "neck",
+   "vi": "Khăn len xanh dương",
+   "en": "Blue scarf"
+  },
+  {
+   "id": "scarf_pink",
+   "slot": "neck",
+   "vi": "Khăn len hồng",
+   "en": "Pink scarf"
+  },
+  {
+   "id": "scarf_white",
+   "slot": "neck",
+   "vi": "Khăn len trắng",
+   "en": "White scarf"
+  },
+  {
+   "id": "scarf_brown",
+   "slot": "neck",
+   "vi": "Khăn len nâu",
+   "en": "Brown scarf"
   },
   {
    "id": "raincoat",

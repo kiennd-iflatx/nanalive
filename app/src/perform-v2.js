@@ -13,7 +13,7 @@ import { DANCES } from '../../stage/src/nana/dances.js';
 import { wear, wardrobeTick, wornOf } from '../../stage/src/nana/wardrobe.js';
 import { fxPuffs, fxSparks } from '../game-copy/client/src/game/fx.js';
 import { createDonateFx } from './donate-fx.js';
-import { PERFORM_OPS, parsePerform } from './perform-ops.js';
+import { PERFORM_OPS, parsePerform, wearPuffDue } from './perform-ops.js';
 
 export { PERFORM_OPS, parsePerform };
 
@@ -22,7 +22,7 @@ export function createPerform({ stage, body, ctl, scene, camera, night }) {
   const nana = stage.nana;
   const her = () => { const p = nana.position; return { x: p.x, y: p.y, z: p.z, heading: nana.heading, ground: p.y }; };
   const fx = createDonateFx({ scene, camera, nana: her, night, skyAt: () => skyAt() });
-  const S = { dance: null, last: null, frameAt: 0 };
+  const S = { dance: null, last: null, frameAt: 0, puffAt: -Infinity };
 
   /* the director: her whole body (feet to the top of her head) from in front, held while the dance lasts */
   function frameHer(sec, wide, extra = []) {
@@ -106,11 +106,16 @@ export function createPerform({ stage, body, ctl, scene, camera, night }) {
       return done(r.ok, r.why);
     }
     if (raw.op === 'dance') return dance(a, done);
-    // wear: a puff of dust and a few glints hide the change (her clothes repaint at once, a hat pops in)
-    const p = nana.position;
-    fxPuffs(p.x, p.z, { count: 10, y: 0.6, base: p.y + 0.3, spread: 0.7, color: 0xfff4e0, dur: 0.7, rise: 0.8 });
-    fxSparks(p.x, p.y + 1.1, p.z, { count: 8, color: 0xfff1a8, speed: 1.6, up: 1.4, glow: 0.6 });
+    // wear: a puff of dust and a few glints hide the change (her clothes repaint at once, a hat pops in); the brain sends a
+    // change as 3 ops (outfit, hat, neck): one puff for them all
+    const p = nana.position, t = performance.now();
+    const worn0 = JSON.stringify(wornOf(nana));
     const r = wear(nana, a.item, { slot: a.slot });
+    if (JSON.stringify(wornOf(nana)) !== worn0 && wearPuffDue(S.puffAt, t)) {
+      S.puffAt = t;
+      fxPuffs(p.x, p.z, { count: 10, y: 0.6, base: p.y + 0.3, spread: 0.7, color: 0xfff4e0, dur: 0.7, rise: 0.8 });
+      fxSparks(p.x, p.y + 1.1, p.z, { count: 8, color: 0xfff1a8, speed: 1.6, up: 1.4, glow: 0.6 });
+    }
     return done(r.ok, r.why);
   }
 

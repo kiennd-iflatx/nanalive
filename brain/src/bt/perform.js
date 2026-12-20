@@ -104,10 +104,12 @@ export function pickItem(slot, worn, rand = Math.random) {
 
 // the weather outfit's old words (live/outfit.js, the polls, the donations) -> the page's items
 const HAT_OF = { straw: 'straw_hat', wool: 'wool_hat', holiday: 'santa_hat' };
-const SCARF_OF = { red: 'scarf_red', pink: 'scarf_red', brown: 'scarf_red', yellow: 'scarf_red', green: 'scarf_green', blue: 'scarf_green', white: 'scarf_green' };
+// (live check 20/12) one scarf a colour (the polls', the donations' and the weather's words: protocol.js WEAR_COLOURS)
+const SCARF_OF = { red: 'scarf_red', pink: 'scarf_pink', brown: 'scarf_brown', yellow: 'scarf_yellow', green: 'scarf_green', blue: 'scarf_blue', white: 'scarf_white' };
 /** {hat: straw|wool|holiday|none, scarf: colour|none, coat: raincoat|none} -> {outfit, hat, neck} (item ids or null) */
 export function itemsOf(set = {}) {
-  const out = { outfit: set.coat === 'raincoat' ? 'raincoat' : null, hat: HAT_OF[set.hat] || null, neck: SCARF_OF[set.scarf] || null };
+  const sc = SCARF_OF[set.scarf]; // (an older page list without that colour: the red one)
+  const out = { outfit: set.coat === 'raincoat' ? 'raincoat' : null, hat: HAT_OF[set.hat] || null, neck: sc ? (ITEMS.has(sc) ? sc : 'scarf_red') : null };
   if (out.outfit === 'raincoat' && !out.hat) out.hat = 'rain_hat';
   return out;
 }
@@ -230,8 +232,9 @@ export function onPerformAsk(L, rec, pa, now) {
       return true;
     }
     const line = L.pickLine(en && L.lines(`pet.${pa.animal}.en`).length ? `pet.${pa.animal}.en` : `pet.${pa.animal}`, { vars: { who }, kind: 'reply' });
-    // the cat comes to her by itself when she pets (the page's 'pet' event); the dog lies on the porch: she goes to it
-    const steps = [...(pa.animal === 'dog' ? [{ go: 'porch' }] : []), { act: 'life_hug_pet', sec: 8, face: 'love' }, { sticker: 'loving' }];
+    // (live check 20/12: she hugged air on the porch, the dog was out in the yard) the pet is called to her side first (the
+    // page's pet_call: it trots over the walk grid wherever it is), she waits for it, then the hug
+    const steps = [{ call: pa.animal }, { act: 'life_hug_pet', sec: 8, face: 'love' }, { sticker: 'loving' }];
     if (!run({ can: true, say: line, card: `Nana vuốt ${A.vi} cho ${who}`, steps }, 'pet')) L.say(line, { kind: 'reply', pri: 2, who });
     return true;
   }

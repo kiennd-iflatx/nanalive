@@ -39,6 +39,7 @@ import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
 import { createPetShow } from './pet-show.js';
 import { createPerform } from './perform-v2.js'; // (donations) the fx / dance / wear ops
+import { createIncidents } from './incidents-v2.js'; // (incidents) the brain's surprises: hens loose, the duck parade, the cow's kick, the cat on the roof, the dog's butterfly, the snowman, a fish
 import { createWatchdog } from './cam-watchdog.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
@@ -269,6 +270,38 @@ function petSay(raw, done) {
   }
   return done(true);
 }
+/** pet_call {animal: 'cat'|'dog'} (live check 20/12: she hugged air on the porch): the pet trots over the walk grid to her side
+ *  (the stage's pet_dog / pet_cat event: beside her, facing her, it stays) before the brain's hug; a little wag / a bubble. */
+function petCall(raw, done) {
+  const zoo = stage.animals; const a = zoo && (raw.animal === 'dog' ? zoo.dog : zoo.cat);
+  if (!a || a.object3d.visible === false) return done(false, 'no pet');
+  if (a.ride || a.ridden || a.flop || zoo.fight) return done(false, 'busy');
+  // beside her (her left, else her right…), just outside the room the stage keeps round her body (stage/src/index.js
+  // yieldToHer: a target closer than that is dropped for another one: the dog wandered off before the hug)
+  const n = stage.nana.position, h = stage.nana.heading, d = raw.animal === 'dog' ? 1.1 : 0.85;
+  let to = null;
+  for (const ang of [90, -90, 60, -60, 120, -120, 30, -30]) {
+    const r = h + ang * Math.PI / 180, x = n.x + Math.sin(r) * d, z = n.z + Math.cos(r) * d;
+    if (!stage.nav || !stage.nav.blocked(x, z)) { to = { x, z }; break; }
+  }
+  if (!to) { stage.event(raw.animal === 'dog' ? 'pet_dog' : 'pet_cat'); return done(true); }
+  a.hold = false; a.called = true; a.goTo(to.x, to.z);
+  // (a trot, not a stroll: the brain waits 4 s; the stage's walk speed is 0.55-0.8 m/s)
+  a.state = 'run'; a.runK = 2.2;
+  a.onArrive = () => {
+    a.runK = null; a.object3d.rotation.y = Math.atan2(stage.nana.position.x - a.pos.x, stage.nana.position.z - a.pos.z); a.rest(25, false);
+    // (it stays by her through the hug: no new idea of its own for 12 s)
+    a.hold = true; a.decideAt = a.t + 12; if (raw.animal === 'dog') a.wag = 12;
+    setTimeout(() => { if (a.hold && !a.ride && !a.ridden) a.hold = false; }, 12000);
+    // the hug in the picture: her and the pet beside her, from her front (a short world beat, the lens's line clear)
+    const n = stage.nana.position, q = a.object3d.position, at = { x: (n.x + q.x) / 2, y: 0.6, z: (n.z + q.z) / 2 };
+    incidents.beat('petHug', at, [{ x: q.x, y: 0.1, z: q.z }, { x: q.x, y: 0.6, z: q.z }, { x: n.x, y: n.y + 0.1, z: n.z }, { x: n.x, y: n.y + 1.4, z: n.z }], { her: 2, dist: [3, 4.4], heights: [1.1, 1.5], fov: 42, hold: [7, 9], side: stage.nana.heading, sideK: 50 });
+  };
+  Sound.animal(raw.animal === 'dog' ? 'dog' : 'cat');
+  return done(true);
+}
+// (incidents, docs/INCIDENTS-NOP.md) the brain's surprises, each with its world beat
+const incidents = createIncidents({ stage, yardLife: zw.yardLife, scene: engine.scene, ctl: () => ctl, Sound, feel, agentOf: animalAgent, body, perkCat, read: () => readNow() });
 /* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
 let studying = false;
 // the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list): on with
@@ -320,6 +353,8 @@ function onCmd(raw) {
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (perform.ops.includes(raw.op)) return perform.run(raw, done); // (donations: perform-v2.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
+  if (raw.op === 'pet_call') return petCall(raw, done); // (a pet to her side before she pets it)
+  if (incidents.ops.includes(raw.op)) return incidents.run(raw, done); // (incidents: incidents-v2.js)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
     const was = { ...world.seen.state };
@@ -467,6 +502,7 @@ function frame(now) {
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   perform.tick(dt);
+  incidents.tick(dt); // (after the world's update: what it moves is set last)
   engine.render();
   watch(now); // (the picture's watchdog: right after the draw, while the canvas still holds it)
   stickerSnap();
@@ -570,6 +606,7 @@ window.__nana = {
 };
 window.__nana.world = world;
 window.__nana.perform = perform;
+window.__nana.incidents = incidents;
 perform.tryFlag(Q.get('try'));
 window.__nana.board = board;
 window.__nana.sound = sound;

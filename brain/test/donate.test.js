@@ -46,7 +46,7 @@ test('amounts: parsed from numbers and strings, turned into VND by the rate tabl
 test('tags: only in the message, only for large and huge: #hat #scarf #outfit, #dance [name], #cook <dish> (checked)', async () => {
   const sim = await mk();
   const D = sim.brain.bt.live.donate;
-  assert.deepEqual(D.parseTags('tặng Nana #scarf xanh #dance robot'), { scarf: 'blue', dance: 'robot' });
+  assert.deepEqual(D.parseTags('tặng Nana #scarf xanh #dance robot'), { scarf: 'blue', dance: 'disco' });
   assert.deepEqual(D.parseTags('#hat len'), { hat: 'wool' });
   assert.deepEqual(D.parseTags('#outfit khăn đỏ'), { scarf: 'red' });
   assert.deepEqual(D.parseTags('#dance'), { danceAny: true });
@@ -163,8 +163,8 @@ test('the page ops: fx / dance / wear / pet_slap (optional for an old page, valu
   donate(sim, 'Mai', '250k', null, 'tặng Nana #scarf xanh #dance robot #cook canh chua');
   await sim.advance(2 * 60e3, () => !D.queue.length && !D.cur);
   let c = sim.cmds(t0);
-  assert.ok(c.some((x) => x.op === 'wear' && x.item === 'scarf_green'), 'the blue scarf (the same wear op as the weather outfit; the page has a red and a green one)');
-  assert.ok(c.some((x) => x.op === 'dance' && x.id === 'robot'), 'the robot dance');
+  assert.ok(c.some((x) => x.op === 'wear' && x.item === 'scarf_blue'), 'the blue scarf (the same wear op as the weather outfit; one scarf a colour)');
+  assert.ok(c.some((x) => x.op === 'dance' && x.id === 'disco'), 'the robot dance is the page\'s disco');
   assert.ok(c.some((x) => x.op === 'fx' && x.kind === 'sparkles'));
   assert.ok(L.job?.requestedBy === 'Mai' || L.decision.ready?.requestedBy === 'Mai' || L.history.rows.some((r) => r.requestedBy === 'Mai'), 'the dish to cook next');
   const t1 = sim.now();

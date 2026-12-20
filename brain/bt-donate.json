@@ -1,5 +1,5 @@
 {
- "_doc": "(donate, owner-approved 20/12) A donation makes Nana perform. Code: src/bt/live/donate.js (+ protocol.js: the donate event; the fx, dance, wear, pet_slap ops; server.js: POST /donate on the test page). rates = how many VND one unit of a currency is worth (the owner edits it); every amount is turned into VND for the tiers, the records and the cap; she says it back in the donor's own currency. minVnd = below it: a thank-you line only (tier tiny), maxVnd = an amount above it is counted as maxVnd. tiers = from (VND) -> the show: small (thanks by name, a wave, hearts, the name in tonight's diary), medium (+ a 10-15 s dance, a full-body cut, confetti), large (the donor chooses by tags in the message: #hat / #scarf / #outfit <item>, #dance [name], #cook <dish>; none: Nana picks), huge (outfit change, a dance with the dog and the cat, fireworks, the Top fan record). gagChance = the 'forgot to thank' gag (busy 3 s, the cat and the dog slap her, she jumps, thanks double with an extra dance), never for the gagNever tiers. mergeSec = small ones within this many seconds become one thank-you line (mergeMax names); chatFirstMaxSec = a show waits for her answers to the chat at most this long. dances = the page's dance ids (the page fills the clips), words = how a donor names one in #dance <name> (plain, no accents). hats / scarves = what #hat / #scarf / #outfit understand (plain words -> the wear op's values). lines: {vi, en}, {who} {amount} {names} {dance} {dish} {item}; en = the big line on the stream, the small line is the donor's language.",
+ "_doc": "(donate, owner-approved 20/12) A donation makes Nana perform. Code: src/bt/live/donate.js (+ protocol.js: the donate event; the fx, dance, wear, pet_slap ops; server.js: POST /donate on the test page). rates = how many VND one unit of a currency is worth (the owner edits it); every amount is turned into VND for the tiers, the records and the cap; she says it back in the donor's own currency. minVnd = below it: a thank-you line only (tier tiny), maxVnd = an amount above it is counted as maxVnd. tiers = from (VND) -> the show: small (thanks by name, a wave, hearts, the name in tonight's diary), medium (+ a 10-15 s dance, a full-body cut, confetti), large (the donor chooses by tags in the message: #hat / #scarf / #outfit <item>, #dance [name], #cook <dish>; none: Nana picks), huge (outfit change, a dance with the dog and the cat, fireworks, the Top fan record). gagChance = the 'forgot to thank' gag (busy 3 s, the cat and the dog slap her, she jumps, thanks double with an extra dance), never for the gagNever tiers. mergeSec = small ones within this many seconds become one thank-you line (mergeMax names); chatFirstMaxSec = a show waits for her answers to the chat at most this long. dances = the page's dance ids (stage/data/perform.json; donate.js keeps only those, the pets flag is the page's, app test keeps them in sync), words = how a donor names one in #dance <name> (plain, no accents). hats / scarves = what #hat / #scarf / #outfit understand (plain words -> the wear op's values). lines: {vi, en}, {who} {amount} {names} {dance} {dish} {item}; en = the big line on the stream, the small line is the donor's language.",
  "rates": {
   "VND": 1,
   "USD": 25000,
@@ -57,18 +57,60 @@
  ],
  "dances": [
   {
-   "id": "happy",
+   "id": "step_clap",
    "words": [
+    "vo tay",
+    "clap",
     "vui",
-    "happy",
-    "cute"
+    "happy"
    ]
   },
   {
-   "id": "robot",
+   "id": "arms_wave",
    "words": [
+    "song",
+    "wave",
+    "vay tay",
+    "tay"
+   ]
+  },
+  {
+   "id": "chicken",
+   "words": [
+    "ga",
+    "ga con",
+    "chicken"
+   ]
+  },
+  {
+   "id": "twist",
+   "words": [
+    "twist",
+    "lac"
+   ]
+  },
+  {
+   "id": "disco",
+   "words": [
+    "disco",
     "robot",
     "may"
+   ]
+  },
+  {
+   "id": "bunny",
+   "words": [
+    "tho",
+    "nhay tho",
+    "bunny",
+    "hop"
+   ]
+  },
+  {
+   "id": "swim",
+   "words": [
+    "boi",
+    "swim"
    ]
   },
   {
@@ -77,33 +119,29 @@
     "xoay",
     "twirl",
     "spin",
-    "quay"
+    "quay",
+    "ba le",
+    "ballet"
    ]
   },
   {
-   "id": "hop",
+   "id": "heart",
    "words": [
-    "nhay",
-    "hop",
-    "bunny",
-    "tho"
+    "tim",
+    "trai tim",
+    "heart",
+    "cute"
    ]
   },
   {
-   "id": "wave",
-   "words": [
-    "song",
-    "wave",
-    "tay"
-   ]
-  },
-  {
-   "id": "party",
+   "id": "pets",
    "words": [
     "party",
-    "tiec"
-   ],
-   "withPets": true
+    "tiec",
+    "cho meo",
+    "pets",
+    "ca nha"
+   ]
   }
  ],
  "hats": {
@@ -206,27 +244,43 @@
   }
  },
  "danceNames": {
-  "happy": {
-   "vi": "vui vẻ",
-   "en": "happy"
+  "step_clap": {
+   "vi": "nhún vỗ tay",
+   "en": "step and clap"
   },
-  "robot": {
-   "vi": "robot",
-   "en": "robot"
+  "arms_wave": {
+   "vi": "vẫy tay",
+   "en": "hands in the air"
   },
-  "twirl": {
-   "vi": "xoay vòng",
-   "en": "twirl"
+  "chicken": {
+   "vi": "gà con",
+   "en": "chicken"
   },
-  "hop": {
-   "vi": "nhảy thỏ",
+  "twist": {
+   "vi": "twist",
+   "en": "twist"
+  },
+  "disco": {
+   "vi": "disco",
+   "en": "disco"
+  },
+  "bunny": {
+   "vi": "thỏ con",
    "en": "bunny hop"
   },
-  "wave": {
-   "vi": "sóng tay",
-   "en": "arm wave"
+  "swim": {
+   "vi": "bơi trên cạn",
+   "en": "swimming"
   },
-  "party": {
+  "twirl": {
+   "vi": "xoay ba lê",
+   "en": "ballet twirl"
+  },
+  "heart": {
+   "vi": "trái tim",
+   "en": "heart hands"
+  },
+  "pets": {
    "vi": "quẩy cả nhà",
    "en": "family party"
   }

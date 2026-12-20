@@ -46,7 +46,7 @@
    }
   },
   "duck_parade": {
-   "w": 1.0,
+   "w": 1,
    "gapMin": 200,
    "perDay": 1,
    "hours": [
@@ -94,7 +94,7 @@
    "atSec": 60
   },
   "cat_roof": {
-   "w": 1.0,
+   "w": 1,
    "gapMin": 240,
    "perDay": 1,
    "hours": [
@@ -165,10 +165,7 @@
    "askChance": 0.3,
    "record": "snowmen",
    "spots": [
-    "snowman",
-    "plot",
-    "stones",
-    "orchard"
+    "snowman"
    ],
    "meltMin": 30,
    "askWords": [

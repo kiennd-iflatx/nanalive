@@ -58,7 +58,7 @@ test('the routes: the owner\'s three lines and the asks of the brief, accents or
   }
   for (const text of NOT) assert.equal(performAsk(text), null, `"${text}" is not an ask`);
   // the ids are the page's own (stage/data/perform.json): 17 items, 10 dances
-  assert.equal(ITEMS.size, 17); assert.equal(DANCES.size, 10);
+  assert.equal(ITEMS.size, 22); assert.equal(DANCES.size, 10);
   for (const [, w] of ROUTES) if (w.item) assert.ok(ITEMS.has(w.item), w.item);
 });
 
@@ -143,4 +143,55 @@ test('the chat side: the bio says she has a wardrobe, dances and pets her cat an
   assert.ok(w.content.length / 4 <= 150, `${w.content.length} chars`);
   for (const it of PAGE.wardrobe.filter((x) => x.slot === 'outfit')) assert.ok(new RegExp(it.en.split(' ').at(-1), 'i').test(w.content), it.en);
   assert.ok(matchLore(lore, 'Nana có tủ quần áo không').some((e) => e.name === 'home-wardrobe'));
+});
+
+// (live check of 91b2ff0, 20/12) "dance please" was answered in Vietnamese; petting the dog hugged air; the donate dances were
+// not the page's
+test('"dance please" gets an English answer; every line of a request\'s answer has its English one', async () => {
+  const sim = await onJob('read');
+  const t0 = sim.now();
+  sim.chat('Tom', 'dance please');
+  await sim.advance(20e3);
+  const said = sim.cmds(t0).filter((x) => x.op === 'say' && /Tom/.test(x.text));
+  assert.ok(said.length, 'an answer');
+  assert.ok(said.every((x) => !/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịỉĩọỏốồổỗộớờởỡợụủũứừửữựỳỵỷỹ]/i.test(x.text)), `English: ${said.map((x) => x.text).join(' | ')}`);
+  const L = sim.brain.bt;
+  for (const k of ['danceNow', 'songNow', 'shortNow', 'danceAgain', 'songAgain', 'danceCalm', 'quota', 'full', 'dup', 'handsBusy', 'promiseSwitch', 'promiseQueue', 'lateNight', 'unfit', 'sleepDay', 'dance.named', 'ride.go', 'perform.full'])
+    assert.ok(L.lines(`${k}.en`).length, `${k}.en`);
+  // a named dance: its English name
+  const t1 = sim.now();
+  sim.chat('Amy', 'chicken dance please');
+  await sim.advance(20e3);
+  const named = sim.cmds(t1).filter((x) => x.op === 'say' && /Amy/.test(x.text)).map((x) => x.text).join(' | ');
+  assert.ok(!/gà/.test(named), named);
+});
+
+test('petting the dog or the cat: the pet is called to her side first (pet_call, she waits for it), then the hug; no walk to the porch', async () => {
+  const sim = await onJob('read');
+  const t0 = sim.now();
+  sim.chat('Bin', 'ôm chó đi');
+  await sim.advance(30e3);
+  const c = sim.cmds(t0);
+  const call = c.findIndex((x) => x.op === 'pet_call' && x.animal === 'dog');
+  const hug = c.findIndex((x) => x.op === 'act' && x.name === 'life_hug_pet');
+  assert.ok(call >= 0, 'the dog called');
+  assert.ok(hug > call, 'the hug after the call');
+  assert.ok(c[hug].at - c[call].at >= 3500, `she waits for it (${c[hug].at - c[call].at} ms)`);
+  assert.ok(!c.slice(call, hug).some((x) => x.op === 'goto' && x.spot === 'porch'), 'no walk to the porch');
+  const t1 = sim.now() + 60e3; await sim.advance(60e3);
+  sim.chat('Mây', 'pet the cat');
+  await sim.advance(30e3);
+  assert.ok(sim.cmds(t1).some((x) => x.op === 'pet_call' && x.animal === 'cat'), 'the cat called');
+});
+
+test('the donate dances are the page\'s own ids (stage/data/perform.json): none can drift; every page dance is one, the pets dance is the party one', async () => {
+  const { donateDances } = await import('../src/bt/live/donate.js');
+  const D = JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, 'bt-donate.json'), 'utf8'));
+  const ids = new Set(PAGE.dances.map((d) => d.id));
+  for (const d of D.dances) assert.ok(ids.has(d.id), `bt-donate.json dance ${d.id} is a page dance`);
+  for (const id of Object.keys(D.danceNames || {})) assert.ok(ids.has(id), `danceNames ${id}`);
+  const got = donateDances({ dances: [...D.dances, { id: 'robot', words: ['robot'] }], danceNames: D.danceNames });
+  assert.deepEqual(got.dances.map((d) => d.id).sort(), [...ids].sort(), 'exactly the page\'s');
+  assert.deepEqual(got.dances.filter((d) => d.withPets).map((d) => d.id), PAGE.dances.filter((d) => d.pets).map((d) => d.id));
+  for (const d of got.dances) assert.ok(got.danceNames[d.id]?.en && d.words.length, d.id);
 });
