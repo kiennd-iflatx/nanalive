@@ -42,6 +42,9 @@ setLang('vi');
 setPersonAI(PersonAI);
 
 /** The stage's cat, dog and hens in the game's models (species.js cat, dog, chicken); stage-life moves them. */
+// (night cat) the cat lifts its head and flicks its tail for a few seconds when it answers a viewer (pet_say)
+let catPerkUntil = 0;
+export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; }
 function gameLooks(zoo) {
   const links = [];
   const ID = { hen: 'chicken', cat: 'cat', dog: 'dog' };
@@ -63,6 +66,10 @@ function gameLooks(zoo) {
     for (const L of links) {
       const { a, m } = L; L.t += dt;
       if (m.head && a.head) { m.head.rotation.z = L.head0 - a.head.rotation.x; m.head.rotation.y = a.head.rotation.y; }
+      if (a.kind === 'cat' && performance.now() < catPerkUntil) { // head up, a looking round, the tail flicking
+        m.head.rotation.z = L.head0 - 0.45; m.head.rotation.y = Math.sin(L.t * 1.6) * 0.5;
+        if (m.tail) m.tail.rotation.x = Math.sin(L.t * 9) * 0.55;
+      } else if (a.kind === 'cat' && m.tail && m.tail.rotation.x) m.tail.rotation.x *= 0.85;
       if (m.legs && a.legs) m.legs.forEach((leg, i) => { const s = a.legs[i % a.legs.length]; if (s && leg) leg.rotation.z = -s.rotation.x; });
       if (m.wings && a.kind === 'hen') { const f = a.walking || a.state === 'run' ? Math.sin(L.t * 14) * 0.12 : 0; for (const w of [].concat(m.wings)) if (w && w.rotation) w.rotation.x = f; }
     }

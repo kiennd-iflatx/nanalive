@@ -164,6 +164,7 @@ export class Brain {
     this.sent.push(c);
     this.send(c);
     if (op === 'say') this.feed.push('nana', 'Nana', c.text, this.now()); // (interact: her line on the owner's page at once)
+    if (op === 'pet_say') this.feed.push('nana', 'Mèo', c.text, this.now()); // (night cat)
     return c;
   }
 

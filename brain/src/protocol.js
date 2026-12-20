@@ -16,7 +16,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -26,7 +26,9 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // sticker {kind} (brain-decide): the game's feeling bubble over her head, 1.5–3 s; kind = a game feeling name
 // (laugh mischievous startled scared holdbreath smug happy sad cross sleepy hungry loving; worried puzzled cry sheepish
 // suspicious breathless: the game's shared faces)
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker'];
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say'];
+// pet_say {who: 'cat', text, feeling} (night cat): the cat answers a viewer while Nana sleeps: head up, a game feeling bubble,
+// the line as "Mèo: ..." in the subtitle, the camera cuts to it.
 export const BOARD_GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
 const MAX_TEXT = 500;
 
@@ -125,6 +127,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.state) c.state = { ...fields.state };
       break;
     case 'sticker': c.kind = String(fields.kind || '').replace(/[^a-z]/g, '').slice(0, 20); break;
+    case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
     case 'board':
       c.show = !!fields.show;
       if (c.show) {

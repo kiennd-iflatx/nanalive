@@ -21,7 +21,7 @@ import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { timeOfDay, weatherAt, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
 import { ACT_MAP } from '../../stage/src/index.js';
-import { createZooWorld } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
+import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
@@ -97,10 +97,10 @@ const sightWrap = () => {
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
 let subTimer = 0, talkingUntil = 0;
-function subtitle(text) {
+function subtitle(text, talk = true) {
   subEl.textContent = text;
   const ms = Math.min(12000, 3000 + text.length * 70);
-  talkingUntil = performance.now() + ms;
+  if (talk) talkingUntil = performance.now() + ms;
   clearTimeout(subTimer);
   subTimer = setTimeout(() => { subEl.textContent = ''; }, ms);
 }
@@ -165,6 +165,27 @@ function reactTick() {
   if (act === 'life_feed_hens') setTimeout(() => animalReact(near(zoo.hens, 6).slice(0, 3), 'happy', 'chicken', 0xffd23f), 1200);
   else if (act === 'life_hug_pet') setTimeout(() => animalReact(near([zoo.cat, zoo.dog], 4).slice(0, 1), 'loving', 'cat', 0xff8fb0), 1500);
 }
+/** pet_say {who:'cat', text, feeling}: the cat lifts its head, a game feeling bubble over it, the line as a subtitle
+ * ("🐱 Mèo: …", not Nana's talking), the camera takes the cat for a short beat (the director's world beat, only while she sleeps). */
+let petCutAt = -Infinity;
+function petSay(raw, done) {
+  const cat = stage.animals && stage.animals.cat;
+  const text = String(raw.text || '').slice(0, 200);
+  if (!cat || !text) return done(false, 'no cat');
+  subtitle(`🐱 Mèo: ${text}`, false);
+  perkCat(5);
+  feel(animalAgent(cat), /^[a-z]+$/.test(raw.feeling || '') ? raw.feeling : 'happy', 3200);
+  const p = cat.object3d.position;
+  if (ctl && performance.now() - petCutAt > 12000) {
+    const at = { x: p.x, y: p.y + 0.3, z: p.z };
+    const h = (stage.data || {}).house || {}, inside = p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1;
+    if (inside) { // on the bed: the night bedroom wide has the cat and her in it (a lens ring round the cat would be outside the walls)
+      ctl.hint({ cam: 'WIDE' });
+      if (ctl.event({ kind: 'chat', priority: 2 })) petCutAt = performance.now();
+    } else if (ctl.event({ kind: 'world', priority: 2, point: at, frame: { key: 'cat', at, look: at, pts: [at, { x: p.x, y: p.y + 0.6, z: p.z }], dist: [2.2, 4], heights: [0.9, 1.5], fov: 42, free: true, hold: [7, 9] } })) petCutAt = performance.now();
+  }
+  return done(true);
+}
 const limiter = makeLimiter();
 const seen = { activity: '' };
 function onCmd(raw) {
@@ -172,6 +193,7 @@ function onCmd(raw) {
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
   if (board.ops.includes(raw.op)) return board.run(raw, done); // (interact: checked in board-v2.js)
   if (world.ops.includes(raw.op)) { // (not the game's ops: checked in world-v2.js)
     const was = { ...world.seen.state };

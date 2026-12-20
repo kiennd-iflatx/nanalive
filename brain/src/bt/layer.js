@@ -30,6 +30,7 @@ import { Talk, knowAsk } from './talk.js';
 import { Director, oddAsk } from './director.js';
 import { liveThings, thingAsk } from './things.js';
 import { momentOf } from './moments.js';
+import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
 
 const RUNNING = 'running';
@@ -174,6 +175,9 @@ export class BtLayer {
     this.lastSleepNotice = -Infinity;
     this.lastSleepTalk = -Infinity;
     this.nightVisitors = new Set();
+    this.catSaw = new Map();   // (night cat) who wrote while she slept -> { who, requests: [titles] }, for her morning words
+    this.catAt = [];           // when the cat last spoke (<= 3 / min, >= 10 s apart)
+    this.catRecent = [];       // { who, at }: names in the last 20 s (a crowd: one line with the names)
     this.curAct = null;
     this.lastMusicJobAt = -Infinity;
     // the body
@@ -465,10 +469,14 @@ export class BtLayer {
     this.nightVisitors.add(who);
     const mo = momentOf(rec.ev.text || ''); // (brain-decide §4: a birthday in the night: a whisper, the moment in the morning)
     if (mo) { this.director.onMoment(rec, mo, now); this.journal(now, { kind: 'chat_asleep', who, moment: mo.kind }); return; }
-    if (classify(rec.ev.text) === 'request') {
+    const isReq = classify(rec.ev.text) === 'request';
+    const saw = this.catSaw.get(who) || { who, requests: [] }; this.catSaw.set(who, saw);
+    if (isReq) {
       const req = parseRequest(rec.ev.text);
       if (req && !req.short && topicIsFit(req.topic) && topicIsFit(rec.ev.text)) this.queue.offer({ who, ...req }, now);
+      if (req && topicIsFit(rec.ev.text) && saw.requests.length < 2) saw.requests.push(String(req.title || req.topic || '').toLowerCase());
     }
+    this.catAnswer(rec, who, isReq, now);
     if (now - this.lastSleepNotice >= this.S.sleepNoticeMin * 60e3) {
       this.lastSleepNotice = now;
       this.activity('Nana đang ngủ… zzz, sáng mai Nana đọc chat nha', 'WIDE', 'calm');
@@ -476,7 +484,27 @@ export class BtLayer {
     this.journal(now, { kind: 'chat_asleep', who });
   }
 
+  // (night cat) the cat answers instead of Nana: code only, <= 3 lines / min, >= 10 s apart, one line with the names for a
+  // crowd. A command for the page: pet_say { who: 'cat', text, feeling } (an older body ignores it).
+  catAnswer(rec, who, isReq, now) {
+    this.catRecent = this.catRecent.filter((x) => now - x.at < 20e3 && x.who !== who); this.catRecent.push({ who, at: now });
+    this.catAt = this.catAt.filter((t) => now - t < 60e3);
+    if (this.catAt.length >= 3 || (this.catAt.length && now - this.catAt[this.catAt.length - 1] < 10e3)) { this.journal(now, { kind: 'cat_quiet', who }); return false; }
+    const names = this.catRecent.map((x) => x.who).slice(-3);
+    const r = catReply(rec.ev.text || '', { who, names: names.length > 1 ? names : null, hour: this.hour(), weather: this.b.state.weather, isRequest: isReq }, this.rand);
+    if (!r || !this.b.safety.sayIsSafe(r.text)) return false;
+    this.catAt.push(now);
+    this.b.queue.push({ op: 'pet_say', who: 'cat', text: clip(r.text, this.cfg.limits.sayMaxChars), feeling: r.feeling });
+    this.journal(now, { kind: 'cat_say', who, what: r.kind });
+    return true;
+  }
+
   morningThanks() {
+    if (this.catSaw.size) {
+      const saw = [...this.catSaw.values()];
+      this.catSaw.clear(); this.nightVisitors.clear();
+      return catMorning(saw);
+    }
     if (!this.nightVisitors.size) return [];
     const names = [...this.nightVisitors].slice(0, 3);
     this.nightVisitors.clear();
