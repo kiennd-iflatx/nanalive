@@ -124,6 +124,8 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
 
   const full = !!(home && home.house);
   const built = full ? buildHome(home) : null;
+  // a home in a bigger yard (app/src/zoo-layout.js: the new house in the Zoo yard): the yard's ground height round the house
+  if (built && home.groundAt) { const own = built.heightAt; built.heightAt = (x, z) => home.groundAt(x, z, own); }
   const roofFade = built ? createRoofFade(built.roofs) : null; // (stage-fix3: roofs before the lens go see-through)
   if (built) scene.add(built.root);
   else {
@@ -139,8 +141,10 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       { ax: h.x0, az: h.z1, bx: h.x1, bz: h.z1, gaps: [{ u0: h.door.at - h.x0 - h.door.w / 2, u1: h.door.at - h.x0 + h.door.w / 2 }] },
       { ax: h.x0, az: h.z0, bx: h.x1, bz: h.z0 }, { ax: h.x0, az: h.z0, bx: h.x0, bz: h.z1 }, { ax: h.x1, az: h.z0, bx: h.x1, bz: h.z1 },
     ];
-    nav = createNav({ bounds: { x0: fence.x0 - 0.5, z0: fence.z0 - 0.5, x1: fence.x1 + 0.5, z1: fence.z1 + 0.5 }, walls, obstacles: built.obstacles, fences: built.fences, passes: built.passes });
-    pen = built.fences.find((f) => f.id === 'coopFence') || null;
+    // (a bigger yard: its bounds, its solids and its bridges as the home data gives them)
+    const bounds = home.bounds || { x0: fence.x0 - 0.5, z0: fence.z0 - 0.5, x1: fence.x1 + 0.5, z1: fence.z1 + 0.5 };
+    nav = createNav({ bounds, walls, obstacles: [...built.obstacles, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
+    pen = built.fences.find((f) => f.id === 'coopFence') || home.pen || null;
     // things in the way only while they stand (stage-polish): as their states are now
     for (const it of Object.values(built.items)) for (const [st, fn] of Object.entries(it.def.toggle || {})) nav.setObstacle(it.id, fn(built.parts[st]?.value ?? 0));
   }
@@ -160,6 +164,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   // the coop's door (its front, in the pen) and the dog's place on the porch
   let coopDoor = null;
   const coopItem = built && home.items.find((i) => i.kind === 'coop');
+  if (!coopItem && home?.coopDoor) coopDoor = home.coopDoor;
   if (coopItem) { const r = coopItem.rot || 0; const d = (built.items[coopItem.id].def.size?.[1] || 1.6) / 2 + 0.25; coopDoor = { x: coopItem.at[0] + Math.sin(r) * d, z: coopItem.at[1] + Math.cos(r) * d }; }
   const porchSpot = nav ? nav.nearestFree(-1.5, 1.8) : null; // (by the bench, looking out at the yard)
   // the cat's place on the bed at night (stage-night): on the blanket at the bed's foot, facing her; up from the floor
@@ -172,7 +177,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     catBed = { floor: f, facing: (bedItem.rot || 0) + Math.PI, top: () => ({ x: top.x, y: (night?.blanket?.now.top ?? 0.34) + 0.005, z: top.z }) };
   }
   let night = null; // (made below: the cat's place reads the blanket's height)
-  const zoo = built && animals && pen ? createAnimals({ pen, yard: { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt, bed: catBed }) : null;
+  const zoo = built && animals && pen ? createAnimals({ pen, yard: home.animalYard || { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt, bed: catBed }) : null;
   if (zoo) scene.add(zoo.group);
 
   // crops: bed -> stage (0..4), meshes cached
@@ -195,7 +200,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     }
     cropMeshes[key].visible = true;
   }
-  if (built) { for (const id of Object.keys(home.beds || {})) setCrop(id, 2); setCrop('flowers', 4); }
+  if (built) { for (const id of Object.keys(home.beds || {})) setCrop(id, 2); if (bedOf('flowers')) setCrop('flowers', 4); }
 
   // steam over the pot (setState('steam', 1))
   let steam = null;
@@ -339,7 +344,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       const c = s && SEASON_CROPS[s];
       if (c && crops) {
         for (const id of Object.keys(home.beds || {})) setCrop(id, c.veg);
-        setCrop('flowers', c.flowers);
+        if (bedOf('flowers')) setCrop('flowers', c.flowers);
         if (built.parts.wheat) setState('wheat', c.wheat);
       }
       if (instant) weather?.setGrass(season.grass());

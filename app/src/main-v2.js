@@ -13,14 +13,15 @@
  * (The page's own parts (subtitles, music, the brain's commands, the dissolve, the cut log) are ./main.js's, copied:
  * when v2 is the only world, ./main.js goes and this file stays.)
  */
-import '../../stage/src/live-look.js'; // FIRST: the live's colours, lights and toon shading (as the game draws), before any colour
-import { PerspectiveCamera, Raycaster, Vector3, WebGLRenderer } from 'three';
+import '../game-copy/client/src/engine/look.js'; // FIRST: the game's colours and lights (r128 rules), before any colour
+import { Raycaster, Vector3 } from 'three';
 import gameData from '@shared/game-data';
 import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { timeOfDay, weatherAt, windAt, DAY_MS, DAY_OFFSET_MS } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
-import { createStage, ACT_MAP } from '../../stage/src/index.js';
+import { ACT_MAP } from '../../stage/src/index.js';
+import { createZooWorld } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
 import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
@@ -48,11 +49,9 @@ const weatherNow = () => {
 
 /* ── The stage: renderer, the home and Nana, the camera the director moves ── */
 const stageEl = document.getElementById('stage');
-const canvas = document.createElement('canvas');
-stageEl.prepend(canvas);
-const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-const stage = await createStage(renderer, { timeOfDay: hourNow() });
+const zw = await createZooWorld(stageEl, { hour: hourNow, fixedHour: FIX_HOUR, fixedWeather: FIX_WEATHER, superSample: Number(Q.get('ss')) || (STREAM ? 2 : 1) });
+const { stage } = zw;
+const canvas = zw.engine.renderer.domElement;
 if (FIX_SEASON) stage.setSeason(FIX_SEASON, { instant: true });
 let weatherSet = '';
 /** The weather on the stage (the game clock's, or the test switch): set when it changes (it comes in over a few seconds). */
@@ -63,25 +62,13 @@ function applyWeather(instant = false) {
 }
 applyWeather(true);
 const world = createWorldV2({ stage, root: stageEl, fixedSeason: FIX_SEASON }); // the brain's world {season, project, state} and diary {text}
-const camera = new PerspectiveCamera(45, 16 / 9, 0.15, 400);
-camera.position.set(6, 3, 9); camera.lookAt(0, 1, 0);
-/** The engine as the director and the film look know it (the game's engine/engine.js, the parts they use). */
-const afterQ = [];
-const engine = {
-  renderer, scene: stage.scene, camera, backend: 'webgl', contextLost: false, cameraKind: 'perspective',
-  controls: { target: new Vector3(0, 1, 0), enabled: false, update() {} },
-  setCameraType() {}, resetOrbit() {},
-  afterRender(fn) { afterQ.push(fn); },
-  render() { stage.render(camera, null); while (afterQ.length) { try { afterQ.shift()(); } catch (e) { console.warn('[nana] after render:', e.message); } } },
-};
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); engine.contextLost = true; });
-canvas.addEventListener('webglcontextrestored', () => { engine.contextLost = false; });
-const fit = () => { const w = stageEl.clientWidth || 1280; const h = stageEl.clientHeight || 720; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
-new ResizeObserver(fit).observe(stageEl); fit();
+/** The engine: the game's (zoo-world.js; its render cuts the house's walls before the lens, then draws the world). */
+const engine = zw.engine;
+let camera = engine.camera;
 // the scene's sight test (the director's hidden, cover and lens checks): every box of the home exactly (director/live-v2.js
 // boxSight: the items, the porch with its posts and rails, the door) and the walls and roofs as the stage cuts them for
 // each camera (houseBlocker); the director's own grid gets nothing to fold (an empty root: ready at once)
-const sightWorld = { staticRoot: { traverse() {} } };
+const sightWorld = zw.world; // (the yard's trees, fences, shed… in the director's grid, as on the v1 page)
 const houseBlocked = houseBlocker(stage);
 const boxesBlocked = boxSight(stage);
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.7071, 0, 0.7071], [0.7071, 0, -0.7071]];
@@ -259,6 +246,8 @@ function frame(now) {
   last = now;
   body.tick(dt);
   stage.update(dt);
+  camera = engine.camera;
+  zw.update(dt, now);
   ctl.step(dt);
   sound?.update(dt);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); hourAt = now + 5000; }

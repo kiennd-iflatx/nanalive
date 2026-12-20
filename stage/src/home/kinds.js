@@ -107,7 +107,7 @@ function yarnShelf() {
 }
 
 // ---------- the sitting corner, the desk, the bed ----------
-function rug({ w = 2.0, dd = 1.5 } = {}) { return { size: [w, dd], walk: true, boxes: [B(w, 0.02, dd, 'fabricRed', 0, 0.01), B(w - 0.2, 0.022, dd - 0.2, 'fabricCream', 0, 0.012), B(w - 0.5, 0.024, dd - 0.5, 'fabricRed', 0, 0.013)] }; }
+function rug({ w = 2.0, dd = 1.5 } = {}) { return { size: [w, dd], walk: true, boxes: [B(w, 0.02, dd, 'fabricRed', 0, 0.035), B(w - 0.2, 0.022, dd - 0.2, 'fabricCream', 0, 0.037), B(w - 0.5, 0.024, dd - 0.5, 'fabricRed', 0, 0.038)] }; } // (map-zoo: on the floor's top (0.025), not in it: the rug flickered with the boards)
 function armchair() {
   return { size: [0.8, 0.75], sit: [0, 0.24, 0.05], boxes: [B(0.8, 0.22, 0.72, 'fabric', 0, 0.13), B(0.6, 0.06, 0.6, 'fabricCream', 0, 0.25, 0.05),
     B(0.8, 0.6, 0.16, 'fabric', 0, 0.5, -0.3), B(0.14, 0.24, 0.66, 'blueDark', -0.36, 0.34), B(0.14, 0.24, 0.66, 'blueDark', 0.36, 0.34),

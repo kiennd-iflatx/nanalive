@@ -36,7 +36,7 @@ export function bake(list, colours, offset = [0, 0, 0], scale = SCALE) {
         continue;
       }
       const [w, h, d, key, x, y, z, rot] = e;
-      const hex = colours[key];
+      const hex = typeof key === 'number' ? key : colours[key]; // (a number: the colour itself, e.g. a plank's own tone)
       if (hex == null) throw new Error(`no colour "${key}"`);
       _c.setHex(hex);
       _q.setFromEuler(_e.set(...(rot || [0, 0, 0])));
