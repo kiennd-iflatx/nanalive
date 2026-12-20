@@ -36,7 +36,7 @@ export function loadEnvFile() {
   try {
     // Only the variables we need are taken from the file; nothing is printed.
     const vars = parseEnv(fs.readFileSync(file, 'utf8'));
-    for (const k of ['CLAUDE_API_KEY', 'RESIDENT_BRIDGE_KEY', 'NANA_GAME_URL', 'YT_API_KEY']) if (vars[k] && !process.env[k]) process.env[k] = vars[k];
+    for (const k of ['CLAUDE_API_KEY', 'RESIDENT_BRIDGE_KEY', 'NANA_GAME_URL', 'YT_API_KEY', 'NANA_RTMP_URL', 'NANA_TWITCH_URL']) if (vars[k] && !process.env[k]) process.env[k] = vars[k];
     return !!process.env.CLAUDE_API_KEY;
   } catch { return false; }
 }
