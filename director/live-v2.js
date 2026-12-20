@@ -132,6 +132,8 @@ export function farmOverview(data) {
     pts: [{ x: cx - 8, y: 0, z: h.z1 + 3 }, { x: cx + 8, y: 0, z: h.z1 + 3 }, { x: cx - 6, y: 0, z: h.z1 + 15 }, { x: cx + 6, y: 0, z: h.z1 + 15 }],
     dist: [18, 28], heights: [14, 20], fov: 46, hold: [20, 30], free: true, drift: 1, houseMax: 0.25, herMin: 0.012 };
 }
+// (dog ride) the run's next corner, at most 5 m ahead: a short way (not a long walk: no high farm shot), the tracking shots
+const rideAhead = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); const k = d > 5 ? 5 / d : 1; return { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }; };
 export function readStageState({ stage, act = null, talking = false, clock = { day: 0, phase: 'morning' }, weather = 'clear' }) {
   const n = stage.nana; const p = n.position;
   const motion = n.motion || '';
@@ -143,9 +145,10 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
   const nana = {
     id: 'nana', x: p.x, y: p.y, z: p.z, heading: shape.heading != null ? shape.heading : toGameHeading(n.heading),
     height: Math.max(0.5, h),
-    act: act || null, moving: !!n.walk, talking: !!talking, lying, ...shape,
-    // where her walk goes (the corners of her path, then the goal): the camera of a walk sees her along it
-    ...(n.walk && Array.isArray(n.walk.points) ? { path: n.walk.points.map((q) => ({ x: q.x, z: q.z })) } : {}),
+    act: act || null, moving: !!n.walk || !!n.riding, talking: !!talking, lying, ...shape,
+    // where her walk goes (the corners of her path, then the goal): the camera of a walk sees her along it; on the dog's back
+    // (owner 20/12) the dog's run is her walk: the director's walk shots (FOLLOW, the tracking wide) keep the two in frame
+    ...(n.walk && Array.isArray(n.walk.points) ? { path: n.walk.points.map((q) => ({ x: q.x, z: q.z })) } : n.riding && Array.isArray(n.riding.points) && n.riding.points.length ? { path: [rideAhead(p, n.riding.points[0])] } : {}),
   };
   const house = stage.data && stage.data.house;
   const indoor = insideHouse(house, p.x, p.z);

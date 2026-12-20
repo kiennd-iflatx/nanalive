@@ -345,6 +345,21 @@ const HORSE_ARMS = both({ LeftArm: [-52, 0, 8], LeftForeArm: [-40, 0, 0] });
 clip('ride_horse', 'cưỡi ngựa gỗ vòng quay', 'base', 2.0, cycle(2.0, [
   sitting(merge(HORSE_ARMS, leg('L', [-70, 0, 26], [60, 0, 0]), leg('R', [-70, 0, -26], [60, 0, 0]), { Spine: [-3, 0, 0] })),
   sitting(merge(HORSE_ARMS, leg('L', [-76, 0, 28], [66, 0, 0]), leg('R', [-76, 0, -28], [66, 0, 0]), { Spine: [2, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'happy' });
+// (owner 20/12 "nana có thể cưỡi chó chạy vòng vòng") on the big dog's back: legs down both flanks, bent forward, both hands on
+// the back of its neck (the app's IK holds them there), a sway with its gallop
+const DOG_ARMS = both({ LeftArm: [-58, 0, 10], LeftForeArm: [-36, 0, 0] });
+clip('ride_dog', 'cưỡi chó chạy vòng vòng', 'base', 1.2, cycle(1.2, [
+  sitting(merge(DOG_ARMS, leg('L', [-58, 0, 30], [64, 0, 0]), leg('R', [-58, 0, -30], [64, 0, 0]), { Spine: [7, 0, 0], Head: [-10, 0, 0] })),
+  sitting(merge(DOG_ARMS, leg('L', [-64, 0, 32], [72, 0, 0]), leg('R', [-64, 0, -32], [72, 0, 0]), { Spine: [10, 0, 0], Head: [-12, 0, 0] }))]), { loop: true, root: SIT_ROOT, face: 'laugh' });
+// hands on her hips, scolding the dog (a lean at it, a shake of the head, a nod)
+const AKIMBO = both({ LeftArm: [14, 30, 50], LeftForeArm: [-100, 0, 0], LeftHand: [0, 0, 20] });
+clip('scold_hips', 'chống nạnh mắng yêu', 'expr', 2.4, cycle(2.4, [
+  merge(AKIMBO, { Spine: [8, 0, 0], Head: [6, 14, 0] }), merge(AKIMBO, { Spine: [10, 0, 0], Head: [8, -14, 0] }),
+  merge(AKIMBO, { Spine: [8, 0, 0], Head: [4, 10, 0] }), merge(AKIMBO, { Spine: [4, 0, 0], Head: [12, 0, 0] })]), { loop: true, face: 'angry' });
+// running over to two squabbling pets, both hands up and waving: "hey hey, stop it!"
+clip('stop_fight', 'can chó mèo (vẫy hai tay)', 'expr', 0.8, cycle(0.8, [
+  merge(both({ LeftArm: [-118, 0, 22], LeftForeArm: [-18, 0, 0] }), { Spine: [6, 0, 0], Head: [-4, 0, 0] }),
+  merge(both({ LeftArm: [-130, 0, 40], LeftForeArm: [-8, 0, 0] }), { Spine: [8, 0, 0], Head: [-2, 0, 0] })]), { loop: true, face: 'surprised' });
 const SCOPE = both({ LeftArm: [-112, 0, -10], LeftForeArm: [-92, 0, 0] });
 clip('look_scope', 'nhìn kính thiên văn', 'work', 5, cycle(5, [merge(STAND, SCOPE, { Head: [4, 0, 0], Spine: [8, 0, 0] }), merge(STAND, SCOPE, { Head: [2, 6, 0], Spine: [8, 4, 0] }), merge(STAND, SCOPE, { Head: [4, -4, 0], Spine: [8, -3, 0] })]), { loop: true, face: 'focus' });
 

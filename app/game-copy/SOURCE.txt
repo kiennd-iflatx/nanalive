@@ -1,2 +1,3 @@
 copied from ZooOnline 728a645e (branch ui-v2-kit) on 2026-12-19
 fpv-sky.js, fpv-horizon.js copied 20/12 (far view: dome, sun/moon, clouds, stars, painted forest/hills/mountains ring)
+brawl-fx/{index,look,blows,pieces,words}.js and ca-khia/sounds.js copied 20/12 from ZooOnline 728a645e (the Cà khịa dust cloud for the cat-and-dog squabble: app/src/pet-show.js)

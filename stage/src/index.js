@@ -187,16 +187,19 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const zoo = built && animals && pen ? createAnimals({ pen, yard: home.animalYard || { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt, bed: catBed }) : null;
   // (owner 20/12: "xuyên thú") the animals are moving circles her walk steps round (nana.movers), and they make way: one in her
   // body is pushed off it each frame (stage.movers: + the app's own animals, stage.addMovers(fn))
-  const ANIMAL_R = { hen: 0.2, cat: 0.22, dog: 0.32 }; const moverFns = [];
+  const ANIMAL_R = { hen: 0.2, cat: 0.22, dog: 0.34 }; /* (the dog, DOG_K 1.35: its middle; her own 0.25 + 0.3 clearance round it) */ const moverFns = [];
   const ownMovers = () => (zoo ? zoo.list.filter((a) => a.object3d.visible !== false && !a.perch && !a.ridden).map((a) => ({ x: a.object3d.position.x, z: a.object3d.position.z, r: ANIMAL_R[a.kind] || 0.25, obj: a.object3d.position, own: a })) : []);
   const movers = () => [...ownMovers(), ...moverFns.flatMap((f) => f() || [])];
   const HER_R = 0.25;
+  // (dog ride) the ridden dog steers round the other animals (its own look-ahead: animals.js stepWalk avoid)
+  if (zoo) zoo.dog.avoid = () => (zoo.dog.ride ? movers().filter((m) => m.own !== zoo.dog) : []);
   function yieldToHer() {
     if (nana.bed) return;
-    const p = nana.position;
+    // (on the dog's back: the animals make way for the dog's body under her)
+    const riding = zoo && zoo.dog.ridden && !nana.walk; const p = riding ? zoo.dog.object3d.position : nana.position; const HR = riding ? zoo.dog.bodyR : HER_R;
     for (const m of movers()) {
-      if (!m.obj) continue;
-      const dx = m.obj.x - p.x; const dz = m.obj.z - p.z; const d = Math.hypot(dx, dz); const need = m.r + HER_R;
+      if (!m.obj || m.own?.flop || m.own?.state === 'brawl' || m.own?.state === 'fly') continue; // (flat out after the run, in a squabble: not shoved)
+      const dx = m.obj.x - p.x; const dz = m.obj.z - p.z; const d = Math.hypot(dx, dz); const need = m.r + HR;
       if (d >= need) continue;
       const k = d > 1e-3 ? need / d : 1; const nx = d > 1e-3 ? dx : 1; const nz = d > 1e-3 ? dz : 0;
       const tx = p.x + nx * (d > 1e-3 ? k : need); const tz = p.z + nz * (d > 1e-3 ? k : 0);

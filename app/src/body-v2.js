@@ -52,6 +52,10 @@ Object.assign(KIND_ACTS, { windmill: ['home_look'], jetty: ['fishing'], hutch: [
 export const THING_KIND = { swing: 'swing', rocker: 'rocker', bench: 'bench', well: 'well', telescope: 'telescope', coop: 'coop', beehive: 'beehive', scarecrow: 'scarecrow', laundryLine: 'laundry', lampPost: 'lamp', plankBridge: 'bridge', shed: 'shed', flowerBed: 'sunflowers' };
 
 const RIDE_FWD = 0.05;
+/** The dog ride and the squabble (owner 20/12), seconds and metres. minRunSec/maxRunSec: the run on its back (the owner: 30-60 s a
+ *  ride; an act asks for its seconds, the same act again rides on); flopSec: flat on its belly from the flop until it gets up
+ *  (~20 s); flopRideSec: she stays on while it goes down; sideM: where she stands beside it; brawlSec: the dust cloud. */
+export const DOG = { mountSec: 0.9, minRunSec: 12, maxRunSec: 60, slowSec: 1.0, flopRideSec: 1.1, flopSec: 20, sideM: 0.75, brawlSec: [3.5, 5], chaseSec: 2.5, stareSec: 2.5, fightStandM: 2.4, graceMs: 1500, hipY: 0.55, hipX: 0.22 }; // (graceMs: the brain's next ride act comes as the last one ends)
 export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null, warn = (m) => console.warn(m) }) {
   const R = () => data;
   const nana = stage.nana;
@@ -67,7 +71,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const S = {
     loopOn: true, lastCmdAt: 0, walk: null, hold: null, step: null, micro: null, microGap: 0, loopAt: 0, lastMicro: null,
     faceUntil: 0, nextState: 0, ride: null, animal: null, side: null, said: null, talkUntil: 0, asked: null, shown: { act: null, posture: null }, activity: '', token: 0,
-    snaps: 0, guardAt: 0, lastAct: null, walkHits: 0, walkGuardAt: 0,
+    snaps: 0, guardAt: 0, lastAct: null, walkHits: 0, walkGuardAt: 0, dog: null, fights: 0,
   };
   const pos = () => nana.position;
   const show = (act, posture) => { S.shown = { act: act || null, posture: posture || null }; };
@@ -87,7 +91,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
 
   /* ── what a command does ── */
   function walkTo(target, near, done, { speed = 1.0 } = {}) {
-    endWalk(false, 'replaced'); dismount(false); S.side = null;
+    endWalk(false, 'replaced'); dismount(false); S.side = null; akimbo(false);
     // (fix-routes) the act before may still be on its way in (out of bed, a turn to the window): it is dropped, or its
     // next step would stop this walk (live: "goto sink failed (no route)" after the curtains in the morning)
     nana.actor?.cancel?.(); nana.bedTok += 1;
@@ -243,6 +247,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   const tilt = (x, z) => { const o = nana.object3d; if (!o) return; if (o.rotation.order !== 'YXZ') o.rotation.order = 'YXZ'; o.rotation.x = x; o.rotation.z = z; };
   function followRide() {
     const r = S.ride; if (!r) return;
+    if (r.kind === 'dog') return followDog();
     const u = Math.min(1, (now() - r.t0) / 800); const k = u * u * (3 - 2 * u);
     // (bugs 20/12 evening) the toy's own mount point: her place AND angle as the seat's (rigid: she tilts with the swing's ropes,
     // tips with the seesaw, bobs with the horse); her hands on the ropes / the bar / the pole once she is on
@@ -264,6 +269,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   /** Off the toy: back to its spot (standing in front of it); standUp = the way up is played here (else the walk or act that follows plays it). */
   function dismount(standUp) {
     const r = S.ride; if (!r) return;
+    if (r.kind === 'dog') return dogBreak();
     S.ride = null; toys.ride(r.kind, r.i, false);
     tilt(0, 0);
     if (r.gripped) for (const h of ['Left', 'Right']) nana.reach?.(h, null, { blend: 0.3 });
@@ -272,6 +278,143 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     nana.hipShift.set(0, 0, 0);
     if (standUp) { nana.anim.lastLoop = 'idle'; nana.play('stand_up', { fade: 0.3 }); }
   }
+  /* ── (owner 20/12) "nana có thể cưỡi chó chạy vòng vòng. cưỡi 1 đoạn chó sẽ mệt, nằm bẹt, thở phì phò. nana mắng nó": the
+   * stage's dog (stage animals.js dogRide). act life_ride_dog: she walks to the dog (it stands for her), climbs on (rigid on its
+   * back, hands on its neck), it runs loops of the yard; the same act again = ride on (up to DOG.maxRunSec). Its time over (or any
+   * other command): it slows, flops flat on its belly panting, she gets off beside it facing it. act life_scold_dog: hands on
+   * hips at the flat dog (it gets up DOG.flopSec after the flop). act life_stop_fight: the cat and the dog squabble (a chase, the
+   * page's dust cloud, thrown apart); she runs over waving. ── */
+  const Z = () => (stage.animals && stage.animals.dogRide ? stage.animals : null);
+  const dogPos = () => Z().dog.object3d.position;
+  const faceTo = (q) => { const p = pos(); return Math.atan2(q.x - p.x, q.z - p.z); };
+  /** A free point beside the dog (its left flank, else its right, else round it), facing it. */
+  function besideDog(d = DOG.sideM) {
+    const o = Z().dog.object3d; const h = o.rotation.y; const P = o.position;
+    for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI / 3, -Math.PI / 3, 2 * Math.PI / 3, -2 * Math.PI / 3, Math.PI, 0]) {
+      for (const dd of [d, d + 0.25, d + 0.5]) {
+        const x = P.x + Math.sin(h + a) * dd; const z = P.z + Math.cos(h + a) * dd;
+        if (!stage.nav?.blocked?.(x, z) && !inSolid(x, z, BODY_R + 0.05)) return { x, z, facing: Math.atan2(P.x - x, P.z - z) };
+      }
+    }
+    return freeNear(P.x, P.z, P, P);
+  }
+  function freeDog() { const z = Z(); if (z) { z.dogRide.off(); if (!z.dog.flop) { z.dog.hold = false; z.dog.wait = 0; } } }
+  function dogAct(name, sec) {
+    const kind = actEntry(name).dog; const z = Z();
+    if (!z) return runAct('home_look', sec);
+    const D = S.dog;
+    if (kind === 'ride') {
+      if (D) { if (D.phase === 'run' || D.phase === 'mount') D.runUntil = Math.min(D.runStart + DOG.maxRunSec * 1000, Math.max(D.runUntil, now() + sec * 1000 + DOG.graceMs)); else if (D.phase === 'approach') D.sec += sec; return { ok: true }; }
+      if (z.dog.flop || z.fight) return dogAct('life_scold_dog', sec); // (it lies flat, worn out / it is squabbling: no ride now)
+      endWalk(false, 'replaced'); dismount(false); letGoAnimal(); S.step = null; S.micro = null;
+      z.dogRide.stay();
+      const at = besideDog(); if (!at) { freeDog(); return runAct('home_look', sec); }
+      S.dog = { phase: 'approach', sec, t0: now() }; S.hold = { until: Infinity, act: null, posture: null };
+      const dd = S.dog;
+      walkTo(at, null, (ok, why) => {
+        if (S.dog !== dd) return;
+        if (!ok && why === 'replaced') { S.dog = null; freeDog(); return; } // (another command took over)
+        if (!ok) { S.dog = null; freeDog(); S.hold = null; runAct('home_look', sec); return; }
+        mountDog();
+      }, { speed: 1.2 });
+      return { ok: true };
+    }
+    if (kind === 'scold') {
+      if (D && D.phase !== 'approach') { D.scold = { name, sec }; dogTired(0.6); return { ok: true }; } // (still on it: it flops first, then the scolding)
+      if (D) { S.dog = null; freeDog(); }
+      endWalk(false, 'replaced'); S.step = null; S.micro = null;
+      return scoldDog(name, sec);
+    }
+    // the squabble: the stage starts it (null: the two are not free for one); she runs over and waves them apart
+    endWalk(false, 'replaced'); dismount(false); letGoAnimal(); S.step = null; S.micro = null;
+    const f = z.startFight({ brawlSec: DOG.brawlSec[0] + rand() * (DOG.brawlSec[1] - DOG.brawlSec[0]), chaseSec: DOG.chaseSec, stareSec: DOG.stareSec });
+    if (!f) return runAct('home_look', sec);
+    S.fights += 1;
+    const p = pos(); const d = Math.hypot(f.x - p.x, f.z - p.z); const k = d > DOG.fightStandM ? (d - DOG.fightStandM) / d : 0;
+    const goal = k > 0 ? freeNear(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, { x: p.x, z: p.z }, f) : null;
+    const wave = () => { const q = z.fight || f; nana.heading = faceTo(q); play(name); S.hold = { until: now() + sec * 1000, act: name, posture: null }; show(name, null); };
+    if (!goal) { wave(); return { ok: true }; }
+    S.hold = { until: Infinity, act: null, posture: null };
+    const tok = S.token + 1;
+    walkTo(goal, null, () => { if (S.token === tok) wave(); }, { speed: 1.7 });
+    return { ok: true };
+  }
+  // hands on her hips: IK points at her hip sides (children of her body: they turn with her)
+  let hipPts = null;
+  function akimbo(on) {
+    if (!nana.reach || !nana.object3d) return;
+    if (on) {
+      if (!hipPts) { const O = nana.object3d.constructor === Object ? null : nana.object3d; if (!O || !O.add) return; const mk = (x) => { const o = new O.constructor(); o.position.set(x, DOG.hipY, -0.03); O.add(o); return o; }; hipPts = { Left: mk(DOG.hipX), Right: mk(-DOG.hipX) }; }
+      for (const h of ['Left', 'Right']) nana.reach(h, hipPts[h], { blend: 0.35 })?.catch?.(() => {});
+      S.akimbo = true;
+    } else if (S.akimbo) { S.akimbo = false; for (const h of ['Left', 'Right']) nana.reach(h, null, { blend: 0.3 }); }
+  }
+  function scoldDog(name, sec) {
+    if (Z()) nana.heading = faceTo(dogPos());
+    akimbo(true);
+    play(name); S.hold = { until: now() + sec * 1000, act: name, posture: null }; show(name, null);
+    return { ok: true };
+  }
+  function mountDog() {
+    const p = pos(); const D = S.dog;
+    nana.hipShift?.set(0, 0, 0);
+    D.phase = 'mount'; D.t0 = now(); D.from = { x: p.x, y: p.y, z: p.z, h: nana.heading }; D.runStart = now(); D.runUntil = now() + D.sec * 1000 + DOG.graceMs;
+    S.ride = { kind: 'dog', i: 0, gripped: false };
+    nana.anim.lastLoop = 'idle'; play('life_ride_dog');
+    S.hold = { until: Infinity, act: 'life_ride_dog', posture: null }; show('life_ride_dog', null);
+  }
+  /** Where she sits on the dog now: its mount point's world place, heading and pitch (its forward = the mount's +z). */
+  function dogPlace() {
+    const m = Z().dog.mount; m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements;
+    const fx = e[8]; const fy = e[9]; const fz = e[10]; const fl = Math.hypot(fx, fy, fz) || 1;
+    return { x: e[12], y: e[13], z: e[14], heading: Math.atan2(fx, fz), pitch: -Math.asin(Math.max(-1, Math.min(1, fy / fl))) };
+  }
+  function followDog() {
+    const D = S.dog; const z = Z(); if (!D || !z) return;
+    const P = dogPlace();
+    if (D.phase === 'mount') {
+      const u = Math.min(1, (now() - D.t0) / (DOG.mountSec * 1000)); const k = u * u * (3 - 2 * u); const hop = Math.sin(Math.PI * u) * 0.25; // (a little hop up onto its back)
+      const dh = Math.atan2(Math.sin(P.heading - D.from.h), Math.cos(P.heading - D.from.h));
+      nana.position.set(D.from.x + (P.x - D.from.x) * k, D.from.y + (P.y - D.from.y) * k + hop, D.from.z + (P.z - D.from.z) * k);
+      nana.heading = D.from.h + dh * k;
+      if (u >= 1) {
+        D.phase = 'run'; D.runStart = now(); D.runUntil = Math.max(D.runUntil, now() + DOG.minRunSec * 1000);
+        if (!z.dogRide.run()) D.runUntil = now();
+        S.ride.gripped = true; for (const g of z.dog.grips) nana.reach?.(g.hand, g.at, { blend: 0.4 })?.catch?.(() => {});
+        nana.riding = { get points() { return z.dog.points; } };
+      }
+      return;
+    }
+    nana.position.set(P.x, P.y, P.z); nana.heading = P.heading; tilt(P.pitch, 0);
+    if (D.phase === 'run' && now() >= Math.min(D.runUntil, D.runStart + DOG.maxRunSec * 1000)) dogTired(DOG.slowSec);
+    if (D.phase === 'tired' && z.dog.flop && z.dog.flop.t >= DOG.flopRideSec) getOffDog();
+  }
+  function dogTired(slow) {
+    const D = S.dog; const z = Z(); if (!D || !z) return;
+    if (D.phase === 'mount') { getOffDog(); return; }
+    if (D.phase === 'run') { D.phase = 'tired'; z.dogRide.tired(DOG.flopSec, slow); }
+  }
+  /** Off the dog's back, beside it, facing it (standing); then the scolding if it was asked for meanwhile. */
+  function getOffDog() {
+    const D = S.dog; const z = Z(); if (!D) return;
+    S.ride = null; nana.riding = null; tilt(0, 0);
+    for (const h of ['Left', 'Right']) nana.reach?.(h, null, { blend: 0.3 });
+    const at = z ? besideDog(DOG.sideM + 0.1) : null;
+    if (at) { nana.position.set(at.x, stage.heightAt ? stage.heightAt(at.x, at.z) : 0, at.z); nana.heading = at.facing; }
+    nana.hipShift?.set(0, 0, 0); nana.atSpot = null;
+    if (z) z.dogRide.off();
+    S.dog = null;
+    if (D.scold) return scoldDog(D.scold.name, D.scold.sec);
+    nana.anim.lastLoop = 'idle'; nana.play('stand_up', { fade: 0.3 });
+    S.hold = { until: now() + 1500, act: null, posture: null }; show(null, null);
+  }
+  /** Cut off (another command, a walk): it flops at once, she is beside it. */
+  function dogBreak() {
+    const D = S.dog; if (!D) { S.ride = null; return; }
+    const z = Z(); if (z && (D.phase === 'run' || D.phase === 'mount')) z.dogRide.tired(DOG.flopSec, 0.05);
+    D.scold = null; getOffDog(); S.hold = null;
+  }
+
   /* ── the farm animals (act-map `animal`): to the nearest one awake of the kind, it stands still for her (zoo-animals.js claim) ── */
   function letGoAnimal() { const c = S.animal; if (!c) return; S.animal = null; c.release(); }
   function animalAct(name, kind, sec) {
@@ -288,6 +431,9 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   }
   function act(name, sec) {
     if (actEntry(name)?.react || actEntry(name)?.sticker) { play(name); return { ok: true }; } // (a nod / a sticker over what she does: her act goes on)
+    akimbo(false);
+    if (actEntry(name)?.dog) return dogAct(name, sec);
+    if (S.dog && S.dog.phase === 'approach') { S.dog = null; const z = Z(); if (z) { z.dogRide.off(); z.dog.hold = false; z.dog.wait = 0; } }
     letGoAnimal();
     if (actEntry(name)?.animal && animals) return animalAct(name, actEntry(name).animal, sec);
     // an act with its place (the swing, the seesaw, the carousel, the rocking chair, the window seat, the telescope): there first
@@ -385,11 +531,16 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
   function tick() {
     const t = now();
     if (S.ride) { if (!S.hold && !S.walk) dismount(true); else followRide(); }
+    // (scolding the dog / waving at the squabble) she keeps facing them (the actor's way up from the ride turns her)
+    if (S.hold && !S.walk && !nana.walk && (S.hold.act === 'life_scold_dog' || S.hold.act === 'life_stop_fight') && Z()) {
+      const f = Z().fight; const q = S.hold.act === 'life_stop_fight' && f ? f : dogPos(); const want = faceTo(q);
+      nana.heading += Math.atan2(Math.sin(want - nana.heading), Math.cos(want - nana.heading)) * 0.15;
+    }
     guard(t);
     if (S.faceUntil && t >= S.faceUntil) { S.faceUntil = 0; nana.face(null); }
     if (S.talkUntil && t >= S.talkUntil) { S.talkUntil = 0; nana.talk(false); }
     if (S.walk) { if (t >= S.walk.until) endWalk(false, 'timeout'); }
-    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; letGoAnimal(); S.microGap = 0; micro(t); } }
+    else if (S.hold) { if (t >= S.hold.until) { S.hold = null; letGoAnimal(); akimbo(false); S.microGap = 0; micro(t); } }
     else if (S.loopOn && t - S.lastCmdAt > R().idleSec * 1000) { if (S.micro) { S.micro = null; show(null, null); } idle(t); }
     else if (S.loopOn) micro(t);
     else { S.micro = null; show(null, null); }

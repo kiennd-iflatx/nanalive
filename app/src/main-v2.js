@@ -37,6 +37,7 @@ import { fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
 import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
+import { createPetShow } from './pet-show.js';
 import { createWatchdog } from './cam-watchdog.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
@@ -197,6 +198,11 @@ function animalReact(list, feeling, call, color) {
     }, 250 + i * 220);
   });
 }
+// (owner 20/12) the cat and the dog squabble: the camera cuts to it (a world beat holding the two and her running over)
+const petShow = createPetShow({ stage, scene: engine.scene, Sound, cut: (q, pri = 2) => {
+  if (!ctl) return; const at = { x: q.x, y: 0.5, z: q.z };
+  ctl.event({ kind: 'world', priority: pri, point: at, frame: { key: 'petFight', at, look: at, pts: [{ x: q.x - 0.8, y: 0.2, z: q.z - 0.8 }, { x: q.x + 0.8, y: 1.4, z: q.z + 0.8 }], dist: [3.2, 4.8], heights: [1.0, 1.8], fov: 46, free: true, hold: [8, 10] } });
+} });
 let reactAct = '';
 function reactTick() {
   const act = body.shown.act || '';
@@ -422,6 +428,7 @@ function frame(now) {
   sound?.update(dt);
   Sound.update(dt, { inGame: true, zone: 'plaza', night: Ambience.night, weather: Ambience.weather, intensity: Ambience.intensity, wind: /^(sleep|nap)/.test(stage.nana?.motion || '') ? 0 : Ambience.wind, covered: false });
   reactTick();
+  petShow.update(dt); // (owner 20/12: the cat-and-dog squabble's dust cloud, the dog's panting)
   uiTick(dt, now);
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);

@@ -100,6 +100,11 @@ export const ACT_MAP = {
   life_swing: { clip: 'sit_swing', ride: 'swing' },
   life_carousel: { clip: 'ride_horse', ride: 'carousel' },
   life_seesaw: { clip: 'sit_seesaw', ride: 'seesaw' },
+  // (owner 20/12) the dog ride (app body-v2.js: to the dog, on its back, loops of the yard, it flops; act again = ride on) and
+  // after it, hands on hips scolding the flat-out dog; the cat-and-dog squabble: she runs over waving
+  life_ride_dog: { clip: 'ride_dog', dog: 'ride' },
+  life_scold_dog: { clip: 'scold_hips', dog: 'scold', face: 'angry' },
+  life_stop_fight: { clip: 'stop_fight', dog: 'fight', face: 'surprised' },
   life_rock_chair: { clip: 'sit_rock', start: 'sit_down', face: 'smile' },
   sit_window: { clip: 'sit_chair', start: 'sit_down', alt: ['sit_edge'] },
   life_telescope: { clip: 'look_scope' },
