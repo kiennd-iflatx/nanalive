@@ -35,6 +35,8 @@ export function parseRequest(text) {
   for (const [re, act, wish] of SHORT) {
     if (re.test(t) && (polite || /^(múa|nhảy|hát|vẫy|vỗ|cổ vũ|reo|ôm)/.test(t))) return { kind: 'perform', title: 'Múa cho người xem', act, short: true, wish, topic: t };
   }
+  // (brain-requests) "nấu gì đi", "nấu ăn đi", "nấu cơm đi": cook something (what is hers to choose)
+  if (/^(nấu|làm|nấu món|làm món)\s+(gì|gi|cái gì|món gì|ăn|đồ ăn|cơm|món ngon)(\s+(đó|ăn|đi|ngon))?$/.test(t) && polite) return { kind: 'cook', title: 'Nấu món ngon', topic: 'món ngon', short: false, open: true };
   let m = t.match(/^(làm|nấu|nướng|chiên|hấp|pha|nấu món|làm món)\s+(món\s+)?(.{2,40})$/);
   if (m && (polite || /^(làm|nấu|nướng)/.test(m[1]))) {
     const topic = m[3].trim();
@@ -51,7 +53,7 @@ export function parseRequest(text) {
   if (/^(quét|dọn)/.test(t)) return { kind: 'sweep', title: 'Dọn dẹp', short: false };
   if (/^(uống trà|pha trà)/.test(t)) return { kind: 'tea', title: 'Uống trà', short: false };
   if (/^(viết nhật ký|viết)/.test(t)) return { kind: 'write', title: 'Viết nhật ký', short: false };
-  if (/^(đi ngủ|ngủ)/.test(t)) return { kind: 'sleep', title: 'Đi ngủ', short: false };
+  if (/^(đi ngủ|ngủ)/.test(t) && !/^ngủ ngon/.test(t)) return { kind: 'sleep', title: 'Đi ngủ', short: false }; // ("ngủ ngon nha" is a wish, not a request)
   if ((m = t.match(/^(kể chuyện|kể|vẽ|đan|hái|nhặt|tập|thử)\s*(.{0,40})$/))) return { kind: 'free', title: clip(`${cap(m[1])} ${m[2]}`.trim(), 50), topic: clip(`${m[1]} ${m[2]}`.trim(), 50), short: false };
   return null;
 }
