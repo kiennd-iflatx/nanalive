@@ -1,14 +1,10 @@
 {
   "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours).",
   "study": {
-    "focusMin": 25,
-    "breakMin": 5,
-    "rounds": 2,
-    "times": [
-      "09:00",
-      "14:00",
-      "20:00"
-    ],
+    "focusMin": 15,
+    "breakMin": 3,
+    "rounds": 1,
+    "times": [],
     "lateMin": 20,
     "waitMin": 15,
     "ask": [

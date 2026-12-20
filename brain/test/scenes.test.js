@@ -9,7 +9,7 @@ import { validatePlan, Planner, sceneSignature, topicIsFit } from '../src/scene/
 import { Vocab, normCam } from '../src/scene/vocab.js';
 import { Knowledge } from '../src/scene/knowledge.js';
 import { Safety } from '../src/safety.js';
-import { chooseTrack, moodTags } from '../src/music.js';
+import { selectTrack } from '../src/music.js';
 import { seededRandom } from '../src/util.js';
 import { tmpCfg } from './helpers.js';
 
@@ -73,11 +73,15 @@ test('plans are checked: unknown acts/spots/props -> real ones + wishes, camera 
   assert.ok(long.beats.reduce((s, b) => s + b.sec, 0) <= 30 * 60, 'whole job ≤ 30 min');
 });
 
-test('music by the scene mood: the catalog\'s "Không khí" column', () => {
-  assert.deepEqual(moodTags('mưa, êm'), ['rain', 'calm']);
-  const tracks = [{ file: 'a.mp3', tags: ['rain'] }, { file: 'b.mp3', tags: ['focus', 'bright'] }, { file: 'rain-paper-window-2.mp3', tags: ['calm'] }];
-  assert.equal(chooseTrack(tracks, { hour: 10, tag: 'bright' }).file, 'b.mp3');
-  assert.equal(chooseTrack(tracks, { hour: 10, tag: 'rain' }).file, 'a.mp3');
+test('music by the scene mood: a tag is a hint for the next pick (music.tags in config), never a cut', () => {
+  const cfg = tmpCfg();
+  const tracks = [
+    { file: 'a.mp3', set: 'a', scenes: ['rain'], energy: 1, lufs: -16 },
+    { file: 'b.mp3', set: 'b', scenes: ['study', 'kitchen'], energy: 2, lufs: -16 },
+  ];
+  const sit = { hour: 12, weather: 'clear', act: '', now: Date.UTC(2026, 5, 1) };
+  assert.equal(selectTrack(tracks, { ...sit, hint: { tag: 'focus' } }, cfg.music, { rand: () => 0 }).file, 'b.mp3');
+  assert.equal(selectTrack(tracks, { ...sit, hint: { tag: 'rain' } }, cfg.music, { rand: () => 0 }).file, 'a.mp3');
 });
 
 test('knowledge: the planner looks a recipe up once (web search), keeps it, and swaps a dish not fit for all ages', async () => {

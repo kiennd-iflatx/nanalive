@@ -107,20 +107,23 @@ function subtitle(text, talk = true) {
   clearTimeout(subTimer);
   subTimer = setTimeout(() => { subEl.textContent = ''; }, ms);
 }
-let audio = null, fade = null;
-function fadeTo(a, to, done) {
-  clearInterval(fade);
-  let n = 0; const from = a.volume;
-  fade = setInterval(() => { n++; a.volume = Math.max(0, Math.min(1, from + (to - from) * n / 10)); if (n >= 10) { clearInterval(fade); if (done) done(); } }, 100);
+let audio = null;
+function fadeTo(a, to, done, sec = 1) { // (per element, so two songs can cross-fade)
+  clearInterval(a._fade);
+  let n = 0; const from = a.volume, steps = Math.max(5, Math.round(sec * 10));
+  a._fade = setInterval(() => { n++; a.volume = Math.max(0, Math.min(1, from + (to - from) * n / steps)); if (n >= steps) { clearInterval(a._fade); if (done) done(); } }, 100);
 }
 const music = { title: '', bpm: 60 };
-function playMusic({ url, title, volume }) {
-  if (!url) { if (audio) { const a = audio; audio = null; fadeTo(a, 0, () => { a.pause(); a.removeAttribute('src'); }); } music.title = ''; return; }
-  if (audio) { audio.pause(); audio = null; }
+const retire = (a, sec) => fadeTo(a, 0, () => { a.pause(); a.removeAttribute('src'); }, sec);
+// {url, title, volume (the track's loudness-matched gain), fade (sec: cross-fade, or fade-out when url is null)}
+function playMusic({ url, title, volume, fade }) {
+  const sec = fade > 0 ? fade : 1;
+  if (!url) { if (audio) { const a = audio; audio = null; retire(a, sec); } music.title = ''; return; }
+  if (audio) retire(audio, sec);
   const a = new Audio(); a.loop = true; a.volume = 0; a.src = url; audio = a;
   music.title = title || url.split('/').pop();
   music.bpm = bpmOf(url.split('/').pop()) || bpmOf(title);
-  a.play().then(() => { if (audio === a) fadeTo(a, volume == null ? 0.6 : volume); }).catch((e) => console.warn('[nana] music:', e.message));
+  a.play().then(() => { if (audio === a) fadeTo(a, volume == null ? 0.6 : volume, null, sec); }).catch((e) => console.warn('[nana] music:', e.message));
 }
 // the stream records the page's sound: a silent tone keeps the sound card running until the brain's music comes
 if (STREAM) {

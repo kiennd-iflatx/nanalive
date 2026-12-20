@@ -122,7 +122,6 @@
     "actSecMax": 60,
     "actSecDefault": 8,
     "musicMinGapMin": 8,
-    "musicVolume": 0.6,
     "noteMaxChars": 120,
     "cmdTimeoutSec": {
       "say": 8,
@@ -133,6 +132,50 @@
       "goto": 60,
       "act": 15
     }
+  },
+  "music": {
+    "reloadMin": 3,
+    "targetLufs": -20,
+    "master": 1,
+    "noRepeatHours": 2,
+    "pickAmong": 3,
+    "tracksBeforeBreak": [2, 4],
+    "breakMin": [3, 8],
+    "minMusicMin": 12,
+    "longSec": 600,
+    "longPenalty": 2.5,
+    "crossfadeSec": 6,
+    "strongFadeSec": 14,
+    "strongMinPlaySec": 60,
+    "endLeadSec": 3,
+    "hintMin": 10,
+    "favBonus": 3,
+    "setPenalty": 4,
+    "energyPenalty": 0.8,
+    "jitter": 0.6,
+    "hours": [
+      { "from": 5, "to": 10, "scenes": { "morning": 3, "day": 1, "garden": 0.5 }, "energy": 2 },
+      { "from": 10, "to": 16, "scenes": { "day": 3, "garden": 1, "kitchen": 0.5 }, "energy": 2 },
+      { "from": 16, "to": 18, "scenes": { "sunset": 3, "evening": 1.5, "chill": 1 }, "energy": 1 },
+      { "from": 18, "to": 21, "scenes": { "evening": 3, "chill": 1, "sunset": 0.5 }, "energy": 1 },
+      { "from": 21, "to": 24, "scenes": { "night": 3, "chill": 1, "sleep": 0.5 }, "energy": 1 },
+      { "from": 0, "to": 5, "scenes": { "sleep": 3, "night": 2 }, "energy": 1 }
+    ],
+    "weather": { "rain": { "rain": 3 }, "storm": { "rain": 3 }, "snow": { "snow": 3 } },
+    "acts": [
+      { "match": "cook|stir|bake|knead|tea|kitchen", "scenes": { "kitchen": 3 } },
+      { "match": "water|plant|harvest|garden|hens|feed", "scenes": { "garden": 3 } },
+      { "match": "read|write|study", "scenes": { "study": 3 } },
+      { "match": "sleep|bed", "scenes": { "sleep": 4, "night": 1 } },
+      { "match": "swing|porch|rock|bench|telescope|windowseat", "scenes": { "sunset": 2, "chill": 2 }, "fav": true }
+    ],
+    "study": { "study": 5 },
+    "asleep": { "sleep": 6, "night": 1 },
+    "favScenes": ["sunset", "chill"],
+    "favHours": [16, 21],
+    "holidays": [{ "scene": "christmas", "from": "12-14", "to": "12-26", "bonus": 3 }],
+    "tags": { "calm": { "chill": 1.5, "evening": 1 }, "rain": { "rain": 2.5 }, "night": { "night": 2, "sleep": 1 }, "bright": { "morning": 1.5, "day": 1.5, "kitchen": 1 }, "focus": { "study": 2.5, "kitchen": 1 } },
+    "strongScenes": ["sleep", "study"]
   },
   "acts": [
     "life_cook",

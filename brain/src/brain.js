@@ -10,12 +10,12 @@ import { Safety } from './safety.js';
 import { CostMeter } from './cost.js';
 import { loadLore, matchLore } from './lore.js';
 import { homeLore } from './bt/home-facts.js';
-import { loadCatalog, chooseTrack, trackUrl } from './music.js';
+import { loadCatalog, MusicPlayer, trackUrl } from './music.js';
 import { validateCommands, SayLimiter, TAB_OPS } from './commands.js';
 import { parseTabMessage, makeCmd, OPTIONAL_OPS } from './protocol.js';
 import { Feed } from './feed.js';
 import { MockMind } from './mind/mock.js';
-import { appendJsonl, guessLang, clip, dayStamp } from './util.js';
+import { appendJsonl, guessLang, clip, dayStamp, seededRandom } from './util.js';
 import { SceneLayer } from './scene/index.js';
 import { BtLayer } from './bt/layer.js';
 
@@ -48,6 +48,9 @@ export class Brain {
     this.idleSince = now();
     this.bodyOn = null;
     this.musicNow = null;
+    this.music = new MusicPlayer({ cfg, rand: seededRandom(seed + 11) });
+    this.studyOn = false;
+    this.catalogAt = now();
     this.lastRealAt = null;
     this.sent = []; // every command sent (for tests / replay)
     this.feed = new Feed(); // (interact) the viewers' lines and Nana's, for the owner's page (:7790)
@@ -164,6 +167,7 @@ export class Brain {
     if (!this.send) return null;
     const c = makeCmd(op, fields);
     if (op === 'body') this.bodyOn = !!fields.on;
+    if (op === 'study') this.studyOn = fields.phase === 'focus' || fields.phase === 'break';
     if (OPTIONAL_OPS.includes(op)) {
       this.optionalSent = this.optionalSent || new Map();
       this.optionalSent.set(c.id, op);
@@ -181,6 +185,7 @@ export class Brain {
     const now = this.now();
     this.mood.decay(now);
     if (!this.send) return;
+    this.stepMusic(now);
     this.stepOutbox(now);
     if (this.scenes) {
       if (!this.busy && this.gate.reflectDue(this.state.hour, now, this.memory.meta.lastReflectAt)) { await this.reflect(); return; }
@@ -209,16 +214,30 @@ export class Brain {
     return c.id;
   }
 
-  // Music by the scene's mood tag (calm, rain, night, bright, focus); same 8-minute rule unless the scene is new.
-  queueMusicTag(tag, act, now) {
-    const gapOk = !this.musicNow || now - this.musicNow.at >= this.cfg.limits.musicMinGapMin * 60e3;
-    if (!gapOk && this.musicNow?.tag === tag) return;
-    if (!gapOk && now - this.musicNow.at < 2 * 60e3) return;
-    const t = chooseTrack(this.tracks, { hour: this.state.hour ?? 12, weather: this.state.weather, act, mood: this.mood.snapshot(), tag });
-    if (!t || (this.musicNow && this.musicNow.file === t.file)) return;
-    this.queue.push({ op: 'music', url: trackUrl(this.cfg, t), title: t.title, volume: this.cfg.limits.musicVolume });
-    this.musicNow = { file: t.file, at: now, tag };
+  // Music: the catalog is re-read every cfg.music.reloadMin; the player decides what and when (src/music.js).
+  musicSit() {
+    return { hour: this.state.hour ?? 12, weather: this.state.weather || '', act: this.state.act || '', asleep: !!(this.bt && this.bt.asleep()), study: this.studyOn };
   }
+
+  stepMusic(now) {
+    if (this.state.t !== 'state') return;
+    if (now - this.catalogAt >= this.cfg.music.reloadMin * 60e3) {
+      this.catalogAt = now;
+      const fresh = loadCatalog(this.cfg.paths.music);
+      if (fresh.length) this.tracks = fresh;
+    }
+    this.emitMusic(this.music.tick(this.tracks, this.musicSit(), now), now);
+  }
+
+  emitMusic(a, now) {
+    if (!a) return;
+    if (a.op === 'stop') { this.queue.push({ op: 'music', url: null, title: null, volume: null, fade: a.fade }); this.musicNow = null; return; }
+    this.queue.push({ op: 'music', url: trackUrl(this.cfg, a.track), title: a.track.title, volume: a.volume, fade: a.fade });
+    this.musicNow = { file: a.track.file, at: now, why: a.why };
+  }
+
+  // Scene mood tag (calm, rain, night, bright, focus): only a hint for the next song, never a cut.
+  queueMusicTag(tag, act, now) { this.music.hintTag(tag, now); }
 
   // Outbox: act/goto move the body, so they run one at a time (wait for done or a timeout).
   // Light commands (say, face, activity, music) go at once when they are at the head of the
@@ -332,16 +351,8 @@ export class Brain {
   }
 
   queueMusic(want, act, now, force) {
-    const gapOk = !this.musicNow || now - this.musicNow.at >= this.cfg.limits.musicMinGapMin * 60e3;
-    if (want === 'stop') {
-      if (this.musicNow) { this.queue.push({ op: 'music', url: null, title: null, volume: null }); this.musicNow = null; }
-      return;
-    }
-    if (!force && !gapOk) return;
-    const t = chooseTrack(this.tracks, { hour: this.state.hour ?? 12, weather: this.state.weather, act, mood: this.mood.snapshot(), want: want === 'auto' ? null : want });
-    if (!t || (this.musicNow && this.musicNow.file === t.file)) return;
-    this.queue.push({ op: 'music', url: trackUrl(this.cfg, t), title: t.title, volume: this.cfg.limits.musicVolume });
-    this.musicNow = { file: t.file, at: now };
+    if (want === 'auto') return; // (the player already chooses by itself)
+    this.emitMusic(this.music.request(want, this.tracks, { ...this.musicSit(), now }, now), now);
   }
 
   // Nightly reflection: compress the day into memory blocks; backup the memory folder.

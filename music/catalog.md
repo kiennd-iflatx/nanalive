@@ -1,19 +1,49 @@
-# Nana live — nhạc (Suno, của chủ nhân, dùng tự do, mọi version cùng tên đều dùng được)
+# Nana live — nhạc: MỘT bảng này là nguồn duy nhất (brain đọc lại mỗi vài phút, không cần khởi động lại)
 
-Tải 19-12 từ suno.com/me (gói Free: hết lượt tải sau 7 bản). Tất cả: ambient thiền/đêm, chậm 56–70 BPM, không lời (chỉ ngân/hum), không trống, động lực ổn định.
+Thêm bài = thêm 1 dòng vào bảng + bỏ file mp3 vào thư mục này. Không sửa gì khác. Đo LUFS bằng `ffmpeg -i f.mp3 -af ebur128 -f null -` (dòng "I:" ở Summary).
+Cột: **Scenes** = các cảnh bài hợp (cách nhau dấu cách): morning day garden kitchen chill sunset evening night sleep rain snow study christmas.
+**E** = năng lượng 1 (êm phẳng) – 3 (sôi). **LUFS** = độ ồn đo được (brain tự chỉnh volume theo cột này để mọi bài ra cùng mức). **Fav** = 1: bài chủ nhân thích, được ưu tiên lúc hoàng hôn / xích đu / hiên.
+**Set** = nghệ sĩ hay bộ bài: không phát 2 bài liền cùng Set. Số liệu chọn bài (giờ, thời tiết, nghỉ im lặng, lễ) ở `brain/config.json` mục `music`.
+Suno: tải 19–20/12 từ suno.com/me. YouTube Audio Library: không cần ghi nguồn. Cột Scenes/E do đệ tử chấm theo tên + thể loại + độ ồn (chưa nghe từng bài): sửa tay nếu thấy lệch.
 
-| File | Bài | Chất nhạc | Hợp với Nana đang… | Camera | Không khí |
-|---|---|---|---|---|---|
-| rain-paper-window-1-835de7e3.mp3 | Rain on the Paper Window | shakuhachi, drone ấm, chuông chùa xa, nam hum trầm hoà sáo, 56 BPM, trang nghiêm yên | ngồi bên cửa sổ ngắm mưa, pha trà, thiền | cận tay/mặt, giữ lâu | mưa, êm |
-| rain-paper-window-2-3a8870d1.mp3 | Rain on the Paper Window | như trên, reverb sương rộng | như trên | như trên | êm, mưa |
-| rain-paper-window-3-252fc55e.mp3 | Rain on the Paper Window | như trên, nam hum crooning legato, điệp khúc đôi giọng | viết nhật ký, đọc sách | trung cảnh, đẩy chậm | tập trung, êm |
-| rain-paper-window-4-4d321096.mp3 | Rain on the Paper Window | nam hum ngắt nhịp staccato, thì thầm giữa câu | dọn dẹp nhẹ, nấu trà | cận đồ vật | tập trung, sáng vui |
-| rain-paper-window-5.mp3 | Rain on the Paper Window | (bản nữ: koto dẫn, shakuhachi đáp xa, mưa, pad ấm, nữ hum, 60 BPM) — chưa đối chiếu id | đêm mưa trong nhà, cho thú ăn, ngủ gật | toàn cảnh nhà búp bê ↔ cận | mưa, đêm |
-| voice-mountain-mist-1-c0035abe.mp3 | Voice in the Mountain Mist | đêm, sương núi, nữ vocalise xa giọng trầm, huyền bí, buồn ngủ, 58 BPM | đi dạo đêm, ngắm trăng/sao trên đồi | toàn cảnh rộng, xoay chậm | đêm, êm |
-| drifting-moonlight-sleep-1-22b22cb6.mp3 | Drifting Into Moonlight Sleep | điện ảnh: shakuhachi + string pad, cello vào giữa bài rồi tắt, nữ hum cao, 70 BPM | chuẩn bị ngủ, tắt đèn, ngủ | đẩy máy rất chậm, mờ dần tối | đêm |
-| garden-nocturne-1-edd3fa4a.mp3 | Garden Nocturne | new age/neoclassical: violin solo da diết, piano, đàn dây, sáo low whistle, 66 BPM, buồn rồi ấm, cao trào mềm (chủ nhân chọn bản 4:49) | hoàng hôn/chiều tối, ngồi hiên/xích đu, mưa tuyết nhẹ, an ủi người buồn | rộng, trôi chậm, trời chiều | êm, mưa, đêm |
+| File | Title | Set | License | Scenes | E | LUFS | Dur | Fav | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| rain-paper-window-1-835de7e3.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | chill rain evening night | 1 | -15.3 | 5:59 |  | shakuhachi, drone ấm, chuông chùa xa, nam hum trầm hoà sáo, 56 BPM, trang nghiêm yên; camera: cận tay/mặt, giữ lâu |
+| rain-paper-window-2-3a8870d1.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | chill rain evening night study | 1 | -16.2 | 5:59 |  | như trên, reverb sương rộng; camera: như trên |
+| rain-paper-window-3-252fc55e.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | study chill rain | 1 | -16.5 | 5:59 |  | như trên, nam hum crooning legato, điệp khúc đôi giọng; camera: trung cảnh, đẩy chậm |
+| rain-paper-window-4-4d321096.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | kitchen study day rain | 2 | -16.6 | 5:59 |  | nam hum ngắt nhịp staccato, thì thầm giữa câu; camera: cận đồ vật |
+| rain-paper-window-5.mp3 | Rain on the Paper Window | suno-rain-window | Suno (của chủ nhân) | rain night sleep evening | 1 | -16.1 | 5:59 |  | (bản nữ: koto dẫn, shakuhachi đáp xa, mưa, pad ấm, nữ hum, 60 BPM) — chưa đối chiếu id; camera: toàn cảnh nhà búp bê ↔ cận |
+| voice-mountain-mist-1-c0035abe.mp3 | Voice in the Mountain Mist | suno-mist | Suno (của chủ nhân) | night evening sleep | 1 | -14.9 | 5:59 |  | đêm, sương núi, nữ vocalise xa giọng trầm, huyền bí, buồn ngủ, 58 BPM; camera: toàn cảnh rộng, xoay chậm |
+| drifting-moonlight-sleep-1-22b22cb6.mp3 | Drifting Into Moonlight Sleep | suno-moonlight | Suno (của chủ nhân) | sleep night | 1 | -14.3 | 3:43 |  | điện ảnh: shakuhachi + string pad, cello vào giữa bài rồi tắt, nữ hum cao, 70 BPM; camera: đẩy máy rất chậm, mờ dần tối |
+| garden-nocturne-1-edd3fa4a.mp3 | Garden Nocturne | suno-garden-nocturne | Suno (của chủ nhân) | sunset evening rain snow chill | 2 | -14.1 | 4:49 | 1 | new age/neoclassical: violin solo da diết, piano, đàn dây, sáo low whistle, 66 BPM, buồn rồi ấm, cao trào mềm (chủ nhân chọn bản 4:49); camera: rộng, trôi chậm, trời chiều |
+| yt-akatsuki-rising-the-mini-vandals.mp3 | Akatsuki Rising | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | morning day | 2 | -10.3 | 2:09 |  | Nhật ambient, bình minh |
+| yt-aomori-wings-the-mini-vandals.mp3 | Aomori Wings | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | day garden morning | 2 | -12.1 | 2:02 |  | Nhật ambient |
+| yt-country-sky-telecasted.mp3 | Country Sky | Telecasted | YouTube Audio Library (không cần ghi nguồn) | day garden morning kitchen | 2 | -11.9 | 2:11 |  | folk nhẹ, trời quê |
+| yt-drifting-at-432-hz-unicorn-heads.mp3 | Drifting at 432 Hz | Unicorn Heads | YouTube Audio Library (không cần ghi nguồn) | sleep night study | 1 | -16.1 | 23:00 |  | 23 phút, drone ngủ/học dài |
+| yt-es-ist-ein-ros-entsprungen-the-westerlies.mp3 | Es ist ein Ros entsprungen | The Westerlies | YouTube Audio Library (không cần ghi nguồn) | christmas evening | 1 | -16.0 | 2:32 |  | brass quartet, Giáng sinh |
+| yt-evergreen-the-soundlings.mp3 | Evergreen | The Soundlings | YouTube Audio Library (không cần ghi nguồn) | day garden morning kitchen | 2 | -9.1 | 2:46 |  | sáng, tươi |
+| yt-first-dream-brian-bolger.mp3 | First Dream | Brian Bolger | YouTube Audio Library (không cần ghi nguồn) | night sleep chill | 1 | -16.6 | 2:21 |  | mơ màng |
+| yt-floating-lanterns-the-mini-vandals.mp3 | Floating Lanterns | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | evening sunset night chill | 1 | -10.8 | 1:56 |  | Nhật ambient, đèn lồng |
+| yt-fractal-of-light-chris-haugen.mp3 | Fractal of Light | Chris Haugen | YouTube Audio Library (không cần ghi nguồn) | day study garden | 2 | -14.4 | 3:26 |  | nhẹ, trong |
+| yt-ghibli-station-the-mini-vandals.mp3 | Ghibli Station | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | day chill sunset rain | 2 | -12.7 | 1:54 |  | Nhật ambient, ga tàu |
+| yt-jomon-grove-the-mini-vandals.mp3 | Jomon Grove | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | garden day chill | 2 | -12.9 | 3:07 |  | Nhật ambient, rừng |
+| yt-moonlight-magic-asher-fulero.mp3 | Moonlight Magic | Asher Fulero | YouTube Audio Library (không cần ghi nguồn) | night evening | 1 | -13.0 | 2:37 |  | piano, trăng |
+| yt-o-little-town-of-bethlehem-the-westerlies.mp3 | O Little Town of Bethlehem | The Westerlies | YouTube Audio Library (không cần ghi nguồn) | christmas evening | 1 | -16.0 | 2:33 |  | brass quartet, Giáng sinh |
+| yt-preludes-l117-no-8-la-fille-aux-cheveaux-de-lin-the-soundlings.mp3 | Prelude: La fille aux cheveux de lin | The Soundlings | YouTube Audio Library (không cần ghi nguồn) | snow sunset evening chill | 1 | -11.9 | 2:12 |  | Debussy, piano êm |
+| yt-rain-over-kyoto-station-the-mini-vandals.mp3 | Rain over Kyoto Station | The Mini Vandals | YouTube Audio Library (không cần ghi nguồn) | rain chill evening study | 2 | -11.2 | 2:44 |  | Nhật ambient, mưa |
+| yt-rest-your-head-ease-your-mind-nathan-moore.mp3 | Rest Your Head, Ease Your Mind | Nathan Moore | YouTube Audio Library (không cần ghi nguồn) | chill evening night sleep | 1 | -13.5 | 2:06 |  | ru nhẹ |
+| yt-sleep-music-no-1-chris-haugen.mp3 | Sleep Music No. 1 | Chris Haugen | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -14.1 | 3:14 |  | ngủ |
+| yt-snowfall-asher-fulero.mp3 | Snowfall | Asher Fulero | YouTube Audio Library (không cần ghi nguồn) | snow chill evening | 1 | -12.6 | 3:29 |  | piano, tuyết |
+| yt-somnia-variation-1-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 1 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -26.1 | 2:50 |  | rất êm và nhỏ (-26 LUFS) |
+| yt-somnia-variation-3-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 3 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -24.1 | 2:31 |  | rất êm và nhỏ |
+| yt-somnia-variation-5-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 5 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -22.8 | 2:37 |  | rất êm và nhỏ |
+| yt-somnia-variation-8-relax-and-sleep-reed-mathis.mp3 | Somnia Variation 8 | Reed Mathis | YouTube Audio Library (không cần ghi nguồn) | sleep night | 1 | -20.6 | 2:50 |  | êm, hơi to hơn các bản kia |
+| yt-starlight-on-the-water-chris-haugen.mp3 | Starlight on the Water | Chris Haugen | YouTube Audio Library (không cần ghi nguồn) | night evening chill | 1 | -13.6 | 2:23 |  | sao, mặt nước |
+| yt-still-still-still-the-westerlies.mp3 | Still, Still, Still | The Westerlies | YouTube Audio Library (không cần ghi nguồn) | christmas evening | 1 | -16.0 | 2:28 |  | brass quartet, Giáng sinh |
+| yt-swaying-silhouettes-nathan-moore.mp3 | Swaying Silhouettes | Nathan Moore | YouTube Audio Library (không cần ghi nguồn) | sunset evening chill day | 1 | -13.0 | 2:14 |  | đung đưa, hợp xích đu |
+| yt-the-palace-gardens-asher-fulero.mp3 | The Palace Gardens | Asher Fulero | YouTube Audio Library (không cần ghi nguồn) | garden day morning | 2 | -11.3 | 2:02 |  | piano, vườn |
+| yt-today-remains-sweet-lish-grooves.mp3 | Today Remains Sweet | Lish Grooves | YouTube Audio Library (không cần ghi nguồn) | kitchen day morning | 2 | -12.0 | 3:01 |  | groove nhẹ, vui |
 
-Cột **Không khí** (êm / mưa / đêm / sáng vui / tập trung) do lớp diễn dùng để chọn nhạc theo không khí của việc (`src/music.js` moodTags). Chưa có bài nào thật sự "sáng vui": tạm dùng bản staccato số 4.
 
 Chưa tải (hết lượt): Rain on the Paper Window bản 6, Voice in the Mountain Mist bản 2, Mother's Lullaby by the River ×2 (ru kiểu Việt: đàn bầu, sáo trúc, nữ hum như mẹ ru — hợp ru thú ngủ, ngồi bờ sông), Drifting Into Moonlight Sleep bản 2–3.
 
