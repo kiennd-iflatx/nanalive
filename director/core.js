@@ -608,7 +608,7 @@ export function createDirector(o = {}) {
         if (extra.lead) { const rp = routeOf(n); for (let i = 1; i < rp.length; i++) { const a = rp[i - 1], b = rp[i], l = Math.hypot(b.x - a.x, b.z - a.z); for (let t = 0; t <= l; t += 0.25) if (Math.hypot(a.x + (b.x - a.x) * t / l - pose.pos.x, a.z + (b.z - a.z) * t / l - pose.pos.z) < (R.leadClear || 2)) return no('in her way'); } }
       }
       // the near edge of the picture: a trunk or a bush right before the lens (not for the shoulder of an over-the-shoulder)
-      const fg = extra.ots ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
+      const fg = extra.ots && !R.otsRule ? 0 : foreground(pose, useSight ? sight : null, Math.min(R.fgReach, 0.5 * Math.hypot(pose.pos.x - subj.x, pose.pos.z - subj.z)), aspect);
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
       // (fishing-rod-pose) the thing in her hands (a rod, a broom) across her head or a pole before the lens: not this lens
       if (SCRIPT && !relax && R.propOccluder && subj.prop && subj.prop.length && !extra.ots && subj.prop.some((sg) => propHides(pose, sg, subj.head, aspect, extra.near && type === 'INSERT' ? (extra.propNear || 0.5) : R.propNear || 1.6))) return no('held thing in the way'); // (a hands insert holds the rod: in it, never at the lens)

@@ -183,7 +183,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
   // (a walk: the steady wide shot with lead room, it holds on when she stops; the follow (a short shot, cut when she
   // stops) rarely, three-quarter behind at most)
   idioms: Object.freeze({ ...STREAM_STYLE.idioms, walk: { EST: 1.2, WIDE: 3, MED: 0, CLOSE: 0, INSERT: 0, OTS: 0, FOLLOW: 0.3 },
-    talk: { EST: 0, WIDE: 0.8, MED: 1.5, CLOSE: 0, INSERT: 0, OTS: 2.5, TWO: 3, FOLLOW: 0 } }), // (visitors: she answers one of them)
+    talk: { EST: 0, WIDE: 0.8, MED: 1.5, CLOSE: 0, INSERT: 0, OTS: 1.5, TWO: 3, FOLLOW: 0 } }), // (the two-shot first: the over-the-shoulder is rarer, posts and crops near the lens spoil it more often) // (visitors: she answers one of them)
   rules: Object.freeze({
     ...STREAM_STYLE.rules,
     minShare: { EST: 0.08, WIDE: 0.25, MED: 0.6 },

@@ -65,7 +65,7 @@ test('over many places × visitor positions: every over-the-shoulder keeps its r
       ots += 1;
       const near = cover(pose, [...ball(G.head, G.head.r * 1.05), ...(G.box ? [[G.box.min.x, G.box.min.z], [G.box.max.x, G.box.max.z], [G.box.min.x, G.box.max.z], [G.box.max.x, G.box.min.z]].flatMap(([bx, bz]) => [{ x: bx, y: G.head.y - G.head.r * 1.05, z: bz }, { x: bx, y: G.head.y - G.head.r * 1.05 - 0.35, z: bz }]) : [])]);
       assert.ok(near.share <= 0.26, `the visitor's head ${Math.round(near.share * 100)}% at ${x},${z}`);
-      assert.ok(near.share >= 0.02 && (near.box.x1 >= 0.95 || near.box.x0 <= -0.95), 'the visitor\'s shoulder in the picture, at one edge');
+      assert.ok(near.share >= 0.01 && (near.box.x1 >= 0.95 || near.box.x0 <= -0.95), 'the visitor\'s shoulder in the picture, at one edge');
       const face = cover(pose, ball(N.head, N.head.r * 0.85)).box; const c = proj(pose, N.head);
       assert.ok(face.x0 > -0.97 && face.x1 < 0.97 && face.y0 > -0.97 && face.y1 < 0.97, 'her face whole in the frame');
       assert.ok(Math.abs(c.x) >= 0.1 && Math.abs(c.x) <= 0.62 && c.y > -0.2 && c.y < 0.62, `her face on a third (${c.x.toFixed(2)}, ${c.y.toFixed(2)})`);
