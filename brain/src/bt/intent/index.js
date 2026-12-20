@@ -35,6 +35,8 @@ export const INTENT_DEFAULTS = {
   laterPerViewer: 2, laterMax: 6, laterAfterJobMin: 20, laterMaxMin: 180, laterClockMaxH: 12,
 };
 // the bank keys of a route that said no / not now: its own words go out, not the model's
+const escRe = (l) => l.map((w) => plain(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const UNKNOWN_WEAR = (ASKS.wear?.unknownItems || []).length ? new RegExp(` (?:${escRe(ASKS.wear.verbs || ['mac', 'deo', 'doi', 'thay', 'wear', 'put on'])}) (?:(?:cai|doi|bo|chiec|mot|a|some|my|the) )*(?:${escRe(ASKS.wear.unknownItems)}) `) : null;
 const REFUSED = /(^|\.)(later|again|already|busy|full|calm|asleep|lateNight|sleepDay|quota|unfit|notYet|taken|bad|none|expired|learnNo|learnWhat)(\.en)?$|^(danceAgain|songAgain|danceCalm)(\.en)?$/;
 
 export class Intent {
@@ -168,7 +170,7 @@ export class Intent {
     this.stats.fixes += v.fixes.length; this.stats.drops += v.drops.length;
     if (!v.actions.length) this.stats.chat += 1;
     const lang = this.langOf(rec, v.lang);
-    let say = this.cleanSay(v.askBack && !v.actions.length ? v.askBack : v.say, rec);
+    let say = this.cleanSay(v.askBack && !v.actions.length ? v.askBack : v.say, rec, lang);
     const results = [];
     for (const a of v.actions) results.push(this.run(a, rec, now, { asked: true }));
     // an action dropped as not possible now: its route says why (a dance a moment ago…), else the bank's "not now"
@@ -203,20 +205,23 @@ export class Intent {
     this.log(`${who}: ${v.actions.map((a) => `${a.intent}${Object.keys(a.args).length ? JSON.stringify(a.args) : ''}${a.later ? ` later ${JSON.stringify(a.later)}` : ''}`).join(', ') || 'chat'}${v.fixes.length ? ` | fixed: ${v.fixes.join('; ')}` : ''}${v.drops.length ? ` | dropped: ${v.drops.map((d) => `${d.intent} (${d.why})`).join('; ')}` : ''}`);
   }
 
+  /** the viewer's language: the model's when it gave one (it reads "doi non khac plz" as Vietnamese, the code's guess says en) */
   langOf(rec, modelLang) {
-    const g = guessLang(rec.ev.text || '');
-    return g === 'en' || g === 'vi' ? g : (modelLang || g || 'vi');
+    const m = /^[a-z]{2}$/.test(modelLang || '') ? modelLang : null;
+    return m || guessLang(rec.ev.text || '') || 'vi';
   }
 
   /** the model's line, filtered: safety, length, no links, the viewer's language (an English viewer never gets Vietnamese),
    *  no garment she does not have */
-  cleanSay(s, rec) {
+  cleanSay(s, rec, lang = this.langOf(rec, null)) {
     if (!s || typeof s !== 'string') return null;
     let t = s.replace(/https?:\/\/\S+|www\.\S+/g, '').replace(/\s+/g, ' ').trim();
     if (!t || !this.textOk(t)) return null;
+    // a garment she does not have, right after a wear verb ("mặc đồ ngủ", "đi dép"): never said. (dev 21/12: the bare word list
+    // took "đẹp" for "dép" once the accents are gone, so only verb + item counts)
     const p = ` ${plain(t).replace(/[^a-z0-9]+/g, ' ')} `;
-    if ((ASKS.wear?.unknownItems || []).some((w) => p.includes(` ${plain(w)} `))) return null;
-    const g = guessLang(rec.ev.text || '');
+    if (UNKNOWN_WEAR && UNKNOWN_WEAR.test(p)) return null;
+    const g = lang;
     if (g === 'en' && hasVi(t)) t = toEn(t) || null;
     else if (g === 'vi' && !hasVi(t) && /[a-z]{3,} [a-z]{3,}/i.test(t)) t = null; // (dev 21/12: "doi non khac plz" got English: a Vietnamese viewer gets Vietnamese, the route's line then)
     return t ? clip(t, this.L.cfg.limits.sayMaxChars) : null;
