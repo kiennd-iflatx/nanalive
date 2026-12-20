@@ -198,7 +198,7 @@ export function houseBlocker(stage) {
       }
       return true;
     }
-    const roofOff = camIn || (tgtIn && C.y > h.wallH - 0.3) || (C.y > h.wallH + 0.2 && inside(C, -1.5));
+    const hi = C.y > h.wallH - 0.3, roofOff = (camIn && hi) || (tgtIn && hi) || (C.y > h.wallH + 0.2 && inside(C, -1.5)); // (as cutaway.js: an eye-level lens inside keeps its roof)
     const porchOff = (camIn || (tgtIn && C.y > h.wallH - 0.3) || (C.y > h.wallH + 0.2 && inside(C, -1.5))) && C.y > h.wallH;
     if (roofOff && (porchOff || !p)) return false;
     if (exactRoof) return (!roofOff && roofBoxes.seg(from, to)) || (!!p && !porchOff && porchBoxes.seg(from, to));

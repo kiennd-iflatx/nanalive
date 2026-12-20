@@ -26,6 +26,10 @@ export function cutaway(walls, house, camera, target) {
       if (!through) hidden.push(w.name);
     }
   }
-  const roof = camIn || (tgtIn && C.y > house.wallH - 0.3) || (C.y > house.wallH + 0.2 && inside(C, -1.5));
+  // the roof (the ceiling seen from inside) goes only for a lens up at the eaves or above (the game's high view looking down in).
+  // At eye level inside the room keeps its roof: take it away and the room reads roofless, sky and trees over the walls
+  // (owner 20/12). What stands between the lens and her is still faded one by one (roofs.js).
+  const high = C.y > house.wallH - 0.3;
+  const roof = (camIn && high) || (tgtIn && high) || (C.y > house.wallH + 0.2 && inside(C, -1.5));
   return { hidden, roof, camIn, tgtIn };
 }
