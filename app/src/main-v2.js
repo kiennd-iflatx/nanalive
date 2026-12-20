@@ -72,6 +72,9 @@ else Object.defineProperty(globalThis, '__nanaWx', { configurable: true, get: ()
 const stageEl = document.getElementById('stage');
 const zw = await createZooWorld(stageEl, { hour: hourNow, fixedHour: FIX_HOUR, fixedWeather: FIX_WEATHER, superSample: Number(Q.get('ss')) || (STREAM ? 2 : 1) });
 const { stage } = zw;
+// (owner 20/12 "xuyên thú") the yard's farm animals are moving circles her walk steps round (they make way for her already: the
+// game's nav.js separate, she is its fixed agent: zoo-animals.js)
+stage.addMovers?.(() => zw.yardLife.list.filter((a) => a.g && a.g.visible !== false).map((a) => ({ x: a.g.position.x, z: a.g.position.z, r: Math.min(1.2, a.r || 0.4) })));
 const canvas = zw.engine.renderer.domElement;
 if (FIX_SEASON) stage.setSeason(FIX_SEASON, { instant: true });
 let weatherSet = '';

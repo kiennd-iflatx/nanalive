@@ -158,6 +158,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const nana = createNana({ look, spots, obstacles, rand });
   if (nav) nana.planner = (from, to) => nav.path(from.x, from.z, to.x, to.z);
   if (nav) nana.blocked = (x, z) => nav.blocked(x, z); // (the actor's step out of a seat never goes into the table: act-map.js stepOut)
+  nana.movers = () => movers(); // (the animals: her walk steps round them)
   // hooks a hand can reach for (nana.reach): the home's ('stove.pot', 'pot', 'door.handle'…) + the caller's
   const hooks = { ...(built?.hooks || {}), ...(home?.hooks || {}) };
   if (built) for (const [k, o] of Object.entries(built.hooks)) { const short = k.split('.').slice(1).join('.'); if (short && !hooks[short]) hooks[short] = o; }
@@ -184,6 +185,26 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   }
   let night = null; // (made below: the cat's place reads the blanket's height)
   const zoo = built && animals && pen ? createAnimals({ pen, yard: home.animalYard || { x0: -4.5, x1: 6, z0: 3, z1: 12 }, nav, rand, coopDoor, porchSpot, heightAt: built.heightAt, bed: catBed }) : null;
+  // (owner 20/12: "xuyên thú") the animals are moving circles her walk steps round (nana.movers), and they make way: one in her
+  // body is pushed off it each frame (stage.movers: + the app's own animals, stage.addMovers(fn))
+  const ANIMAL_R = { hen: 0.2, cat: 0.22, dog: 0.32 }; const moverFns = [];
+  const ownMovers = () => (zoo ? zoo.list.filter((a) => a.object3d.visible !== false && !a.perch && !a.ridden).map((a) => ({ x: a.object3d.position.x, z: a.object3d.position.z, r: ANIMAL_R[a.kind] || 0.25, obj: a.object3d.position, own: a })) : []);
+  const movers = () => [...ownMovers(), ...moverFns.flatMap((f) => f() || [])];
+  const HER_R = 0.25;
+  function yieldToHer() {
+    if (nana.bed) return;
+    const p = nana.position;
+    for (const m of movers()) {
+      if (!m.obj) continue;
+      const dx = m.obj.x - p.x; const dz = m.obj.z - p.z; const d = Math.hypot(dx, dz); const need = m.r + HER_R;
+      if (d >= need) continue;
+      const k = d > 1e-3 ? need / d : 1; const nx = d > 1e-3 ? dx : 1; const nz = d > 1e-3 ? dz : 0;
+      const tx = p.x + nx * (d > 1e-3 ? k : need); const tz = p.z + nz * (d > 1e-3 ? k : 0);
+      if (nav && nav.blocked(tx, tz) && !(m.own && m.own.kind === 'hen')) continue; // (no room there: her steering waits)
+      m.obj.x = tx; m.obj.z = tz;
+      if (m.own && m.own.points?.length) { const q = m.own.points.at(-1); if (Math.hypot(q.x - p.x, q.z - p.z) < need + 0.3) m.own.pickTarget?.(); } // (its target was through her: another one)
+    }
+  }
   if (zoo) scene.add(zoo.group);
 
   // crops: bed -> stage (0..4), meshes cached
@@ -324,7 +345,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       indoor: !!h && p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1 };
   };
   const stage = {
-    scene, renderer, nana, spots, obstacles, hooks, nav, home: built, data: home || null, crops, states,
+    scene, renderer, nana, spots, obstacles, hooks, nav, home: built, movers, addMovers: (fn) => moverFns.push(fn), data: home || null, crops, states,
     addHook(name, pointOrObject) { hooks[name] = pointOrObject; },
     get timeOfDay() { return hour; },
     // smooth: the light moves there over about 3 s (the short way round midnight); { instant: true } jumps
@@ -435,6 +456,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       }
       life?.update(dt, { hour, cooking: !!states.steam, rain: weather ? weather.state.rain : 0, snow: weather ? weather.state.snow : 0, wind: weather ? weather.state.wind : 0, butterflies: season ? season.butterflies() : 6 });
       zoo?.update(dt, { hour, rain: weather ? weather.state.rain : 0, nana: herNow() });
+      yieldToHer(); // (the animals make way: none stands in her body)
       if (steam?.visible) for (const b of steam.children) { const t = (nana.time * 0.6 + b.userData.k / 4) % 1; b.position.set(Math.sin(t * 9 + b.userData.k) * 0.03, t * 0.5, 0); b.scale.setScalar(0.6 + t * 1.4); }
     },
     // (target: what the walls are cut for; none: the camera's own cutAt (the director's picture of the house from outside:

@@ -510,6 +510,21 @@ export class Nana {
       const left = dist + w.points.slice(1).reduce((s, q, i, a) => s + Math.hypot(q.x - (i ? a[i - 1] : aim).x, q.z - (i ? a[i - 1] : aim).z), 0);
       // steer: toward the goal, away from what is in the way (a circle within 1.2 m ahead)
       let ax = dx / (dist || 1); let az = dz / (dist || 1);
+      // (owner 20/12: through the animals) moving circles (the animals: this.movers()): one on her way within 1.5 m ahead,
+      // she steps round it (to the side that is free) and slows; one right before her and no side free: she waits (the
+      // animal makes way: the stage pushes it off her circle), after 2 s she steps round anyway
+      let slow = 1;
+      for (const o of this.movers ? this.movers() : []) {
+        const ox = o.x - this.position.x; const oz = o.z - this.position.z;
+        const fwd = ox * ax + oz * az; const clear = (o.r || 0.3) + 0.3;
+        if (fwd <= 0 || fwd > 1.5 + clear || fwd > dist + clear) continue;
+        const lat = ox * -az + oz * ax; if (Math.abs(lat) >= clear) continue;
+        const sg = lat > 0 ? -1 : 1; const px = -az * sg; const pz = ax * sg;
+        const free = !this.blocked || !this.blocked(this.position.x + px * 0.6, this.position.z + pz * 0.6);
+        if (free || (w.waitT || 0) > 2) { const k = 2.2 * (1 - Math.max(0, fwd - clear) / 1.5); ax += px * k; az += pz * k; const n = Math.hypot(ax, az); ax /= n; az /= n; slow = Math.min(slow, 0.6); }
+        else slow = Math.min(slow, fwd < clear + 0.15 ? 0 : 0.4);
+      }
+      w.waitT = slow === 0 ? (w.waitT || 0) + dt : 0;
       for (const o of this.planner ? [] : this.obstacles) {
         const ox = o.x - this.position.x; const oz = o.z - this.position.z;
         const od = Math.hypot(ox, oz);
@@ -536,7 +551,7 @@ export class Nana {
       // the speed: up over the first steps, down over the last ones, slower in a sharp turn; the steps' rate follows
       const top = Math.min(w.speed, natural * GAIT_RATE[1]) * (off > 0.9 ? 0.45 : off > 0.45 ? 0.75 : 1);
       const brake = Math.max(natural * GAIT_RATE[0], Math.sqrt(2 * WALK_DEC * Math.max(0, left - STOP_AT)));
-      const want = Math.min(top, brake);
+      const want = Math.min(top, brake) * slow;
       w.v += Math.max(-WALK_DEC * 1.5 * dt, Math.min(WALK_ACC * dt, want - w.v));
       this.anim.setSpeed(Math.max(GAIT_RATE[0], w.v / natural));
       // near the goal: she stops on the foot that stands now, when what is left is where that foot is (her rest
