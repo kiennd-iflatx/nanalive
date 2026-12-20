@@ -15,8 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkPlan, planTree, skillList, MOMENTS, STICKERS } from './skills.js';
 import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
-import { pickThing, liveThings, thingInfo } from './things.js';
-import { whyNot, nowOf } from './places.js';
+import { pickThing, THING_INFO } from './things.js';
+import { nowOf } from './places.js';
 import { normalize, clip, dayStamp } from '../util.js';
 
 export const DIRECT_DEFAULTS = {
@@ -177,22 +177,25 @@ export class Director {
   // ---------- a viewer's "đi xích đu đi" (the home's things, things.js) ----------
   /** the thing is there: the code's own plan (no model): a line, to it, its act, a sticker. Not there: the model says
    *  so knowing the home's things (no made-up swing); no model: the code's line. -> false: the old way */
-  onThing(rec, info, now) {
+  onThing(rec, info, now, { morning = false } = {}) {
     const L = this.L; const who = rec.ev.from;
     if (!this.canChange(now)) return false;
-    const t = pickThing(L, { kinds: info.kinds.join(',') });
+    // (owner 20/12) asked by a viewer = honoured whenever she is awake; the hours and the weather only shape her own picks
+    const t = pickThing(L, { kinds: info.kinds.join(','), asked: true });
+    const cooking = !L.asleep() && /^(cook|bake)$/.test(L.job?.tree || '');
+    const soon = !morning && !L.asleep() && cooking; // the stove is on: after the dish
     this.reflex(now, { sticker: t ? 'happy' : 'puzzled' });
     if (t) {
-      const line = L.pickLine('thing.go', { vars: { who, thing: t.name }, kind: 'reply' });
-      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.act, sec: 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false });
-      if (r.ok) { this.run(r.plan, { who, source: 'code', trigger: 'thing' }); return true; }
-    }
-    // (brain-home) the home has it but it does not fit now (night, rain, snow, the hour): says why, no model
-    const have = liveThings(L).find((x) => info.kinds.some((k) => thingInfo(x.kind)?.kinds.includes(k)));
-    if (!t && have) {
-      const why = whyNot(have.kind, nowOf(L)) || 'chưa hợp giờ';
-      L.say(L.pickLine('thing.notnow', { vars: { who, thing: info.name, why }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
-      return true;
+      const w = nowOf(L); const bad = t.fit === 0;
+      const key = soon ? 'thing.later.cook' : morning ? 'thing.later.morning' : !bad ? 'thing.go' : w.snow ? 'thing.go.snow' : w.rain ? 'thing.go.rain' : w.night ? 'thing.go.night' : 'thing.go.hour';
+      const line = L.pickLine(key, { vars: { who, thing: t.name }, kind: 'reply' });
+      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, { act: t.act, sec: bad ? 6 : 12 }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false, asked: true });
+      if (r.ok) {
+        const mark = L.side.request.length;
+        this.run(r.plan, { who, source: 'code', trigger: 'thing' });
+        if (soon && L.side.request.length > mark) L.side.request[L.side.request.length - 1].afterJob = L.job; // (waits for the dish to end)
+        return true;
+      }
     }
     const none = () => L.say(L.pickLine('thing.none', { vars: { who, thing: info.name }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     if (this.available(now)) { this.ask('ask', { who, text: rec.ev.text, thingMissing: info.name }, (plan) => this.run(plan, { who, source: 'ai', trigger: 'ask' }), none, { allowJob: false }); return true; }
@@ -268,6 +271,14 @@ export class Director {
     for (const w of this.waits) if (!w.done && !w.late && now - w.at >= w.maxMs) { w.late = true; this.fall(w.fallback, 'late'); }
     this.waits = this.waits.filter((w) => !w.done && !w.late);
     for (const [kind, g] of this.gather) if (now - g.at >= this.S.momentGatherSec * 1000) { this.gather.delete(kind); this.play(kind, g.names, now); }
+    // the morning: the home things a viewer asked for in the night (she was asleep): now
+    const tm = this.meta.thingsMorning;
+    if (Array.isArray(tm) && tm.length && !this.L.asleep() && !/^(wake|bedtime)$/.test(this.L.job?.tree || '') && this.L.hour() >= 6 && this.L.hour() < 21 && this.canChange(now)) {
+      const x = tm.shift();
+      const info = THING_INFO.find((i) => i.kinds[0] === x.kind);
+      if (info) this.onThing({ ev: { from: x.who, text: '' }, seq: 0 }, info, now, { morning: true });
+      this.b.memory.save();
+    }
     // the morning: the moments that came in the night
     const p = this.moments.pending;
     if (p.length && !this.L.asleep() && !/^(wake|bedtime)$/.test(this.L.job?.tree || '') && this.L.hour() >= 6 && this.L.hour() < 21) {

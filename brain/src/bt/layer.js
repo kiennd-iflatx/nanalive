@@ -477,7 +477,12 @@ export class BtLayer {
     this.nightVisitors.add(who);
     const mo = momentOf(rec.ev.text || ''); // (brain-decide §4: a birthday in the night: a whisper, the moment in the morning)
     if (mo) { this.director.onMoment(rec, mo, now); this.journal(now, { kind: 'chat_asleep', who, moment: mo.kind }); return; }
-    const isReq = classify(rec.ev.text) === 'request';
+    const th = !this.b.safety.hasPersonalData(rec.ev.text || '') && !parseRequest(rec.ev.text) && thingAsk(rec.ev.text || ''); // a home thing asked in the night: done in the morning
+    if (th) {
+      const m = this.b.memory.meta; if (!Array.isArray(m.thingsMorning)) m.thingsMorning = [];
+      if (m.thingsMorning.length < 4 && !m.thingsMorning.some((x) => x.who === who && x.kind === th.kinds[0])) { m.thingsMorning.push({ who, kind: th.kinds[0], at: now }); this.b.memory.save(); }
+    }
+    const isReq = !!th || classify(rec.ev.text) === 'request';
     const saw = this.catSaw.get(who) || { who, requests: [] }; this.catSaw.set(who, saw);
     if (isReq) {
       const req = parseRequest(rec.ev.text);
@@ -800,7 +805,7 @@ export class BtLayer {
 
   // ---------- side trees: a viewer's short request, a reaction ----------
 
-  hasSide(k) { return this.side[k].length > 0; }
+  hasSide(k) { const i = this.side[k][0]; return !!i && !(i.afterJob && this.job === i.afterJob); } // (afterJob: waits for that job, e.g. the stove)
 
   tickSide(k) {
     const item = this.side[k][0];

@@ -103,7 +103,7 @@ const str = (v, n) => (typeof v === 'string' && v.trim() ? clip(v.trim(), n) : n
  * -> { ok:true, plan:{ can, why, card, steps:[…], job, says, remember, type, instead } } | { ok:false, why }
  * Steps after the check: { go: spot } | { act, sec, face? } | { say: { key } | { text } } | { sticker } | { face, sec }.
  */
-export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = true } = {}) {
+export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = true, asked = false } = {}) {
   if (!raw || typeof raw !== 'object') return { ok: false, why: 'no plan' };
   const L = layer; const safety = L.b.safety;
   const can = raw.can !== false;
@@ -181,7 +181,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
         const t = liveThings(L).find((x) => x.acts.includes(name));
         if (!t) return { ok: false, why: `no thing for ${name}` };
         // (brain-home) a toy outside is for the day and dry weather (places.js): not at night, in rain or in snow
-        if (placeFit(t.kind, nowOf(L)) === 0) return { ok: false, why: `${name}: ${whyNot(t.kind, nowOf(L))}` };
+        if (!asked && placeFit(t.kind, nowOf(L)) === 0) return { ok: false, why: `${name}: ${whyNot(t.kind, nowOf(L))}` };
         const spot = L.vocab.resolveSpot(t.spot).spot || t.spot;
         const lastGo = [...out].reverse().find((y) => y.go)?.go;
         if (lastGo !== spot && !(lastGo == null && L.isAt(spot))) pre = { go: spot };

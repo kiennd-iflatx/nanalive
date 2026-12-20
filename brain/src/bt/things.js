@@ -89,7 +89,7 @@ export function thingAsk(text) {
 /** one of the home's things: by kinds (comma list, '' = any), an act wanted, only where she is (near), by its use
  *  (play: the toys and seats of rest; visit: what no job of hers uses, a stop on the walk; job); the least recently
  *  used first */
-export function pickThing(layer, { kinds = '', act = null, near = false, use = '', mood = '' } = {}) {
+export function pickThing(layer, { kinds = '', act = null, near = false, use = '', mood = '', asked = false } = {}) {
   const L = layer;
   const want = String(kinds || '').split(',').map(key).filter(Boolean);
   let list = liveThings(L).filter((t) => !want.length || want.includes(key(t.kind)) || want.some((w) => thingInfo(t.kind)?.kinds.includes(w)));
@@ -99,7 +99,7 @@ export function pickThing(layer, { kinds = '', act = null, near = false, use = '
   // (brain-home: places.js) only what fits now (never play outside at night or in rain or snow), what fits best first
   // (the mood she is in: play / chill / work / rest / watch), then the least recently used
   const now = nowOf(L); const fit = new Map(list.map((t) => [t.id, placeFit(t.kind, now, mood)]));
-  list = list.filter((t) => fit.get(t.id) > 0);
+  if (!asked) list = list.filter((t) => fit.get(t.id) > 0); // (asked by a viewer: the hours and weather only shape her own picks)
   if (!list.length) return null;
   const used = L.thingUsed || (L.thingUsed = new Map());
   // (a better fit counts as unused 20 more minutes: it comes first, but nothing that fits starves)
@@ -113,5 +113,5 @@ export function pickThing(layer, { kinds = '', act = null, near = false, use = '
     : t.use === 'play' ? t.acts.find((x) => THING_ACTS.has(x))
       : t.use === 'visit' ? (own.find((x) => !VISIT_LOOK.test(x)) || 'home_look')
         : own[0] || 'home_look';
-  return { ...t, spot, act: a };
+  return { ...t, spot, act: a, fit: fit.get(t.id) };
 }

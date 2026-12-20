@@ -186,7 +186,49 @@ test('night: no play outside (pickThing, plan check, a viewer\'s "đi xích đu 
   const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
   const info = thingAsk('đi xích đu đi'); assert.ok(info);
   assert.equal(L.director.onThing({ ev: { from: 'Lan', text: 'đi xích đu đi' }, seq: 1 }, info, sim.now?.() ?? Date.now()), true);
-  assert.ok(said.length && !/chưa có/.test(said.join(' ')), `not "chưa có": ${said.join('|')}`);
+  assert.ok(said.length && !/chưa có|chưa đến giờ/.test(said.join(' ')), `not "chưa có": ${said.join('|')}`);
+  assert.ok(sim.cmds(0).some((x) => x.op === 'act' || x.op === 'goto') || L.side.request.length, 'asked: she goes anyway (awake)');
+});
+const inBank = (L, key, text) => L.lines(key).some((l) => l.replace(/\{who\}/g, 'Lan').replace(/\{thing\}/g, 'xích đu') === text);
+const ask = (L, sim, text = 'ra xích đu ngồi đi') => L.onChat({ ev: { from: 'Lan', text }, seq: Math.floor(Math.random() * 1e6) }, sim.now());
+test('asked for the swing at 07:30 in snow: she goes, with a snow line, shorter; never "chưa đến giờ"', async () => {
+  const { sim, L } = await setup({ start: new Date(2026, 11, 19, 7, 30, 0).getTime(), mind: false });
+  sim.send({ t: 'state', place: 'home', hour: sim.hour(), weather: 'snow', spot: 'porch', people: [], spots: MAP(), things: FAKE_THINGS });
+  const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
+  const t0 = sim.now();
+  ask(L, sim);
+  assert.ok(said.length && !/chưa đến giờ|chưa hợp/.test(said.join(' ')), said.join('|'));
+  assert.ok(inBank(L, 'thing.go.snow', said[0]), `a snow line: ${said[0]}`);
+  await sim.advance(60_000, () => sim.cmds(t0).some((x) => x.op === 'act' && x.name === 'life_swing'));
+  const c = sim.cmds(t0);
+  assert.ok(c.some((x) => x.op === 'goto') && c.some((x) => x.op === 'act' && x.name === 'life_swing'), `to the swing: ${c.map((x) => x.name || x.spot).join(',')}`);
+  assert.ok(c.find((x) => x.op === 'act' && x.name === 'life_swing').sec <= 6.5, 'shorter');
+});
+test('asked for the swing at 02:00 while asleep: the cat answers, the ask waits for the morning and then she goes', async () => {
+  const { sim, L } = await setup({ job: 'sleep', start: new Date(2026, 11, 20, 2, 0, 0).getTime(), mind: false });
+  assert.ok(L.asleep(), 'asleep');
+  const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
+  const t0 = sim.now();
+  sim.chat('Lan', 'ra xích đu ngồi đi'); await sim.advance(12_000);
+  assert.deepEqual(said, [], 'Nana herself says nothing');
+  assert.ok(sim.cmds(t0).some((x) => x.op === 'pet_say' && x.who === 'cat' && /sáng mai/.test(x.text)), 'the cat answers: why, and the morning');
+  assert.equal(L.b.memory.meta.thingsMorning.length, 1, 'queued for the morning');
+  L.endJob('test'); sim.send({ t: 'state', place: 'home', hour: 7, weather: 'clear', spot: 'porch', people: [], spots: MAP(), things: FAKE_THINGS });
+  sim.setHour?.(7);
+  L.director.step(new Date(2026, 11, 20, 7, 0, 0).getTime());
+  assert.equal(L.b.memory.meta.thingsMorning.length, 0);
+  assert.ok(said.length && inBank(L, 'thing.later.morning', said[0]), `the morning line: ${said[0]}`);
+});
+test('asked for the swing while cooking: she says why, and goes after the dish', async () => {
+  const { sim, L } = await setup({ job: 'cook-lunch', start: new Date(2026, 11, 19, 11, 0, 0).getTime(), mind: false });
+  assert.equal(L.job?.tree, 'cook');
+  const said = []; const say0 = L.say.bind(L); L.say = (text, o) => { said.push(text); return say0(text, o); };
+  const t0 = sim.now();
+  ask(L, sim);
+  assert.ok(inBank(L, 'thing.later.cook', said[0]), `why: ${said[0]}`);
+  assert.equal(L.hasSide('request'), false, 'not while the stove is on');
+  await sim.advance(20 * 60_000, () => sim.cmds(t0).some((x) => x.op === 'act' && x.name === 'life_swing'));
+  assert.ok(sim.cmds(t0).some((x) => x.op === 'act' && x.name === 'life_swing'), 'the swing after the cooking');
 });
 test('the morning: the pens are open (animals fit), the play toys wait for the late morning', async () => {
   const { L } = await setup({ start: MORNING, mind: false });
