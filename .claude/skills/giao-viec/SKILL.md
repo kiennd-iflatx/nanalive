@@ -42,3 +42,5 @@ Commit message ends with exactly `Code By Kiennd-FLATX`. No push.
 - One contact sheet instead of many frames: `ffmpeg -i <hls or recording> -vf "fps=1/60,scale=480:-1,tile=4x3" -frames:v 1 sheet.png`
   (12 frames in one image). Single frames at 480 px for composition; 960 px only to read small detail.
 - Let ffmpeg find black / frozen picture (`blackdetect`, `freezedetect`): numbers, no image.
+- Test Chrome instances (headless or not) ALWAYS with `--mute-audio`: an unmuted test page plays through the machine's real
+  speakers (the live Chrome has its own null sink `nana`). One test run per task, then stop the test instance (exact pids).
