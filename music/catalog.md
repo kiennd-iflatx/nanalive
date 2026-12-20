@@ -135,3 +135,41 @@ Exclude mặc định: `vocals, humming, choir, drums, EDM, synth lead, distorti
 Chung: Female · Duration 6:00 · Weirdness 35 · Style Influence 70 · Exclude `choir, opera, harmonies, layered vocals, spoken words, lyrics, rap, EDM, drums, distortion, jazz, cello, koto`
 - **Temple Mist Hum** (Nhật; cdcf9964, fdebe13a): `Japanese ambient, soft harp arpeggios, sparse shakuhachi, distant temple bell, warm felt piano, gentle pad, slow 60 BPM, serene and tender, mostly instrumental, gentle swell then calm` · Lyrics: Intro harp+bell / Verse shakuhachi+piano / Instrumental harp / `[Interlude: soft distant female humming, very low in the mix] (mmm... ooh~)` / Instrumental / Build / `[Interlude: soft distant female humming] (ooh~ mmm...)` / Outro / End
 - **Misty Pavilion Hum** (Trung; 79601d98, f504f13d): `Chinese guofeng ambient, gentle guzheng plucks, soft dizi bamboo flute, light erhu phrases, warm pad, pentatonic, slow 64 BPM, misty mountain pavilion, tender and nostalgic, mostly instrumental, gentle swell then calm` · Lyrics tương tự (guzheng/dizi/erhu)
+
+### Loạt 32 lần tạo (64 bài) theo bản đồ nhạc, 20-12 chiều (workspace Nana Live Moi; Female, 6:00, Weirdness 35, Style Influence 70, Variety Off)
+Khung lời: LI= Intro/Verse/Interlude/Verse/Bridge gentle swell/Outro, all instrumental; LN= Intro soft/Verse/Interlude very soft/Verse/Outro very long fade, instrumental; LC= Intro/Verse main melody/Chorus full and joyful/Verse/Bridge/Chorus/Outro, instrumental; LU= Intro soft piano/Verse hopeful/Build strings rise/Chorus uplifting/Verse/Build/Chorus soaring/Outro; LH= Intro/Verse/[Interlude: soft distant female humming, very low in the mix] (mmm... ooh~)/Instrumental/Build/[Interlude: soft distant female humming] (ooh~ mmm...)/Outro; LB= Intro solo piano/Verse solo violin/Interlude harp/Verse violin+piano/Build/Climax violin soars/Calm piano/Outro
+Exclude: EI= vocals, humming, choir, drums, EDM, synth lead, distortion, jazz, cello, koto; EN= + percussion, loud climax; EC= vocals, humming, choir, heavy drums, EDM, synth lead, distortion, jazz, rap, cello, koto; EH= choir, opera, harmonies, layered vocals, spoken words, lyrics, rap, EDM, drums, distortion, jazz, cello, koto
+| Bài | Cảnh | Lời | Exclude | Styles |
+|---|---|---|---|---|
+| Moonlit Shakuhachi | đêm/ngủ | LH | EH | `Japanese night ambient, slow shakuhachi, soft harp, distant temple bell, warm pad, slow 56 BPM, calm and dreamy, mostly instrumental, no climax` |
+| Starlit Felt Piano | đêm/ngủ | LN | EN | `felt piano lullaby, soft string pad, gentle music box, slow 58 BPM, starry night, tender, instrumental` |
+| Guqin Night Rain | đêm, CHỈ khi mưa | LN | EN | `Chinese guqin night meditation, soft xiao flute, gentle rain in the background, slow 54 BPM, still and pure, instrumental` |
+| Northern Lights Drift | đêm/tuyết | LN | EN | `Nordic ambient, airy pad, soft glockenspiel, distant bowed strings, slow 52 BPM, wide and peaceful, instrumental` |
+| Sleepy Fireflies | đêm (có dế) | LN | EN | `soft kalimba and harp lullaby, crickets in the background, slow 60 BPM, warm summer night, instrumental` |
+| Quiet Moon Waltz | đêm | LN | EN | `slow piano waltz in 3/4, soft violin, gentle and dreamy, 58 BPM, moonlit, instrumental` |
+| Barn Lullaby | đêm/ngủ | LH | EH | `gentle lullaby, harp and celesta, warm soft pad, very slow 55 BPM, cozy farm at night, mostly instrumental, no climax` |
+| Morning Dew Hum | sáng | LH | EH | `Japanese morning ambient, soft harp, kalimba, shakuhachi phrases, fresh and hopeful, 68 BPM, mostly instrumental` |
+| Bamboo Breeze Morning | sáng | LH | EH | `Chinese morning ambient, dizi flute, guzheng, light hand drum, fresh and bright, 76 BPM, mostly instrumental` |
+| Riverside Noon | ngày | LH | EH | `Vietnamese folk, dan tranh zither, bamboo flute, dan bau, gentle hand percussion, warm and peaceful, 80 BPM, mostly instrumental` |
+| Gayageum Garden | ngày | LH | EH | `Korean traditional ambient, gayageum, daegeum flute, soft pad, calm and bright, 70 BPM, mostly instrumental` |
+| Paper Lantern Evening | chiều tối | LH | EH | `Japanese evening ambient, shakuhachi, soft piano, warm strings, lanterns at dusk, nostalgic, 62 BPM, mostly instrumental, gentle swell` |
+| Erhu at Dusk | hoàng hôn | LH | EH | `Chinese evening ambient, erhu melody, guzheng, warm strings, sunset, tender and moving, 62 BPM, mostly instrumental, gentle swell` |
+| Sunrise Kalimba Steps | sáng vui | LC | EC | `bright morning kalimba, marimba, acoustic guitar, light shaker, cheerful and uplifting, 88 BPM, sunny farm morning, instrumental` |
+| Rooster Jig | sáng sôi nổi | LC | EC | `lively Celtic jig, fiddle, tin whistle, light bodhran, acoustic guitar, joyful and energetic, 112 BPM, morning farm chores, instrumental` |
+| Whistle and Ukulele | ngày vui | LC | EC | `warm ukulele, glockenspiel, whistled melody, light percussion, happy and gentle, 96 BPM, sunny day, instrumental` |
+| Garden Rows Folk | làm vườn | LC | EC | `cozy acoustic folk, fingerpicked guitar, mandolin, soft accordion, light percussion, cheerful, 92 BPM, gardening, instrumental` |
+| Busy Little Hands | việc nhà | LC | EC | `playful storybook orchestra, pizzicato strings, clarinet, bassoon, glockenspiel, cheerful chores, 100 BPM, instrumental` |
+| Slack Key Afternoon | trưa nắng | LC | EC | `Hawaiian slack key guitar, soft ukulele, gentle, sunny and lazy, 84 BPM, instrumental` |
+| Teapot Polka | bếp | LC | EC | `cheerful kitchen polka, accordion, pizzicato strings, glockenspiel, light woodblock, playful, 104 BPM, instrumental` |
+| Bread in the Oven | bếp | LC | EC | `warm acoustic guitar and piano, glockenspiel, light claps, homely and happy, 90 BPM, cozy kitchen, instrumental` |
+| Market Day Musette | bếp/ngày | LC | EC | `French musette accordion, acoustic guitar, light tambourine, cheerful and cozy, 98 BPM, instrumental` |
+| Snowflake Polka | tuyết vui | LC | EC | `cheerful winter music box, celesta, sleigh bells, pizzicato strings, playful snow day, 100 BPM, original melody, instrumental` |
+| New Day Rising | sáng, động lực | LU | EC | `inspiring cinematic piano, rising strings, soft percussion build, hopeful and motivating, 78 BPM, sunrise over the farm, uplifting climax, instrumental` |
+| Little Steps Forward | ngày, động lực | LU | EC | `uplifting acoustic folk, bright guitar strumming, piano, glockenspiel, light claps, motivating and warm, 100 BPM, keep going feeling, instrumental` |
+| Sunny Orchard Violin | ngày | LI | EI | `neoclassical new age, warm violin melody, piano, soft strings, sunny orchard, hopeful, 72 BPM, gentle swell, instrumental` |
+| Bansuri Fields | trưa | LI | EI | `Indian bansuri flute, tanpura drone, light tabla, peaceful fields at noon, 72 BPM, instrumental` |
+| Rainy Window Strings | CHỈ khi mưa | LI | EI | `soft rain ambience, gentle string quartet, warm piano, cozy rainy afternoon, 66 BPM, instrumental` |
+| Porch Swing Piano | chiều, xích đu | LI | EI | `warm piano and acoustic guitar duet, soft strings, relaxed porch evening, 70 BPM, instrumental` |
+| Harp and Flute Pastorale | sáng/ngày | LI | EI | `pastoral chamber music, flute and harp duet, light strings, sunny meadow, graceful and bright, 80 BPM, instrumental` |
+| Amber Violin Road | hoàng hôn (kiểu Garden Nocturne) | LB | EI | `cinematic new age, emotional solo violin, warm piano, lush strings, harp, golden sunset over fields, heartfelt and hopeful, 64 BPM, gentle swell to a moving climax, instrumental` |
+| Celtic Twilight Air | chiều tối | LB | EI | `slow Celtic air, soft uilleann pipes, harp, low whistle, warm strings, twilight, emotional, 60 BPM, instrumental` |
