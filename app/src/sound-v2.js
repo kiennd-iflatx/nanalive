@@ -34,8 +34,8 @@ export const WALL = dB(-9);
 
 /** Each sound's own level (dB, at full: the voice's peak before the bed's level and the distance). */
 export const LEVEL = {
-  bird: -24, coo: -27, insects: -28, frog: -28, wind: -27, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -26, room: -50,
-  fire: -31, crackle: -23, boil: -33, bubble: -27, water: -23, splash: -25, sweep: -26, knock: -15, step: -22,
+  bird: -28, coo: -30, insects: -28, frog: -28, wind: -27, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
+  fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -22,
   tuk: -27, cluck: -22, meow: -27,
   hum: -27, // (docs-hum: her hum; alone about -28 LUFS at a medium shot (1.9 m): under the place's sound, ~10 dB under the music)
 };
@@ -162,22 +162,22 @@ export function createPlanner({ rand = Math.random } = {}) {
       // round the home, who sing their own phrase again and again (as real ones do)
       const W = s.hour < 9.5 ? [0.42, 0.25, 0.2, 0.13] : [0.18, 0.37, 0.22, 0.23];
       let u = rand(); let song = 0; while (song < 3 && u > W[song]) { u -= W[song]; song += 1; }
-      events.push({ kind: k, t: at, g: distanceGain(d, 6) * (s.camIn ? WALL : 1), m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
+      events.push({ kind: k, t: at, dawn: s.hour < 9.5, g: distanceGain(d, 6) * (s.camIn ? WALL : 1), m: outM, pan: panOf(s, p), song, seed: birds[song][Math.floor(rand() * birds[song].length)] });
     });
     const pond = near(s.pond, 6);
     poisson('frog', 0.9 * night * bySeason('frogs', s.season) * (1 + 0.6 * wet) * (1 - snow) * (pond.g > 0.02 ? 1 : 0), t, dt, (at) => {
       events.push({ kind: 'frog', t: at, g: pond.g * (0.6 + 0.4 * rand()), m: pond.m, pan: clamp(pond.pan + (rand() - 0.5) * 0.4, -1, 1), seed: rand() });
     });
-    poisson('drop', rain * 16, t, dt, (at) => events.push({ kind: 'drop', t: at, g: 0.4 + 0.6 * rand(), m: 0, pan: (rand() - 0.5) * 1.4, roof: s.camIn, seed: rand() }));
+    poisson('drop', rain * 12, t, dt, (at) => events.push({ kind: 'drop', t: at, g: 0.4 + 0.6 * rand(), m: 0, pan: (rand() - 0.5) * 1.4, roof: s.camIn, seed: rand() }));
 
     // the stove: always a little fire; more while she cooks (the pot steams) or stokes it
     const stove = near(s.stove ? { ...s.stove, y: 0.3 } : null);
     const work = FIRE_WORK.test(s.nana.motion) ? 1.4 : s.steam ? 1 : 0.45;
     beds.fire = { g: stove.g * work, m: stove.m, pan: stove.pan };
-    poisson('crackle', stove.g > 0.01 ? 2.5 + 4 * work : 0, t, dt, (at) => events.push({ kind: 'crackle', t: at, g: stove.g * Math.min(1, work) * (0.25 + 0.75 * rand() ** 2), m: stove.m, pan: stove.pan, big: rand() < 0.08, seed: rand() }));
+    poisson('crackle', stove.g > 0.01 ? 1.8 + 2.5 * work : 0, t, dt, (at) => events.push({ kind: 'crackle', t: at, g: stove.g * Math.min(1, work) * (0.25 + 0.75 * rand() ** 2), m: stove.m, pan: stove.pan, big: rand() < 0.08, seed: rand() }));
     const pot = near(s.stove && s.steam ? { ...s.stove, y: 0.75 } : null);
     beds.boil = { g: pot.g, m: pot.m, pan: pot.pan };
-    poisson('bubble', pot.g > 0.01 ? 11 : 0, t, dt, (at) => events.push({ kind: 'bubble', t: at, g: pot.g * (0.3 + 0.7 * rand()), m: pot.m, pan: pot.pan, f: 320 + 420 * rand() }));
+    poisson('bubble', pot.g > 0.01 ? 8 : 0, t, dt, (at) => events.push({ kind: 'bubble', t: at, g: pot.g * (0.3 + 0.7 * rand()), m: pot.m, pan: pot.pan, f: 320 + 420 * rand() }));
 
     // her hands: water, the broom, the knife
     const hp = near(s.hand);
@@ -440,11 +440,11 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
   const STEP = {
     wood: (t, g, e) => { tone(t, { f0: 150, f1: 95, dur: 0.08, g: g * 0.5, pan: e.pan, m: e.m }); burst(t, { buf: 'pink', type: 'bandpass', f: 520, q: 0.9, a: 0.003, d: 0.05, g: g * 1.2, pan: e.pan, m: e.m }); if (e.seed < 0.08) tone(t + 0.03, { type: 'sawtooth', f0: 290, f1: 330, dur: 0.18, g: g * 0.08, pan: e.pan, m: e.m, filter: ['bandpass', 900, 6] }); },
     grass: (t, g, e) => { burst(t, { buf: 'white', type: 'bandpass', f: 2600 + 800 * e.seed, q: 0.6, a: 0.012, d: 0.11, g: g * 0.55, pan: e.pan, m: e.m }); burst(t + 0.04, { buf: 'pink', type: 'bandpass', f: 1500, q: 0.8, a: 0.01, d: 0.08, g: g * 0.35, pan: e.pan, m: e.m }); },
-    stone: (t, g, e) => { burst(t, { buf: 'white', type: 'bandpass', f: 1300, q: 1.2, d: 0.025, g: g * 0.8, pan: e.pan, m: e.m }); tone(t, { f0: 420, f1: 300, dur: 0.04, g: g * 0.25, pan: e.pan, m: e.m }); },
+    stone: (t, g, e) => { burst(t, { buf: 'white', type: 'bandpass', f: 1300, q: 1.2, a: 0.004, d: 0.03, g: g * 0.8, pan: e.pan, m: e.m }); tone(t, { f0: 420, f1: 300, dur: 0.04, g: g * 0.25, pan: e.pan, m: e.m }); },
     snow: (t, g, e) => { for (let k = 0; k < 7; k += 1) burst(t + k * 0.017 + 0.01 * rand(), { buf: 'white', type: 'bandpass', f: 1500 + 2500 * rand(), q: 1.5, d: 0.012, g: g * 0.45, pan: e.pan, m: e.m }); },
   };
   const ONE = {
-    bird: (e) => SONGS[e.song % SONGS.length](e.t, { ...e, g: e.g * dB(LEVEL.bird) }),
+    bird: (e) => SONGS[e.song % SONGS.length](e.t, { ...e, g: e.g * dB(LEVEL.bird) * (e.dawn ? dB(-2) : 1) }),
     // cu gáy (spotted dove): a soft breathy 'cúc cu… cù' low in the throat
     coo: (e) => { const g = e.g * dB(LEVEL.coo); const b = 480 + 60 * pick(e.seed, 1); for (const [at, d, r0, r1] of [[0, 0.22, 1, 1.12], [0.34, 0.46, 1.1, 0.98], [1.0, 0.3, 1.02, 0.86]]) voice(e.t + at, { type: 'triangle', path: [[0, b * r0], [d * 0.4, b * (r0 + r1) / 2 * 1.04], [d, b * r1]], dur: d, a: 0.06, rel: d * 0.5, g, pan: e.pan, m: e.m, harm: [[1, 1], [2, 0.15]], formants: [{ f: [[0, 600]], q: 1.2, g: 1 }], breath: 0.25 }); },
     // ếch đồng (a paddy frog): 'ộp ộp': a croak is a fast train of pulses (a low buzz) through the throat's resonance,
@@ -455,9 +455,9 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
       const f = 95 + 40 * pick(e.seed, 2); const reso = 520 + 260 * pick(e.seed, 4);
       for (let k = 0; k < 2 + Math.floor(pick(e.seed, 5) * 2); k += 1) voice(e.t + k * (0.32 + 0.1 * pick(e.seed, 6)), { type: 'sawtooth', path: [[0, f * 1.15], [0.05, f], [0.17, f * 0.88]], dur: 0.17, a: 0.01, rel: 0.08, g, pan: e.pan, m: e.m, am: [f * 0.5, 0.9], formants: [{ f: [[0, reso], [0.17, reso * 0.85]], q: 6, g: 1.4 }, { f: [[0, reso * 2.3]], q: 5, g: 0.4 }] });
     },
-    drop: (e) => { const g = e.g * dB(LEVEL.drop); if (e.roof) burst(e.t, { buf: 'brown', type: 'lowpass', f: 1100, q: 1, d: 0.04, g, pan: e.pan }); else burst(e.t, { buf: 'white', type: 'bandpass', f: 2500 + 2500 * e.seed, q: 1.4, d: 0.015, g: g * 0.8, pan: e.pan }); },
-    crackle: (e) => { const g = e.g * dB(LEVEL.crackle); burst(e.t, { buf: 'white', type: 'highpass', f: e.big ? 900 : 1800, q: 0.7, a: 0.0008, d: e.big ? 0.03 : 0.008, g: e.big ? g * 1.3 : g, pan: e.pan, m: e.m }); },
-    bubble: (e) => tone(e.t, { f0: e.f, f1: e.f * 1.7, dur: 0.03, a: 0.002, g: e.g * dB(LEVEL.bubble), pan: e.pan, m: e.m }),
+    drop: (e) => { const g = e.g * dB(LEVEL.drop); if (e.roof) burst(e.t, { buf: 'brown', type: 'lowpass', f: 1100, q: 1, a: 0.004, d: 0.045, g, pan: e.pan }); else burst(e.t, { buf: 'white', type: 'bandpass', f: 2500 + 2500 * e.seed, q: 1.4, a: 0.004, d: 0.02, g: g * 0.8, pan: e.pan }); },
+    crackle: (e) => { const g = e.g * dB(LEVEL.crackle); burst(e.t, { buf: 'white', type: 'highpass', f: e.big ? 900 : 1500, q: 0.6, a: 0.004, d: e.big ? 0.035 : 0.012, g: e.big ? g * 1.3 : g, pan: e.pan, m: e.m }); },
+    bubble: (e) => tone(e.t, { f0: e.f, f1: e.f * 1.7, dur: 0.04, a: 0.005, g: e.g * dB(LEVEL.bubble), pan: e.pan, m: e.m }),
     splash: (e) => { tone(e.t, { f0: e.f, f1: e.f * 1.5, dur: 0.025, a: 0.002, g: e.g * dB(LEVEL.splash), pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2200, q: 0.8, d: 0.04, g: e.g * dB(LEVEL.splash) * 0.7, pan: e.pan, m: e.m }); },
     knock: (e) => { const g = e.g * dB(LEVEL.knock); tone(e.t, { type: 'triangle', f0: 230, f1: 150, dur: 0.07, a: 0.001, g, pan: e.pan, m: e.m }); burst(e.t, { buf: 'white', type: 'bandpass', f: 2400, q: 1.2, a: 0.0005, d: 0.01, g: g * 0.5, pan: e.pan, m: e.m }); },
     step: (e) => { const g = e.g * dB(LEVEL.step); (STEP[e.surface] || STEP.grass)(e.t, g, e); if (e.wet > 0.3 && e.surface === 'grass') burst(e.t + 0.02, { buf: 'white', type: 'bandpass', f: 900, q: 2, d: 0.05, g: g * 0.3 * e.wet, pan: e.pan, m: e.m }); },
