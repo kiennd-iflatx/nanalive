@@ -1,4 +1,4 @@
-keys: nhà, căn nhà, cabin, house, home, phòng, giường, bếp, kitchen, bed
+keys: nhà, căn nhà, house, home, phòng, giường, bếp, kitchen, bed, sân, yard
 priority: 5
 ---
-Nana's home is a small wooden cabin with a porch, a tiny kitchen corner with a pot and a kettle, a bed by the window, a bookshelf and a diary on the table. Outside: a hen coop, a vegetable patch and a path to the zoo.
+Nana lives in a cosy house with a big yard: kitchen with a stove and counter, a bed by the window, a bookshelf, a diary desk, a porch with a rocking chair. Outside: a vegetable patch, wheat field, well, pond with a jetty and ducks, a play area, a windmill, a beehive, a hen coop and the farm animals.

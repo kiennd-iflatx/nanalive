@@ -6,6 +6,7 @@
 // what she can do instead). Everything else (real questions, chatter) goes on to the model as before.
 // Matching is done on the line without its accents too, so teencode works ("an com chua", "nana oiii").
 import { normalize } from '../util.js';
+import { petsAnswer } from './home-facts.js';
 
 /** The line lower-case without accents (đ -> d), spaces squeezed. */
 export const plain = (s) => normalize(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
@@ -56,6 +57,7 @@ export function understand(text) {
   if (has(p, W('may tuoi|bao nhieu tuoi|nhieu tuoi|how old|tuoi gi'))) return { kind: 'fact', what: 'age' };
   if (has(p, W('nguoi yeu|ny chua|co ny|boyfriend|girlfriend|crush'))) return { kind: 'fact', what: 'love' };
   if (has(p, W('nha o dau|song o dau|o dau vay|o dau the|que o dau|where do you live|where are you'))) return { kind: 'fact', what: 'home' };
+  if (has(p, W('thu cung|nhung con gi|co con gi|con gi o nha|con vat|dong vat|nuoi (con|cho|meo)|co (nuoi )?(cho|cun|meo|shiba)|nha co (cho|meo|cun)|pet|pets|your pet|do you have a (dog|cat)|co thu'))) return { kind: 'fact', what: 'pets', p };
   if (has(p, W('an com chua|an chua|an gi chua|an sang chua|an trua chua|an toi chua|da an|have you eaten'))) return { kind: 'fact', what: 'ate' };
   if (has(p, W('sdt|so dien thoai|so dt|zalo|facebook|fb|insta|instagram|tiktok|phone number|email'))) return { kind: 'fact', what: 'contact' };
   if (has(p, W('ten gi|ten la gi|your name|ban ten'))) return { kind: 'fact', what: 'name' };
@@ -95,11 +97,12 @@ const LINES = {
   doingNone: ['Nana đang nghĩ xem làm gì tiếp nè {who}.'],
   doingEn: ['I\'m {doingEn}, {who}!'],
   age: ['Nana không đếm tuổi đâu {who}, mỗi mùa hoa nở là thêm một mùa vui thôi hihi.'],
-  home: ['Nhà Nana là căn nhà gỗ nhỏ này nè {who}, có vườn rau, đàn gà với bé mèo.'],
-  love: ['Nana chưa có đâu {who}, có đàn gà với bé mèo là vui rồi hihi.'],
+  home: ['Nhà Nana là căn nhà gỗ với cái sân rộng này nè {who}, có vườn rau, ao vịt, đàn gà, bé mèo với bé chó.'],
+  pets: ['{pets}'],
+  love: ['Nana chưa có đâu {who}, có bé mèo, bé chó với đàn gà là vui rồi hihi.'],
   ateYes: ['Nana ăn rồi nè {who}, còn bạn ăn chưa?'],
   ateNot: ['Chưa nè {who}, lát nữa Nana nấu ăn á. Bạn ăn chưa?'],
-  contact: ['Nana không có điện thoại đâu {who}, ở đây chỉ có gà với mèo thôi hihi.'],
+  contact: ['Nana không có điện thoại đâu {who}, ở đây chỉ có mèo, chó với gà thôi hihi.'],
   name: ['Nana nè {who}~'],
   call: ['Dạ, Nana nghe nè {who}~', 'Ơi, Nana đây nè {who}!'],
   cant: ['Ở nhà Nana không có cái đó á {who}, hay Nana {alt} nha?', 'Cái đó Nana chưa làm được ở đây đâu {who}, Nana {alt} nha~'],
@@ -111,7 +114,7 @@ const LINES = {
  */
 export function quickReply(u, ctx, rand = Math.random) {
   const en = ctx.lang === 'en';
-  const v = { who: ctx.who, doing: ctx.doing || 'nghỉ ngơi', doingEn: ctx.doingEn || 'taking it easy', clock: clock(ctx.hour ?? 12), clockEn: clockEn(ctx.hour ?? 12), part: partOf(ctx.hour ?? 12), alt: u.alt || 'pha trà' };
+  const v = { who: ctx.who, doing: ctx.doing || 'nghỉ ngơi', doingEn: ctx.doingEn || 'taking it easy', clock: clock(ctx.hour ?? 12), clockEn: clockEn(ctx.hour ?? 12), part: partOf(ctx.hour ?? 12), alt: u.alt || 'pha trà', pets: petsAnswer(u.p || '', ctx.who) };
   const k = (key) => (en && LINES[`${key}En`] ? `${key}En` : key);
   // (brain-lines) ctx.choose(key, lines, fill): the layer's pick (its bank first, not said in the last 2 hours)
   const say = (key) => (ctx.choose ? ctx.choose(k(key), LINES[k(key)], (x) => fill(x, v)) : fill(pick(LINES[k(key)], rand), v));
@@ -128,7 +131,7 @@ export function quickReply(u, ctx, rand = Math.random) {
     case 'insult': return { face: null, line: null };
     case 'fact': {
       const w = String(ctx.weather || '');
-      const key = { time: 'time', age: 'age', home: 'home', love: 'love', contact: 'contact', name: 'name' }[u.what]
+      const key = { time: 'time', age: 'age', home: 'home', pets: 'pets', love: 'love', contact: 'contact', name: 'name' }[u.what]
         || (u.what === 'weather' ? (/rain|mưa|storm/i.test(w) ? 'weatherRain' : /snow|tuyết/i.test(w) ? 'weatherSnow' : 'weatherClear')
           : u.what === 'doing' ? (ctx.doing ? 'doing' : 'doingNone')
             : u.what === 'ate' ? (ctx.ate ? 'ateYes' : 'ateNot') : 'call');

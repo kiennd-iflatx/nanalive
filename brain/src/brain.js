@@ -9,6 +9,7 @@ import { Memory } from './memory.js';
 import { Safety } from './safety.js';
 import { CostMeter } from './cost.js';
 import { loadLore, matchLore } from './lore.js';
+import { homeLore } from './bt/home-facts.js';
 import { loadCatalog, chooseTrack, trackUrl } from './music.js';
 import { validateCommands, SayLimiter, TAB_OPS } from './commands.js';
 import { parseTabMessage, makeCmd, OPTIONAL_OPS } from './protocol.js';
@@ -28,7 +29,7 @@ export class Brain {
     const data = cfg.paths.data;
     this.dataDir = data;
     this.tracks = loadCatalog(cfg.paths.music);
-    this.lore = loadLore(path.join(cfg.paths.persona, 'lore'));
+    this.lore = [...loadLore(path.join(cfg.paths.persona, 'lore')), ...homeLore()];
     this.safety = new Safety(cfg);
     this.mock = new MockMind(cfg, { seed });
     this.mind = mind || this.mock;

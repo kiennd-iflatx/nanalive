@@ -3,6 +3,7 @@
 // (changes rarely), then the per-turn message (situation, lore, events, chat).
 import fs from 'node:fs';
 import path from 'node:path';
+import { homeSummary } from '../bt/home-facts.js';
 
 const nullable = (t) => ({ anyOf: [{ type: t }, { type: 'null' }] });
 
@@ -229,7 +230,7 @@ export function fixedSystem(cfg, tracks) {
   return [
     'You are the mind of Nana, a character who lives in a browser game and is shown on a chill live stream.',
     'Each turn you get the situation and new events, and you decide what Nana does next. Reply with JSON only.',
-    '', persona.trim(), '', rules.trim(), '', skillsText(cfg, tracks),
+    '', persona.trim(), '', '# Her home (true facts; answer from them, never deny a listed animal or place)', homeSummary(), '', rules.trim(), '', skillsText(cfg, tracks),
   ].join('\n');
 }
 
