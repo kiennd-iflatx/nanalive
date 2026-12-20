@@ -759,11 +759,104 @@ export function createDirector(o = {}) {
     if (cur.world) { if (cur.pose.cutAt) { cur.pose.cutAt.x = P.x; cur.pose.cutAt.z = P.z; } }
     else if (cur.pose0 && cur.pose0.pos) cur.pose0 = { ...cur.pose0, pos: at(cur.pose0.pos, 1) };
   }
+  /**
+   * (owner 20/12, live 18:46: mid-ride the rider and the dog left the frame, the camera lagging behind) On the dog's back
+   * every shot (the FOLLOW, a wide, the ride's world beat) is a tracking shot: the lens rides with them (no lag in
+   * position: it is placed from where they are NOW), at their side / front three-quarter (RIDE.rel from the running way, never
+   * their backs), RIDE.dist off, the dog's back + ~1 m high; the aim leads them by RIDE.lead m in the running way (room
+   * ahead); the way the lens swings round them follows their turns at a rate matched to the dog's speed. Checked 5 times a
+   * second (now and RIDE.ahead s on): the lens in a thing, under the ground, the line to her hidden -> another side / distance
+   * (a cut). The subject's screen box out of the frame for over RIDE.outSec -> a cut to a new angle.
+   */
+  const RIDE = { rel: [55, 105], relDefault: 80, dist: [3.4, 4.8], distDefault: 4.1, up: [0.35, 0.9], upDefault: 0.6, lead: 0.7, fov: [34, 44], ahead: 0.6, checkSec: 0.2, outSec: 0.5, room: 0.35 };
+  let rideCut = null;
+  /** The points that must stay in the frame on the ride: her box and the dog under her (its nose and tail along the run). */
+  function ridePoints(n, u) {
+    const out = [];
+    const b = n.box; if (b) for (let k = 0; k < 8; k += 1) out.push({ x: k & 1 ? b.max.x : b.min.x, y: k & 2 ? b.max.y : b.min.y, z: k & 4 ? b.max.z : b.min.z });
+    const m = n.mount || n; for (const s of [-0.55, 0.55]) out.push({ x: m.x + u.x * s, y: (m.y || 0) + 0.05, z: m.z + u.z * s });
+    return out;
+  }
+  function rideTrack(st, dt) {
+    const n = st.nana;
+    if (!SCRIPT || !n.riding || cur.subject !== 'nana' || (cur.world && cur.world !== 'dogRide')) { if (cur) cur.rt = null; return false; }
+    const b = n.box, C = b ? { x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 } : { x: n.x, y: n.y + 0.7, z: n.z };
+    const fresh = !cur.rt;
+    const rt = cur.rt || (cur.rt = { vx: 0, vz: 0, last: null, u: null, outT: 0, checkAt: 0, cy: C.y });
+    // the run's velocity (smoothed over ~0.2 s) and way; before it moves: the way of its path, else her heading
+    if (rt.last && dt > 0) { const k = easeK(5, dt); rt.vx += ((C.x - rt.last.x) / dt - rt.vx) * k; rt.vz += ((C.z - rt.last.z) / dt - rt.vz) * k; }
+    rt.last = { x: C.x, z: C.z };
+    const speed = Math.hypot(rt.vx, rt.vz);
+    let want = speed > 0.3 ? { x: rt.vx / speed, z: rt.vz / speed } : null;
+    if (!want && Array.isArray(n.path) && n.path.length) { const q = n.path[0], l = Math.hypot(q.x - C.x, q.z - C.z); if (l > 0.2) want = { x: (q.x - C.x) / l, z: (q.z - C.z) / l }; }
+    if (!want) want = forwardOf(n.walkHeading != null ? n.walkHeading : n.heading || 0);
+    // the way the lens keeps: turned toward the run's way at a rate matched to its speed (a quick turn of a fast dog, quickly)
+    if (!rt.u) rt.u = want;
+    else { const a0 = Math.atan2(rt.u.z, rt.u.x), a1 = Math.atan2(want.z, want.x), a = a0 + wrap(a1 - a0) * easeK(Math.max(1.2, 0.9 * speed), dt); rt.u = { x: Math.cos(a), z: Math.sin(a) }; }
+    rt.cy += (C.y - rt.cy) * easeK(3, dt); // (her height eased: the dog's bob is no shake of the picture)
+    const u = rt.u, at = (o, Cn = C) => { const a = Math.atan2(u.z, u.x) + o.side * o.rel * Math.PI / 180; return { x: Cn.x + Math.cos(a) * o.dist, y: rt.cy + o.up, z: Cn.z + Math.sin(a) * o.dist }; };
+    const aimOf = (Cn = C) => ({ x: Cn.x + u.x * RIDE.lead, y: rt.cy - 0.05, z: Cn.z + u.z * RIDE.lead });
+    const bad = (o) => {
+      const now = at(o), soon = (k) => at(o, { x: C.x + rt.vx * RIDE.ahead * k, z: C.z + rt.vz * RIDE.ahead * k });
+      for (const P of [now, soon(0.5), soon(1)]) {
+        if (typeof st.groundAt === 'function' && P.y < st.groundAt(P.x, P.z) + (R.groundClear != null ? R.groundClear : 0.3)) return 'ground';
+        if (banned.some(q => q.until > T && Math.hypot(q.x - P.x, q.y - P.y, q.z - P.z) < 0.6)) return 'banned';
+        if (sightOn(st) && typeof sight.near === 'function' && sight.near(P, RIDE.room)) return 'lens';
+      }
+      if (sightOn(st) && blockedShare(now, n, sight, [], ['nana']) > 0.34) return 'hidden';
+      return null;
+    };
+    // the ways tried when the one held is bad: nearer / farther, the other side, more from the front, higher
+    const tries = (o) => {
+      const list = [o, { ...o, dist: RIDE.dist[0] }, { ...o, dist: RIDE.dist[1] }, { ...o, up: RIDE.up[1] }, { ...o, rel: RIDE.rel[0] }, { ...o, rel: RIDE.rel[1] }];
+      return list.concat(list.map(q => ({ ...q, side: -q.side })));
+    };
+    if (fresh) {
+      // the shot as picked: its side and distance kept within the ride's (never their backs, never a close-up)
+      const P = cur.pose.pos, a = Math.atan2(P.z - C.z, P.x - C.x) - Math.atan2(u.z, u.x), r = wrap(a) * 180 / Math.PI;
+      const o = { side: r < 0 ? -1 : 1, rel: Math.max(RIDE.rel[0], Math.min(RIDE.rel[1], Math.abs(r))), dist: Math.max(RIDE.dist[0], Math.min(RIDE.dist[1], Math.hypot(P.x - C.x, P.z - C.z))), up: Math.max(RIDE.up[0], Math.min(RIDE.up[1], P.y - C.y)) };
+      rt.o = tries(o).find(q => !bad(q)) || tries({ ...o, rel: RIDE.relDefault, dist: RIDE.distDefault, up: RIDE.upDefault }).find(q => !bad(q)) || o;
+      rt.goal = { ...rt.o }; rt.checkAt = T + RIDE.checkSec;
+      cur.pose.fov = Math.max(RIDE.fov[0], Math.min(RIDE.fov[1], cur.pose.fov || 38));
+    } else if (T >= rt.checkAt) {
+      rt.checkAt = T + RIDE.checkSec;
+      if (bad(rt.goal)) {
+        const q = tries(rt.goal).find(o => !bad(o));
+        if (q && q.side === rt.goal.side) rt.goal = q; // (the same side: eased there)
+        else if (q) { rt.o = { ...q }; rt.goal = { ...q }; rideCutNow('ride-side', st); } // (the other side: a cut, never a sweep across their way)
+      }
+    }
+    // eased toward the goal (a nearer / farther / higher way on the same side)
+    const k = easeK(2, dt); for (const key of ['rel', 'dist', 'up']) rt.o[key] += (rt.goal[key] - rt.o[key]) * k;
+    cur.pose.pos = at(rt.o); cur.pose.target = aimOf();
+    // (the eased way itself near a thing between two checks: another way at once, a cut)
+    if (!fresh && sightOn(st) && typeof sight.near === 'function' && sight.near(cur.pose.pos, 0.2)) {
+      const q = tries(rt.goal).find(o => !bad(o));
+      if (q) { rt.o = { ...q }; rt.goal = { ...q }; cur.pose.pos = at(rt.o); cur.pose.target = aimOf(); rideCutNow('ride-lens', st); }
+    }
+    if (cur.pose.cutAt) { cur.pose.cutAt.x = cur.pose.pos.x; cur.pose.cutAt.z = cur.pose.pos.z; }
+    // out of the frame (any point of her or the dog) for over outSec: a new angle at once
+    const pts = ridePoints(n, u), out = pts.some(p => { const s = project(cur.pose, p, aspect); return s.behind || Math.abs(s.x) > 1 || Math.abs(s.y) > 1; });
+    rt.outT = out ? rt.outT + dt : 0;
+    if (rt.outT > RIDE.outSec) {
+      const o = { side: -rt.o.side, rel: RIDE.relDefault, dist: RIDE.dist[1], up: RIDE.upDefault };
+      const q = tries(o).find(x => !bad(x)) || o; rt.o = { ...q }; rt.goal = { ...q }; rt.outT = 0;
+      cur.pose.pos = at(rt.o); cur.pose.target = aimOf(); cur.pose.fov = RIDE.fov[1];
+      stats.rideLost = (stats.rideLost || 0) + 1; rideCutNow('ride-lost', st);
+    }
+    return true;
+  }
+  /** A cut made by the ride's tracking (another side): logged and sent as a cut on this tick. */
+  function rideCutNow(reason, st) {
+    stats.rideCuts = (stats.rideCuts || 0) + 1; lastCutT = T;
+    rideCut = entry({ from: cur.type, to: cur.type, subject: 'nana', reason, transition: 'cut' });
+  }
   /** Keep the current shot's camera moving as its shot moves (pan, push, track). */
   function move(st, dt) {
     if (!cur) return;
     const spec = cur.spec || S[cur.type], subj = personById(st, cur.subject) || st.nana;
     if (cur.type === 'EST' && st.indoor && !SCRIPT) return; // the dollhouse frame stays on the room
+    if (rideTrack(st, dt)) return; // (dog ride: every shot tracks the rider and the dog)
     swayLens(dt);
     holdDrift(st, dt, subj, spec); // (every held shot, a world beat too, moves a little: R.holdDrift)
     if (cur.world) return; // (a world beat holds its own frame: the chimney, the line, the night home's pictures)
@@ -1041,6 +1134,7 @@ export function createDirector(o = {}) {
       if (pendingRow) { row = pendingRow; cutNow = !!pendingCut; pendingRow = null; pendingCut = false; }
       else orbit(st, dt);
       move(st, dt);
+      if (rideCut) { if (!row) { row = rideCut; cutNow = true; } rideCut = null; } // (the ride's tracking cut to another side)
       return output(row, cutNow);
     }
     if (!locked && quiet && gapOK && T >= retryAt) {
@@ -1458,7 +1552,7 @@ export function createDirector(o = {}) {
     log,
     stats() {
       const L = stats.lengths;
-      return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
+      return { insertWhy: stats.insertWhy ? { ...stats.insertWhy } : null, rideCuts: stats.rideCuts || 0, rideLost: stats.rideLost || 0, pinned: stats.pinned || 0, cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
         ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops, orbitWhy: { ...orbitWhy }, lensIn: stats.lensIn || 0, recuts: stats.recuts || 0 } : {}) };

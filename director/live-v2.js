@@ -146,6 +146,8 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
     id: 'nana', x: p.x, y: p.y, z: p.z, heading: shape.heading != null ? shape.heading : toGameHeading(n.heading),
     height: Math.max(0.5, h),
     act: act || null, moving: !!n.walk || !!n.riding, riding: !!n.riding, talking: !!talking, lying, ...shape,
+    // (the dog under her on the ride: the camera keeps it in the frame too, core.js rideTrack)
+    ...(n.riding && stage.animals && stage.animals.dog ? { mount: pt(stage.animals.dog.object3d.position) } : {}),
     // where her walk goes (the corners of her path, then the goal): the camera of a walk sees her along it; on the dog's back
     // (owner 20/12) the dog's run is her walk: the director's walk shots (FOLLOW, the tracking wide) keep the two in frame
     ...(n.walk && Array.isArray(n.walk.points) ? { path: n.walk.points.map((q) => ({ x: q.x, z: q.z })) } : n.riding && Array.isArray(n.riding.points) && n.riding.points.length ? { path: [rideAhead(p, n.riding.points[0])] } : {}),
