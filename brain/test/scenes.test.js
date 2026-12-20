@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { mkTmp } from '../src/util.js';
 import { makeSim, CostedMind } from '../src/scene/sim.js';
 import { parseRequest, classify, RequestQueue } from '../src/scene/attention.js';
 import { validatePlan, Planner, sceneSignature, topicIsFit } from '../src/scene/planner.js';
@@ -85,7 +86,7 @@ test('music by the scene mood: a tag is a hint for the next pick (music.tags in 
 });
 
 test('knowledge: the planner looks a recipe up once (web search), keeps it, and swaps a dish not fit for all ages', async () => {
-  const cfg = tmpCfg({ knowledgeDir: fs.mkdtempSync(path.join(path.dirname(tmpCfg().paths.data), 'nana-k-')) });
+  const cfg = tmpCfg({ knowledgeDir: mkTmp('nana-k-') });
   let research = 0;
   let plans = 0;
   const mind = {

@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog, selectTrack, trackVolume, MusicPlayer, SCENES } from '../src/music.js';
-import { seededRandom } from '../src/util.js';
+import { seededRandom, mkTmp } from '../src/util.js';
 import { tmpCfg } from './helpers.js';
 
 const MUSIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../music');
@@ -111,7 +111,7 @@ test('the player: change only at song end, silence break after 2-4 songs for 3-8
 });
 
 test('catalog table: a new row is picked up (columns by header), a missing mp3 is skipped', () => {
-  const dir = fs.mkdtempSync(path.join(path.dirname(cfg.paths.data), 'nana-m-'));
+  const dir = mkTmp('nana-m-');
   fs.writeFileSync(path.join(dir, 'catalog.md'), '| File | Title | Set | Scenes | E | LUFS | Dur | Fav |\n|---|---|---|---|---|---|---|---|\n| a.mp3 | A | s1 | rain night | 1 | -18.5 | 2:30 | 1 |\n| b.mp3 | B | s2 | day | 2 | -12 | 1:05:00 | |\n');
   fs.writeFileSync(path.join(dir, 'a.mp3'), 'x');
   const t = loadCatalog(dir);

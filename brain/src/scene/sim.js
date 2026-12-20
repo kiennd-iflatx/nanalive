@@ -9,6 +9,7 @@ import { loadConfig } from '../config.js';
 import { Brain } from '../brain.js';
 import { MockMind } from '../mind/mock.js';
 import { gameHourAt } from '../bt/clock.js';
+import { mkTmp } from '../util.js';
 
 // Rough sizes of real calls (Sonnet 5.5), pessimistic: the cache is written again on every plan (5 min TTL).
 export const EST_USAGE = {
@@ -51,7 +52,7 @@ export class CostedMind {
 export { gameHourAt };
 
 export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear', season = null, unknownOps = [] } = {}) {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));
+  const data = mkTmp('nana-scene-');
   const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, live: { enabled: false }, ...cfgOverrides }); // (live content off in the sims unless a test asks: cfgOverrides.live)
   let t = start;
   const now = () => t;

@@ -9,10 +9,10 @@ import path from 'node:path';
 import { loadConfig } from './config.js';
 import { Brain } from './brain.js';
 import { MockMind } from './mind/mock.js';
-import { readJsonl } from './util.js';
+import { readJsonl, mkTmp } from './util.js';
 
 export async function replay(lines, { cfgOverrides = {}, tailSec = 60, autoDone = true, seed = 7, dataDir = null, start = Date.UTC(2026, 11, 19, 3, 0, 0) } = {}) {
-  const data = dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'nana-replay-'));
+  const data = dataDir || mkTmp('nana-replay-');
   const cfg = loadConfig(undefined, { ...cfgOverrides, dataDir: data });
   let t = start;
   const now = () => t;

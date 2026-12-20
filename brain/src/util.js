@@ -1,6 +1,16 @@
 // Small shared helpers: JSON-lines files, day stamps, language guess, seeded random.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+
+// A temp dir that is removed when the process ends (tests and sims run in their own process; also on a failed run).
+const tmpMade = [];
+export function mkTmp(prefix) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  if (!tmpMade.length) process.on('exit', () => { for (const x of tmpMade) { try { fs.rmSync(x, { recursive: true, force: true }); } catch { /* gone */ } } });
+  tmpMade.push(d);
+  return d;
+}
 
 export function ensureDir(dir) { fs.mkdirSync(dir, { recursive: true }); }
 

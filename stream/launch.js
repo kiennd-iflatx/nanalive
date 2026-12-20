@@ -139,9 +139,25 @@ class Cdp {
   close() { try { this.ws.close(); } catch { /* closed */ } }
 }
 
+// Old Chrome profiles of this launcher (a killed run leaves one, ~100 MB each): delete those no running process uses.
+function sweepStaleProfiles() {
+  const used = [];
+  try { for (const pid of fs.readdirSync('/proc')) if (/^\d+$/.test(pid)) { try { used.push(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8')); } catch { /* gone */ } } } catch { return; }
+  const all = used.join('\0');
+  let n = 0;
+  for (const d of fs.readdirSync(os.tmpdir())) {
+    if (!d.startsWith('nana-chrome-')) continue;
+    const dir = path.join(os.tmpdir(), d);
+    if (all.includes(`--user-data-dir=${dir}`)) continue; // in use: never touch
+    try { fs.rmSync(dir, { recursive: true, force: true }); n++; } catch { /* busy */ }
+  }
+  if (n) log(`removed ${n} stale chrome profile(s)`);
+}
+
 // ── Chrome ────────────────────────────────────────────────────
 async function runChrome(login) {
   const [w, h] = cfg.size;
+  sweepStaleProfiles();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-chrome-'));
   const args = [
     '--headless=new', `--remote-debugging-port=${cfg.ports.cdp}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`,
@@ -206,6 +222,7 @@ let activeSink = '';
 async function runX11(login) {
   const [w, h] = cfg.size;
   const disp = `:${cfg.display}`;
+  sweepStaleProfiles();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-chrome-'));
   const mine = [];
   let dead = '';
