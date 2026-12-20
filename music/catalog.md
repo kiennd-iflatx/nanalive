@@ -15,3 +15,36 @@ Tải 19-12 từ suno.com/me (gói Free: hết lượt tải sau 7 bản). Tất
 Cột **Không khí** (êm / mưa / đêm / sáng vui / tập trung) do lớp diễn dùng để chọn nhạc theo không khí của việc (`src/music.js` moodTags). Chưa có bài nào thật sự "sáng vui": tạm dùng bản staccato số 4.
 
 Chưa tải (hết lượt): Rain on the Paper Window bản 6, Voice in the Mountain Mist bản 2, Mother's Lullaby by the River ×2 (ru kiểu Việt: đàn bầu, sáo trúc, nữ hum như mẹ ru — hợp ru thú ngủ, ngồi bờ sông), Drifting Into Moonlight Sleep bản 2–3.
+
+## Kế hoạch tạo nhạc mới (chốt với chủ nhân 20-12)
+
+Suno v6.1, gói Pro, workspace **RelaxingOK**. Đa dạng nhiều thể loại, không chọn 1 style. Không cần chỉ tập trung nhạc ngủ:
+bài ngày/chiều được có cao trào (build → climax → lắng), trống tay nhẹ được; chỉ bộ khuya (22h–5h) giữ êm phẳng.
+Luôn: không lời (chỉ ngân/hum nữ nếu có), không jazz, không EDM/rap/trap/distortion/heavy drums; bỏ cello, koto.
+
+| # | Thể loại | Nhạc cụ chính | Hợp lúc |
+|---|---|---|---|
+| 1 | Celtic pastoral / Celtic folk | harp, tin whistle, đàn dây nhẹ, bodhran nhẹ khi build | sáng, vườn |
+| 2 | Japanese ambient | harp, shakuhachi, chuông chùa xa, nữ ngân | mọi lúc |
+| 3 | Cottage piano | piano mộc kiểu phim hoạt hình, ấm | cả ngày |
+| 4 | Fingerstyle folk | guitar nylon, ấm, chậm | trưa, bếp |
+| 5 | Kalimba / music box | kalimba, marimba mềm, glockenspiel | sáng, tuyết |
+| 6 | Nordic folk ambient | sáo gỗ, đàn dây trầm, nữ ngân xa | chiều, tuyết |
+| 7 | Handpan ambient | handpan, pad ấm | chiều, hoàng hôn |
+| 8 | Felt piano + mưa | felt piano, tiếng mưa nền | mưa, đêm |
+| 9 | Slack-key Hawaii | guitar mộc, ukulele rất nhẹ | trưa nắng |
+| 10 | Drone ngủ sâu (bộ khuya, giữ phẳng) | pad, gió, harp thưa | khuya |
+
+**Cài đặt Suno:** Advanced · Duration **Custom 6:00** (tối đa; thực tế ra 4:27–5:08) · ô lời chỉ thẻ cấu trúc:
+`[Intro] [Instrumental] [Verse] … [Build] [Climax] [Interlude] … [Calm] [Outro] [Fade Out] [End]` (thêm đoạn không làm bài dài hơn) ·
+Exclude: `vocals, EDM, synth lead, distortion, rap, trap, heavy drums, jazz, cello, koto` (bộ khuya thêm `drums, percussion, loud climax`).
+Gõ prompt bằng tay hay rớt chữ → đặt giá trị ô thẳng (form_input), rồi đọc lại.
+
+**Mẫu prompt có cao trào (bài thử "Green Hills Rising", 4:27/4:28, chủ nhân: "tạm được"):**
+> Celtic folk, cinematic and heartfelt, Celtic harp arpeggios, tin whistle lead with a memorable melody, warm soft strings, light hand drum and bodhran entering in the build, emotional build to a soaring but gentle climax with full strings, then settles back to calm harp, green hills at sunrise, hopeful and warm, 76 BPM, instrumental
+
+Bài thử êm phẳng "Meadow Long Test" (4:35/5:08): chủ nhân thấy "bình bình, chưa cao trào".
+
+**Tải về:** Pro = 20 bài/tháng (MP3 + WAV cùng bài = 1 lượt; tải lại không mất lượt), lượt mới ngày 20 mỗi tháng (tới 20-1-27).
+File phát trên web bị mã hoá → không lấy trực tiếp. Studio (xuất không giới hạn) chỉ Premier; Pro mở Studio chỉ "Preview / Upgrade to edit".
+Cách làm: tạo nhiều, chủ nhân nghe chọn 20 bài hay nhất/tháng, tải WAV. 38 bài cũ (17 prompt ×2 + 2 bài thử ×2) để nguyên trên Suno, chưa tải.
