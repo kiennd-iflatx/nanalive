@@ -27,39 +27,28 @@ input{min-width:0;padding:10px;border:2px solid #7a5230;border-radius:8px;font:1
 button{flex:none;padding:10px 14px;border:2px solid #4d6b2a;border-radius:8px;background:#6f9a3a;color:#fff;font-weight:700;cursor:pointer}
 ul:empty{display:none}ul{list-style:none;margin:10px 0 0;padding:10px;background:#fff8ec;border-radius:8px;max-height:30vh;overflow:auto}
 li{margin:2px 0}b{color:#8a3b1a}
-</style></head><body><div class="wrap">
-<div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button></div>
+#tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:18px 28px;font-size:clamp(18px,3vw,32px);border-radius:14px}#tap.gone{display:none}
+li.nana{background:#ffe9d6;border-radius:6px;padding:2px 6px}li.nana b{color:#c2457a}li .t{color:#9a8a78;font-size:12px;margin-left:6px}
+</style><script src="/player.js"></script></head><body><div class="wrap">
+<div class="vid"><video id="v" muted autoplay playsinline controls></video><div class="off" id="off"><span id="offmsg"></span></div><button type="button" id="unm" class="gone">🔊 Bấm để bật tiếng</button><button type="button" id="tap" class="gone">▶ Bấm để xem Nana</button></div>
 <form id="f"><input id="name" value="Khách" maxlength="24"><input id="text" placeholder="Nhắn cho Nana…" maxlength="140" autocomplete="off"><button>Gửi</button></form>
 <ul id="log"></ul></div><script>
-(function () { // our own player (hls.js from /hls.min.js): no picture = a warm message in Nana's voice, retried by itself
-const v = document.getElementById('v'), off = document.getElementById('off'), msg = document.getElementById('offmsg');
-const lines = ['Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha 🕯️', 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè 📡', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé 🔥', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha ☕', 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây 🐈', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn ✨'];
-let li = Math.floor(Math.random() * lines.length); msg.textContent = lines[li];
-setInterval(function () { li = (li + 1) % lines.length; msg.textContent = lines[li]; }, 8000);
-const src = location.protocol + '//' + location.hostname + ':8888/nana/index.m3u8';
-let hls = null, last = 0, lastAt = Date.now(), timer = 0;
-function show(on) { off.classList.toggle('hide', !on); }
-function start() {
-  clearTimeout(timer); if (hls) { hls.destroy(); hls = null; }
-  if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ lowLatencyMode: true, liveSyncDuration: 3, manifestLoadingMaxRetry: 0, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
-    hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) { show(true); timer = setTimeout(start, 4000); } });
-    hls.loadSource(src); hls.attachMedia(v);
-  } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.onerror = function () { show(true); timer = setTimeout(start, 4000); }; }
-  v.play().catch(function () {});
-}
-v.addEventListener('playing', function () { show(false); });
-setInterval(function () { // frozen picture for 10 s = the stream restarted: show the message and load again
-  if (v.currentTime !== last) { last = v.currentTime; lastAt = Date.now(); return; }
-  if (Date.now() - lastAt > 10000 && !v.paused) { show(true); lastAt = Date.now(); start(); }
-}, 2000);
-const sc = document.createElement('script'); sc.src = '/hls.min.js'; sc.onload = start; sc.onerror = function () { show(true); };
-document.head.appendChild(sc);
-})();
+NanaPlayer.start({ video: document.getElementById('v'), off: document.getElementById('off'), msg: document.getElementById('offmsg'), box: document.querySelector('.vid'), tap: document.getElementById('tap') });
 const f = document.getElementById('f'), t = document.getElementById('text'), n = document.getElementById('name'), log = document.getElementById('log');
+// (interact) the chat box shows every line as it happens: the viewers' and Nana's own (GET /feed, every 800 ms)
+const mine = new Set(); let seq = 0;
+function line(who, text, cls, at) { const li = document.createElement('li'); if (cls) li.className = cls; const b = document.createElement('b'); b.textContent = who + ': '; li.append(b, text); if (at) { const s = document.createElement('span'); s.className = 't'; s.textContent = new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); li.append(s); } log.prepend(li); while (log.children.length > 80) log.lastChild.remove(); return li; }
+async function poll() {
+  try {
+    const r = await fetch('/feed?after=' + seq, { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); for (const x of j.items) { if (!mine.delete(x.seq)) line(x.who, x.text, x.kind === 'nana' ? 'nana' : '', x.at); } seq = j.seq; }
+  } catch (e) {}
+  setTimeout(poll, 800);
+}
+poll();
 f.onsubmit = async (e) => { e.preventDefault(); const text = t.value.trim(); if (!text) return; t.value = '';
-  const li = document.createElement('li'); li.innerHTML = '<b></b>'; li.firstChild.textContent = n.value + ': '; li.append(text); log.prepend(li);
-  try { const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); } catch { li.append(' (lỗi)'); } };
+  const li = line(n.value, text, '', Date.now());
+  try { const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: n.value, text }) }); if (!r.ok) li.append(' (lỗi)'); else { const j = await r.json(); if (j.seq > seq) mine.add(j.seq); } } catch { li.append(' (lỗi)'); } };
 const vv = document.getElementById('v'), unm = document.getElementById('unm');
 function chk() { unm.classList.toggle('gone', !(vv.muted && !vv.paused)); }
 unm.addEventListener('click', function () { vv.muted = false; vv.volume = 1; vv.play(); try { localStorage.setItem('nanaUnmuted', '1'); } catch (e) {} chk(); });
@@ -67,13 +56,22 @@ unm.addEventListener('click', function () { vv.muted = false; vv.volume = 1; vv.
 setInterval(chk, 1000); chk();
 </script></body></html>`;
 
-function startTestPage({ cfg, brain, log }) {
-  const port = Number(process.env.NANA_TEST_PORT || cfg.testPort || 7790);
-  if (!port) return null;
-  const srv = http.createServer((req, res) => {
+/** (interact: exported for the tests) the test page's requests: /, /player.js, /hls.min.js, GET /feed, POST /chat */
+export function testPageHandler({ brain }) {
+  return (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/test')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(TEST_PAGE); return;
+    }
+    if (req.method === 'GET' && url.pathname === '/player.js') { // (interact) the low-latency player with its phone fallbacks
+      try { res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' }); res.end(fs.readFileSync(new URL('../static/player.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/feed') { // (interact) the chat box: viewers' lines and Nana's, after a seq
+      const after = Number(url.searchParams.get('after') || 0);
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(brain.feed.since(after)));
+      return;
     }
     if (req.method === 'GET' && url.pathname === '/hls.min.js') { // vendored hls.js (Apache-2.0), no CDN
       try { res.writeHead(200, { 'content-type': 'application/javascript', 'cache-control': 'max-age=86400' }); res.end(fs.readFileSync(new URL('../static/hls.min.js', import.meta.url))); } catch { res.writeHead(404); res.end(); }
@@ -88,14 +86,22 @@ function startTestPage({ cfg, brain, log }) {
           const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
           const from = String(m.from || 'Khách').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Khách';
           if (!text) { res.writeHead(400); res.end(); return; }
-          brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, Date.now());
-          res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+          const before = brain.feed.seq;
+          brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, brain.now());
+          const mine = brain.feed.items.find((x) => x.seq > before && x.kind === 'viewer' && x.text === text);
+          res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, seq: mine ? mine.seq : null }));
         } catch { res.writeHead(400); res.end(); }
       });
       return;
     }
     res.writeHead(404); res.end();
-  });
+  };
+}
+
+function startTestPage({ cfg, brain, log }) {
+  const port = Number(process.env.NANA_TEST_PORT || cfg.testPort || 7790);
+  if (!port) return null;
+  const srv = http.createServer(testPageHandler({ brain }));
   srv.on('error', (err) => log(`test page: ${err.message}`));
   srv.listen(port, '0.0.0.0', () => log(`test page: http://<this machine>:${port}/ (video + chat)`));
   return srv;

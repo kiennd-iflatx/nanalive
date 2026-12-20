@@ -134,13 +134,14 @@ test('§5.4 crisis words while she sleeps: the fixed support line goes out at on
   assert.ok(sim.cmds(sim.now() - 60_000).some((c) => c.op === 'act' && /sleep/.test(c.name)), 'lying down again');
 });
 
-test('§5.4 ten minutes of busy chat: ≤ 3 lines a minute, ≥ 10 s apart, one answer per person / 2 min; no act > 15 s', async () => {
+test('§5.4 ten minutes of busy chat (a crowd: 6 people): ≤ 3 lines a minute, ≥ 10 s apart, one answer per person / 2 min; no act > 15 s', async () => {
   const sim = await onJob('cook-lunch', { start: new Date(2026, 11, 19, 10, 0, 0).getTime() });
   const t0 = sim.now();
   const who = ['Mây', 'Bin', 'Lan', 'Tú', 'Kha', 'Mia'];
   const texts = ['Nana đang nấu gì vậy?', 'hôm nay trời đẹp ghê', 'Nana thích con gì nhất?', 'ngon quá', 'chào Nana', 'Nana ơi ăn cơm chưa?', 'Nana múa đi'];
   for (let i = 0; i < 60; i += 1) { sim.chat(who[i % who.length], texts[i % texts.length]); await sim.advance(10_000); }
-  const lines = says(sim, t0);
+  // (interact) the first half minute is a quiet chat (1-3 people: quick answers); from the 4th person on it is a crowd
+  const lines = says(sim, t0 + 40e3);
   let perMin = 0;
   for (const l of lines) perMin = Math.max(perMin, lines.filter((x) => x.at >= l.at && x.at < l.at + 60e3).length);
   const gaps = lines.slice(1).map((l, i) => l.at - lines[i].at);

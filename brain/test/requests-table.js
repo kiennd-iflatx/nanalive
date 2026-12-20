@@ -133,8 +133,8 @@ export function faults(row, r, state) {
   const reacted = r.cmds.find((x) => x.op === 'face' && x.at - r.t0 <= 500);
   if (row.face === false && reacted) out.push(`phản ứng mặt (${reacted.name}) với lời không nên thưởng`);
   if (r.cmds.some((x) => x.op === 'face' && /angry/.test(x.name))) out.push('mặt giận');
-  const max = row.say === 'greet' ? 35 : row.say === 'batch' ? 25 : 6;
-  if (row.say === 'now' || row.say === 'greet') { if (!r.say) out.push('không trả lời'); else if (r.say.s > max) out.push(`trả lời sau ${r.say.s} s (> ${max} s)`); }
+  const max = row.say === 'greet' ? 6 : 5; // (interact: a quiet chat, one viewer: the words ≤ 5 s, the batch of 20 s is gone; a greeting ≤ 6 s)
+  if (row.say === 'now' || row.say === 'greet' || row.say === 'batch') { if (!r.say) out.push('không trả lời'); else if (r.say.s > max) out.push(`trả lời sau ${r.say.s} s (> ${max} s)`); }
   if (row.say === 'none' && r.says.length) out.push(`có lời: ${r.says[0]}`);
   if (row.say === 'once' && r.says.length > 1) out.push(`nhiều lời: ${r.says.length}`);
   if (quiet && /múa/.test(row.text)) { if (!r.says.some((s) => /lát|mỏi|mệt/.test(s))) out.push(`không từ chối vui (${r.says[0] || 'im'})`); if (newActs.some((a) => /dance/.test(a.name))) out.push('múa lại'); return out; }

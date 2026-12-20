@@ -12,6 +12,7 @@ import { loadLore, matchLore } from './lore.js';
 import { loadCatalog, chooseTrack, trackUrl } from './music.js';
 import { validateCommands, SayLimiter, TAB_OPS } from './commands.js';
 import { parseTabMessage, makeCmd, OPTIONAL_OPS } from './protocol.js';
+import { Feed } from './feed.js';
 import { MockMind } from './mind/mock.js';
 import { appendJsonl, guessLang, clip, dayStamp } from './util.js';
 import { SceneLayer } from './scene/index.js';
@@ -48,6 +49,7 @@ export class Brain {
     this.musicNow = null;
     this.lastRealAt = null;
     this.sent = []; // every command sent (for tests / replay)
+    this.feed = new Feed(); // (interact) the viewers' lines and Nana's, for the owner's page (:7790)
     this.seed = seed;
     this.memory.backup(now());
     // Brain v2 (BRAIN-V2-DEV, config bt.enabled): the acting map (behaviour trees, src/bt/). Else the scene layer
@@ -104,6 +106,7 @@ export class Brain {
     switch (ev.kind) {
       case 'chat':
         this.mood.apply('chat', now);
+        this.feed.push('viewer', ev.from, ev.text, now);
         if (this.safety.isCrisis(ev.text)) { this.onCrisis(rec, now); return; }
         this.memory.seePerson(ev.from, now);
         if (this.scenes) { this.scenes.onChat(rec, now); return; }
@@ -159,6 +162,7 @@ export class Brain {
     }
     this.sent.push(c);
     this.send(c);
+    if (op === 'say') this.feed.push('nana', 'Nana', c.text, this.now()); // (interact: her line on the owner's page at once)
     return c;
   }
 

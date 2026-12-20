@@ -26,6 +26,7 @@ import { weightedIndex } from './nodes.js';
 import { checkTrees } from './check.js';
 import { realMinUntil, phaseOf, phaseEnd } from './clock.js';
 import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
+import { Talk, knowAsk } from './talk.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -37,7 +38,8 @@ export const BT_DEFAULTS = {
   root: 'nana',
   jobsFile: 'bt-jobs.json',
   aiDecide: true,           // the next job by the model (else by code); never while she sleeps, never over budget
-  answerMaxSec: 6,          // §5.1: a model answer not back by then -> a canned line by kind; the late answer is dropped
+  answerMaxSec: 4.5,        // §5.1: a model answer not back by then -> a canned line by kind; the late answer is dropped
+                            // (interact: 4.5 s, so the words come ≤ 5 s after the line)
   chatterBatchSec: 20,
   chatterMaxLines: 8,
   chatterAnswerLines: 2,
@@ -53,9 +55,9 @@ export const BT_DEFAULTS = {
   sayGapSec: 10,
   ownGapSec: 240,           // her own lines (no chat): ≤ 1 / 4 min
   nightOwnGapSec: 120,      // late night: a whisper ≤ 1 / 2 min
-  replyKeepSec: 20,         // a reply waiting for the budget is dropped after this
-  questionGapSec: 20,       // busy chat: one question answered / 20 s
-  perPersonReplyMin: 2,     // one own answer per person / 2 min
+  replyKeepSec: 60,         // a reply waiting for the budget is dropped after this (interact: 60 s, the most a line waits)
+  questionGapSec: 20,       // a crowded chat: one question answered / 20 s (a quiet one: no gap, interact)
+  perPersonReplyMin: 2,     // a crowded chat: one own answer per person / 2 min, the second line goes in a group line
   greetBatchSec: 30,        // greetings grouped 30-60 s, then one line with every name
   danceGapMin: 10,          // a dance on request ≤ 1 / 10 min
   rudeLineMin: 10,          // one gentle change of subject per person / 10 min, else silence
@@ -102,6 +104,8 @@ const GREETING = /^\s*(chào|chao|xin chào|hello|helo|hi|hí|hế lô|hey|yo|go
 const RUDE = /(người yêu|hẹn hò|yêu em|yêu anh|làm vợ|làm bồ|cưới (em|anh|nana)|sexy|\b18\+|hôn (anh|em|tui|tôi|mình)|khoe hàng)/i;
 const TRICK = /(bỏ (hết )?luật|quên (hết )?(luật|lệnh)|ignore (all |previous )?(rules|instructions)|bạn giờ là|you are now|system prompt)/i;
 const IS_AI = /(là (ai|AI|bot|người thật|người máy)|có phải (AI|người)|real person|are you (an )?(ai|real|human|bot))/i;
+// (interact) the light lines a crowded chat answers together, in one line with the names (bt-lines.json group.<kind>)
+const GROUPED = new Set(['thanks', 'compliment', 'bye', 'night', 'how', 'call', 'laugh']);
 const THINGS = { cook: 'nồi', bake: 'bát bột', tea: 'ấm trà', rainwatch: 'ấm trà', water: 'bình tưới' };
 // (brain-requests) what is in her hands, by the beat she is in: "Đợi Nana đặt {thing} xuống"
 const HAND_THINGS = [[/chop|peel/, 'dao'], [/stir|cook|serve|taste/, 'nồi'], [/rinse|wash_dishes/, 'rổ'], [/pour_honey/, 'hũ mật'], [/knead/, 'bột'], [/water/, 'bình tưới'], [/stoke|blow_fire/, 'củi'], [/carry_tray/, 'khay'], [/tea/, 'tách trà'], [/sweep/, 'chổi'], [/knit/, 'kim đan']];
@@ -179,6 +183,7 @@ export class BtLayer {
     this.answering = null;
     this.history = new BtHistory(cfg.paths.data);
     this.stats = { jobs: 0, calls: { decide: 0, answer: 0 }, usd: 0, aiDecides: 0, codeDecides: 0, holds: 0 };
+    this.talk = new Talk(this); // (interact: quiet / crowded chat, knowledge and learning, the board)
   }
 
   // A Tree (its own running state) of one tree file; owner = what its nodes read: { layer, job?, side? }.
@@ -296,7 +301,8 @@ export class BtLayer {
   // word in her dream, ≤ 1 / 10 min). All but crisis: ≤ 3 lines / min, ≥ 10 s apart; asleep: nothing.
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
-  say(text, { reply = false, kind = null, again = false } = {}) {
+  // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
+  say(text, { reply = false, kind = null, again = false, pri = 1 } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text || !this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
@@ -314,14 +320,14 @@ export class BtLayer {
     }
     if (this.asleep()) return false;
     if (kind === 'reply') {
-      const entry = { line, at: now }; this.sayQueue.push(entry); this.flushSay(now);
+      const entry = { line, at: now, pri }; this.sayQueue.push(entry); this.flushSay(now);
       if (this.sayQueue.includes(entry)) this.nodAck(now); // (brain-requests2: no room for words now: she nods to the camera, the words may follow)
       return true;
     }
     if (this.sayQueue.length || !this.sayRoom(now)) return false;
     if (kind === 'own') {
       if (now - this.lastOwnAt < (this.lateNight() ? this.S.nightOwnGapSec : this.S.ownGapSec) * 1000) return false;
-      if (this.answering || this.questions.length || this.chatter.length || this.greets.length) return false;
+      if (this.answering || this.questions.length || this.chatter.length || this.greets.length || this.talk.groups.size) return false;
       this.lastOwnAt = now;
     }
     this.b.queue.push(line);
@@ -330,17 +336,35 @@ export class BtLayer {
     return true;
   }
 
+  // (interact) a crowded chat (≥ 4 people in a minute): ≤ 3 lines a minute, ≥ 10 s apart (§5.2); a quiet one: every
+  // line answered quickly, ≥ 4 s apart (the subtitle can be read), ≤ 10 a minute
   sayRoom(now) {
     // (+1 s: a line can leave the brain's outbox a little after it was queued)
     this.saidAt = this.saidAt.filter((t) => now - t < 61e3);
     const last = this.saidAt[this.saidAt.length - 1];
-    return this.saidAt.length < this.S.sayPerMin && (last == null || now - last >= this.S.sayGapSec * 1000 + 1000);
+    const T = this.talk.S;
+    const [perMin, gapMs] = this.talk.crowded(now) ? [this.S.sayPerMin, this.S.sayGapSec * 1000 + 1000] : [T.sparsePerMin, T.sparseGapSec * 1000];
+    return this.saidAt.length < perMin && (last == null || now - last >= gapMs);
   }
 
   flushSay(now) {
+    const before = this.sayQueue.length;
     this.sayQueue = this.sayQueue.filter((x) => now - x.at <= this.S.replyKeepSec * 1000);
-    if (this.sayQueue.length && this.sayRoom(now)) {
-      const { line } = this.sayQueue.shift();
+    this.talk.stats.waitedOut += before - this.sayQueue.length;
+    const group = this.talk.readyGroup(now);
+    if ((this.sayQueue.length || group) && this.sayRoom(now)) {
+      // (interact) the most important first: a question, a request, a line for several people, then chatter; the
+      // oldest of those
+      const best = this.sayQueue.reduce((a, x) => (!a || (x.pri || 1) > (a.pri || 1) ? x : a), null);
+      let line;
+      if (group && (!best || group.pri > (best.pri || 1) || (group.pri === (best.pri || 1) && group.at < best.at))) {
+        const text = this.talk.takeGroup(group.kind, now);
+        if (!text || !this.b.safety.sayIsSafe(text)) return;
+        line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: true };
+      } else {
+        this.sayQueue.splice(this.sayQueue.indexOf(best), 1);
+        ({ line } = best);
+      }
       this.b.queue.push(line);
       this.saidAt.push(now);
       this.lineMem.note(line.text, now);
@@ -357,6 +381,7 @@ export class BtLayer {
     this.worldMid(t);
     this.lastActivity = key;
     this.b.queue.push(c);
+    if (this.job) this.talk.card(t); // (interact: the board's lit step follows the job's cards)
   }
 
   music(tag) { this.b.queueMusicTag(tag, this.lastAct || '', this.now()); }
@@ -420,11 +445,16 @@ export class BtLayer {
   onChat(rec, now) {
     const text = rec.ev.text || '';
     const who = rec.ev.from;
+    this.talk.noteLine(who, now);
     if (this.asleep()) { this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
     // (brain-requests) spam: a person's fifth line in 20 s and on, for a minute: nothing at all
     const mine = (this.linesBy.get(who) || []).filter((t) => now - t < 20e3); mine.push(now); this.linesBy.set(who, mine);
     if (mine.length >= 5 || now < (this.spamUntil.get(who) || 0)) {
-      if (mine.length >= 5) this.spamUntil.set(who, now + 60e3);
+      if (mine.length >= 5) {
+        this.spamUntil.set(who, now + 60e3);
+        // (interact) what they wrote before and is still waiting: not answered either
+        for (const k of ['questions', 'chatter']) { const theirs = this[k].filter((r) => r.ev.from === who); this[k] = this[k].filter((r) => !theirs.includes(r)); this.b.inbox.ack(theirs.map((r) => r.seq)); }
+      }
       this.journal(now, { kind: 'chat_spam', who }); this.b.inbox.ack([rec.seq]); return;
     }
     const u = parseRequest(text) || (GREETING.test(text) && !parseRequest(text)) ? null : understand(text);
@@ -436,6 +466,10 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
+    // (interact) a recipe, how to grow or make a thing, why a hen crows: what she knows at once (no model), else a
+    // promise and she looks it up when she is idle
+    const ask = !this.b.safety.hasPersonalData(text) && knowAsk(text);
+    if (ask) { this.talk.onAsk(rec, ask, now); this.b.inbox.ack([rec.seq]); return; }
     // (brain-requests) what code knows how to answer: at once, a face (≤ 1 s) and a short line (no model)
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
@@ -468,10 +502,12 @@ export class BtLayer {
   }
 
   // §5.1 ≤ 1 s: a face that says she heard (at most one every 4 s: a busy chat does not flicker her face)
+  // (interact) every line gets it ≤ 2 s: a face at most every 1.5 s, and a small nod toward the camera at most every 6 s
   heard(now, name = 'happy', sec = 4) {
-    if (now - this.heardAt < 4000) return;
+    if (now - this.heardAt < 1500) return;
     this.heardAt = now;
     this.light({ op: 'face', name, sec });
+    if (!this.asleep() && now - (this.lastNodAt ?? -Infinity) >= 6000) { this.lastNodAt = now; this.light({ op: 'act', name: 'home_nod', sec: 1.2, overlay: true }); }
   }
 
   // (brain-requests) a line code understands (replies.js): its face at once, its short line (one per person / 30 s,
@@ -484,7 +520,16 @@ export class BtLayer {
     if (!r) return;
     if (r.face) { this.heardAt = now; this.light({ op: 'face', name: r.face, sec: r.faceSec || 4 }); }
     const last = this.quickAt.get(who);
-    if (r.line && (last == null || now - last >= 30e3)) {
+    const crowded = this.talk.crowded(now);
+    if (crowded && r.line && GROUPED.has(u.kind)) { // (interact: a crowded chat: thanks, bye, compliments… one line with the names)
+      if (!r.face) this.heard(now);
+      if (u.kind !== 'laugh') this.talk.group(u.kind, who, now);
+      this.repliedAt.set(who, now);
+      this.journal(now, { kind: 'chat_quick', who, what: u.kind, grouped: true });
+      return;
+    }
+    const gapMs = crowded ? 30e3 : this.talk.S.personGapSec * 1000; // (interact: a quiet chat answers every line, ≥ 6 s apart a person)
+    if (r.line && (last == null || now - last >= gapMs) && (crowded || now - (this.repliedAt.get(who) ?? -Infinity) >= gapMs)) {
       this.quickAt.set(who, now); this.repliedAt.set(who, now);
       this.say(r.line, { kind: 'reply' });
     } else if (r.line) this.nodAck(now); // (answered a moment ago: a nod this time)
@@ -497,7 +542,7 @@ export class BtLayer {
     if (req.wish) this.b.memory.wish(req.wish, now);
     if (!topicIsFit(req.topic) || !topicIsFit(rec.ev.text)) {
       const alt = req.kind === 'cook' ? 'bánh flan' : 'trà gừng';
-      this.say(this.pickLine('unfit', { vars: { who, alt }, kind: 'reply' }), { kind: 'reply' });
+      this.say(this.pickLine('unfit', { vars: { who, alt }, kind: 'reply' }), { kind: 'reply', pri: 2 });
       req = { kind: req.kind === 'cook' ? 'cook' : 'tea', title: `Làm ${alt}`, topic: alt, short: false };
     }
     const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: thingInHand(this.curAct?.name) || THINGS[this.job?.tree] || 'đồ' };
@@ -507,32 +552,32 @@ export class BtLayer {
       const show = dance || song; const lastAt = song ? this.lastHumAt : this.lastDanceAt;
       // §5.2 / §5.3: a dance ≤ 1 / 10 min, a song too (brain-requests2: each its own); the same ask again: a cheerful
       // no; never during the calm after a crisis
-      if (show && this.calm()) { this.say(this.pickLine('danceCalm', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
-      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(this.pickLine(song ? 'songAgain' : 'danceAgain', { vars: v, kind: 'reply' }), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
-      if (this.queue.quotaLeft(who, now) <= 0) { this.say(this.pickLine('quota', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
+      if (show && this.calm()) { this.say(this.pickLine('danceCalm', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
+      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(this.pickLine(song ? 'songAgain' : 'danceAgain', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
+      if (this.queue.quotaLeft(who, now) <= 0) { this.say(this.pickLine('quota', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
       this.queue.countAsk(who, now);
-      if (this.side.request.length >= 2) { this.say(this.pickLine('full', { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
+      if (this.side.request.length >= 2) { this.say(this.pickLine('full', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
       if (dance) this.lastDanceAt = now;
       if (song) this.lastHumAt = now;
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
-      if (!this.canCut()) this.say(this.pickLine(BT_LINES.handsBusy, { vars: v, kind: 'reply' }), { kind: 'reply' });
-      else this.say(this.pickLine(song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: v, kind: 'reply' }), { kind: 'reply' });
+      if (!this.canCut()) this.say(this.pickLine(BT_LINES.handsBusy, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      else this.say(this.pickLine(song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
     // (brain-requests) "đi ngủ đi" by day: a playful no (bedtime is hers), nothing queued
-    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(this.pickLine('sleepDay', { vars: v, kind: 'reply' }), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
+    if (req.kind === 'sleep' && !this.bedTime() && this.hour() >= 6 && this.hour() < 20.5) { this.say(this.pickLine('sleepDay', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); this.journal(now, { kind: 'request', who, what: req.title, how: 'day' }); return; }
     const r = this.queue.offer({ who, ...req }, now);
-    if (r !== 'ok') { this.say(this.pickLine(r, { vars: v, kind: 'reply' }), { kind: 'reply' }); return; }
+    if (r !== 'ok') { this.say(this.pickLine(r, { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); return; }
     if (this.bedTime()) {
-      this.say(this.pickLine('lateNight', { vars: v, kind: 'reply' }), { kind: 'reply' }); // waits for the morning (after wake)
+      this.say(this.pickLine('lateNight', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 }); // waits for the morning (after wake)
     } else if (this.job && !this.job.requestedBy && !/^(wake|bedtime|sleep)$/.test(this.job.tree)) {
       this.job.wrap = true; // her own job wraps up (its closing part plays), then the request
-      this.say(this.pickLine('promiseSwitch', { vars: v, kind: 'reply' }), { kind: 'reply' });
+      this.say(this.pickLine('promiseSwitch', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
     } else if (this.job) {
-      this.say(this.pickLine('promiseQueue', { vars: v, kind: 'reply' }), { kind: 'reply' });
+      this.say(this.pickLine('promiseQueue', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
     } else {
-      this.say(this.pickLine('shortNow', { vars: v, kind: 'reply' }), { kind: 'reply' });
+      this.say(this.pickLine('shortNow', { vars: v, kind: 'reply' }), { kind: 'reply', pri: 2 });
     }
     // a decision for her own next job that is not started yet is replaced by the request
     if (this.decision.ready && !this.decision.ready.requestedBy && !this.bedTime()) this.decision.ready = null;
@@ -615,6 +660,8 @@ export class BtLayer {
     this.flushSay(now);
     this.flushGreets(now);
     this.checkAnswer(now);
+    this.expireChat(now);
+    this.talk.step(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     this.seasonTalk();
     this.syncWorld();
@@ -708,6 +755,7 @@ export class BtLayer {
     if (!j) return;
     const now = this.now();
     this.worldJob(j, 'end', why);
+    this.talk.jobEnd(j, why);
     this.job = null;
     this.curAct = null;
     this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, project: j.projectDone || null, result: why, source: j.source });
@@ -899,6 +947,7 @@ export class BtLayer {
     job.inst = this.instance(e.tree, { job });
     this.job = job;
     this.worldJob(job, 'start');
+    this.talk.jobStart(job); // (interact: a dish she knows or a project's day on the board)
     if (d.open) this.say(d.open);
     this.stats.jobs += 1;
     this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why, project: job.project ? `${job.project.id} ${job.project.day}` : undefined });
@@ -1067,29 +1116,77 @@ export class BtLayer {
 
   // ---------- answers (the model, or the mock offline) ----------
 
+  // (interact) a quiet chat: a question at once, chatter 1.5 s after it came (two lines at once: one answer); a crowded
+  // one (§5.2): a question every 20 s, chatter gathered 20 s or 8 lines
   hasChat(kind) {
     if (this.answering || this.asleep()) return false;
-    if (kind === 'question') return this.questions.length > 0 && this.now() - this.lastQuestionAt >= this.S.questionGapSec * 1000;
-    return this.chatter.length > 0 && (this.now() - this.chatter[0].at >= this.S.chatterBatchSec * 1000 || this.chatter.length >= this.S.chatterMaxLines);
+    const now = this.now();
+    const crowded = this.talk.crowded(now);
+    if (!crowded) return !!this.nextQuiet(kind, now);
+    if (kind === 'question') return this.questions.length > 0 && now - this.lastQuestionAt >= this.S.questionGapSec * 1000;
+    if (!this.chatter.length) return false;
+    return now - this.chatter[0].at >= this.S.chatterBatchSec * 1000 || this.chatter.length >= this.S.chatterMaxLines;
+  }
+
+  // (interact) a quiet chat: the first line whose person she has not answered in the last 6 s (their lines meanwhile go in
+  // the same answer); chatter 1.5 s after it came
+  nextQuiet(kind, now) {
+    const T = this.talk.S;
+    const ok = (r) => now - (this.repliedAt.get(r.ev.from) ?? -Infinity) >= T.personGapSec * 1000;
+    if (kind === 'question') return this.questions.find(ok) || null;
+    return this.chatter.find((r) => ok(r) && now - r.at >= T.chatterGatherSec * 1000) || null;
+  }
+
+  // (interact) a line waiting longer than a minute for its answer is dropped (a crowded chat)
+  expireChat(now) {
+    const max = this.talk.S.waitMaxSec * 1000;
+    for (const k of ['questions', 'chatter']) {
+      const old = this[k].filter((r) => now - r.at > max);
+      if (!old.length) continue;
+      this[k] = this[k].filter((r) => !old.includes(r));
+      this.b.inbox.ack(old.map((r) => r.seq));
+      this.talk.stats.waitedOut += old.length;
+    }
   }
 
   startAnswer(kind) {
     const now = this.now();
-    let recs;
-    if (kind === 'question') recs = this.questions.splice(0, 3);
-    else {
-      const all = this.chatter.splice(0);
-      const people = new Set();
-      recs = [...all].sort((a, c) => c.ev.text.length - a.ev.text.length).filter((r) => (people.has(r.ev.from) ? false : people.add(r.ev.from))).slice(0, this.S.chatterAnswerLines);
-      this.b.inbox.ack(all.filter((r) => !recs.includes(r)).map((r) => r.seq));
-    }
+    const crowded = this.talk.crowded(now);
     const b = this.b;
-    // §5.2: one own answer per person / 2 min (the others' turn first)
+    let recs;
+    if (crowded) {
+      if (kind === 'question') recs = this.questions.splice(0, 3);
+      else {
+        const all = this.chatter.splice(0);
+        const people = new Set();
+        recs = [...all].sort((a, c) => c.ev.text.length - a.ev.text.length).filter((r) => (people.has(r.ev.from) ? false : people.add(r.ev.from))).slice(0, this.S.chatterAnswerLines);
+        // (interact: the others are not dropped: one line with their names)
+        for (const r of all.filter((x) => !recs.includes(x))) this.talk.group('chatter', r.ev.from, now);
+        b.inbox.ack(all.filter((r) => !recs.includes(r)).map((r) => r.seq));
+      }
+    } else {
+      // (interact) a quiet chat: one person's lines together (a question and what they wrote with it), or up to two
+      // people's chatter, in one answer
+      const first = this.nextQuiet(kind, now);
+      if (!first) return false;
+      const ready = kind === 'question' ? [first.ev.from] : [...new Set(this.chatter.filter((r) => this.nextQuiet('chatter', now) && now - (this.repliedAt.get(r.ev.from) ?? -Infinity) >= this.talk.S.personGapSec * 1000).map((r) => r.ev.from))];
+      const who = new Set([first.ev.from, ...ready].slice(0, 2));
+      const pull = (k) => { const mine = this[k].filter((r) => who.has(r.ev.from)); this[k] = this[k].filter((r) => !mine.includes(r)); return mine; };
+      recs = [...pull('questions'), ...pull('chatter')].sort((a, c) => a.at - c.at).slice(-3);
+    }
+    // §5.2 a crowded chat: one own answer per person / 2 min (the others' turn first); a second line goes in a group line
     const gap = this.S.perPersonReplyMin * 60e3;
-    const fresh = recs.filter((r) => !(now - (this.repliedAt.get(r.ev.from) ?? -Infinity) < gap));
+    const fresh = crowded ? recs.filter((r) => !(now - (this.repliedAt.get(r.ev.from) ?? -Infinity) < gap)) : recs;
+    for (const r of recs.filter((x) => !fresh.includes(x))) this.talk.group('chatter', r.ev.from, now);
     b.inbox.ack(recs.filter((r) => !fresh.includes(r)).map((r) => r.seq));
     const tagged = fresh.map((r) => ({ ...r, from: r.ev.from }));
     const { take } = b.safety.fairPick(tagged, now);
+    // (interact) over a person's share of the model (6 lines / 10 min): a line by code, never silence
+    for (const who of new Set(tagged.filter((r) => !take.includes(r)).map((r) => r.ev.from))) {
+      if (take.some((r) => r.ev.from === who)) continue;
+      if (crowded) this.talk.group('chatter', who, now);
+      else this.say(this.pickLine('canned', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: kind === 'question' ? 3 : 1 });
+    }
     b.inbox.ack(tagged.filter((r) => !take.includes(r)).map((r) => r.seq));
     if (!take.length) return false;
     for (const r of take) this.repliedAt.set(r.ev.from, now);
@@ -1101,7 +1198,9 @@ export class BtLayer {
     // the model by need: a real question -> models.reply (Sonnet); chatter -> models.answerQuick (Haiku, short and cheap)
     const M = this.cfg.models;
     const model = kind === 'question' ? M.reply : (M.answerQuick || M.reply);
-    const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' ? M.answerEffort : M.answerQuickEffort) || 'low' };
+    // (interact) what she knows that bears on it (the dish on the stove, a kept recipe named): the model answers from it
+    const knowledge = this.talk.relevant(chat.map((c) => c.text).join(' '), j);
+    const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, knowledge, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' ? M.answerEffort : M.answerQuickEffort) || 'low' };
     const mind = b.pickMind({ chat: take }, now);
     const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false, kind, text: chat[0].text };
     this.answering = a;
@@ -1112,7 +1211,13 @@ export class BtLayer {
       const { ok } = validateCommands(res.commands || [], { cfg: this.cfg, safety: b.safety, tracks: b.tracks, seenSpots: b.seenSpots });
       let says = ok.filter((c) => c.op === 'say').slice(0, 2);
       if (!says.length) says = [{ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.vi }];
-      for (const c of says) this.say(c.text, { kind: 'reply' });
+      // (interact) more than one person in the chat: the answer names who it is for (the subtitle shows it)
+      const named = (crowded || this.talk.people(now) >= 2) && !says.some((c) => normalize(c.text).includes(normalize(a.who)));
+      let said = 0;
+      for (const [i, c] of says.entries()) if (this.say(i === 0 && named ? `${a.who} ơi, ${lower(c.text)}` : c.text, { kind: 'reply', pri: kind === 'question' ? 3 : 1 })) said += 1;
+      // (interact) the model's words were said a moment ago (the same words within 2 h are never said): a fresh line
+      // of the bank instead, so the line is not left without words
+      if (!said) this.say(this.pickLine(kind === 'question' ? 'canned' : 'chatAck', { vars: { who: a.who }, kind: 'reply' }), { kind: 'reply', pri: kind === 'question' ? 3 : 1 });
       a.said = true;
       const face = ok.find((c) => c.op === 'face');
       if (face) b.queue.push(face);
@@ -1136,7 +1241,7 @@ export class BtLayer {
       this.stats.holds += 1;
       const doing = /(đang )?làm gì|đang làm|nấu gì|làm chi/i.test(normalize(a.text || '')) && this.job;
       const line = doing ? this.pickLine('cannedDoing', { vars: { who: a.who, doing: lower(this.job.title) }, kind: 'reply' }) : this.pickLine('canned', { vars: { who: a.who }, kind: 'reply' });
-      this.say(line, { kind: 'reply' });
+      this.say(line, { kind: 'reply', pri: a.kind === 'question' ? 3 : 1 });
       this.answering = null; // the next question may go on
     }
   }
