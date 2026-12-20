@@ -55,7 +55,7 @@ const RIDE_FWD = 0.05;
 /** The dog ride and the squabble (owner 20/12), seconds and metres. minRunSec/maxRunSec: the run on its back (the owner: 30-60 s a
  *  ride; an act asks for its seconds, the same act again rides on); flopSec: flat on its belly from the flop until it gets up
  *  (~20 s); flopRideSec: she stays on while it goes down; sideM: where she stands beside it; brawlSec: the dust cloud. */
-export const DOG = { mountSec: 0.9, minRunSec: 12, maxRunSec: 60, slowSec: 1.0, flopRideSec: 1.1, flopSec: 20, sideM: 0.75, brawlSec: [3.5, 5], chaseSec: 2.5, stareSec: 2.5, fightStandM: 2.4, graceMs: 1500, hipY: 0.55, hipX: 0.22 }; // (graceMs: the brain's next ride act comes as the last one ends)
+export const DOG = { mountSec: 0.9, minRunSec: 12, maxRunSec: 60, slowSec: 1.0, flopRideSec: 1.1, flopSec: 20, sideM: 0.75, brawlSec: [3.5, 5], chaseSec: 2.5, stareSec: 2.5, fightStandM: 2.4, fightNearM: 7, fightWaitM: 4.5, graceMs: 1500, hipY: 0.55, hipX: 0.22 }; // (graceMs: the brain's next ride act comes as the last one ends)
 export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), data, clock, brainNames = [], rand = Math.random, toys = null, animals = null, warn = (m) => console.warn(m) }) {
   const R = () => data;
   const nana = stage.nana;
@@ -327,11 +327,32 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     }
     // the squabble: the stage starts it (null: the two are not free for one); she runs over and waves them apart
     endWalk(false, 'replaced'); dismount(false); letGoAnimal(); S.step = null; S.micro = null;
+    // (owner 20/12, live: indoors / far off she came > 10 s late, the cloud gone) far (> DOG.fightNearM) or in the house: she
+    // first walks out to the pets (a free point DOG.fightWaitM from the dog, on her side); the squabble starts as she gets there
+    const p0 = pos(); const dq = dogPos(); const h0 = stage.data && stage.data.house;
+    const inHouse = (q) => !!h0 && q.x > h0.x0 && q.x < h0.x1 && q.z > h0.z0 && q.z < h0.z1;
+    const tries = S.fightTries || 0;
+    if (tries < 3 && (inHouse(p0) || Math.hypot(dq.x - p0.x, dq.z - p0.z) > DOG.fightNearM)) {
+      // (the free outdoor point DOG.fightWaitM round the dog nearest to her: from the house, the yard side of the dog)
+      let goal = null; let gd = Infinity;
+      for (let k = 0; k < 16; k += 1) {
+        const a = (k / 16) * 2 * Math.PI; const q = freeNear(dq.x + Math.sin(a) * DOG.fightWaitM, dq.z + Math.cos(a) * DOG.fightWaitM, p0, dq);
+        if (!q || inHouse(q)) continue; const d = Math.hypot(q.x - p0.x, q.z - p0.z); if (d < gd) { gd = d; goal = q; }
+      }
+      if (!goal) return runAct('home_look', sec);
+      S.hold = { until: Infinity, act: null, posture: null }; S.fightWait = (S.fightWait || 0) + 1;
+      const tok = S.token + 1; const dg = z.dog;
+      if (!dg.flop) { dg.onArrive = null; dg.points = []; dg.hold = true; dg.state = 'rest'; dg.wait = 1e9; } // (the dog waits where it is: the squabble comes to her there)
+      walkTo(goal, null, (ok) => { if (!dg.flop && !z.fight) { dg.hold = false; dg.wait = 0; } if (S.token !== tok) return; if (!ok) { S.hold = null; return; } S.fightTries = tries + 1; try { dogAct(name, sec); } finally { S.fightTries = 0; } }, { speed: 1.2 });
+      return { ok: true };
+    }
     const f = z.startFight({ brawlSec: DOG.brawlSec[0] + rand() * (DOG.brawlSec[1] - DOG.brawlSec[0]), chaseSec: DOG.chaseSec, stareSec: DOG.stareSec });
     if (!f) return runAct('home_look', sec);
     S.fights += 1;
-    const p = pos(); const d = Math.hypot(f.x - p.x, f.z - p.z); const k = d > DOG.fightStandM ? (d - DOG.fightStandM) / d : 0;
-    const goal = k > 0 ? freeNear(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, { x: p.x, z: p.z }, f) : null;
+    const p = pos(); const d = Math.hypot(f.x - p.x, f.z - p.z) || 0.01; const k = d > DOG.fightStandM ? (d - DOG.fightStandM) / d : 0;
+    // (too near where they meet: a few steps back to DOG.fightStandM, never in the cloud)
+    const goal = k > 0 ? freeNear(p.x + (f.x - p.x) * k, p.z + (f.z - p.z) * k, { x: p.x, z: p.z }, f)
+      : d < DOG.fightStandM * 0.6 ? freeNear(f.x + (p.x - f.x) / d * DOG.fightStandM, f.z + (p.z - f.z) / d * DOG.fightStandM, { x: p.x, z: p.z }, f) : null;
     const wave = () => { const q = z.fight || f; nana.heading = faceTo(q); play(name); S.hold = { until: now() + sec * 1000, act: name, posture: null }; show(name, null); };
     if (!goal) { wave(); return { ok: true }; }
     S.hold = { until: Infinity, act: null, posture: null };

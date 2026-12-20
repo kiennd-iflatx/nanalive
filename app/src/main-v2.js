@@ -202,10 +202,16 @@ function animalReact(list, feeling, call, color) {
   });
 }
 // (owner 20/12) the cat and the dog squabble: the camera cuts to it (a world beat holding the two and her running over)
-const petShow = createPetShow({ stage, scene: engine.scene, Sound, cut: (q, pri = 2) => {
-  if (!ctl) return; const at = { x: q.x, y: 0.5, z: q.z };
-  ctl.event({ kind: 'world', priority: pri, point: at, frame: { key: 'petFight', at, look: at, pts: [{ x: q.x - 0.8, y: 0.2, z: q.z - 0.8 }, { x: q.x + 0.8, y: 1.4, z: q.z + 0.8 }], dist: [3.2, 4.8], heights: [1.0, 1.8], fov: 46, free: true, hold: [8, 10] } });
-} });
+// (follow-up 20/12) cut at once (now), pinned for the squabble's whole length (pin: the director holds it, only a lens in a
+// thing cuts it), the stare spot and the run spot (where the cloud comes) both in the picture, the lens's line to them clear
+// (not free: a wall or a trunk before the cloud is no picture); the cloud and its words hidden while out of the lens's sight
+const fightCut = (q, pri = 3, run = null, pin = null) => {
+  if (!ctl) return; const m = run ? { x: (q.x + run.x) / 2, z: (q.z + run.z) / 2 } : q; const at = { x: m.x, y: 0.5, z: m.z };
+  const pts = [q, ...(run ? [run] : [])].flatMap((p) => [{ x: p.x - 0.6, y: 0.2, z: p.z - 0.6 }, { x: p.x + 0.6, y: 1.3, z: p.z + 0.6 }]);
+  ctl.event({ kind: 'world', priority: pri, now: true, point: at, frame: { key: 'petFight', at, look: at, pts, dist: [3.4, 5.4], heights: [1.1, 1.8], fov: 46, free: false, hold: [6, 8], ...(pin ? { pin } : {}) } });
+};
+fightCut.holding = () => { const c = ctl && ctl.director.current; return !!(c && c.world === 'petFight'); };
+const petShow = createPetShow({ stage, scene: engine.scene, Sound, cut: fightCut, seen: (p) => !(sightNow && sightNow({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, p)) });
 let reactAct = '';
 let scoldBeat = false;
 function reactTick() {
@@ -553,6 +559,7 @@ function camq() {
 window.__nana = {
   ready: true, v: 2, engine, body, stage, nana: stage.nana, film, toys: zw.yard.toys, yardLife: zw.yardLife,
   get director() { return ctl; },
+  get petShowRoot() { return petShow.root || null; }, // (QA: the squabble cloud's group, hidden while out of the lens's sight)
   cutlog, beat: () => beatNow(), shape: () => readNow().nana, read: readNow, dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),

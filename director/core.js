@@ -253,7 +253,7 @@ export function createDirector(o = {}) {
     const b = out[0].pose, spec = { ...S.EST, fov, hold: fr.hold || R.worldHold || [9, 14], move: 'static' };
     // (drift: the lens glides sideways a little over the hold, the look point held: a slow parallax, never a still)
     const drift = fr.drift ? { k: fr.drift, side: rnd() < 0.5 ? 1 : -1 } : null;
-    return { type: 'EST', spec, pose: { ...b, az: 0, focus: look, sx: 0, sy: fr.sy || 0, ...(indoorAt ? {} : { cutAt: { ...b.pos } }) }, share: 0, cover: 0, work: null, subject: 'nana', world: fr.key || true, drift, high: !!fr.high, score: out[0].score };
+    return { type: 'EST', spec, pose: { ...b, az: 0, focus: look, sx: 0, sy: fr.sy || 0, ...(indoorAt ? {} : { cutAt: { ...b.pos } }) }, share: 0, cover: 0, work: null, subject: 'nana', world: fr.key || true, drift, high: !!fr.high, score: out[0].score, ...(typeof fr.pin === 'function' ? { pin: fr.pin } : {}) };
   }
   /**
    * The lens close behind her head (within behindHeadM of its surface, more than behindHeadDeg round from her face and from
@@ -710,7 +710,7 @@ export function createDirector(o = {}) {
       type: c.type, spec, subject: c.subject, onto: c.onto, at: T, short, back: extra.back || null, spotCam: !!c.spotCam, coverAt: T + 0.5,
       holdMin: mn, holdMax: mx, holdTarget: target,
       pose: { pos: copy(c.pose.pos), target: copy(c.pose.target), fov: c.pose.fov, ...(c.pose.cutAt ? { cutAt: copy(c.pose.cutAt) } : {}) }, pose0: c.pose, drift: c.drift || null,
-      master: !!c.master, lead: !!c.lead, beat: c.beat || null, sway: c.sway || null, world: c.world || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
+      master: !!c.master, lead: !!c.lead, beat: c.beat || null, sway: c.sway || null, world: c.world || null, pin: c.pin || null, backTo: c.world && was ? (was.world ? was.backTo : was.type) : null, walkFor: st.nana.moving ? moveAt : null,
       subjectPos: copy(subj), faceAz: facingAz(subj.heading || 0), trackOff: wrap(c.pose.az - facingAz(subj.heading || 0)), exitT: 0, hiddenT: 0, handsOut: 0, lookAt: T + 0.5, work: c.work || null,
     };
     if (cur.holdTarget < mn) cur.holdTarget = mn;
@@ -1086,7 +1086,8 @@ export function createDirector(o = {}) {
     }
     const gapOK = T - lastCutT >= R.minGap;
     const quiet = !talking && T - speechAt >= R.speechGuard;
-    if (wantTrans && gapOK && !talking && !(SCRIPT && !fadeOnBar(wantTrans))) {
+    const pinned = !!(cur && cur.world && typeof cur.pin === 'function' && cur.pin()); // (the squabble's beat: a place change's fade waits for its end)
+    if (wantTrans && gapOK && !talking && !pinned && !(SCRIPT && !fadeOnBar(wantTrans))) {
       const M = MOODS[mood] || MOODS.calm;
       if (wantTrans.kind === 'black') { const b = R.black; trans = { ...wantTrans, t0: T, mid: b.out + b.hold / 2, end: b.out + b.hold + b.in, outEnd: b.out, inStart: b.out + b.hold }; stats.blacks++; }
       else {
@@ -1374,6 +1375,8 @@ export function createDirector(o = {}) {
       }
     }
     if (locked || T < retryAt) return;
+    // (a pinned world beat, the cat-and-dog squabble: held for its whole length; only the lens in a thing cuts it)
+    if (cur.world && typeof cur.pin === 'function' && cur.pin() && !(due && due.reason === 'lens-in')) { stats.pinned = (stats.pinned || 0) + 1; return; }
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
     // she walks at the lens (her way passes it within the next walkInM metres, or she is at it): a cut at once, off the bar
@@ -1517,7 +1520,7 @@ export function createDirector(o = {}) {
       if (T - lastEventCutT < R.eventEvery && pri <= lastEventPri) { stats.merged++; entry({ from: cur && cur.type, to: cur && cur.type, reason: `event:${e.kind || 'chat'} merged`, transition: 'none' }); return false; }
       if (events.length) { // one waits already: the most important one stays, keeping its own clock
         stats.merged++;
-        if (pri > events[0].priority) events[0] = { ...events[0], kind: e.kind || 'chat', priority: pri, focus: e.focus || null };
+        if (pri > events[0].priority) events[0] = { ...events[0], kind: e.kind || 'chat', priority: pri, focus: e.focus || null, ...(e.frame && e.frame.at ? { frame: e.frame, point: e.point || null } : {}), ...(e.now ? { now: true } : {}) };
         return false;
       }
       events.push({ kind: e.kind || 'chat', priority: pri, ...(e.early ? { early: true } : {}), ...(e.now ? { now: true } : {}), focus: e.focus == null ? null : String(e.focus), at: T, ...(e.point ? { point: { x: +e.point.x || 0, y: +e.point.y || 0, z: +e.point.z || 0 } } : {}), ...(e.frame && e.frame.at ? { frame: e.frame } : {}) });

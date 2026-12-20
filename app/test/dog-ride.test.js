@@ -98,8 +98,10 @@ test('the dog ride capped at 60 s; another command meanwhile: it flops at once a
 test('the squabble: a chase, the cloud (brawl 3-5 s), thrown apart onto free ground; she runs over waving', { timeout: 300000 }, async () => {
   const W = await world(13); const { body, stage } = W; const Z = stage.animals; const n = stage.nana;
   await W.step(3);
-  const phases = []; let waved = 0; W.each.push(() => { if (n.motion === 'stop_fight') waved += 1; const f = Z.fight; const ph = f ? f.phase : null; if (phases.at(-1)?.[0] !== ph) phases.push([ph, W.now()]); });
+  const phases = []; let waved = 0; let gapEnd = null; W.each.push(() => { if (n.motion === 'stop_fight') waved += 1; const f = Z.fight; const ph = f ? f.phase : null; if (phases.at(-1)?.[0] !== ph) { if (ph === null && phases.at(-1)?.[0] === 'apart') gapEnd = Math.hypot(Z.cat.object3d.position.x - Z.dog.object3d.position.x, Z.cat.object3d.position.z - Z.dog.object3d.position.z); phases.push([ph, W.now()]); } });
   await W.act('life_stop_fight', 10);
+  // (follow-up 20/12: far from the pets she walks out to them first; the squabble starts as she gets there)
+  for (let i = 0; i < 40 && body.state.fights === 0; i += 1) await W.step(1);
   assert.equal(body.state.fights, 1);
   await W.step(24);
   const names = phases.map((p) => p[0]);
@@ -107,9 +109,37 @@ test('the squabble: a chase, the cloud (brawl 3-5 s), thrown apart onto free gro
   const brawl = (phases[names.indexOf('apart')][1] - phases[names.indexOf('brawl')][1]) / 1000;
   assert.ok(brawl >= 3 && brawl <= 5.1, `brawl ${brawl} s`);
   for (const a of [Z.cat, Z.dog]) assert.ok(!stage.nav.blocked(a.object3d.position.x, a.object3d.position.z), `${a.kind} on free ground`);
-  assert.ok(Math.hypot(Z.cat.object3d.position.x - Z.dog.object3d.position.x, Z.cat.object3d.position.z - Z.dog.object3d.position.z) > 1.2, 'apart');
+  assert.ok(gapEnd > 1.2, `apart ${gapEnd} m as the squabble ends`); // (measured as it ends: after it they wander freely again)
   assert.ok(waved > 30, `she waved at them (${waved} frames)`);
   // not while she rides the dog: no squabble starts
   await W.step(5); await W.act('life_ride_dog', 15); await W.step(25);
   assert.equal(Z.startFight(), null, 'the dog is busy');
+});
+
+// (follow-up 20/12, live: indoors / far off she came > 10 s late, the cloud over) far (> 12 m) or in the house: she walks out to
+// the pets first; the squabble starts only once she is out and near, and she stands waving at them before the cloud is over.
+test('the squabble waits for her: from the house (and from the far end of the yard) she walks out first; it starts within ~7 m of her (~3 s away), outdoors; she is there waving before the cloud ends', { timeout: 300000 }, async () => {
+  for (const [seed, spot] of [[13, 'stove'], [17, 'bed'], [21, 'jettyEnd']]) {
+    const W = await world(seed); const { body, stage } = W; const Z = stage.animals; const n = stage.nana; const H = stage.data.house;
+    const inHouse = (q) => q.x > H.x0 && q.x < H.x1 && q.z > H.z0 && q.z < H.z1;
+    body.run('goto', { spot }, () => {}); await W.step(1); for (let i = 0; i < 40 && body.state.walk; i += 1) await W.step(1);
+    await W.step(2);
+    const p0 = { x: n.position.x, z: n.position.z }; const far0 = Math.hypot(Z.dog.object3d.position.x - p0.x, Z.dog.object3d.position.z - p0.z);
+    let startAt = null, startFar = null, startIn = null, brawlEnd = null, brawlAt = null, wavingAt = null, gapAtEnd = null;
+    W.each.push((t) => {
+      const f = Z.fight;
+      if (f && startAt == null) { startAt = t; startFar = Math.hypot(Z.dog.object3d.position.x - n.position.x, Z.dog.object3d.position.z - n.position.z); startIn = inHouse(n.position); }
+      if (f && f.phase === 'brawl') { if (brawlAt == null) brawlAt = t; brawlEnd = t; gapAtEnd = Math.hypot(f.x - n.position.x, f.z - n.position.z); }
+      if (n.motion === 'stop_fight' && wavingAt == null) wavingAt = t;
+    });
+    await W.act('life_stop_fight', 12);
+    await W.step(60);
+    console.log(`# from ${spot} (${inHouse(p0) ? 'in the house' : 'outdoors'}, dog ${far0.toFixed(1)} m): started ${startAt == null ? '-' : ((startAt) / 1000).toFixed(1)} s, she ${startFar?.toFixed(1)} m off, ${startIn ? 'indoors' : 'outdoors'}; waving at ${wavingAt == null ? '-' : (wavingAt / 1000).toFixed(1)} s, cloud from ${brawlAt == null ? '-' : (brawlAt / 1000).toFixed(1)} s, cloud ended ${brawlEnd == null ? '-' : (brawlEnd / 1000).toFixed(1)} s, she ${gapAtEnd?.toFixed(1)} m from it`);
+    assert.ok(startAt != null, `${spot}: a squabble`);
+    assert.equal(startIn, false, `${spot}: it starts with her outdoors`);
+    assert.ok(startFar <= 7.5, `${spot}: it starts ${startFar.toFixed(1)} m from her (she gets there in ~3 s)`);
+    assert.ok(wavingAt != null && wavingAt - brawlAt <= 3000, `${spot}: waving ${((wavingAt - brawlAt) / 1000).toFixed(1)} s after the cloud came`);
+    assert.ok(wavingAt != null && wavingAt <= brawlEnd, `${spot}: she waves before the cloud is over`);
+    assert.ok(gapAtEnd < 3.5, `${spot}: she stands ${gapAtEnd.toFixed(1)} m from the cloud`);
+  }
 });
