@@ -1,7 +1,7 @@
 // Claude mind: one Messages API call per wake, structured JSON output, prompt caching on
 // the fixed system part and the memory block. The key comes only from CLAUDE_API_KEY.
 import Anthropic from '@anthropic-ai/sdk';
-import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA } from './prompt.js';
+import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, directMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA, DIRECT_SCHEMA } from './prompt.js';
 
 export class ClaudeMind {
   constructor(cfg, tracks) {
@@ -79,6 +79,20 @@ export class ClaudeMind {
     });
   }
 
+  // (brain-decide) the director: the whole picture + every skill -> a plan (structured). Haiku for most; the caller sets
+  // input.model to Sonnet for a viewer's moment. Same cached system part + memory block.
+  async direct(input) {
+    const m = this.cfg.models;
+    return this.call({
+      model: input.model || m.direct || m.decide || m.reply, effort: input.effort || 'low', maxTokens: m.directMaxTokens || 2500, schema: DIRECT_SCHEMA,
+      system: [
+        { type: 'text', text: this.fixed, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: `# Nana's memory\n${input.memoryBlock}`, cache_control: { type: 'ephemeral' } },
+      ],
+      user: directMessage(input),
+    });
+  }
+
   // Brain v2: the diary line of the game day (Haiku, a short JSON answer, once a game day).
   async diary(input) {
     const m = this.cfg.models;
@@ -125,12 +139,12 @@ export class ClaudeMind {
     }
   }
 
-  async reflect({ day, journal, memoryBlock }) {
+  async reflect({ day, journal, memoryBlock, oddAsks = [] }) {
     const m = this.cfg.models;
     return this.call({
       model: m.reflect, effort: m.reflectEffort, maxTokens: m.reflectMaxTokens, schema: REFLECT_SCHEMA,
       system: [{ type: 'text', text: this.fixed, cache_control: { type: 'ephemeral' } }],
-      user: reflectMessage({ day, journal, memoryBlock }),
+      user: reflectMessage({ day, journal, memoryBlock, oddAsks }),
     });
   }
 }

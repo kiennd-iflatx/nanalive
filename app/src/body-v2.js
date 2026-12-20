@@ -148,7 +148,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     if (standUp) { nana.anim.lastLoop = 'idle'; nana.play('stand_up', { fade: 0.3 }); }
   }
   function act(name, sec) {
-    if (actEntry(name)?.react) { play(name); return { ok: true }; } // (a nod over what she does: her act goes on, brain-requests2)
+    if (actEntry(name)?.react || actEntry(name)?.sticker) { play(name); return { ok: true }; } // (a nod / a sticker over what she does: her act goes on)
     // an act with its place (the swing, the seesaw, the carousel, the rocking chair, the window seat, the telescope): there first
     const at = ACT_SPOT[name];
     if (at && spots[at] && !(nana.atSpot === at && !S.walk && !S.side)) {

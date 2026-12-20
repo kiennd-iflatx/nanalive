@@ -27,6 +27,9 @@ import { checkTrees } from './check.js';
 import { realMinUntil, phaseOf, phaseEnd } from './clock.js';
 import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
+import { Director, oddAsk } from './director.js';
+import { momentOf } from './moments.js';
+import { MOMENT_LINES } from './moment-lines.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -88,6 +91,7 @@ const BT_LINES = {
   crisisWhisper: ['(thì thầm) Nana nghe nè… bạn không một mình đâu nha.'],
   open: ['Giờ Nana {title} nha.', 'Nào, {title} thôi~', 'Tới giờ {title} rồi nè.'],
   close: ['Xong rồi nè~', 'Vậy là xong, nghỉ xíu nha.', 'Ổn rồi, giờ làm việc khác thôi.'],
+  ...MOMENT_LINES, // (brain-decide: the short moment lines: a whisper in her sleep, the same wish again, the crowd's one line)
   rainIn: LINES.rainIn, rainOut: LINES.rainOut, sun: LINES.sun, greet: LINES.greet, greetBack: LINES.greetBack, shortNow: LINES.shortNow,
   khiaLost: ['Huhu thua mất rồi… lần sau Nana cố hơn.', 'Thua rồi, buồn xíu thôi nha.'],
   khiaWon: ['Yay! Nana thắng rồi nè!', 'Thắng rồi, vui ghê!'],
@@ -184,6 +188,7 @@ export class BtLayer {
     this.history = new BtHistory(cfg.paths.data);
     this.stats = { jobs: 0, calls: { decide: 0, answer: 0 }, usd: 0, aiDecides: 0, codeDecides: 0, holds: 0 };
     this.talk = new Talk(this); // (interact: quiet / crowded chat, knowledge and learning, the board)
+    this.director = new Director(this); // (brain-decide: the model directs at decision points, the trees are the skills)
   }
 
   // A Tree (its own running state) of one tree file; owner = what its nodes read: { layer, job?, side? }.
@@ -302,7 +307,7 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1 } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text || !this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
@@ -320,7 +325,7 @@ export class BtLayer {
     }
     if (this.asleep()) return false;
     if (kind === 'reply') {
-      const entry = { line, at: now, pri }; this.sayQueue.push(entry); this.flushSay(now);
+      const entry = { line, at: now, pri, who }; this.sayQueue.push(entry); this.flushSay(now);
       if (this.sayQueue.includes(entry)) this.nodAck(now); // (brain-requests2: no room for words now: she nods to the camera, the words may follow)
       return true;
     }
@@ -351,6 +356,10 @@ export class BtLayer {
     const before = this.sayQueue.length;
     this.sayQueue = this.sayQueue.filter((x) => now - x.at <= this.S.replyKeepSec * 1000);
     this.talk.stats.waitedOut += before - this.sayQueue.length;
+    // (brain-decide §6) a crowd: a one-person light reply waiting goes into the line with the names (every name said)
+    if (this.talk.crowded(now)) {
+      for (const e of this.sayQueue.filter((x) => (x.pri || 1) === 1 && x.who && now - x.at >= this.talk.S.groupWaitSec * 1000)) { this.talk.group('chatter', e.who, e.at); this.sayQueue.splice(this.sayQueue.indexOf(e), 1); }
+    }
     const group = this.talk.readyGroup(now);
     if ((this.sayQueue.length || group) && this.sayRoom(now)) {
       // (interact) the most important first: a question, a request, a line for several people, then chatter; the
@@ -385,6 +394,26 @@ export class BtLayer {
   }
 
   music(tag) { this.b.queueMusicTag(tag, this.lastAct || '', this.now()); }
+
+  // (brain-decide §3) a sticker over her head (1.5–3 s): the stage draws it (stage/src/nana/stickers.js). It goes as an
+  // overlay act sticker_<kind> (the page takes an act its stage knows; an older body: 'unknown act', no harm), or as
+  // the op sticker {kind} when bt.stickerVia is 'op'.
+  sticker(kind) {
+    if (this.b.cfg.bt?.stickerVia === 'op') this.b.queue.push({ op: 'sticker', kind });
+    else this.light({ op: 'act', name: `sticker_${kind}`, sec: 2, overlay: true });
+    this.stats.stickers = (this.stats.stickers || 0) + 1;
+  }
+  // a plan's tree (skills.js planTree): built for one play, gone after it
+  addTree(name, tree) { this.data.set(name, tree); this.ctx.build(name); }
+  dropTree(name) { this.data.delete(name); delete this.ctx.trees[name]; }
+  // a plan's job: like a viewer's long request (her own job wraps up first, its closing part plays)
+  planJob(job, who, source) {
+    const entry = this.jobs.find((j) => j.id === job.id);
+    if (!entry) return;
+    const d = { entry, topic: job.topic || null, title: job.title || (who ? clip(`${entry.title} cho ${who}`, 50) : null), open: null, close: null, why: who ? `${who} nhờ` : 'kế hoạch', source: `plan-${source}`, requestedBy: who || null, ending: null };
+    if (this.job && !this.job.requestedBy && !/^(wake|bedtime|sleep)$/.test(this.job.tree)) this.job.wrap = 'plan';
+    this.decision.ready = d;
+  }
 
   // ---------- events from the brain ----------
 
@@ -423,6 +452,8 @@ export class BtLayer {
   onChatAsleep(rec, now) {
     const who = rec.ev.from;
     this.nightVisitors.add(who);
+    const mo = momentOf(rec.ev.text || ''); // (brain-decide §4: a birthday in the night: a whisper, the moment in the morning)
+    if (mo) { this.director.onMoment(rec, mo, now); this.journal(now, { kind: 'chat_asleep', who, moment: mo.kind }); return; }
     if (classify(rec.ev.text) === 'request') {
       const req = parseRequest(rec.ev.text);
       if (req && !req.short && topicIsFit(req.topic) && topicIsFit(rec.ev.text)) this.queue.offer({ who, ...req }, now);
@@ -468,9 +499,17 @@ export class BtLayer {
     }
     // (interact) a recipe, how to grow or make a thing, why a hen crows: what she knows at once (no model), else a
     // promise and she looks it up when she is idle
+    // (brain-decide §4) an earlier moment of this person (a birthday yesterday, an exam): she remembers it, once
+    if (!this.b.safety.hasPersonalData(text)) this.director.followUp(who, now);
     const ask = !this.b.safety.hasPersonalData(text) && knowAsk(text);
     if (ask) { this.talk.onAsk(rec, ask, now); this.b.inbox.ack([rec.seq]); return; }
+    // (brain-decide §4) a moment of a viewer's life: a birthday, an exam passed, a sad day, a big thank-you
+    const mo = !this.b.safety.hasPersonalData(text) && momentOf(text);
+    if (mo) { this.director.onMoment(rec, mo, now); this.b.inbox.ack([rec.seq]); this.journal(now, { kind: 'chat_moment', who, what: mo.kind }); return; }
     // (brain-requests) what code knows how to answer: at once, a face (≤ 1 s) and a short line (no model)
+    // (brain-decide §1) "đi bơi đi", "leo cây đi": what she cannot do here. The model finds the closest thing she can
+    // (to the pond, a look up at the tree); no model: the code's line as before
+    if (u?.kind === 'cant' && oddAsk(text, null) && this.director.onAsk(rec, null, now, () => this.onUnderstood(rec, u, now))) { this.b.inbox.ack([rec.seq]); return; }
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
       const last = this.privacyAt.get(who);
@@ -478,6 +517,10 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
+    // (brain-decide §1) an ask the code has no skill for ("ôm gà đi", "đi bơi đi"): the model plans it from her skills;
+    // no model or no good plan: the old way
+    const req0 = parseRequest(text);
+    if (oddAsk(text, req0) && this.director.onAsk(rec, req0, now, () => this.routeChat(rec, now))) { this.b.inbox.ack([rec.seq]); return; }
     if (GREETING.test(text) && !parseRequest(text)) {
       if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now });
       this.light({ op: 'face', name: 'happy', sec: 4 });
@@ -485,7 +528,12 @@ export class BtLayer {
       return;
     }
     if (IS_AI.test(text)) { this.heard(now); this.say(fillLine(BT_LINES.isAi[0], { who }), { kind: 'reply', again: true }); this.repliedAt.set(who, now); this.b.inbox.ack([rec.seq]); return; }
-    const kind = classify(text);
+    this.routeChat(rec, now);
+  }
+
+  // the old way of a line: a request (the code's), a question or chatter (the model's answer, or the mock's)
+  routeChat(rec, now) {
+    const kind = classify(rec.ev.text || '');
     if (kind === 'request') { this.onRequest(rec, parseRequest(rec.ev.text), now); this.b.inbox.ack([rec.seq]); return; }
     this.heard(now); // (§5.1 ≤ 1 s: she heard it; the words come with the answer)
     if (kind === 'question') this.questions.push(rec);
@@ -531,7 +579,7 @@ export class BtLayer {
     const gapMs = crowded ? 30e3 : this.talk.S.personGapSec * 1000; // (interact: a quiet chat answers every line, ≥ 6 s apart a person)
     if (r.line && (last == null || now - last >= gapMs) && (crowded || now - (this.repliedAt.get(who) ?? -Infinity) >= gapMs)) {
       this.quickAt.set(who, now); this.repliedAt.set(who, now);
-      this.say(r.line, { kind: 'reply' });
+      this.say(r.line, { kind: 'reply', who }); // (who: in a crowd a waiting line goes into the line with the names)
     } else if (r.line) this.nodAck(now); // (answered a moment ago: a nod this time)
     if (r.wave && this.canCut() && this.side.reaction.length < 2 && now - (this.lastWaveAt || -Infinity) > 60e3) { this.lastWaveAt = now; this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now }); }
     this.journal(now, { kind: 'chat_quick', who, what: u.what || u.mood || u.kind });
@@ -604,13 +652,21 @@ export class BtLayer {
       }
       if (now - this.lastWeatherLineAt < this.S.weatherLineGapSec * 1000) return;
       // ≤ 1 line a change: snow starts / stops
-      if (snowy(ev.to) && !snowy(ev.from)) { this.say(this.pickLine('snowIn'), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
+      if (snowy(ev.to) && !snowy(ev.from)) {
+        this.lastWeatherLineAt = now;
+        const old = () => this.say(this.pickLine('snowIn'), { kind: 'event' });
+        if (!this.director.onEvent('snow', { weather: ev.to }, old, now)) old(); // (brain-decide: the model directs the moment, else the old line)
+        return;
+      }
       if (snowy(ev.from) && !snowy(ev.to) && !isRain(ev.to)) { this.say(this.pickLine('snowOut'), { kind: 'event' }); this.lastWeatherLineAt = now; return; }
       if (isRain(ev.to)) {
         // outdoors the tree takes her under the porch (RainOnJob); indoors a glance out of the window, a rare line
         if (!(this.job && this.job.outdoor && !this.job.rainHandled)) {
-          if (this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'home_look', at: now });
-          if (this.rand() < 0.5) this.say(this.pickLine('rainHome'), { kind: 'event' });
+          const old = () => {
+            if (this.side.reaction.length < 2) this.side.reaction.push({ tree: 'react', act: 'home_look', at: now });
+            if (this.rand() < 0.5) this.say(this.pickLine('rainHome'), { kind: 'event' });
+          };
+          if (isRain(ev.from) || !this.director.onEvent('rain', { weather: ev.to }, old, now)) old(); // (brain-decide: rain starting)
           this.lastWeatherLineAt = now;
         }
       } else if (isRain(ev.from)) { this.say(this.pickLine('sun'), { kind: 'event' }); this.lastWeatherLineAt = now; }
@@ -623,7 +679,17 @@ export class BtLayer {
       this.greeted.set(id, now);
       if (this.asleep()) { this.nightVisitors.add(ev.who.name); return; } // asleep: thanked in the morning
       const known = (this.b.memory.people[ev.who.name]?.visits || 0) > 2;
-      this.visitor = { who: ev.who.name, known, at: now };
+      const old = () => { this.visitor = { who: ev.who.name, known, at: now }; };
+      // (brain-decide) a visitor: the model plans the welcome from what she remembers of them; else the greeting tree
+      if (!this.director.onEvent('visitor', { who: ev.who.name, known }, old, now)) old();
+      return;
+    }
+    if (ev.kind === 'donate') { // (brain-decide §4: prepared; YouTube is not joined yet)
+      const who = ev.from || 'bạn';
+      this.b.memory.seePerson(who, now);
+      if (this.asleep()) { this.director.onMoment({ ev: { from: who, text: '' } }, { kind: 'donate' }, now); return; }
+      const old = () => this.director.play('donate', [who], now);
+      if (!this.director.onEvent('donate', { who, amount: ev.amount || null, text: ev.text || null }, old, now)) old();
       return;
     }
     if (ev.kind === 'khia') {
@@ -662,6 +728,7 @@ export class BtLayer {
     this.checkAnswer(now);
     this.expireChat(now);
     this.talk.step(now);
+    this.director.step(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     this.seasonTalk();
     this.syncWorld();
@@ -685,6 +752,7 @@ export class BtLayer {
     if (s === RUNNING || s === 'interrupted') return RUNNING;
     this.side[k].shift();
     this.sideInst[k] = null;
+    if (item.plan) { this.dropTree(item.tree); if (item.learned) this.director.learnedResult(item.learned, s === SUCCESS); }
     return SUCCESS;
   }
 
@@ -891,6 +959,24 @@ export class BtLayer {
     const top = cands.slice(0, 5);
     if (!this.useAI(now, top)) { this.decision.ready = this.codeDecision(top, ending); this.stats.codeDecides += 1; return; }
     const b = this.b;
+    // (brain-decide §1) the model directs: the whole picture, every job that fits now (not only the code's five), a plan
+    // back (the job, what exactly, the lines, a sticker); a bad or late plan: the code's choice
+    if (this.director.S.nextByAI && this.director.available(now)) {
+      const many = cands.slice(0, 10);
+      const ids = many.map((c) => c.id);
+      this.decision.pending = new Promise((resolve) => {
+        const fall = () => { this.decision.ready = this.decision.ready || this.codeDecision(top, ending); this.stats.codeDecides += 1; resolve(); };
+        this.director.ask('next', { eligible: ids, candidates: many.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: Math.round(c.score * 10) / 10, ...(c.project ? { project_step: `${c.project.title} ngày ${c.project.day}/${c.project.days}: ${c.project.step}` } : {}) })), ending, recent: this.history.rows.slice(-6).map((r) => r.title) }, (plan, raw) => {
+          const d = plan.job ? this.fromPlanNext(plan, raw, many, ending) : null;
+          if (!d) { fall(); return; }
+          this.stats.aiDecides += 1; this.director.stats.nextAI += 1;
+          if (this.decision.ready || (this.queue.length && !this.bedTime() && this.requestFits(this.requestJob(this.queue.items[0], null).entry))) { resolve(); return; }
+          this.decision.ready = d;
+          resolve();
+        }, fall, { allowJob: 'strict' });
+      }).finally(() => { this.decision.pending = null; });
+      return;
+    }
     const input = { state: b.state, season: this.seasonDef()?.name || null, mood: b.mood.snapshot(), candidates: top.map((c) => ({ id: c.id, title: c.title, topic: c.topic, score: c.score, ...(c.project ? { project_step: `${c.project.title} ngày ${c.project.day}/${c.project.days}: ${c.project.step}` } : {}) })), ending, recent: this.history.rows.slice(-6).map((r) => r.title), memoryBlock: b.memory.block() };
     this.decision.pending = (async () => {
       const res = await b.mind.decide(input);
@@ -918,6 +1004,17 @@ export class BtLayer {
     const safe = (s, n) => (typeof s === 'string' && s.trim() && this.b.safety.sayIsSafe(s) && topicIsFit(s) ? clip(s.trim(), n) : null);
     const entry = this.jobs.find((j) => j.id === c.id);
     return { entry, topic: c.project ? c.topic : safe(data.topic, 40) || c.topic, title: safe(data.title, 50) || null, open: safe(data.open, 140), close: ending ? safe(data.close, 140) : null, why: clip(String(data.why || ''), 80), source: 'ai', project: c.project || null };
+  }
+
+  // (brain-decide) the director's plan for the next job -> a decision (the job one of the candidates; its first line
+  // the opening, raw.close the closing; its stickers at the start)
+  fromPlanNext(plan, raw, cands, ending) {
+    const c = cands.find((x) => x.id === plan.job.id);
+    if (!c) return null;
+    const entry = this.jobs.find((j) => j.id === c.id);
+    const safe = (s, n) => (typeof s === 'string' && s.trim() && this.b.safety.sayIsSafe(s) && topicIsFit(s) ? clip(s.trim(), n) : null);
+    const first = plan.steps.find((s) => s.say?.text && s.first);
+    return { entry, topic: c.project ? c.topic : plan.job.topic || c.topic, title: plan.job.title || null, open: first ? first.say.text : null, close: ending ? safe(raw?.close, 140) : null, why: plan.why || 'ai', source: 'ai', project: c.project || null, stickers: plan.steps.filter((s) => s.sticker).map((s) => s.sticker).slice(0, 1) };
   }
 
   // By code: one of the best three, by weight (some variety without the model).
@@ -949,6 +1046,7 @@ export class BtLayer {
     this.worldJob(job, 'start');
     this.talk.jobStart(job); // (interact: a dish she knows or a project's day on the board)
     if (d.open) this.say(d.open);
+    for (const k of d.stickers || []) this.director.sticker(k, now);
     this.stats.jobs += 1;
     this.journal(now, { kind: 'job_start', job: e.id, title, by: job.requestedBy, source: d.source, why: d.why, project: job.project ? `${job.project.id} ${job.project.day}` : undefined });
     this.log(`start "${title}" (${d.source}${job.requestedBy ? `, for ${job.requestedBy}` : ''}${job.project ? `, project ${job.project.id} day ${job.project.day}` : ''})`);
@@ -1241,7 +1339,7 @@ export class BtLayer {
       this.stats.holds += 1;
       const doing = /(đang )?làm gì|đang làm|nấu gì|làm chi/i.test(normalize(a.text || '')) && this.job;
       const line = doing ? this.pickLine('cannedDoing', { vars: { who: a.who, doing: lower(this.job.title) }, kind: 'reply' }) : this.pickLine('canned', { vars: { who: a.who }, kind: 'reply' });
-      this.say(line, { kind: 'reply', pri: a.kind === 'question' ? 3 : 1 });
+      this.say(line, { kind: 'reply', pri: a.kind === 'question' ? 3 : 1, who: a.who });
       this.answering = null; // the next question may go on
     }
   }

@@ -15,15 +15,16 @@ export function fromGame(msg) {
 }
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
-export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia'];
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board'];
+export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
 // changes (bt/world.js), for the page (app v2) to show.
 // board {show, genre, title, forName?, materials:[{name, qty?}], steps:[{text}], current, done} | {show:false}
 // (interact, docs/CRAFT-DEV.md): the recipe / project card at the left edge of the video (app/src/board-v2.js).
-export const OPTIONAL_OPS = ['diary', 'world', 'board'];
+// sticker {kind} (brain-decide): a little bubble over her head (bt.stickerVia 'op'; by default it goes as the overlay act sticker_<kind>)
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker'];
 export const BOARD_GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
 const MAX_TEXT = 500;
 
@@ -51,6 +52,13 @@ export function parseTabMessage(raw) {
       const w = who(p);
       return w ? { ...w, dist: num(p.dist) } : null;
     }).filter(Boolean) : [];
+    let spots = null; let things = [];
+    if (m.spots && typeof m.spots === 'object' && !Array.isArray(m.spots)) {
+      spots = {};
+      for (const [k, v] of Object.entries(m.spots).slice(0, 200)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = [v[0], v[1]];
+      if (!Object.keys(spots).length) spots = null;
+      else if (Array.isArray(m.things)) things = m.things.slice(0, 80).filter((t) => t && typeof t === 'object').map((t) => ({ id: str(String(t.id ?? ''), 40), kind: str(t.kind, 40), spot: str(t.spot, 40) })).filter((t) => t.kind && spots[t.spot]);
+    }
     return {
       ok: true,
       msg: {
@@ -59,6 +67,8 @@ export function parseTabMessage(raw) {
         weather: str(m.weather, 30), hour: num(m.hour), night: !!m.night, people,
         season: str(m.season, 20), // §2.4 (optional): spring | summer | autumn | winter (or xuân / hạ / thu / đông)
         khia: m.khia && typeof m.khia === 'object' ? { in: !!m.khia.in, side: str(m.khia.side, 20) } : null,
+        // (brain-decide §6) the page's own map on the first state of a connection: {name: [x, z]} and the yard things
+        ...(spots ? { spots, things } : {}),
       },
     };
   }
@@ -80,6 +90,9 @@ export function parseTabMessage(raw) {
   }
   if (kind === 'weather') {
     return { ok: true, msg: { t: 'event', kind, from: str(m.from, 30), to: str(m.to, 30) } };
+  }
+  if (kind === 'donate') {
+    return { ok: true, msg: { t: 'event', kind, from: str(m.from, 40) || 'ai đó', amount: str(m.amount, 20), text: str(m.text, 140) } };
   }
   // khia
   if (!['targeted', 'start', 'won', 'lost'].includes(m.what)) return { ok: false, why: 'bad khia what' };
@@ -108,6 +121,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.project) c.project = { id: String(fields.project.id), day: fields.project.day, step: String(fields.project.step) };
       if (fields.state) c.state = { ...fields.state };
       break;
+    case 'sticker': c.kind = String(fields.kind || '').slice(0, 20); break;
     case 'board':
       c.show = !!fields.show;
       if (c.show) {

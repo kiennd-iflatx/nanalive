@@ -74,6 +74,7 @@ const byPhase = { morning: 0, afternoon: 0, evening: 0, night: 0 };
 console.log(`game days: ${L.gameDay}; jobs wrapped because the part of the day ended or a request waited: ${rows.filter((r) => r.result === 'wrapped').length}`);
 void byPhase;
 console.log(`AI calls: ${JSON.stringify(L.stats.calls)} = ${calls} (${(calls / hours).toFixed(1)}/h); next job by AI ${L.stats.aiDecides}, by code ${L.stats.codeDecides} (night, requests); holding lines ${L.stats.holds}`);
+{ const D = L.director.stats; console.log(`director (brain-decide): plans ${D.plans} (${(D.plans / hours).toFixed(1)}/h: asks ${D.asks}, next job ${D.nextAI}, events ${D.events}, moments ${D.moments}, learned ${D.learnedUsed}), the old way ${D.fallbacks}, refused ${D.invalid}, late ${D.late}; calls by model ${JSON.stringify(D.byModel)}`); }
 console.log(`est. USD per call: ${Object.entries(per).map(([k, v]) => `${k} ${v.toFixed(4)}`).join(', ')}`);
 console.log(`est. USD: ${L.stats.usd.toFixed(2)} for ${hours} h = ${(L.stats.usd / hours).toFixed(3)}/h, ${(L.stats.usd / hours * 24).toFixed(2)}/day (cap ${sim.cfg.budget.dailyUsd}/day)`);
 const says = sim.cmds(start).filter((c) => c.op === 'say');

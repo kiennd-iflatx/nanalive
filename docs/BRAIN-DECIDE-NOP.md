@@ -1,0 +1,91 @@
+# BRAIN-DECIDE-NOP: nộp việc `docs/BRAIN-DECIDE-DEV.md` (nhánh `agent/brain-decide`)
+
+Lớp quyết định: AI làm đạo diễn, cây là kỹ năng, sticker trên đầu, khoảnh khắc người xem, tự học kỹ năng.
+Làm từ `dev` 0b6070d, đã gộp `dev` mới (b294438, chỉ `app/src/sound-v2.js`, không đụng nhau).
+Phạm vi đúng brief: `brain/` + sticker trong `stage/` + **1 dòng** `app/src/body-v2.js`. Không đụng `director/`, `main-v2.js`, `sound-v2.js`.
+
+## Số đo (máy Duet, không GPU, đồng hồ ảo, AI giả có kịch bản)
+
+| Thứ | Kết quả |
+|---|---|
+| `npm run brain:test` | **119/119** (102 cũ + 17 nhóm thi mới) |
+| `cd stage && npm test` | **123/123** (thêm 2 test sticker) |
+| `cd app && npm test` + `npm run build` | **36/36**, build OK |
+| `cd director && node --test test/*.test.js` | **33/33** (không đổi gì ở đây) |
+| Bộ thi `brain/test/decide-exam.test.js` | **35 tình huống, 17/17 nhóm đạt** (bảng dưới) |
+| bt-sim 24 h (seed 7, 3, 11, đông + tuyết) | thức: im lâu nhất **15,0 s** cả 4 lần; cùng cây 2 lần liền **0**; câu lặp trong 2 h **0** |
+| Đổi việc | 379–391 việc/24 h (~16/giờ tính cả đêm); AI chọn việc kế **202–220 lần/ngày** (~9/giờ), code chọn phần còn lại (đêm, lời nhờ) |
+| Chi phí (ước, Haiku) | **0,12–0,13 USD/ngày** (trần 5), ~210 lần gọi `direct`/ngày |
+| Nói | tối đa 3 câu/phút khi đông (đông + tuyết: 4/phút lúc vắng, giới hạn vắng là 10) |
+
+### Bộ thi (phản xạ = mặt / gật đầu / sticker đầu tiên; "im" = khoảng dài nhất không lệnh thân)
+
+| # | Tình huống | Phản xạ | Im lâu nhất | Kết quả |
+|---|---|---|---|---|
+| 1 | "ôm gà đi" (làm được) | 0,25 s | 15,0 s | ra chuồng, `life_hug_pet`, tim, rồi **về lại chỗ làm** |
+| 2 | "đi bơi đi" (không được) | 0,25 s | 6,3 s | "Nana không biết bơi đâu Bin ơi, ra bờ ao ngắm cá thôi nha~", ra ao |
+| 3 | "leo cây đi" | 0,25 s | 15,0 s | không leo, đứng ngắm cây |
+| 4 | "hái hoa tặng mình đi" | 0,25 s | 13,0 s | hái, sticker hoa |
+| 5 | "vẽ cho mình con mèo đi" | 0,25 s | 10,0 s | ra bàn viết, sticker ý tưởng |
+| 6 | "kể chuyện đi" | 0,25 s | 15,0 s | ngồi ghế, 1 câu (kế hoạch tối đa 2 câu) |
+| 7 | "bay lên trời đi" | 0,25 s | 15,0 s | không được, vẫy tay |
+| 8 | "nay sinh nhật tui nè" | 0,5 s (sticker bánh) | 14,0 s | Sonnet; bánh + hát + vỗ tay; nhớ "sinh nhật 19/12"; cùng ngày nói lại: 1 câu ấm, không lần 2 |
+| 9 | Hôm sau quay lại | 0,5 s | 6,0 s | "Nana nhớ sinh nhật Bin đó, thổi nến chưa nè?" (1 lần) |
+| 10–13 | Thi đỗ / buồn / cảm ơn / donate | 0,25 s | 13,0 s | sao + vỗ tay / trà + tim / tim / quà |
+| 14–15 | Giới hạn khoảnh khắc | 0,5 s | 13,0 s | 1 người 1 ngày; kênh 3/giờ, người thứ 4 chỉ 1 câu chúc |
+| 16 | Sinh nhật lúc ngủ | không mặt | - | thì thầm "(thì thầm) Sinh nhật Bin hả… sáng mai Nana chúc nha…", sáng làm khoảnh khắc |
+| 17 | "ghi công thức bánh chuối" | 0,25 s | 5,8 s | hứa, không gọi đạo diễn, học lúc rảnh (interact) |
+| 18 | Mưa khi đọc trong nhà | 0,75 s | 6,0 s | kế hoạch: nhìn, sticker mưa |
+| 19 | Mưa khi tưới ngoài vườn | không (đường cũ) | 10,0 s | vào hiên như cũ |
+| 20 | Tuyết | 0,75 s | 6,0 s | sticker tuyết, 1 câu |
+| 21 | 12 người cùng lúc | 12/12 | - | 6 câu, tối đa 3/phút, **12/12 tên** được gọi |
+| 22 | Câu thô lỗ | không mặt (cố ý) | 6,0 s | đổi chủ đề, 0 lần gọi AI |
+| 23 | Khủng hoảng | 0,25 s | 11,8 s | câu cố định, **không bao giờ** qua AI |
+| 24–27 | Kế hoạch sai chỗ / có link / lỗi gọi / trễ > 6 s | 0,25 s | 5,8 s | đường cũ trả lời, kế hoạch trễ bị bỏ |
+| 28–29 | Hết ngân sách / AI giả (mock) | 0,25 s | 7,0 s | y như trước: cây cũ, 0 kế hoạch |
+| 30 | 5 lời nhờ trong 20 s | 0,25 s | 6,3 s | ≤ 3 kế hoạch/phút, còn lại đường cũ |
+| 31 | Việc kế | - | - | AI chọn trong 10 việc hợp giờ; AI chọn việc không hợp: code chọn |
+| 32 | Tự học | 0,25 s | 6,5–11,5 s | "ôm gà" 2 lần → mẫu đêm → lần 3, 4 chạy mẫu **0 lần gọi AI**, gọi đúng tên người mới → "kept" |
+| 33 | Khách tới | - | 4,5 s | AI nhận điều đã nhớ ("thích gà"), vẫy chào |
+| 34 | Bản đồ mới | - | - | chỗ không có trên trang: null, không dùng tọa độ sân cũ |
+| 35 | Tay bận (dao) | 0,25 s | 6,8 s | phản xạ ngay; kế hoạch chờ hết nhịp; đặt đồ xuống trước |
+
+## Đã làm gì
+
+1. **AI đạo diễn** (`brain/src/bt/director.js`, `skills.js`): ở mỗi điểm quyết định (việc kế, lời nhờ lạ, khoảnh khắc, mưa/tuyết bắt đầu, khách, donate) AI nhận toàn cảnh (việc, chỗ, giờ, buổi, thời tiết, mùa, chỗ trong nhà + mô tả, danh sách kỹ năng: việc, khoảnh khắc, động tác, sticker, mặt; trí nhớ về người; chat gần đây; dự án; điều đã biết) và trả kế hoạch có cấu trúc (`DIRECT_SCHEMA`). Haiku cho đa số, Sonnet cho khoảnh khắc và donate.
+2. **Code kiểm mọi kế hoạch** (`checkPlan`): kỹ năng/động tác/chỗ phải có thật, ≤ 8 bước, ≤ 2 câu, ≤ 60 s, câu an toàn, không link, không dữ liệu riêng, không ngủ ban ngày, việc phải hợp giờ; không ghi nhớ tuổi/trường/địa chỉ/số điện thoại. Sai → đường cũ. ≤ 3 kế hoạch/phút, ≤ 40 lần gọi/giờ. Chờ: 6 s (12 s cho khoảnh khắc/donate), trễ thì bỏ. Trong lúc chờ việc đang làm vẫn chạy.
+3. **Phản xạ** trong code, trước AI: mặt, gật đầu, sticker ≤ 2 s.
+4. **Sticker** (`stage/src/nana/stickers.js`, 14 loại: tim, bánh, hỏi, ý tưởng, ngủ, nhạc, cười, sao, hoa, giọt lệ, quà, nắng, mưa, tuyết): bong bóng voxel 0,3 m, cao hơn đầu 0,5 m, luôn quay về camera, 1,5–3 s. Ảnh: `docs/review/brain-decide/stickers.png`.
+   - Đường đi: brain gửi act phủ `sticker_<loại>` (vì không được sửa `main-v2.js`, và main-v2 nhận act có trong `ACT_MAP`). Lệnh riêng `sticker {kind}` đã có trong protocol, bật bằng `cfg.bt.stickerVia: 'op'` khi main-v2 hỗ trợ. Thân cũ bỏ qua act lạ.
+5. **Khoảnh khắc người xem** (`moments.js`): sinh nhật, thi đỗ, buồn, cảm ơn, donate. Không bắt "sinh nhật mẹ tui" hay "chúc mừng sinh nhật Nana". 1/người/ngày, ~3/giờ cả kênh, đông thì gom tên, ngủ thì thì thầm và làm vào sáng. Ghi nhớ (`Bin: sinh nhật 19/12`), hôm sau nhắc 1 lần, năm sau nhắc lại. Không hỏi tuổi hay chuyện riêng.
+6. **Tự học**: lời nhờ lạ AI đã xử được ghi lại; đêm (cùng lần gọi suy ngẫm) loại gặp ≥ 2 lần thành mẫu (dữ liệu, code kiểm, tên người thành `{who}`); thử, được 2 lần thì giữ, hỏng 2 lần thì bỏ. Danh sách cho chủ nhân: `data/bt/learned-plans.md` (cập nhật mỗi đêm).
+7. **Sửa §6**:
+   - Đông người: câu trả lời nhanh giờ mang tên người, nên khi chờ lâu được gộp vào câu gọi tên. Từ 11/12 lên **12/12**.
+   - Bản đồ mới: **protocol cũ vứt `state.spots`** nên cả lớp cũ lẫn lớp cây chưa bao giờ nhận bản đồ của trang. Giờ protocol giữ `spots`/`things`, brain đưa cho cả hai lớp; khi đã có bản đồ trang thì không bao giờ dùng `homestead-spots.json`. Đã đối chiếu: 46 chỗ cây dùng đều có trong danh sách trang gửi.
+8. Kế hoạch làm cô đi chỗ khác khi đang làm việc: đặt đồ xuống, làm, rồi **đi về chỗ làm** (trước đó cô đọc sách luôn ở chuồng gà).
+
+Sửa test cũ (ghi rõ để soát):
+- `brain/test/requests-table.js`: câu "buồn" nhận thêm câu của khoảnh khắc; lúc ngủ cho phép câu thì thầm; mặt lúc ngủ không tính mặt của chính cây ngủ.
+- `brain/test/bt.test.js`: 24 h cho phép loại gọi `direct`; test nút quyết định cũ tắt `direct` để thử đường `decide` cũ.
+
+## Còn chưa làm / vấn đề biết
+
+1. **5 tình huống AI thật chưa chạy** (ở đây không có key). Phiên chính chạy: `node brain/scripts/decide-exam-live.mjs` (đọc key như brain, không in; vài cent). `--dry` kiểm chính script, đã chạy đạt.
+2. **Độ trễ thật chưa đo.** Ask/việc kế chờ 6 s, khoảnh khắc 12 s; quá là đường cũ. Nếu Haiku thật hay > 6 s thì phần lớn lời nhờ lạ sẽ về câu cũ: cần số từ mục 1.
+3. **Chi phí thật chưa đo.** 0,12 USD/ngày là ước theo token giả định (vào ~3,2k, đọc cache ~4,3k, ra ~350). Prompt toàn cảnh khá dài; số thật xem `/health` costToday sau khi chạy.
+4. **Bản đồ trang giờ thật sự vào brain**: đổi hành vi đi lại trên trang thật (chỗ lạ được nắn về chỗ gần nhất thay vì body báo "unknown spot"). Chưa xem trên stream (không GPU). Nên xem vài phút đầu có lỗi goto không.
+5. **Sticker chưa xem trên 3D thật** (không GPU). Ảnh review vẽ 2D từ cùng lưới điểm. Cần nhìn cỡ và độ cao trên stream.
+6. "Kể chuyện": kế hoạch tối đa 2 câu, nên chưa kể chuyện dài.
+7. Mẫu tự học chỉ đổi tên người nhờ thành `{who}`; nếu AI suy ngẫm tự viết tên khác vào mẫu thì code chưa lọc.
+8. Donate: đã chuẩn bị (`event donate`), YouTube chưa nối. Danh sách kỹ năng học được chỉ nằm trong file, chưa gửi đi đâu.
+9. bt-sim không có lời nhờ lạ, nên số kế hoạch "ask" trong 24 h = 0; phần đó chỉ đo bằng bộ thi.
+
+## Cách thử
+
+```
+NANA_TEST_PORT=0 npm run brain:test
+cd brain && NANA_TEST_PORT=0 node --test test/decide-exam.test.js     # in số từng tình huống
+node brain/scripts/bt-sim.js 24 [--seed 3] [--season winter --snow]   # dòng "director (brain-decide)"
+node brain/scripts/decide-exam-live.mjs [--dry]                         # 5 tình huống AI thật (cần key)
+```
+Cấu hình (`cfg.bt.director`): `enabled`, `planMaxSec` 6, `planMaxSecImportant` 12, `perMin` 3, `callsPerHour` 40, `momentsPerHour` 3, `nextByAI` true. Tắt AI đạo diễn: `enabled: false` (lời nhờ, việc kế, mưa, khách về như trước; khoảnh khắc và sticker vẫn chạy bằng code, không gọi AI).
