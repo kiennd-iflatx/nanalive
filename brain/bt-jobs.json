@@ -1,5 +1,5 @@
 {
-  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night).",
+  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. needsThings = only when the page sent things she can play with (state.things with acts: brain-decide). Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night).",
   "jobs": [
     {
       "id": "wake",
@@ -358,6 +358,20 @@
       "oncePerDay": true,
       "outdoor": true,
       "clearOnly": true,
+      "minMin": 3
+    },
+    {
+      "id": "play",
+      "tree": "play",
+      "title": "Ra sân chơi",
+      "hours": [
+        14,
+        18
+      ],
+      "w": 1.3,
+      "outdoor": true,
+      "noRain": true,
+      "needsThings": true,
       "minMin": 3
     },
     {

@@ -40,16 +40,17 @@ async function setup(id = 'read', { start = /^read/.test(id) ? AFTERNOON : MORNI
   return { sim, L, mind: m, D: L.director };
 }
 
-const REFLEX = (c) => c.op === 'face' || (c.op === 'act' && (c.name === 'home_nod' || /^sticker_/.test(c.name)));
+const REFLEX = (c) => c.op === 'face' || c.op === 'sticker' || (c.op === 'act' && (c.name === 'home_nod' || /^sticker_/.test(c.name)));
 /** what a situation did: the reflex time, the lines, the acts, the longest still gap (s) */
 function look(sim, t0, t1 = sim.now()) {
-  const c = sim.cmds(t0).filter((x) => x.at <= t1);
+  // (a sticker op is listed among the acts as sticker_<kind>, so the checks read the same)
+  const c = sim.cmds(t0).filter((x) => x.at <= t1).map((x) => (x.op === 'sticker' ? { ...x, sticker: true, name: `sticker_${x.kind}` } : x));
   const r = c.find(REFLEX);
-  const body = c.filter((x) => x.op === 'act' || x.op === 'goto');
+  const body = c.filter((x) => (x.op === 'act' && !/^sticker_/.test(x.name)) || x.op === 'goto'); // (a sticker is no motion)
   let still = 0; let last = t0;
   for (const x of body) { still = Math.max(still, x.at - last); last = x.at; }
   still = Math.max(still, t1 - last > 16e3 && !body.length ? t1 - t0 : 0);
-  return { reflex: r ? (r.at - t0) / 1000 : null, says: c.filter((x) => x.op === 'say').map((x) => x.text), acts: c.filter((x) => x.op === 'act').map((x) => x.name), gotos: c.filter((x) => x.op === 'goto').map((x) => x.spot), still: still / 1000, cmds: c };
+  return { reflex: r ? (r.at - t0) / 1000 : null, says: c.filter((x) => x.op === 'say').map((x) => x.text), acts: c.filter((x) => x.op === 'act' || x.op === 'sticker').map((x) => x.name), gotos: c.filter((x) => x.op === 'goto').map((x) => x.spot), still: still / 1000, cmds: c };
 }
 const ok = (t, name, r, { reflex = true, still = true } = {}) => {
   t.diagnostic(`${name}: phản xạ ${r.reflex ?? '-'} s · im lâu nhất ${r.still.toFixed(1)} s · lời: ${r.says.slice(0, 2).join(' | ') || '-'}`);
@@ -64,7 +65,7 @@ test('1-7 odd asks the code had no skill for: can -> done with real skills; cann
     ['ôm gà đi', (r, D) => D.last?.plan.can && r.gotos.includes('coop') && r.acts.includes('life_hug_pet'), 'ra chuồng ôm gà'],
     ['đi bơi đi', (r, D) => D.last?.plan.can === false && r.says.some((x) => /bơi|ao/.test(x)) && r.gotos.includes('pond'), 'không bơi, ra bờ ao'],
     ['leo cây đi', (r, D) => D.last?.plan.can === false && r.says.some((x) => /cây/i.test(x)), 'không leo, ngắm cây'],
-    ['hái hoa tặng mình đi', (r) => r.acts.includes('home_pick') && r.acts.includes('sticker_flower'), 'hái hoa giơ lên'],
+    ['hái hoa tặng mình đi', (r) => r.acts.includes('home_pick') && r.acts.includes('sticker_loving'), 'hái hoa giơ lên'],
     ['vẽ cho mình con mèo đi', (r) => r.acts.includes('life_write') && r.gotos.includes('desk'), 'vẽ ở bàn'],
     ['kể chuyện đi', (r, D) => D.last?.source === 'ai' && r.acts.includes('sit_chair'), 'ngồi kể'],
     ['bay lên trời đi', (r, D) => D.last?.plan.can === false && r.acts.includes('life_wave'), 'không được: vẫy tay'],
@@ -83,7 +84,7 @@ test('8-9 "nay sinh nhật tui": a moment (Sonnet), cake + a song + claps, kept 
   const { sim, L, mind } = await setup('read', { stepMs: 500 });
   const { r } = await line(sim, 'Bin', 'nay sinh nhật tui nè', 60);
   ok(t, 'sinh nhật', r);
-  assert.ok(r.acts.includes('sticker_cake') && r.cmds.find((c) => c.op === 'act' && c.name === 'sticker_cake').at - r.cmds[0].at <= 2000, 'a cake sticker at once');
+  assert.ok(r.acts.includes('sticker_laugh') && r.cmds.find((c) => c.name === 'sticker_laugh').at - r.cmds[0].at <= 2000, 'a cake sticker at once');
   assert.ok(r.acts.includes('life_hum') && r.acts.includes('life_clap'), `the cake moment: ${r.acts}`);
   assert.ok(r.says.some((x) => /Bin/.test(x) && /sinh nhật/i.test(x)));
   assert.equal(mind.calls.find((c) => c.trigger === 'moment')?.model, sim.cfg.models.reply, 'a moment: Sonnet');
@@ -102,7 +103,7 @@ test('8-9 "nay sinh nhật tui": a moment (Sonnet), cake + a song + claps, kept 
 });
 
 test('10-13 other moments: an exam passed (stars, claps), a sad day (tea, a heart), a big thank-you, a donation', async (t) => {
-  for (const [text, sticker, act, re] of [['tui thi đỗ đại học rồi nè', 'sticker_star', 'life_clap', /Giỏi|giỏi|Chúc/], ['buồn quá nana ơi', 'sticker_heart', 'home_tea', /nghe|trà|Thương/], ['cảm ơn nana nhiều lắm luôn', 'sticker_heart', 'life_cheer', /cảm ơn|Cảm ơn/]]) {
+  for (const [text, sticker, act, re] of [['tui thi đỗ đại học rồi nè', 'sticker_laugh', 'life_clap', /Giỏi|giỏi|Chúc/], ['buồn quá nana ơi', 'sticker_loving', 'home_tea', /nghe|trà|Thương/], ['cảm ơn nana nhiều lắm luôn', 'sticker_loving', 'life_cheer', /cảm ơn|Cảm ơn/]]) {
     const { sim } = await setup('read');
     const { r } = await line(sim, 'Mây', text, 50);
     ok(t, text, r);
@@ -115,7 +116,7 @@ test('10-13 other moments: an exam passed (stars, claps), a sad day (tea, a hear
   await sim.advance(40_000);
   const r = look(sim, t0);
   ok(t, 'donate', r);
-  assert.ok(r.acts.includes('sticker_gift') && r.says.some((x) => /Bơ/.test(x)) && !r.says.some((x) => /20\.000/.test(x)), `${r.says}`);
+  assert.ok(r.acts.includes('sticker_loving') && r.says.some((x) => /Bơ/.test(x)) && !r.says.some((x) => /20\.000/.test(x)), `${r.says}`);
   assert.equal(mind.calls.find((c) => c.trigger === 'donate')?.model, sim.cfg.models.reply);
   assert.ok(sim.brain.feed.items.some((x) => /ủng hộ 20\.000đ/.test(x.text)), 'on the page');
 });
@@ -169,7 +170,8 @@ test('18-20 the weather: rain starting while reading indoors (a plan: a look, a 
     const r = look(sim, t0);
     ok(t, 'mưa trong nhà', r);
     assert.equal(mind.calls.filter((c) => c.trigger === 'rain').length, 1);
-    assert.ok(r.acts.includes('sticker_rain'));
+    assert.ok(r.acts.includes('sticker_startled'));
+    assert.equal(sim.brain.bt.director.last?.trigger, 'rain', 'the plan was played (not refused)');
   }
   {
     const { sim, L, mind } = await setup('water-morning', { start: new Date(2026, 11, 19, 7, 0, 0).getTime() });
@@ -187,7 +189,8 @@ test('18-20 the weather: rain starting while reading indoors (a plan: a look, a 
     const r = look(sim, t0);
     ok(t, 'tuyết', r);
     assert.equal(mind.calls.filter((c) => c.trigger === 'snow').length, 1);
-    assert.ok(r.acts.includes('sticker_snow'));
+    assert.ok(r.acts.includes('sticker_happy'));
+    assert.equal(sim.brain.bt.director.last?.trigger, 'snow', 'the plan was played (not refused)');
   }
 });
 
@@ -364,7 +367,7 @@ test('the checks: plans of skills only (every field checked), the plan tree, the
   assert.equal(P({ job: 'no-such-job' }).ok, false);
   assert.equal(P({ remember: [{ who: 'Bin', text: 'Bin 12 tuổi' }], steps: [{ act: 'life_wave', sec: 3 }] }).plan.remember.length, 0, 'no age kept');
   const ok1 = P({ say: 'Chào {who} nè', steps: [{ moment: 'wave' }], card: 'Nana vẫy tay' });
-  assert.ok(ok1.ok && ok1.plan.steps[0].say.text === 'Chào Bin nè' && ok1.plan.steps.some((s) => s.sticker === 'smile'));
+  assert.ok(ok1.ok && ok1.plan.steps[0].say.text === 'Chào Bin nè' && ok1.plan.steps.some((s) => s.sticker === 'happy'));
   const { tree } = planTree(ok1.plan, { putDown: true });
   assert.deepEqual(tree.root.children.map((c) => c.name), ['Act', 'Activity', 'Sticker', 'Act'], 'things down, then the card');
   const moved = planTree({ card: null, steps: [{ go: 'coop' }, { act: 'life_hug_pet', sec: 5 }] }, { putDown: true, back: 'rocker' }).tree;

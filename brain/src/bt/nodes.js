@@ -7,6 +7,7 @@
 // library when the node ends or is aborted).
 import { Node } from '../../vendor/behavior3.mjs';
 import { actLabel } from '../scene/vocab.js';
+import { pickThing } from './things.js';
 
 const L = (tree) => tree.owner.layer;
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -28,7 +29,7 @@ export class Goto extends Node {
     const now = lay.now();
     let st = tree.getState(this);
     if (!st) {
-      const spot = lay.spotOf(this.args.spot);
+      const spot = lay.spotOf(String(this.args.spot).includes('{') ? lay.fill(this.args.spot, tree.owner) : this.args.spot);
       if (!spot || lay.isAt(spot)) return S;
       st = { spot, tries: 0, id: null };
     }
@@ -54,7 +55,7 @@ export class Goto extends Node {
   }
 
   static get descriptor() {
-    return def('Goto', 'Action', 'Đi tới chỗ (spot). Đã ở đó: xong ngay. Chỗ hỏng: thử chỗ gần nhất (2 lần) rồi đứng tại chỗ. Bị lệnh khác chen: đi lại.', { args: [arg('spot', 'string', 'porch, stove, teaNorth, bedSide, doorInside, coop, wellFront, bedPumpkin…')], status: ['success', 'running'] });
+    return def('Goto', 'Action', 'Đi tới chỗ (spot; {thingSpot}: chỗ của đồ PickThing vừa chọn). Đã ở đó: xong ngay. Chỗ hỏng: thử chỗ gần nhất (2 lần) rồi đứng tại chỗ. Bị lệnh khác chen: đi lại.', { args: [arg('spot', 'string', 'porch, stove, teaNorth, bedSide, doorInside, coop, wellFront, bedPumpkin…')], status: ['success', 'running'] });
   }
 }
 
@@ -95,10 +96,10 @@ export class Face extends Node {
   static get descriptor() { return def('Face', 'Action', 'Đổi mặt (neutral happy angry sad love scared sleepy).', { args: [arg('name', 'string', 'mặt'), arg('sec', 'float?', 'giây')], status: ['success'] }); }
 }
 
-// (brain-decide §3) a sticker over her head (1.5–3 s): heart cake question idea sleep music smile star flower tear gift sun rain snow
+// (brain-decide §3) a sticker over her head (1.5–3 s): a game feeling (happy loving laugh puzzled sleepy hungry startled …)
 export class Sticker extends Node {
   onTick(tree) { const lay = L(tree); if (lay.director) lay.director.sticker(this.args.kind, lay.now(), true); else lay.sticker(this.args.kind); return S; }
-  static get descriptor() { return def('Sticker', 'Action', 'Bong bóng nhỏ trên đầu Nana 1,5–3 s (heart cake question idea sleep music smile star flower tear gift sun rain snow). Thân cũ bỏ qua.', { args: [arg('kind', 'string', 'loại sticker')], status: ['success'] }); }
+  static get descriptor() { return def('Sticker', 'Action', 'Bong bóng cảm xúc của game trên đầu Nana 1,5–3 s (happy loving laugh puzzled sleepy hungry startled smug mischievous sad cross …). Thân cũ bỏ qua.', { args: [arg('kind', 'string', 'loại sticker')], status: ['success'] }); }
 }
 
 export class Say extends Node {
@@ -281,7 +282,19 @@ export const SideIs = cond('SideIs', 'Lời nhờ đang chạy là động tác 
 export const ProjectDay = cond('ProjectDay', 'Bước dự án hôm nay là ngày day.', (a, lay, tree) => tree.owner.job?.project?.day === num(a.day, 0), [arg('day', 'int', 'ngày thứ mấy của dự án')]);
 export const Chance = cond('Chance', 'Thành công với xác suất p.', (a, lay) => lay.rand() < num(a.p, 0.5), [arg('p', 'float', '0..1')]);
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+// (brain-decide, the home's things: things.js) one of the home's things (state.things): {thingSpot} {thingAct}
+// {thingTitle} for the nodes after it (Goto, Act, Activity). None that fits: failure (a Selector then does the old way).
+export class PickThing extends Node {
+  onTick(tree) {
+    const t = pickThing(L(tree), { kinds: this.args.kinds || '', act: this.args.act || null, near: !!this.args.near, use: this.args.use || '' });
+    if (!t) return F;
+    tree.owner.thing = t;
+    return S;
+  }
+  static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
+}
+
+export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

@@ -496,6 +496,101 @@
                         "children": []
                       }
                     ]
+                  },
+                  {
+                    "id": "74",
+                    "name": "Selector",
+                    "desc": "ghế bập bênh (đồ trong nhà) hoặc đọc tiếp",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "70",
+                        "name": "Sequence",
+                        "desc": "",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "67",
+                            "name": "PickThing",
+                            "desc": "",
+                            "args": {
+                              "kinds": "rocker",
+                              "act": "life_rock_chair",
+                              "near": true
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "68",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Đung đưa ghế bập bênh, đọc tiếp",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "69",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "{thingAct}",
+                              "sec": 10,
+                              "secMax": 13
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "73",
+                        "name": "Sequence",
+                        "desc": "",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "71",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Đọc, ghế đưa nhẹ",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "72",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_read",
+                              "sec": 10,
+                              "secMax": 13
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },

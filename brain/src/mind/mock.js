@@ -136,16 +136,16 @@ export class MockMind {
       const line = { birthday: `Chúc mừng sinh nhật ${who}! Nana thắp nến nè~`, exam: `Giỏi quá ${who} ơi! Nana vỗ tay nè!`, sad: `Nana nghe nè ${who}, uống tách trà ấm nha.`, thanks: `Nana cảm ơn ${who} nhiều lắm~`, donate: `Cảm ơn ${who} đã ủng hộ Nana nha!` }[input.moment] || `Nana nghe nè ${who}~`;
       return out(plan({ say: line, steps: [S({ moment: m })], card: `Nana mừng cho ${who}`, remember: input.moment === 'birthday' ? [{ who: input.names?.[0] || who, text: 'thích bánh kem' }] : [] }));
     }
-    if (input.trigger === 'rain' || input.trigger === 'snow') return out(plan({ steps: [S({ sticker: input.trigger })], say: input.trigger === 'rain' ? 'Ơ mưa rồi kìa, mát ghê~' : 'Tuyết rơi rồi nè, đẹp quá~' }));
+    if (input.trigger === 'rain' || input.trigger === 'snow') return out(plan({ steps: [S({ sticker: input.trigger === 'rain' ? 'startled' : 'happy' })], say: input.trigger === 'rain' ? 'Ơ mưa rồi kìa, mát ghê~' : 'Tuyết rơi rồi nè, đẹp quá~' }));
     if (input.trigger === 'visitor' || input.trigger === 'donate') return out(plan({ steps: [S({ moment: input.trigger === 'donate' ? 'thanks' : 'wave' })], say: input.trigger === 'donate' ? `Cảm ơn ${who} nhiều nha~` : `Chào ${who} nè~` }));
     const t = String(input.text || '').toLowerCase();
     if (/ôm.*gà|bế.*gà/.test(t)) return out(plan({ type: 'om-ga', say: `Để Nana ra chuồng ôm bé gà cho ${who} nha~`, card: `Nana ôm gà cho ${who}`, steps: [S({ moment: 'hug_hen' })] }));
-    if (/ôm.*mèo|bế.*mèo/.test(t)) return out(plan({ type: 'om-meo', say: `Mèo ơi lại đây nè~`, steps: [S({ act: 'life_hug_pet', sec: 6, face: 'love' }), S({ sticker: 'heart' })] }));
+    if (/ôm.*mèo|bế.*mèo/.test(t)) return out(plan({ type: 'om-meo', say: `Mèo ơi lại đây nè~`, steps: [S({ act: 'life_hug_pet', sec: 6, face: 'love' }), S({ sticker: 'loving' })] }));
     if (/bơi/.test(t)) return out(plan({ can: false, why: 'Nana không biết bơi, ao sâu', instead: 'ra bờ ao ngắm cá', type: 'di-boi', say: `Nana không biết bơi đâu ${who} ơi, ra bờ ao ngắm cá thôi nha~`, card: 'Nana ra bờ ao ngắm cá', steps: [S({ moment: 'pond' })] }));
     if (/leo|trèo/.test(t)) return out(plan({ can: false, why: 'cây cao, không an toàn', instead: 'ngắm cây từ dưới', type: 'leo-cay', say: `Cây cao lắm ${who} ơi, Nana đứng dưới ngắm thôi nha~`, steps: [S({ go: 'garden' }), S({ act: 'home_look', sec: 5 })] }));
     if (/hoa/.test(t)) return out(plan({ type: 'hai-hoa', say: `Nana hái hoa tặng ${who} nè~`, steps: [S({ moment: 'flower' })] }));
-    if (/vẽ/.test(t)) return out(plan({ type: 've', say: `Để Nana vẽ cho ${who} nha~`, card: `Nana vẽ cho ${who}`, steps: [S({ go: 'desk' }), S({ act: 'life_write', sec: 10, face: 'happy' }), S({ sticker: 'idea' })] }));
-    if (/kể chuyện|kể/.test(t)) return out(plan({ type: 'ke-chuyen', say: `Ngồi đây nghe Nana kể nha ${who}~`, steps: [S({ act: 'sit_chair', sec: 8 }), S({ sticker: 'idea' })] }));
+    if (/vẽ/.test(t)) return out(plan({ type: 've', say: `Để Nana vẽ cho ${who} nha~`, card: `Nana vẽ cho ${who}`, steps: [S({ go: 'desk' }), S({ act: 'life_write', sec: 10, face: 'happy' }), S({ sticker: 'happy' })] }));
+    if (/kể chuyện|kể/.test(t)) return out(plan({ type: 'ke-chuyen', say: `Ngồi đây nghe Nana kể nha ${who}~`, steps: [S({ act: 'sit_chair', sec: 8 }), S({ sticker: 'happy' })] }));
     if (/bay|lái|cưỡi/.test(t)) return out(plan({ can: false, why: 'không có ở nhà', instead: 'vẫy tay', type: 'bay', say: `Hihi cái đó Nana chịu thôi ${who} ơi~`, steps: [S({ moment: 'wave' })] }));
     if (/hát/.test(t)) return out(plan({ type: 'hat', steps: [S({ moment: 'hum' })], say: `Nana ngân cho ${who} nghe nè~` }));
     return out(plan({ can: false, why: 'mock: chưa biết làm', instead: 'vẫy tay', type: null, say: `Cái đó Nana chưa làm được đâu ${who}, Nana vẫy tay nè~`, steps: [S({ moment: 'wave' })] }));

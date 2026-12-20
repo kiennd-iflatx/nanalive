@@ -292,49 +292,118 @@
                     ]
                   },
                   {
-                    "id": "26",
-                    "name": "Sequence",
-                    "desc": "Nhìn qua kính viễn vọng",
+                    "id": "59",
+                    "name": "Selector",
+                    "desc": "kính thiên văn trong nhà, hoặc như cũ",
                     "args": {},
                     "input": [],
                     "output": [],
                     "children": [
                       {
-                        "id": "27",
-                        "name": "Goto",
+                        "id": "58",
+                        "name": "Sequence",
                         "desc": "",
-                        "args": {
-                          "spot": "telescope"
-                        },
+                        "args": {},
                         "input": [],
                         "output": [],
-                        "children": []
+                        "children": [
+                          {
+                            "id": "54",
+                            "name": "PickThing",
+                            "desc": "",
+                            "args": {
+                              "kinds": "telescope",
+                              "act": "life_telescope"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "55",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "{thingSpot}"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "56",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Nhìn qua kính thiên văn",
+                              "cam": "OTS",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "57",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "{thingAct}",
+                              "sec": 10,
+                              "secMax": 12.5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
                       },
                       {
-                        "id": "28",
-                        "name": "Activity",
-                        "desc": "",
-                        "args": {
-                          "text": "Nhìn qua kính viễn vọng",
-                          "cam": "OTS",
-                          "mood": "calm"
-                        },
+                        "id": "26",
+                        "name": "Sequence",
+                        "desc": "Nhìn qua kính viễn vọng",
+                        "args": {},
                         "input": [],
                         "output": [],
-                        "children": []
-                      },
-                      {
-                        "id": "29",
-                        "name": "Act",
-                        "desc": "",
-                        "args": {
-                          "name": "home_look",
-                          "sec": 10,
-                          "secMax": 12.5
-                        },
-                        "input": [],
-                        "output": [],
-                        "children": []
+                        "children": [
+                          {
+                            "id": "27",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "telescope"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "28",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Nhìn qua kính viễn vọng",
+                              "cam": "OTS",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "29",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "home_look",
+                              "sec": 10,
+                              "secMax": 12.5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
                       }
                     ]
                   },

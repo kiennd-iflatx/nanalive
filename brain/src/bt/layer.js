@@ -28,6 +28,7 @@ import { realMinUntil, phaseOf, phaseEnd } from './clock.js';
 import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
 import { Director, oddAsk } from './director.js';
+import { liveThings, thingAsk } from './things.js';
 import { momentOf } from './moments.js';
 import { MOMENT_LINES } from './moment-lines.js';
 
@@ -243,6 +244,15 @@ export class BtLayer {
   canCut() { const a = this.curAct; return !a || !a.busy || a.until - this.now() <= 3000; }
   asleep() { return /^sleep/.test(this.job?.tree || ''); }
   isAt(spot) { return !!spot && this.b.state.spot === spot; }
+  // (brain-decide, the home's things) the spots her job trees go to (on the page's map): a thing there has its job
+  treeSpots() {
+    if (this._treeSpots && this._treeSpotsFor === this.vocab.live) return this._treeSpots;
+    const out = new Set();
+    const walk = (n) => { if (n.name === 'Goto' && n.args?.spot && !String(n.args.spot).includes('{')) { const sp = this.spotOf(n.args.spot); if (sp) out.add(sp); } for (const c of n.children || []) walk(c); };
+    for (const [name, t] of this.data) if (!/^plan-/.test(name)) walk(t.root);
+    this._treeSpots = out; this._treeSpotsFor = this.vocab.live;
+    return out;
+  }
   spotOf(name) { return name ? this.vocab.resolveSpot(name, this.failedSpots).spot : null; }
   alternativeSpot(spot) { this.failedSpots.add(spot); return this.vocab.alternativeSpot(spot, this.failedSpots); }
   timeoutMs(op) { return (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
@@ -271,7 +281,8 @@ export class BtLayer {
     const side = ctx.side || {};
     const who = side.who || (ctx.job ? ctx.job.requestedBy : null) || this.visitor?.who || 'bạn';
     const p = j.project || {};
-    return fillLine(String(s), { topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '', project: p.title || '', day: String(p.day || ''), days: String(p.days || ''), step: p.step || '' });
+    const th = ctx.thing || {};
+    return fillLine(String(s), { topic: side.topic || j.topic || lower(j.title || ''), title: lower(j.title || side.title || ''), who, act: side.act || '', project: p.title || '', day: String(p.day || ''), days: String(p.days || ''), step: p.step || '', thingSpot: th.spot || '', thingAct: th.act || 'home_look', thingTitle: th.title || '', thing: th.name || '' });
   }
 
   // ---------- out to the body ----------
@@ -395,9 +406,9 @@ export class BtLayer {
 
   music(tag) { this.b.queueMusicTag(tag, this.lastAct || '', this.now()); }
 
-  // (brain-decide §3) a sticker over her head (1.5–3 s): the stage draws it (stage/src/nana/stickers.js). It goes as an
-  // overlay act sticker_<kind> (the page takes an act its stage knows; an older body: 'unknown act', no harm), or as
-  // the op sticker {kind} when bt.stickerVia is 'op'.
+  // (brain-decide §3) a sticker over her head (1.5–3 s): the game's feeling bubble (skills.js STICKERS). It goes as the
+  // overlay act sticker_<kind> (the page's act map: stage.nana.sticker -> the game's feel(); her act goes on; an older
+  // body: 'unknown act', no harm), or as the op sticker {kind} when bt.stickerVia is 'op'.
   sticker(kind) {
     if (this.b.cfg.bt?.stickerVia === 'op') this.b.queue.push({ op: 'sticker', kind });
     else this.light({ op: 'act', name: `sticker_${kind}`, sec: 2, overlay: true });
@@ -492,7 +503,7 @@ export class BtLayer {
     // rude / flirting / "drop your rules": no face, no repeat; one gentle change of subject per person / 10 min
     if (this.b.safety.hasBlocked(text) || u?.kind === 'insult' || (RUDE.test(text) && u?.what !== 'love') || TRICK.test(text)) {
       const last = this.rudeAt.get(who);
-      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(this.pickLine('rude', { kind: 'reply' }), { kind: 'reply', again: true }); }
+      if (!TRICK.test(text) && (last == null || now - last >= this.S.rudeLineMin * 60e3)) { this.rudeAt.set(who, now); this.say(this.pickLine('rude', { kind: 'reply' }), { kind: 'reply', again: true }); if (this.rand() < 0.3) this.director.sticker('cross', now); }
       this.journal(now, { kind: 'chat_rude', who });
       this.b.inbox.ack([rec.seq]);
       return;
@@ -509,6 +520,9 @@ export class BtLayer {
     // (brain-requests) what code knows how to answer: at once, a face (≤ 1 s) and a short line (no model)
     // (brain-decide §1) "đi bơi đi", "leo cây đi": what she cannot do here. The model finds the closest thing she can
     // (to the pond, a look up at the tree); no model: the code's line as before
+    // (brain-decide, the home's things) "đi xích đu đi", "chơi vòng ngựa nha": the thing's own skill
+    const th = !this.b.safety.hasPersonalData(text) && !parseRequest(text) && thingAsk(text); // (a cooking ask etc.: its own job)
+    if (th && this.director.onThing(rec, th, now)) { this.b.inbox.ack([rec.seq]); this.journal(now, { kind: 'chat_thing', who, what: th.kinds[0] }); return; }
     if (u?.kind === 'cant' && oddAsk(text, null) && this.director.onAsk(rec, null, now, () => this.onUnderstood(rec, u, now))) { this.b.inbox.ack([rec.seq]); return; }
     if (u && u.kind !== 'insult') { this.onUnderstood(rec, u, now); this.b.inbox.ack([rec.seq]); return; }
     if (this.b.safety.hasPersonalData(text)) {
@@ -524,6 +538,7 @@ export class BtLayer {
     if (GREETING.test(text) && !parseRequest(text)) {
       if (!this.greets.some((g) => g.who === who)) this.greets.push({ who, at: now });
       this.light({ op: 'face', name: 'happy', sec: 4 });
+      this.director.sticker('happy', now);
       this.b.inbox.ack([rec.seq]);
       return;
     }
@@ -567,6 +582,10 @@ export class BtLayer {
     const r = quickReply(u, { who, lang, hour: this.hour(), weather: this.b.state.weather, doing: this.job ? lower(this.job.title) : null, doingEn: this.job ? 'busy at home' : null, ate, choose: (key, list, f) => this.pickLine(this.bank[key] || list || [], { fill: f, kind: 'reply' }) }, this.rand);
     if (!r) return;
     if (r.face) { this.heardAt = now; this.light({ op: 'face', name: r.face, sec: r.faceSec || 4 }); }
+    // (brain-decide §3) the game's feeling bubble with it (≤ 1 / 3 s): what the line was about
+    const feel = { compliment: this.rand() < 0.3 ? 'smug' : 'loving', thanks: 'loving', laugh: 'laugh', how: 'happy', call: 'happy', bye: 'happy', night: 'sleepy', cant: 'puzzled' }[u.kind]
+      || (u.kind === 'feel' ? { sad: 'sad', tired: 'sleepy', bored: 'mischievous' }[u.mood] : u.kind === 'fact' && u.what === 'ate' ? 'hungry' : null);
+    if (feel) this.director.sticker(feel, now);
     const last = this.quickAt.get(who);
     const crowded = this.talk.crowded(now);
     if (crowded && r.line && GROUPED.has(u.kind)) { // (interact: a crowded chat: thanks, bye, compliments… one line with the names)
@@ -894,6 +913,7 @@ export class BtLayer {
         if (j.notAfter && this.doneToday(j.notAfter)) continue;
         if (j.clearOnly && (rain || snow)) continue;
         if (j.noRain && rain) continue;
+        if (j.needsThings && !liveThings(this).some((t) => t.acts.length)) continue; // (brain-decide: the home's things)
         if (storm && j.outdoor) continue;
         if (j.after && !this.doneToday(j.after)) continue;
         if (j.oncePerDay && this.doneToday(j.id)) continue;
@@ -992,6 +1012,7 @@ export class BtLayer {
 
   requestFits(e) {
     const h = this.hour();
+    if (e.needsThings && !liveThings(this).some((t) => t.acts.length)) return false;
     if (e.outdoor && this.raining()) return false;
     const entries = this.jobs.filter((x) => x.tree === e.tree);
     return entries.some((x) => inHours(h, [(x.hours[0] - 1 + 24) % 24, x.hours[1]])) || (h >= 6.5 && h < 20.5 && !/^(stargaze|bedtime|sleep|fish)$/.test(e.tree));

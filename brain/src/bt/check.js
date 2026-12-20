@@ -31,7 +31,7 @@ export function checkTrees(data, { cfg, vocab, jobs = [], root = 'nana', defs = 
       }
       if (n.name === 'Goto' || n.name === 'Near') {
         if (!a.spot) out.push(`${at}: no spot`);
-        else if (!vocab.knownSpots().has(a.spot)) out.push(`${at}: spot "${a.spot}" not known`);
+        else if (!String(a.spot).includes('{') && !vocab.knownSpots().has(a.spot)) out.push(`${at}: spot "${a.spot}" not known`);
       }
       if (n.name === 'Face' && !cfg.faces.includes(a.name)) out.push(`${at}: face "${a.name}"`);
       if (n.name === 'Act' && a.face && !cfg.faces.includes(a.face)) out.push(`${at}: face "${a.face}"`);

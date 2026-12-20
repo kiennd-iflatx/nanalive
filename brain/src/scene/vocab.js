@@ -120,6 +120,7 @@ export const ACT_LABELS = {
   life_chop: 'Nana thái rau', life_peel: 'Nana gọt vỏ', life_rinse: 'Nana vo gạo, rửa rau', life_wash_dishes: 'Nana rửa bát', life_taste: 'Nana nếm canh',
   life_serve: 'Nana múc canh ra bát', life_carry_tray: 'Nana bưng khay', life_wipe: 'Nana lau bàn', life_water_dipper: 'Nana múc nước', life_fold: 'Nana gấp đồ',
   life_hang_laundry: 'Nana phơi đồ', life_stoke: 'Nana thêm củi vào bếp', life_blow_fire: 'Nana thổi lửa',
+  life_swing: 'Nana chơi xích đu', life_carousel: 'Nana cưỡi vòng ngựa gỗ', life_seesaw: 'Nana chơi bập bênh', life_rock_chair: 'Nana đung đưa ghế bập bênh', sit_window: 'Nana ngồi bên cửa sổ', life_telescope: 'Nana ngắm qua kính thiên văn', life_treehouse: 'Nana lên nhà cây',
   home_wake: 'Nana thức dậy', home_curtains_open: 'Nana kéo rèm ra', home_curtains_close: 'Nana kéo rèm lại', sit_chair: 'Nana ngồi nghỉ',
 };
 export const actLabel = (act) => ACT_LABELS[act] || null;
@@ -152,7 +153,7 @@ export class Vocab {
     const spots = {};
     for (const [k, v] of Object.entries(m.spots)) if (/^[A-Za-z0-9_]{1,40}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) spots[k] = v;
     if (!Object.keys(spots).length) return;
-    const things = Array.isArray(m.things) ? m.things.filter((t) => t && typeof t.kind === 'string' && spots[t.spot]).slice(0, 80).map((t) => ({ id: String(t.id), kind: t.kind, spot: t.spot, ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string').slice(0, 30) } : {}) })) : [];
+    const things = Array.isArray(m.things) ? m.things.filter((t) => t && typeof t.kind === 'string' && spots[t.spot]).slice(0, 80).map((t) => ({ id: String(t.id), kind: t.kind, spot: t.spot, ...(Array.isArray(t.acts) ? { acts: t.acts.filter((a) => typeof a === 'string' && /^[a-z0-9_]{2,40}$/.test(a)).slice(0, 30) } : {}) })) : [];
     this.live = { spots, things };
   }
 

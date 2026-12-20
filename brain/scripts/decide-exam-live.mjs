@@ -59,11 +59,12 @@ function show(name, sim, t0, D) {
   const says = c.filter((x) => x.op === 'say').map((x) => x.text);
   const acts = c.filter((x) => x.op === 'act').map((x) => x.name);
   const gotos = c.filter((x) => x.op === 'goto').map((x) => x.spot);
+  const stickers = c.filter((x) => x.op === 'sticker').map((x) => x.kind);
   const p = D.last?.plan;
   console.log(`\n## ${name}`);
   console.log(`call: ${lastMs != null ? `${(lastMs / 1000).toFixed(1)} s real${lastMs > 6000 ? ' (> 6 s: live an ask would go the old way; a moment waits 12 s)' : ''}` : 'none'} · plan: ${p ? `${D.last.source}, can ${p.can}${p.why ? ` (${p.why})` : ''}, ${p.steps.length} steps${p.job ? `, job ${p.job.id}` : ''}${p.type ? `, type ${p.type}` : ''}` : 'none (the old way)'} · old way ${D.stats.fallbacks}, refused ${D.stats.invalid}`);
   console.log(`lines: ${says.join(' | ') || '-'}`);
-  console.log(`acts: ${acts.join(', ') || '-'} · spots: ${gotos.join(', ') || '-'}`);
+  console.log(`acts: ${acts.join(', ') || '-'} · spots: ${gotos.join(', ') || '-'} · stickers: ${stickers.join(', ') || '-'}`);
   lastMs = null;
 }
 

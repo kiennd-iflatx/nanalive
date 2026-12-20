@@ -10,13 +10,20 @@
 import { clip, normalize } from '../util.js';
 import { ACT_LABELS } from '../scene/vocab.js';
 import { topicIsFit } from '../scene/planner.js';
+import { liveThings, THING_ACTS } from './things.js';
 
-// stickers over her head (stage/src/nana/stickers.js draws them; the same names)
+// stickers over her head: the game's own feeling bubbles (Sở Thú: ui/feeling-bubbles.js, game/feelings.js SHEETS.nana;
+// the page copies them). The first 12 are Nana's own drawings, the rest the game's shared faces. The brain sends
+// `sticker {kind}` with these names only.
 export const STICKERS = {
-  heart: 'trái tim (thương, cảm ơn, khen)', cake: 'bánh sinh nhật', question: 'dấu hỏi (đang nghĩ, chưa hiểu)', idea: 'bóng đèn (nghĩ ra rồi)',
-  sleep: 'zZ (buồn ngủ, đang ngủ)', music: 'nốt nhạc (hát, ngân)', smile: 'mặt cười (vui, chào)', star: 'ngôi sao (giỏi quá, thi đỗ)',
-  flower: 'bông hoa (tặng, an ủi)', tear: 'giọt nước mắt (buồn cùng)', gift: 'hộp quà (donate, quà)', sun: 'mặt trời (trời đẹp)', rain: 'mây mưa', snow: 'bông tuyết',
+  happy: 'vui (chào, được khen, trời đẹp)', loving: 'thương (tim: cảm ơn, quà, an ủi, khen)', laugh: 'cười lớn (sinh nhật, thi đỗ, vui quá)',
+  mischievous: 'tinh nghịch (bị trêu, đùa lại)', smug: 'đắc ý (được khen giỏi, đùa)', startled: 'giật mình (bất ngờ, mưa ập tới)',
+  scared: 'sợ', holdbreath: 'nín thở (hồi hộp, sắp xong việc khó)', sad: 'buồn (buồn cùng người xem)', cross: 'dỗi (hiếm: bị nói thô)',
+  sleepy: 'buồn ngủ', hungry: 'đói (nói tới đồ ăn)',
+  worried: 'lo lắng', puzzled: 'thắc mắc (câu hỏi khó, đang nghĩ)', cry: 'khóc (xúc động)', sheepish: 'ngượng (được khen quá)',
+  suspicious: 'nghi ngờ (đùa)', breathless: 'hụt hơi (vừa chạy, vừa nhảy)',
 };
+export const NANA_FEELINGS = ['laugh', 'mischievous', 'startled', 'scared', 'holdbreath', 'smug', 'happy', 'sad', 'cross', 'sleepy', 'hungry', 'loving'];
 export const STICKER_KINDS = Object.keys(STICKERS);
 
 // what single acts look like (for the model); ACT_LABELS covers the work acts
@@ -25,21 +32,23 @@ const ACT_MORE = {
   life_cover_face: 'che mặt ngại', life_wave: 'vẫy tay', life_cheer: 'reo vui, giơ tay', life_balloon: 'cầm bóng bay', life_shock: 'giật mình',
   life_hum: 'ngân nga một bài', home_nod: 'gật đầu về máy quay', home_look: 'nhìn quanh, ngắm', home_pick: 'cúi nhặt / hái / cầm lên', home_stretch: 'vươn vai',
   home_tea: 'ngồi uống trà', home_water: 'tưới cây', home_stir: 'khuấy nồi', sit_chair: 'ngồi ghế nghỉ', dance: 'múa',
+  life_swing: 'đu xích đu (cần xích đu)', life_carousel: 'cưỡi vòng ngựa gỗ (cần vòng ngựa)', life_seesaw: 'chơi bập bênh (cần bập bênh)', life_rock_chair: 'ngồi đung đưa ghế bập bênh (cần ghế bập bênh)',
+  sit_window: 'ngồi ghế cửa sổ (cần ghế cửa sổ)', life_telescope: 'ngắm qua kính thiên văn (cần kính)', life_treehouse: 'leo lên nhà cây (cần nhà cây)',
 };
 export const REACT_ACTS = new Set(['life_wave', 'life_clap', 'life_cheer', 'life_dance', 'life_hum', 'life_hug_pet', 'life_shock', 'life_sulk', 'life_cover_face', 'life_yawn', 'life_balloon', 'home_nod', 'home_look', 'home_pick', 'home_stretch', 'home_tea', 'sit_chair']);
 
 // moments: short pieces of real acts for a viewer (§4 khoảnh khắc). spot: a word the vocab knows (resolved on the
 // page's real spots); {who} in a line is the viewer.
 export const MOMENTS = {
-  flower: { desc: 'hái một bông hoa, giơ lên máy quay tặng người xem', steps: [{ go: 'garden' }, { act: 'home_pick', sec: 4 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'flower' }] },
-  cake: { desc: 'bưng bánh, thắp nến, vỗ tay hát chúc mừng sinh nhật', steps: [{ go: 'kitchen' }, { act: 'life_carry_tray', sec: 4 }, { sticker: 'cake' }, { act: 'life_hum', sec: 6, face: 'happy' }, { act: 'life_clap', sec: 3 }] },
-  tea: { desc: 'rót tách trà nóng mời người xem, ngồi cạnh lắng nghe', steps: [{ go: 'table' }, { act: 'home_tea', sec: 8, face: 'love' }, { sticker: 'heart' }, { act: 'home_nod', sec: 1.2 }] },
-  hum: { desc: 'ngân một bài nhỏ tặng người xem', steps: [{ sticker: 'music' }, { act: 'life_hum', sec: 8, face: 'happy' }] },
-  clap: { desc: 'vỗ tay reo mừng', steps: [{ sticker: 'star' }, { act: 'life_clap', sec: 3, face: 'happy' }, { act: 'life_cheer', sec: 3 }] },
-  comfort: { desc: 'đặt việc xuống, nhìn về máy quay dịu dàng, ôm mèo cho ấm', steps: [{ act: 'home_pick', sec: 2 }, { sticker: 'heart' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_hug_pet', sec: 6, face: 'sad' }] },
-  wave: { desc: 'vẫy tay về máy quay', steps: [{ sticker: 'smile' }, { act: 'life_wave', sec: 3, face: 'happy' }] },
-  thanks: { desc: 'cúi chào cảm ơn, tim bay lên', steps: [{ sticker: 'gift' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'heart' }] },
-  hug_hen: { desc: 'ra chuồng gà, ôm một bé gà', steps: [{ go: 'hens' }, { act: 'life_hug_pet', sec: 6, face: 'love' }, { sticker: 'heart' }] },
+  flower: { desc: 'hái một bông hoa, giơ lên máy quay tặng người xem', steps: [{ go: 'garden' }, { act: 'home_pick', sec: 4 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'loving' }] },
+  cake: { desc: 'bưng bánh, thắp nến, vỗ tay hát chúc mừng sinh nhật', steps: [{ go: 'kitchen' }, { act: 'life_carry_tray', sec: 4 }, { sticker: 'laugh' }, { act: 'life_hum', sec: 6, face: 'happy' }, { act: 'life_clap', sec: 3 }] },
+  tea: { desc: 'rót tách trà nóng mời người xem, ngồi cạnh lắng nghe', steps: [{ go: 'table' }, { act: 'home_tea', sec: 8, face: 'love' }, { sticker: 'loving' }, { act: 'home_nod', sec: 1.2 }] },
+  hum: { desc: 'ngân một bài nhỏ tặng người xem', steps: [{ sticker: 'happy' }, { act: 'life_hum', sec: 8, face: 'happy' }] },
+  clap: { desc: 'vỗ tay reo mừng', steps: [{ sticker: 'laugh' }, { act: 'life_clap', sec: 3, face: 'happy' }, { act: 'life_cheer', sec: 3 }] },
+  comfort: { desc: 'đặt việc xuống, nhìn về máy quay dịu dàng, ôm mèo cho ấm', steps: [{ act: 'home_pick', sec: 2 }, { sticker: 'loving' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_hug_pet', sec: 6, face: 'sad' }] },
+  wave: { desc: 'vẫy tay về máy quay', steps: [{ sticker: 'happy' }, { act: 'life_wave', sec: 3, face: 'happy' }] },
+  thanks: { desc: 'cúi chào cảm ơn, tim bay lên', steps: [{ sticker: 'loving' }, { act: 'home_nod', sec: 1.2 }, { act: 'life_cheer', sec: 3, face: 'love' }, { sticker: 'loving' }] },
+  hug_hen: { desc: 'ra chuồng gà, ôm một bé gà', steps: [{ go: 'hens' }, { act: 'life_hug_pet', sec: 6, face: 'love' }, { sticker: 'loving' }] },
   pond: { desc: 'ra bờ ao ngắm nước, nhúng tay cho mát', steps: [{ go: 'pond' }, { act: 'home_look', sec: 5 }, { act: 'home_pick', sec: 3 }] },
 };
 
@@ -60,10 +69,14 @@ export function skillList(layer, { eligible = null } = {}) {
     .filter((a) => layer.vocab.actOk(a) || (layer.cfg.postures || []).includes(a))
     .map((a) => ({ name: a, looks: ACT_MORE[a] || (ACT_LABELS[a] || '').replace(/^Nana /, '') || a }));
   const spots = [...layer.vocab.knownSpots()].slice(0, 80).map((s) => ({ id: s, is: spotDesc(s) }));
+  // the home's things (the page's state.things): the ONLY furniture, toys and big things there are; acts = what she can
+  // do with it there (none: she can look at it, talk about it)
+  const things = liveThings(layer).map((t) => ({ id: t.id, kind: t.kind, is: t.name, spot: t.spot, acts: t.acts }));
+  const have = new Set(things.flatMap((t) => t.acts));
   return {
     jobs,
     moments: Object.entries(MOMENTS).map(([id, m]) => ({ id, desc: m.desc })),
-    acts, spots,
+    acts: acts.filter((a) => !THING_ACTS.has(a.name) || have.has(a.name)), spots, things,
     stickers: Object.entries(STICKERS).map(([id, desc]) => ({ id, desc })),
     faces: layer.cfg.faces,
   };
@@ -102,7 +115,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       for (const x of m.steps) {
         const r = stepOf(x);
         if (!r.ok) return r;
-        if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
+        if (r.pre) add(r.pre); if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
       }
       continue;
     }
@@ -119,7 +132,7 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
     }
     const r = stepOf({ ...s, [kind]: s[kind] ?? s.name ?? s.spot ?? s.id });
     if (!r.ok) return r;
-    if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
+    if (r.pre) add(r.pre); if (r.step) { if (r.step.sec) secs += r.step.sec; add(r.step); }
   }
   if (out.length > PLAN_LIMITS.steps + 4) return { ok: false, why: 'too many steps' };
   if (secs > PLAN_LIMITS.totalSec) return { ok: false, why: `too long (${secs} s)` };
@@ -154,9 +167,18 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
       const name = String(x.act);
       if (!(L.vocab.actOk(name) || (L.cfg.postures || []).includes(name))) return { ok: false, why: `no act ${name}` };
       if (/sleep/.test(name) && !L.asleep()) return { ok: false, why: 'sleep is not a plan' };
+      // (the home's things) a swing act needs a swing: the thing there, and she goes to it first
+      let pre = null;
+      if (THING_ACTS.has(name)) {
+        const t = liveThings(L).find((x) => x.acts.includes(name));
+        if (!t) return { ok: false, why: `no thing for ${name}` };
+        const spot = L.vocab.resolveSpot(t.spot).spot || t.spot;
+        const lastGo = [...out].reverse().find((y) => y.go)?.go;
+        if (lastGo !== spot && !(lastGo == null && L.isAt(spot))) pre = { go: spot };
+      }
       const sec = Math.max(PLAN_LIMITS.actSec[0], Math.min(PLAN_LIMITS.actSec[1], Number(x.sec) || 4));
       const face = x.face ? L.vocab.face(String(x.face)) : null;
-      return { ok: true, step: { act: name, sec, ...(face ? { face } : {}) } };
+      return { ok: true, pre, step: { act: name, sec, ...(face ? { face } : {}) } };
     }
     if (x.sticker != null) {
       if (!STICKERS[x.sticker]) return { ok: false, why: `no sticker ${x.sticker}` };
