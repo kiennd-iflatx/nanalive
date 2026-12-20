@@ -98,7 +98,7 @@
     "greetBatchSec": 30,
     "danceGapMin": 10
   },
-  "i18n": { "enabled": true, "chatLangs": ["vi", "en", "ja", "ko", "zh", "th", "es", "fr", "de", "pt", "ru", "id"], "aiReplyMaxPerMin": 4, "aiReplyMaxPerPersonPer10Min": 2, "aiReplyMaxTokens": 300, "audience": { "windowMin": 30, "minCount": 2, "fallback": "vi" } },
+  "i18n": { "enabled": true, "chatLangs": ["vi", "en", "ja", "ko", "zh", "th", "es", "fr", "de", "pt", "ru", "id"], "aiReplyMaxPerMin": 4, "aiReplyMaxPerPersonPer10Min": 2, "aiReplyMaxTokens": 300, "audience": { "windowMin": 30, "minCount": 2, "fallback": "vi" }, "translate": { "enabled": true, "batchMax": 40, "minBatch": 8, "maxWaitSec": 90, "maxCallsPerHour": 12, "dailyUsd": 0.15 } },
   "live": {
     "enabled": true,
     "study": true,

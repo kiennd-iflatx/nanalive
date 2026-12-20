@@ -131,7 +131,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (fields.state) c.state = { ...fields.state };
       break;
     case 'sticker': c.kind = String(fields.kind || '').replace(/[^a-z]/g, '').slice(0, 20); break;
-    case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); if (fields.en) c.en = String(fields.en).slice(0, 300); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
+    case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); if (fields.en) c.en = String(fields.en).slice(0, 300); if (fields.lang) c.lang = String(fields.lang).slice(0, 8); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
     case 'study': {
       c.phase = STUDY_PHASES.includes(fields.phase) ? fields.phase : 'off';
       if (c.phase !== 'off') { c.endsAt = num(fields.endsAt) ?? 0; c.round = Math.max(1, Math.round(num(fields.round) ?? 1)); c.rounds = Math.max(c.round, Math.round(num(fields.rounds) ?? c.round)); }

@@ -33,7 +33,7 @@ export class Translator {
       if (/\{\w+\}/.test(k)) {
         const names = []; const lits = k.split(/\{(\w+)\}/);
         const re = lits.map((p, i) => (i % 2 ? (names.push(p), '(.+?)') : esc(p))).join('');
-        this.templates.push({ re: new RegExp(`^${re}$`, 'su'), names, en: v, weight: k.replace(/\{\w+\}/g, '').length });
+        this.templates.push({ key: k, re: new RegExp(`^${re}$`, 'su'), names, en: v, weight: k.replace(/\{\w+\}/g, '').length });
       } else this.exact.set(k, v);
     }
     this.templates.sort((a, b) => b.weight - a.weight);
@@ -63,6 +63,18 @@ export class Translator {
     }
     return null;
   }
+  /** The data entry behind a filled text: { key (the Vietnamese source, {placeholders} kept), en (its English, placeholders kept), vals } or null. */
+  match(text) {
+    const s = parseLine(text).text.replace(/^\s+|\s+$/g, '');
+    if (!s) return null;
+    if (this.exact.has(s)) return { key: s, en: this.exact.get(s), vals: {} };
+    for (const t of this.templates) {
+      const m = t.re.exec(s); if (!m) continue;
+      const vals = {}; t.names.forEach((n, i) => { vals[n] = m[i + 1]; });
+      return { key: t.key, en: t.en, vals };
+    }
+    return null;
+  }
   /** A value that is not a known text but has a regular shape: a clock ("3 giờ 30 chiều" -> "3:30 pm"), names joined by "với". */
   en2(v) {
     const c = /^(\d{1,2}) giờ(?: (\d{1,2}))?(?: (sáng|trưa|chiều|tối|khuya))?$/.exec(v);
@@ -79,6 +91,7 @@ export const translator = () => (shared ||= new Translator());
 const built = new Map();
 export function pairEn(vi, enText) { built.set(vi, enText); if (built.size > 300) built.delete(built.keys().next().value); return vi; }
 export const en = (text) => built.get(String(text ?? '').trim()) ?? translator().en(text);
+export const matchSource = (text) => { const t = String(text ?? '').trim(); const b = built.get(t); return b ? { key: t, en: b, vals: {} } : translator().match(text); };
 export const resetTranslator = () => { shared = null; subShared = {}; };
 // the second line: the Vietnamese original for 'vi', the data translation for ja ko zh ru es (null while a text has none), English for 'en'
 let subShared = {};

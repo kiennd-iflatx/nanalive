@@ -35,6 +35,7 @@ import { MOMENT_LINES } from './moment-lines.js';
 import { Live } from './live/index.js';
 import { en as toEn, inLang } from '../i18n.js';
 import { AudienceLang } from '../audience.js';
+import { TransCache } from '../i18n-cache.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -142,6 +143,7 @@ export class BtLayer {
     this.seasons = readSeasons(path.resolve(base, this.S.seasonsFile));
     this.bank = readBank(path.resolve(base, this.S.linesFile));
     this.audience = new AudienceLang(brain.cfg?.i18n?.audience || {});
+    this.trans = new TransCache({ dir: path.join(brain.dataDir, 'i18n-cache'), cfg: brain.cfg?.i18n?.translate || {}, cost: brain.cost, mind: () => brain.mind, now: () => brain.now(), log: (m) => this.log(m) }); // (lazy ja/ko/zh/ru/es lines)
     this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
     this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
@@ -334,7 +336,7 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
@@ -348,7 +350,7 @@ export class BtLayer {
       if (eng) line.en = clip(eng, this.cfg.limits.sayMaxChars * 2);
       // (owner 20/12) the second small line: the language the audience chats in (a rolling tally); the main line is English
       const sl = this.audience.current(this.now());
-      if (sl !== 'en' && this.cfg.i18n?.enabled !== false) { const sub = inLang(text, sl); line.subLang = sl; if (sub) line.sub = clip(sub, this.cfg.limits.sayMaxChars * 2); }
+      if (sl !== 'en' && this.cfg.i18n?.enabled !== false) { const sub = subText || inLang(text, sl) || this.trans.get(text, sl); line.subLang = sl; if (sub) line.sub = clip(sub, this.cfg.limits.sayMaxChars * 2); }
     }
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
     if (!again && (this.lineMem.recent(line.text, now) || this.sayQueue.some((x) => x.line.text === line.text))) {
@@ -524,7 +526,13 @@ export class BtLayer {
     const r = catReply(rec.ev.text || '', { who, names: names.length > 1 ? names : null, hour: this.hour(), weather: this.b.state.weather, isRequest: isReq }, this.rand);
     if (!r || !this.b.safety.sayIsSafe(r.text)) return false;
     this.catAt.push(now);
-    this.b.queue.push({ op: 'pet_say', who: 'cat', text: clip(r.text, this.cfg.limits.sayMaxChars), feeling: r.feeling, ...(toEn(r.text) ? { en: toEn(r.text) } : {}) });
+    // (owner 20/12) a viewer in another language gets the cat's line in that language: from the lazy cache, English meanwhile
+    const vlang = guessLangOf(rec.ev.text || ''); const en = toEn(r.text);
+    let shown = r.text, lang = null;
+    if (vlang !== 'vi' && this.cfg.i18n?.enabled !== false) {
+      if (vlang === 'en') { if (en) { shown = en; lang = 'en'; } } else { const t = this.trans.get(r.text, vlang); if (t) { shown = t; lang = vlang; } else if (en) { shown = en; lang = 'en'; } }
+    }
+    this.b.queue.push({ op: 'pet_say', who: 'cat', text: clip(shown, this.cfg.limits.sayMaxChars), feeling: r.feeling, ...(lang ? { lang } : {}), ...(en && lang !== 'en' ? { en } : {}) });
     this.journal(now, { kind: 'cat_say', who, what: r.kind });
     return true;
   }
@@ -826,6 +834,7 @@ export class BtLayer {
 
   step(now) {
     this.trackDay();
+    this.trans.pump(now);
     this.flushSay(now);
     this.flushGreets(now);
     this.checkAnswer(now);

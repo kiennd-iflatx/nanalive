@@ -1,7 +1,7 @@
 // Claude mind: one Messages API call per wake, structured JSON output, prompt caching on
 // the fixed system part and the memory block. The key comes only from CLAUDE_API_KEY.
 import Anthropic from '@anthropic-ai/sdk';
-import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, directMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA, DIRECT_SCHEMA } from './prompt.js';
+import { fixedSystem, turnMessage, reflectMessage, planMessage, researchMessage, decideMessage, diaryMessage, directMessage, TURN_SCHEMA, REFLECT_SCHEMA, PLAN_SCHEMA, DECIDE_SCHEMA, DIARY_SCHEMA, DIRECT_SCHEMA, TRANSLATE_SCHEMA, translateMessage } from './prompt.js';
 
 export class ClaudeMind {
   constructor(cfg, tracks) {
@@ -76,6 +76,15 @@ export class ClaudeMind {
         { type: 'text', text: `# Nana's memory\n${input.memoryBlock}`, cache_control: { type: 'ephemeral' } },
       ],
       user: decideMessage(input),
+    });
+  }
+
+  // (i18n) lazy translation of bank lines (English -> lang), a batch per call, the cheap model, no persona and no cache block
+  async translate({ lang, items }) {
+    const m = this.cfg.models;
+    return this.call({
+      model: m.translate || m.decide || m.reply, effort: 'low', maxTokens: Math.min(6000, 200 + items.length * 120), schema: TRANSLATE_SCHEMA,
+      system: translateMessage(lang).system, user: translateMessage(lang, items).user,
     });
   }
 

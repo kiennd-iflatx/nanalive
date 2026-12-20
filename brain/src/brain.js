@@ -307,6 +307,7 @@ export class Brain {
         seenSpots: [...this.seenSpots], musicNow: this.musicNow?.file || null, memoryBlock: this.memory.block(),
       };
       const mind = this.pickMind(wake, now);
+      const subL = this.bt?.audience?.current(now); input.subLang = subL && subL !== 'vi' && subL !== 'en' && this.cfg.i18n?.enabled !== false ? subL : null; // (i18n: the AI line also gives the sub-language line)
       let res = await mind.think(input);
       if (mind !== this.mock) this.lastRealAt = now;
       let usd = 0;
@@ -321,6 +322,7 @@ export class Brain {
         fallback = true;
         ok.push({ op: 'say', text: this.cfg.fallbackLine[chat[0].lang] || this.cfg.fallbackLine.en });
       }
+      for (const c of ok) if (c.op === 'say') { if (input.subLang && c.sub) { c.subLang = input.subLang; this.bt?.trans?.put(c.text, input.subLang, c.sub); } else delete c.sub; }
       this.apply(ok, wake, now);
       appendJsonl(path.join(this.dataDir, 'calls.jsonl'), {
         at: now, kind: 'turn', mind: mind.kind, model: res.model, reasons: wake.reasons,

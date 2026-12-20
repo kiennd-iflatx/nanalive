@@ -7,6 +7,15 @@ import { homeSummary } from '../bt/home-facts.js';
 
 const nullable = (t) => ({ anyOf: [{ type: t }, { type: 'null' }] });
 
+export const LANG_NAMES = { ja: 'Japanese', ko: 'Korean', zh: 'Simplified Chinese', ru: 'Russian', es: 'Spanish', th: 'Thai', fr: 'French', de: 'German', pt: 'Portuguese', id: 'Indonesian' };
+export const TRANSLATE_SCHEMA = { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'text'], properties: { id: { type: 'integer' }, text: { type: 'string' } } } } } };
+export function translateMessage(lang, items = []) {
+  const name = LANG_NAMES[lang] || lang;
+  return {
+    system: `You translate short subtitle lines of a cozy live stream (a young woman, Nana, at home) from English into ${name}. Warm, natural, short, spoken style. Keep every {placeholder} (like {who}) exactly as written. Keep ~ and ! marks. Answer ONLY with JSON {"items":[{"id":<same id>,"text":<translation>}]} with every id once.`,
+    user: JSON.stringify(items),
+  };
+}
 export const TURN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -17,11 +26,12 @@ export const TURN_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['op', 'text', 'en', 'name', 'sec', 'spot'],
+        required: ['op', 'text', 'en', 'sub', 'name', 'sec', 'spot'],
         properties: {
           op: { type: 'string', enum: ['say', 'act', 'goto', 'face', 'activity', 'music', 'wish', 'note', 'project'] },
           text: nullable('string'),
           en: nullable('string'), // (i18n) for a say: the same line in English (null when text is English already)
+          sub: nullable('string'), // (i18n) for a say, only when the prompt names a sub language: the same line in that language
           name: nullable('string'),
           sec: nullable('integer'),
           spot: nullable('string'),
@@ -210,7 +220,7 @@ export function skillsText(cfg, tracks) {
   return [
     '# Skills (the ONLY things Nana can do; output them as a JSON list "commands")',
     'Every command object has all fields op, text, name, sec, spot; unused fields are null.',
-    '- say: text = what Nana says in the game chat (≤140 chars); en = the same line in English (short, natural; null if text is English already). If a viewer wrote in another language than Vietnamese or English, answer in THEIR language (text) and give the English in en. At most 2 per turn.',
+    '- say: text = what Nana says in the game chat (≤140 chars); en = the same line in English (short, natural; null if text is English already). If a viewer wrote in another language than Vietnamese or English, answer in THEIR language (text) and give the English in en. At most 2 per turn. sub = null unless <situation> has sub_lang: then sub = the same line in that language (short, natural).',
     `- act: name = one act, sec = seconds (2-60). Acts: ${cfg.acts.join(', ')}; also home_* acts if one is mentioned in the situation.`,
     `- face: name = one of ${cfg.faces.join(', ')}; optional sec.`,
     '- activity: text = the short "Nana đang…" card (≤60 chars, Vietnamese), e.g. "cho gà ăn sáng".',
@@ -244,6 +254,7 @@ export function turnMessage(input) {
     spot: s.spot ?? null, current_act: s.act ?? null, moving: !!s.moving,
     people_near: (s.people || []).map((p) => ({ name: p.name, dist: p.dist, bot: p.bot })),
     khia: s.khia || null,
+    ...(input.subLang ? { sub_lang: input.subLang } : {}),
     known_spots: input.seenSpots || [],
     mood: input.mood,
     music_now: input.musicNow || null,
