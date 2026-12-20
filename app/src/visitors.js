@@ -391,7 +391,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     holdNana(sec + 15);
     const p = nana.position; const h = nana.heading;
     // to her right side (hands) or right behind her (piggyback)
-    const q = kind === 'piggyback' ? { x: p.x - Math.sin(h) * 0.7, z: p.z - Math.cos(h) * 0.7 } : { x: p.x - Math.cos(h) * 0.6, z: p.z + Math.sin(h) * 0.6 };
+    const q = kind === 'piggyback' ? { x: p.x - Math.sin(h) * 0.7, z: p.z - Math.cos(h) * 0.7 } : { x: p.x - Math.cos(h) * HAND_GAP, z: p.z + Math.sin(h) * HAND_GAP };
     const tgt = free(q.x, q.z) ? q : besideNana(0.6, 0) || q;
     const far = Math.hypot(v.nana.position.x - tgt.x, v.nana.position.z - tgt.z) > 8; // (from across the yard: a jog to her)
     goTo(v, { x: tgt.x, z: tgt.z, facing: h }, { speed: far ? 1.8 : VIS.walkSpeed }).then((ok) => {
@@ -434,14 +434,14 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     }
     v.busy = false; v.idleAt = 0; v.base = null; v.carried = false;
   }
-  const _hand = { L: null, R: null };
+  const HAND_GAP = 0.78; // (hand in hand: her middle to theirs, their big heads clear of each other)
   function duoStep(dt) {
     const d = duo; if (d && d.phase === 'meet' && now() > d.meetBy) { endDuo(); return; } // (never got to her: given up)
     if (!d || d.phase !== 'go') return;
     const v = d.v; const n = v.nana; const h = nana.heading; const p = nana.position;
     if (d.kind === 'holdhands') {
       // beside her right hand, her pace and heading: hand in hand (both hands to the point between them)
-      const tx = p.x - Math.cos(h) * 0.55; const tz = p.z + Math.sin(h) * 0.55;
+      const tx = p.x - Math.cos(h) * HAND_GAP; const tz = p.z + Math.sin(h) * HAND_GAP;
       const k = 1 - Math.exp(-dt * 10);
       n.position.x += (tx - n.position.x) * k; n.position.z += (tz - n.position.z) * k; n.position.y = ground(n.position.x, n.position.z);
       n.heading = h;

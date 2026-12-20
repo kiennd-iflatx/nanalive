@@ -322,6 +322,8 @@ export function twoPose(spec, a, b, side, o = {}) {
 /** The two-shot's own rule: both heads whole in the picture and apart, both faces seen three-quarter (within faceDeg of their front). */
 export function twoCheck(pose, a, b, aspect = 16 / 9, o = {}) {
   const faceDeg = o.faceDeg ?? 72;
+  // (two people far apart are a wide picture, not a two-shot: both faces too small)
+  { const A = headOf(a), B = headOf(b); if (Math.hypot(A.x - B.x, A.z - B.z) > (o.maxApart ?? 4.5)) return { ok: false, why: 'too far apart' }; }
   const ra = screenRect(pose, ballPts(headOf(a), (headOf(a).r || 0.3) * 0.9), aspect), rb = screenRect(pose, ballPts(headOf(b), (headOf(b).r || 0.3) * 0.9), aspect);
   for (const r of [ra, rb]) if (!r || r.x0 < -0.92 || r.x1 > 0.92 || r.y0 < -0.92 || r.y1 > 0.92) return { ok: false, why: 'a head cut' };
   if (areaOf(meet(ra, rb)) > 0.15 * Math.min(areaOf(ra), areaOf(rb))) return { ok: false, why: 'heads over each other' };

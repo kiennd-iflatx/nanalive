@@ -44,7 +44,7 @@ export function createCampfire({ parent, at, ring, groundAt = () => 0 }) {
   }
   const sparks = [];
   for (let i = 0; i < 6; i += 1) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), flameM[0]); s.userData.t = i / 6; fire.add(s); sparks.push(s); }
-  const light = new THREE.PointLight(0xff9a4a, 0, 7, 1.6); light.position.set(0, 0.7, 0); g.add(light);
+  const light = new THREE.PointLight(0xff8a3a, 0, 5.5, 2); light.position.set(0, 0.7, 0); g.add(light);
   parent.add(g);
   let t = 0;
   return {
@@ -60,7 +60,7 @@ export function createCampfire({ parent, at, ring, groundAt = () => 0 }) {
         f.scale.set(1, s * u.k, 1); f.position.y = (u.h * s * u.k) / 2; f.rotation.y += dt * 0.8;
       }
       for (const s of sparks) { s.userData.t = (s.userData.t + dt * 0.5) % 1; const u = s.userData.t; s.position.set(Math.sin(u * 9 + s.id) * 0.12, 0.2 + u * 1.2, Math.cos(u * 7 + s.id) * 0.12); s.visible = u < 0.85; }
-      light.intensity = k * (2.2 + 0.5 * Math.sin(t * 11) + 0.3 * Math.sin(t * 23));
+      light.intensity = k * (0.9 + 0.15 * Math.sin(t * 11) + 0.1 * Math.sin(t * 23)); // (a warm glow on the faces round it, not a lit stage)
     },
   };
 }
