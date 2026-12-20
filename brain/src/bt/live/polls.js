@@ -89,7 +89,7 @@ export class Polls {
     // (interaction-first) rotation: an item is not asked again within rotationMin (24 h), kept in memory
     const asked = L.b.memory.meta.livePollItems || {};
     const fresh = (it) => now - (asked[it.id] ?? -Infinity) >= (this.S.rotationMin ?? 0) * 60e3;
-    const fit = (this.S.items || []).filter((it) => fresh(it) && inH(it.hours[0], it.hours[1]) && it.options.length >= 2 && it.options.every((o) => { const e = L.jobs.find((j) => j.id === o.job); return e && L.requestFits(e) && !(e.oncePerDay && L.doneToday(e.id)); }));
+    const fit = (this.S.items || []).filter((it) => fresh(it) && inH(it.hours[0], it.hours[1]) && it.options.length >= 2 && (!it.when || (it.when === 'cold' && this.live.outfit?.cold())) && it.options.every((o) => { if (o.wear) return this.live.on('outfit'); const e = L.jobs.find((j) => j.id === o.job); return e && L.requestFits(e) && !(e.oncePerDay && L.doneToday(e.id)); }));
     return fit.length ? fit[Math.floor(L.rand() * fit.length) % fit.length] : null;
   }
 
@@ -109,6 +109,7 @@ export class Polls {
 
   /** the winner's job now; when she is in a fixed job (cooking, sleeping, a viewer's request) it waits for her next job (poll-queue) */
   launchWinner(o, now) {
+    if (o.wear) { this.live.outfit.vote(o.wear, now); return true; } // (lively-1) a vote on her hat / scarf: she wears it for the rest of the day
     const ok = this.live.launch(o.job, { topic: o.topic || null, title: o.title || null, why: 'bình chọn' });
     if (!ok && this.live.S.pollQueue !== false && !this.L.asleep() && !this.L.bedTime() && this.L.job?.id !== o.job) {
       this.pending = { job: o.job, topic: o.topic || null, title: o.title || null, label: o.label, at: now };

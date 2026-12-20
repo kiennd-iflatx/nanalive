@@ -167,7 +167,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_pick",
+                      "name": "home_crank",
                       "sec": 4,
                       "secMax": 5
                     },
@@ -201,7 +201,7 @@
                     "name": "Activity",
                     "desc": "",
                     "args": {
-                      "text": "Xem heo ngủ chưa",
+                      "text": "Xoa đầu chú heo ngủ say",
                       "cam": "MED",
                       "mood": "calm"
                     },
@@ -214,7 +214,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_look",
+                      "name": "life_hug_pet",
                       "sec": 6,
                       "secMax": 8
                     },
@@ -240,7 +240,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_pick",
+                      "name": "life_water_dipper",
                       "sec": 5,
                       "secMax": 6
                     },

@@ -1,0 +1,473 @@
+{
+  "version": "1.0.0",
+  "name": "chores",
+  "desc": "(lively-1) Hương vị ngày \"big-clean\": tổng vệ sinh nhà cửa.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "40",
+    "name": "Sequence",
+    "desc": "chores",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "39",
+        "name": "Sequence",
+        "desc": "Tổng vệ sinh nhà cửa",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Sequence",
+            "desc": "mở",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "1",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Tổng vệ sinh nhà cửa",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "2",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "bright"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "3",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "chores.open",
+                  "chance": 0.7
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Sequence",
+                "desc": "Xắn tay áo",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "4",
+                    "name": "Goto",
+                    "desc": "",
+                    "args": {
+                      "spot": "doorInside"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "5",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Xắn tay áo",
+                      "cam": "MED",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "6",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_stretch",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "32",
+            "name": "Loop",
+            "desc": "vòng lặp",
+            "args": {
+              "minMin": 3,
+              "maxMin": 4.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "31",
+                "name": "Sequence",
+                "desc": "vòng",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "21",
+                    "name": "Shuffle",
+                    "desc": "nhịp A",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "12",
+                        "name": "Sequence",
+                        "desc": "Lau bàn ăn",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "9",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "diningTable"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "10",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Lau bàn ăn",
+                              "cam": "INSERT",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "11",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_wipe",
+                              "sec": 8,
+                              "secMax": 10
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "16",
+                        "name": "Sequence",
+                        "desc": "Rửa chồng bát",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "13",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "sink"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "14",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Rửa chồng bát",
+                              "cam": "INSERT",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "15",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_wash_dishes",
+                              "sec": 10,
+                              "secMax": 12
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "20",
+                        "name": "Sequence",
+                        "desc": "Lau bụi kệ sách",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "17",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "bookshelf"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "18",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Lau bụi kệ sách",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "19",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_wipe",
+                              "sec": 8,
+                              "secMax": 10
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30",
+                    "name": "Shuffle",
+                    "desc": "nhịp B",
+                    "args": {
+                      "wrap": true
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "25",
+                        "name": "Sequence",
+                        "desc": "Quét trong nhà",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "22",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "doorInside"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "23",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Quét trong nhà",
+                              "cam": "WIDE",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "24",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_sweep_in",
+                              "sec": 10,
+                              "secMax": 12
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "id": "29",
+                        "name": "Sequence",
+                        "desc": "Gấp chăn gối",
+                        "args": {},
+                        "input": [],
+                        "output": [],
+                        "children": [
+                          {
+                            "id": "26",
+                            "name": "Goto",
+                            "desc": "",
+                            "args": {
+                              "spot": "bedSide"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "27",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Gấp chăn gối",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "28",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_fold",
+                              "sec": 8,
+                              "secMax": 10
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "38",
+            "name": "Sequence",
+            "desc": "kết",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "36",
+                "name": "Sequence",
+                "desc": "Vươn vai, nhà sạch bong",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "33",
+                    "name": "Activity",
+                    "desc": "",
+                    "args": {
+                      "text": "Vươn vai, nhà sạch bong",
+                      "cam": "WIDE",
+                      "mood": "calm"
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "34",
+                    "name": "Face",
+                    "desc": "",
+                    "args": {
+                      "name": "happy",
+                      "sec": 4
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  },
+                  {
+                    "id": "35",
+                    "name": "Act",
+                    "desc": "",
+                    "args": {
+                      "name": "home_stretch",
+                      "sec": 4,
+                      "secMax": 5
+                    },
+                    "input": [],
+                    "output": [],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "37",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "chores.open",
+                  "chance": 0.4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

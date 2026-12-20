@@ -35,10 +35,13 @@ test('on the live brain: every work act she does has a card since her last act (
   // again after an interruption is the same act)
   const FIDGET = new Set(['home_look', 'home_stretch', 'home_pick', 'home_tea']);
   let fresh = false; let last = null; let acts = 0; let bare = 0; let byLabel = 0; let card = null; const labels = new Set(Object.values(ACT_LABELS));
-  for (const c of cmds) {
-    if (c.op === 'activity') { card = c.text; fresh = true; last = null; continue; }
+  // (lively-1) a card queued in the same tick as its act goes out just after it (the act is sent at once, the card through the
+  // outbox): it is that act's card; an act again right after itself (its beat again, the same card still up) is the same act
+  for (const [i, c] of cmds.entries()) {
+    if (c.op === 'activity') { card = c.text; fresh = true; continue; }
     if (c.op !== 'act') continue;
     const again = c.name === last; last = c.name;
+    for (let k = i + 1; k < cmds.length && cmds[k].at === c.at && cmds[k].op !== 'act'; k += 1) if (cmds[k].op === 'activity') fresh = true;
     if (!actLabel(c.name) || FIDGET.has(c.name) || again) continue;
     acts += 1; if (!fresh) bare += 1; else if (labels.has(card)) byLabel += 1;
     fresh = false;

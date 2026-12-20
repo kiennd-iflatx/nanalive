@@ -313,7 +313,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Ngó quanh sân",
+                          "text": "Vẫy tay chào cả sân",
                           "cam": "OTS",
                           "mood": "calm"
                         },
@@ -326,7 +326,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_wave",
                           "sec": 5,
                           "secMax": 7
                         },

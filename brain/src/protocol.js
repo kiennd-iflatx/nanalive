@@ -16,7 +16,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -29,7 +29,17 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // (live content 20/12; src/bt/live/) study {phase:'focus'|'break'|'off', endsAt (ms), round, rounds}: the pomodoro timer;
 // poll {question, options:[label], endsAt, votes:{label: n}} | {off:true}: the chat vote; names {animalId: name}: the names
 // the viewers gave (cat dog cow …), always the whole table. Old bodies answer 'unknown op': harmless.
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names'];
+// (lively-1, docs/LIVELY-1-NOP.md) wear {hat, scarf, coat}: her whole outfit, always the whole set (like names): hat = none | straw |
+// wool | holiday (red); scarf = none | a colour (WEAR_COLOURS); coat = none | raincoat. Sent when it changes (the weather, the
+// season, a holiday, a job in the rain with the raincoat, a viewers' vote) and again on hello. feed_react {animal, kind}: a
+// hint for the page, about 1 feed in 4: the fed animals jostle (push each other to the food) or snap (one leaps and
+// snaps the food from the air; app/game-copy feed-react.js); animal = hen | duck | pig | rabbit | sheep | cow | capybara | dog | cat.
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react'];
+export const WEAR_HATS = ['none', 'straw', 'wool', 'holiday'];
+export const WEAR_COLOURS = ['red', 'yellow', 'blue', 'green', 'white', 'pink', 'brown'];
+export const WEAR_COATS = ['none', 'raincoat'];
+export const FEED_ANIMALS = ['hen', 'duck', 'pig', 'rabbit', 'sheep', 'cow', 'capybara', 'dog', 'cat'];
+export const FEED_KINDS = ['jostle', 'snap'];
 export const STUDY_PHASES = ['focus', 'break', 'off'];
 // pet_say {who: 'cat', text, feeling} (night cat): the cat answers a viewer while Nana sleeps: head up, a game feeling bubble,
 // the line as "Mèo: ..." in the subtitle, the camera cuts to it.
@@ -145,6 +155,15 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       c.votes = Object.fromEntries(c.options.map((o) => [o, Math.max(0, Math.round(num(fields.votes?.[o]) ?? 0))]));
       if (fields.questionEn) c.questionEn = String(fields.questionEn).slice(0, 200);
       if (Array.isArray(fields.optionsEn)) c.optionsEn = fields.optionsEn.slice(0, 4).map((o) => String(o || '').slice(0, 60));
+      break;
+    case 'wear':
+      c.hat = WEAR_HATS.includes(fields.hat) ? fields.hat : 'none';
+      c.scarf = WEAR_COLOURS.includes(fields.scarf) ? fields.scarf : 'none';
+      c.coat = WEAR_COATS.includes(fields.coat) ? fields.coat : 'none';
+      break;
+    case 'feed_react':
+      c.animal = FEED_ANIMALS.includes(fields.animal) ? fields.animal : 'hen';
+      c.kind = FEED_KINDS.includes(fields.kind) ? fields.kind : 'jostle';
       break;
     case 'names':
       c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));

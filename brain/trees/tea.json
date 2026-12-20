@@ -153,7 +153,7 @@
                 "name": "Activity",
                 "desc": "",
                 "args": {
-                  "text": "Chờ, nhìn ra cửa sổ",
+                  "text": "Chờ nước sôi, ngân nga",
                   "cam": "OTS",
                   "mood": "calm"
                 },
@@ -166,7 +166,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_hum",
                   "sec": 8,
                   "secMax": 10
                 },
@@ -377,7 +377,7 @@
                     "name": "Activity",
                     "desc": "",
                     "args": {
-                      "text": "Nhìn ra ngoài",
+                      "text": "Nhấp trà, nhìn ra ngoài",
                       "cam": "OTS",
                       "mood": "calm"
                     },
@@ -390,7 +390,7 @@
                     "name": "Act",
                     "desc": "",
                     "args": {
-                      "name": "home_look",
+                      "name": "home_tea",
                       "sec": 10,
                       "secMax": 12.5
                     },

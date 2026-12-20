@@ -41,7 +41,7 @@ test('her sleep on the real clock: 0:00-0:30 only, then up for the night (wake-n
   assert.ok(vnHourAt(sleeps[0].at) < 0.1 && vnHourAt(sleeps[0].end) >= 0.45 && vnHourAt(sleeps[0].end) < 0.6, `${vnHourAt(sleeps[0].at)}-${vnHourAt(sleeps[0].end)}`);
   const ids = L.history.rows.filter((r) => r.at > sleeps[0].end).map((r) => r.id);
   assert.equal(ids[0], 'wake-night');
-  assert.ok(!L.asleep() && ids.slice(1).some((id) => JOBS.find((j) => j.id === id)?.night), ids.join(' '));
+  assert.ok(!L.asleep() && [...ids.slice(1), L.job?.id].some((id) => JOBS.find((j) => j.id === id)?.night), ids.join(' ')); // (lively-1: the night job she is in counts too)
 });
 
 test('woken by chat at 0:10: the cat answers within 5 s, Nana up and answering within 40 s, no sleep again tonight', async () => {
@@ -102,6 +102,14 @@ test('polls: the pace follows the chat; a winner acted out within a minute with 
   // a poll of hers, two votes: the winner's job starts within a minute of the end, the result names the voters
   await sim.advance(2 * 3600e3, () => P.isOn());
   assert.ok(P.isOn(), 'a poll started');
+  // (lively-1) a vote on her hat / scarf: the winner is worn at once (a wear command), no job; then the next poll for the job check
+  if (P.active.options.some((o) => o.wear)) {
+    sim.chat('Bin', '1'); sim.chat('Mai', '1');
+    await sim.advance(10 * 60e3, () => !P.isOn());
+    assert.ok(L.live.outfit.voted && (L.live.outfit.voted.hat || L.live.outfit.voted.scarf), 'the voted hat / scarf is worn');
+    await sim.advance(2 * 3600e3, () => P.isOn());
+    assert.ok(P.isOn() && !P.active.options.some((o) => o.wear), 'a job poll started');
+  }
   // (vote for an option whose job is not the one she is already doing: launch() refuses the job in hand, so a coincidence would fail this check)
   const vote = String(Math.max(1, P.active.options.findIndex((o) => o.job !== L.job?.id) + 1));
   sim.chat('Bin', vote); sim.chat('Mai', vote);
@@ -113,7 +121,7 @@ test('polls: the pace follows the chat; a winner acted out within a minute with 
   // the bank
   const ids = new Set(JOBS.map((j) => j.id));
   assert.ok(LIVE.polls.items.length >= 30, `${LIVE.polls.items.length} items`);
-  for (const it of LIVE.polls.items) for (const o of it.options) assert.ok(ids.has(o.job), `${it.id}: ${o.job} is a real job`);
+  for (const it of LIVE.polls.items) for (const o of it.options) assert.ok(o.wear ? Object.keys(o.wear).length > 0 : ids.has(o.job), `${it.id}: ${o.job} is a real job`); // (lively-1: or a hat / scarf to wear)
   assert.equal(new Set(LIVE.polls.items.map((i) => i.id)).size, LIVE.polls.items.length, 'ids unique');
   // rotation over 3 days: every 20 min a poll if one fits; no item again within 24 h
   const asked = [];

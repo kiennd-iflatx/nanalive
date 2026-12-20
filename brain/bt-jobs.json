@@ -1,5 +1,5 @@
 {
-  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. needsThings = only when the page sent things she can play with (state.things with acts: brain-decide). Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night). (interaction-first, owner 20/12) hours are hours of the LIVE clock (app/src/live-clock.js: real Vietnam time by default, one live day = 24 real hours); she sleeps 0:00-0:30 only (bedtime 23:45, wake-night 0:30), the night jobs (night:true jobs are her quiet night work, 0:30-5:30). perDay = at most this many times a live day (a job that may come back). gapMin = real minutes before the same job again. byClock.<real|game> = the fields of a job on that clock (the game clock keeps the old night: bed 21:30, sleep 22:00-5:24; off = not on that clock).",
+  "_doc": "Brain v2 job catalog (docs/NANA-SCRIPT.md §2-§3): which tree (brain/trees/<tree>.json) can be chosen when. hours = [from, to) game hours (to < from: across midnight; endAt: the job wraps up there); w = base weight; minMin = real minutes it needs (a job is chosen only with that much time left before its hours or the part of the day end); anchor = the day's anchors in order (wake → hens, lunch, dinner, bedtime → sleep: chosen by code, no model, when due); variant = a part of the tree (Variant node); after = only once this job was done today; oncePerDay; outdoor = rain sends her under the porch; noRain / clearOnly / rainOnly = weather (§2.3); topics = what exactly; fallback = when nothing else fits. snowOnly = only while it snows; urgent = never chosen by score: the code starts it at once when its moment comes (laundry-rain: rain starts while the washing is out); notAfter = not once that job was done today. needsThings = only when the page sent things she can play with (state.things with acts: brain-decide). Seasons (bt-seasons.json) change the weights and the topics. mustBy = a game hour from which the code starts the job itself if it is still owed (laundry-collect: the washing never stays out for the night). (interaction-first, owner 20/12) hours are hours of the LIVE clock (app/src/live-clock.js: real Vietnam time by default, one live day = 24 real hours); she sleeps 0:00-0:30 only (bedtime 23:45, wake-night 0:30), the night jobs (night:true jobs are her quiet night work, 0:30-5:30). perDay = at most this many times a live day (a job that may come back). gapMin = real minutes before the same job again. byClock.<real|game> = the fields of a job on that clock (the game clock keeps the old night: bed 21:30, sleep 22:00-5:24; off = not on that clock). (lively-1) gapMin on every repeat job ≥ 90 real minutes; maxRainShare = the job takes at most this share of the day's rain time (rainwatch 0.25, the first watch at once); rainGear = she wears the raincoat (wear op), the rain does not cut the job and does not lower its weight (outdoor in the rain on purpose); windOnly / fogOnly = only in that weather; flavour:<id> = only on a live day with that flavour (bt-live.json flavours). loopX = this job's loop (its middle part) x this on top of bt.loopScale: the long calm jobs last longer, so the repeat jobs can keep their gap.",
   "jobs": [
     {
       "id": "wake",
@@ -86,28 +86,30 @@
       "tree": "garden",
       "title": "Chăm luống: nhổ cỏ, bắt sâu",
       "hours": [
-        7,
+        6.5,
         17
       ],
       "w": 2.2,
       "outdoor": true,
       "minMin": 3,
       "perDay": 2,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.3
     },
     {
       "id": "harvest",
       "tree": "harvest",
       "title": "Hái rau, hái quả",
       "hours": [
-        8,
+        7.5,
         16.5
       ],
       "w": 1.6,
       "outdoor": true,
       "minMin": 3,
       "perDay": 2,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.3
     },
     {
       "id": "laundry",
@@ -229,7 +231,8 @@
       "w": 1.2,
       "minMin": 2,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.4
     },
     {
       "id": "sweep",
@@ -243,7 +246,8 @@
       "outdoor": true,
       "minMin": 2,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.3
     },
     {
       "id": "snow-shovel",
@@ -280,7 +284,7 @@
       "tree": "read",
       "title": "Đọc sách",
       "hours": [
-        9,
+        7,
         18
       ],
       "w": 1.5,
@@ -294,7 +298,8 @@
       ],
       "minMin": 3,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.5
     },
     {
       "id": "read-night",
@@ -313,8 +318,9 @@
         "truyện ngắn"
       ],
       "minMin": 2.5,
-      "perDay": 4,
-      "gapMin": 35
+      "perDay": 5,
+      "gapMin": 90,
+      "loopX": 1.6
     },
     {
       "id": "write",
@@ -350,11 +356,13 @@
         6,
         22
       ],
-      "w": 4,
+      "w": 2.5,
       "rainOnly": true,
       "minMin": 3,
       "perDay": 10,
-      "gapMin": 30
+      "gapMin": 90,
+      "maxRainShare": 0.25,
+      "loopX": 1.3
     },
     {
       "id": "walk",
@@ -369,7 +377,8 @@
       "noRain": true,
       "minMin": 3,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.5
     },
     {
       "id": "animals-morning",
@@ -413,7 +422,8 @@
       "needsThings": true,
       "minMin": 2.5,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.5
     },
     {
       "id": "chill-evening",
@@ -427,7 +437,8 @@
       "needsThings": true,
       "minMin": 2.5,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 2
     },
     {
       "id": "stargaze",
@@ -459,20 +470,22 @@
       "needsThings": true,
       "minMin": 3,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.4
     },
     {
       "id": "music",
       "tree": "music",
       "title": "Nghe nhạc, múa một chút",
       "hours": [
-        7,
+        6.5,
         23.5
       ],
       "w": 0.6,
       "minMin": 1,
       "perDay": 10,
-      "gapMin": 35
+      "gapMin": 90,
+      "loopX": 1.8
     },
     {
       "id": "bedtime",
@@ -544,13 +557,13 @@
       "title": "Đi một vòng xem chuồng trại",
       "hours": [
         21,
-        5.5
+        6
       ],
       "w": 2.2,
       "night": true,
       "outdoor": true,
-      "perDay": 4,
-      "gapMin": 35,
+      "perDay": 6,
+      "gapMin": 90,
       "minMin": 3
     },
     {
@@ -558,15 +571,15 @@
       "tree": "night-swing",
       "title": "Ngồi xích đu ngắm sao",
       "hours": [
-        0,
-        5.5
+        20,
+        6
       ],
       "w": 2,
       "night": true,
       "outdoor": true,
       "clearOnly": true,
-      "perDay": 3,
-      "gapMin": 35,
+      "perDay": 5,
+      "gapMin": 90,
       "minMin": 3
     },
     {
@@ -574,15 +587,15 @@
       "tree": "night-scope",
       "title": "Ngắm sao qua kính thiên văn",
       "hours": [
-        0,
-        5.5
+        20,
+        6
       ],
       "w": 1.8,
       "night": true,
       "outdoor": true,
       "clearOnly": true,
-      "perDay": 3,
-      "gapMin": 35,
+      "perDay": 5,
+      "gapMin": 90,
       "minMin": 3
     },
     {
@@ -596,7 +609,7 @@
       "w": 1.6,
       "night": true,
       "minMin": 3,
-      "perDay": 2,
+      "perDay": 3,
       "gapMin": 120,
       "titleWithTopic": "Ăn khuya: {topic}",
       "topics": [
@@ -611,7 +624,7 @@
       "title": "Đọc sách bên bếp lửa",
       "hours": [
         21,
-        5.5
+        6
       ],
       "w": 1.8,
       "night": true,
@@ -622,8 +635,8 @@
         "sách làm vườn",
         "truyện tranh"
       ],
-      "perDay": 4,
-      "gapMin": 35,
+      "perDay": 6,
+      "gapMin": 90,
       "minMin": 3
     },
     {
@@ -651,9 +664,10 @@
       "night": true,
       "outdoor": true,
       "noRain": true,
-      "perDay": 3,
-      "gapMin": 35,
-      "minMin": 3
+      "perDay": 5,
+      "gapMin": 90,
+      "minMin": 3,
+      "loopX": 1.4
     },
     {
       "id": "sweep-night",
@@ -667,8 +681,8 @@
       "night": true,
       "outdoor": true,
       "minMin": 2,
-      "perDay": 2,
-      "gapMin": 35
+      "perDay": 3,
+      "gapMin": 90
     },
     {
       "id": "tea-night",
@@ -676,7 +690,7 @@
       "title": "Pha trà gừng ấm bụng",
       "hours": [
         21,
-        5.5
+        6
       ],
       "w": 1.4,
       "night": true,
@@ -685,9 +699,323 @@
         "trà hoa cúc"
       ],
       "titleWithTopic": "Pha {topic} ấm bụng",
-      "perDay": 3,
-      "gapMin": 35,
+      "perDay": 5,
+      "gapMin": 90,
       "minMin": 2
+    },
+    {
+      "id": "farm-cow",
+      "title": "Vắt sữa cô bò",
+      "tree": "farm",
+      "hours": [
+        6,
+        18
+      ],
+      "w": 2.2,
+      "variant": "cow",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "farm-sheep",
+      "title": "Cho cừu ăn",
+      "tree": "farm",
+      "hours": [
+        6.5,
+        17.5
+      ],
+      "w": 1.8,
+      "variant": "sheep",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "farm-pigs",
+      "title": "Cho heo ăn",
+      "tree": "farm",
+      "hours": [
+        6.5,
+        18
+      ],
+      "w": 1.8,
+      "variant": "pigs",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "farm-ducks",
+      "title": "Cho vịt ăn bên ao",
+      "tree": "farm",
+      "hours": [
+        6.5,
+        18
+      ],
+      "w": 1.8,
+      "variant": "ducks",
+      "oncePerDay": true,
+      "outdoor": true,
+      "minMin": 3,
+      "rainGear": true
+    },
+    {
+      "id": "farm-rabbits",
+      "title": "Cho thỏ ăn rau",
+      "tree": "farm",
+      "hours": [
+        6.5,
+        18
+      ],
+      "w": 1.8,
+      "variant": "rabbits",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "farm-capy",
+      "title": "Tắm cho capybara",
+      "tree": "farm",
+      "hours": [
+        10,
+        17.5
+      ],
+      "w": 1.8,
+      "variant": "capy",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "farm-dog",
+      "title": "Chơi với cún",
+      "tree": "farm",
+      "hours": [
+        7,
+        21
+      ],
+      "w": 1.6,
+      "variant": "dog",
+      "minMin": 3,
+      "perDay": 2,
+      "gapMin": 240
+    },
+    {
+      "id": "farm-cat",
+      "title": "Chơi với mèo",
+      "tree": "farm",
+      "hours": [
+        7,
+        23.5
+      ],
+      "w": 1.5,
+      "variant": "cat",
+      "minMin": 3,
+      "perDay": 2,
+      "gapMin": 240
+    },
+    {
+      "id": "craft-bench",
+      "title": "Sửa đồ ở bàn mộc",
+      "tree": "craft",
+      "hours": [
+        7.5,
+        20
+      ],
+      "w": 0.8,
+      "variant": "bench",
+      "perDay": 3,
+      "gapMin": 120,
+      "minMin": 3,
+      "loopX": 1.4
+    },
+    {
+      "id": "craft-sew",
+      "title": "Khâu vá, đan len",
+      "tree": "craft",
+      "hours": [
+        7,
+        6
+      ],
+      "w": 0.8,
+      "variant": "sew",
+      "perDay": 3,
+      "gapMin": 120,
+      "minMin": 3,
+      "loopX": 1.5
+    },
+    {
+      "id": "window-seat",
+      "title": "Ngồi bên cửa sổ",
+      "tree": "craft",
+      "hours": [
+        6,
+        6
+      ],
+      "w": 0.6,
+      "variant": "window",
+      "perDay": 3,
+      "gapMin": 120,
+      "minMin": 3,
+      "loopX": 1.5
+    },
+    {
+      "id": "rain-round",
+      "title": "Mặc áo mưa đi xem chuồng trại",
+      "tree": "rainout",
+      "hours": [
+        6.5,
+        21
+      ],
+      "w": 2.4,
+      "variant": "round",
+      "rainOnly": true,
+      "rainGear": true,
+      "outdoor": true,
+      "perDay": 2,
+      "gapMin": 120,
+      "minMin": 3
+    },
+    {
+      "id": "rain-garden",
+      "title": "Mặc áo mưa ra khơi rãnh",
+      "tree": "rainout",
+      "hours": [
+        7,
+        18
+      ],
+      "w": 2.2,
+      "variant": "garden",
+      "rainOnly": true,
+      "rainGear": true,
+      "outdoor": true,
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "balloon",
+      "title": "Thả bóng bay trong gió",
+      "tree": "balloon",
+      "hours": [
+        8,
+        17.5
+      ],
+      "w": 4,
+      "windOnly": true,
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "bake-more",
+      "title": "Ngày làm bánh: thêm một mẻ",
+      "tree": "bake",
+      "hours": [
+        9,
+        12.5
+      ],
+      "w": 3,
+      "flavour": "bake-day",
+      "oncePerDay": true,
+      "titleWithTopic": "Làm {topic}",
+      "minMin": 4
+    },
+    {
+      "id": "deep-clean",
+      "title": "Tổng vệ sinh nhà cửa",
+      "tree": "chores",
+      "hours": [
+        8,
+        16.5
+      ],
+      "w": 3,
+      "flavour": "big-clean",
+      "oncePerDay": true,
+      "minMin": 4
+    },
+    {
+      "id": "market",
+      "title": "Ra cổng đón xe chợ phiên",
+      "tree": "errand",
+      "hours": [
+        8,
+        11.5
+      ],
+      "w": 4,
+      "variant": "market",
+      "flavour": "market",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "picnic",
+      "title": "Dã ngoại dưới gốc táo",
+      "tree": "errand",
+      "hours": [
+        10.5,
+        15.5
+      ],
+      "w": 4,
+      "variant": "picnic",
+      "flavour": "picnic",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 4
+    },
+    {
+      "id": "concert",
+      "title": "Hòa nhạc buổi tối trên hiên",
+      "tree": "concert",
+      "hours": [
+        19,
+        21.5
+      ],
+      "w": 5,
+      "flavour": "concert",
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "garden-flowers",
+      "title": "Chăm hoa, bó một bó hoa",
+      "tree": "flowers",
+      "hours": [
+        8,
+        16.5
+      ],
+      "w": 3.5,
+      "flavour": "garden-day",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 3
+    },
+    {
+      "id": "animal-treats",
+      "title": "Đi phát quà cho các bé",
+      "tree": "farm",
+      "hours": [
+        14,
+        17.5
+      ],
+      "w": 3.5,
+      "variant": "treats",
+      "flavour": "animal-day",
+      "oncePerDay": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 4
     },
     {
       "id": "study",

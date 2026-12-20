@@ -94,7 +94,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_carry_tray",
                   "sec": 3,
                   "secMax": 4
                 },
@@ -325,7 +325,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_look",
+                          "name": "life_wipe",
                           "sec": 6,
                           "secMax": 7.5,
                           "face": "love"
@@ -490,7 +490,7 @@
                         "name": "Activity",
                         "desc": "",
                         "args": {
-                          "text": "Giũ đất khỏi củ",
+                          "text": "Lau đất khỏi củ",
                           "cam": "INSERT",
                           "mood": "calm"
                         },
@@ -503,7 +503,7 @@
                         "name": "Act",
                         "desc": "",
                         "args": {
-                          "name": "home_pick",
+                          "name": "life_wipe",
                           "sec": 4,
                           "secMax": 5
                         },
@@ -636,7 +636,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_taste",
                   "sec": 5,
                   "secMax": 6.5,
                   "face": "love"
@@ -696,7 +696,7 @@
                 "name": "Act",
                 "desc": "",
                 "args": {
-                  "name": "home_look",
+                  "name": "life_carry_tray",
                   "sec": 3,
                   "secMax": 4
                 },

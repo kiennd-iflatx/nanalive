@@ -237,7 +237,7 @@
     "scared",
     "sleepy"
   ],
-  "spots": [],
+  "spots": ["workbench", "sewing"],
   "safety": {
     "crisisWords": [
       "tự tử",
