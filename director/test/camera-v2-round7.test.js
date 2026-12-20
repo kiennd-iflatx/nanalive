@@ -169,7 +169,7 @@ test('an indoor wide (she at a desk facing the back wall) stands ≥ 0.3 m insid
     const out = [];
     for (let seed = 1; seed <= 8; seed++) {
       const d = createDirector({ seed, sight: sightOf([box(X, Z - 0.5, 1.2, 0.5, 0.78)]), ...STREAM_STYLE_V2, rules: { ...STREAM_STYLE_V2.rules, ...rules } });
-      const n = nanaAt(X, Z, faceOf(Math.PI), { act: 'life_write', height: 1.1, box: { min: { x: X - 0.3, y: 0, z: Z - 0.3 }, max: { x: X + 0.3, y: 1.1, z: Z + 0.3 } }, head: { x: X, y: 0.9, z: Z - 0.05, r: 0.37 } });
+      const n = nanaAt(X, Z, faceOf(Math.PI), { act: 'life_write', handsY: 0.84, height: 1.1, box: { min: { x: X - 0.3, y: 0, z: Z - 0.3 }, max: { x: X + 0.3, y: 1.1, z: Z + 0.3 } }, head: { x: X, y: 0.9, z: Z - 0.05, r: 0.37 } });
       const st = { people: [], room: null, openAz: null, day: 0, phase: 'day', place: 'house', indoor: true, house: HOUSE, spot: 'desk', beat: null, nana: n };
       d.tick(st, DT);
       for (let k = 0; k < 3; k++) { d.force(k % 2 ? 'MED' : 'WIDE'); const o = d.tick(st, DT); if (o.cut && o.shot.type === 'WIDE') out.push(o.pose.pos); }

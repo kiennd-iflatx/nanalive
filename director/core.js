@@ -35,7 +35,7 @@
  */
 import { SHOTS, IDIOMS, MOODS, RULES, deg } from './shots.js';
 import { SCRIPTS, HAND_ACTS, JOBS, kindOf } from './scripts.js';
-import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, propHides, leadSign, rayDir } from './frame.js';
+import { wrap, facingAz, azOf, angleDeg, lineSide, project, poseFor, otsPose, aimAt, focusOf, blockedShare, foreground, coverShare, forwardOf, extentOf, shareOf, handsOf, headHides, propHides, leadSign, rayDir, PERSON_H } from './frame.js';
 
 /** A seeded generator (mulberry32): 0..1. */
 export function seeded(seed) {
@@ -99,7 +99,7 @@ export function createDirector(o = {}) {
   let lastEstT = -Infinity, placeAt = 0, phaseDue = null, lastWeather = null;
   const mon = { backT: 0, backMax: 0, hidMax: 0, shareMin: 1, handsN: 0, handsOk: 0, coverMax: 0, medN: 0, medOk: 0 };
   /** The scene's sight test counts indoors only once the dollhouse has opened and the grid was folded again (gridSettle). */
-  const sightOn = st => !!sight && (!st.indoor || !SCRIPT || T - placeAt >= (R.gridSettle || 3.5));
+  const sightOn = st => !!sight && (!st.indoor || !SCRIPT || T - placeAt >= (R.gridSettle ?? 3.5)); // (?? : the new stage's 0 is 0, not 3.5 s blind indoors)
   /** An insert sees her hands and the work: both hands and the work in the frame, neither behind her own head nor the scene. */
   function insertSees(pose, subj, st, work, kPick = null) {
     const hands = handsOf(subj), m = { x: 0, y: 0, z: 0 };
@@ -288,9 +288,9 @@ export function createDirector(o = {}) {
    */
   const LENS_DIRS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1]]
     .map(([x, y, z]) => { const l = Math.hypot(x, y, z); return { x: x / l, y: y / l, z: z / l }; });
-  function lensClear(pose) {
+  function lensClear(pose, room = R.lensRoom || 0.15) {
     const p = pose.pos;
-    if (typeof sight.near === 'function') return !sight.near(p, R.lensRoom || 0.15);
+    if (typeof sight.near === 'function') return !sight.near(p, room);
     const d = pose.target, l = Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) || 1;
     for (const u of [{ x: (d.x - p.x) / l, y: (d.y - p.y) / l, z: (d.z - p.z) / l }, ...LENS_DIRS]) {
       const a = { x: p.x - u.x * 0.6, y: p.y - u.y * 0.6, z: p.z - u.z * 0.6 }, b = { x: p.x + u.x * 0.6, y: p.y + u.y * 0.6, z: p.z + u.z * 0.6 };
@@ -340,6 +340,9 @@ export function createDirector(o = {}) {
   let rnd = seeded(o.seed == null ? 1 : o.seed);
   let stopAt = -Infinity, moveAt = -Infinity; // (round 7: when she last stopped / started walking)
   let sight = o.sight || null, aspect = o.aspect || 16 / 9;
+  // (camera-solids 20/12) the lens places a re-cut threw away (the lens in a thing, a flat frame on the page): not taken again for a while
+  const banned = [];
+  let lensAt = 0;
   let T = 0, mood = 'calm', focus = null, locked = false, forced = null;
   let prefer = null, preferAt = 0; // the brain's soft shot hint (a shot id): boosted at the next cut, used once, forgotten after PREFER_SEC
   const PREFER_SEC = 90, PREFER_BOOST = 6;
@@ -383,6 +386,42 @@ export function createDirector(o = {}) {
     const l = R.repeatM && lastOf[type];
     if (!l || T - l.at > (R.repeatSec || 300) || Math.hypot(p.x - l.pos.x, p.y - l.pos.y, p.z - l.pos.z) > R.repeatM) return 0;
     return n.lying ? (R.repeatLie || 3) : (R.repeatK || 1.2);
+  }
+  /** The share of the lines from `pos` to her head (its middle and both sides), her middle and her hands that no thing blocks. */
+  function seeShare(pos, subj) {
+    if (!sight) return 1;
+    const head = subj.head || { x: subj.x, y: (subj.y || 0) + 0.75 * (subj.height || PERSON_H), z: subj.z }, r = (head.r || 0.35) * 0.6;
+    const a = azOf(head, pos), sx = Math.cos(a), sz = -Math.sin(a), b = subj.box;
+    const mid = b ? { x: (b.min.x + b.max.x) / 2, y: b.min.y + 0.5 * (b.max.y - b.min.y), z: (b.min.z + b.max.z) / 2 } : { x: subj.x, y: (subj.y || 0) + 0.5 * (subj.height || PERSON_H), z: subj.z };
+    const pts = [head, { x: head.x + sx * r, y: head.y, z: head.z + sz * r }, { x: head.x - sx * r, y: head.y, z: head.z - sz * r }, mid, ...(subj.hands || [])];
+    let ok = 0; for (const p of pts) if (!sight(pos, p)) ok++;
+    return ok / pts.length;
+  }
+  /**
+   * The last resort (camera-solids 20/12): no shot passed the rules (a re-cut out of a lens in a thing, a flat frame): a
+   * wide one round her that is verified clear: the lens out of every thing by lensRoom, over the ground, her head and hands
+   * seen (seeMin), nothing near the lens over the picture. Near first indoors (the room), farther outdoors.
+   */
+  function safeShot(st) {
+    if (!sight) return null;
+    const n = st.nana, spec = S.WIDE, focus = focusOf(spec, n), fa = facingAz(n.heading || 0), room = R.lensRoom || 0.3;
+    const dists = st.indoor ? [1.6, 2.2, 3, 4, 5.5, 7, 9] : [5, 7, 9, 12, 4, 3], h = st.house;
+    // (indoors: in the room first, ≥ 0.3 m from its walls and under its ceiling; only then from outside through a cut wall)
+    const inRoom = (p) => !!h && p.x > h.x0 + 0.3 && p.x < h.x1 - 0.3 && p.z > h.z0 + 0.3 && p.z < h.z1 - 0.3 && p.y < (h.wallH || 2.7) - 0.3;
+    let best = null;
+    for (const pass of st.indoor && h ? [true, false] : [false]) { if (best) break; for (const dist of dists) for (const daz of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) for (const up of [0.9, 1.8, 3, 4.5]) {
+      const az = fa + deg(daz), pos = { x: focus.x + Math.sin(az) * dist, y: (n.y || 0) + up, z: focus.z + Math.cos(az) * dist };
+      if (pass && !inRoom(pos)) continue;
+      if (typeof st.groundAt === 'function' && pos.y < st.groundAt(pos.x, pos.z) + Math.max(0.5, R.groundClear || 0)) continue;
+      if (typeof sight.near === 'function' ? sight.near(pos, room) : !lensClear({ pos, target: focus })) continue;
+      if (banned.some((b) => b.until > T && Math.hypot(b.x - pos.x, b.y - pos.y, b.z - pos.z) < 0.6)) continue;
+      const see = seeShare(pos, n); if (see < (R.seeMin || 0.7)) continue;
+      const pose = { pos, target: aimAt(pos, focus, 0, 0, spec.fov, aspect), fov: spec.fov, az, focus, sx: 0, sy: 0 };
+      const cv = coverOf(pose, n, true), score = see * 2 - Math.abs(daz) / 90 - cv * 4 - Math.abs(up - 1.8) * 0.2;
+      if (cv > 0.35) continue;
+      if (!best || score > best.score) best = { pose, score };
+    } }
+    return best ? { type: 'WIDE', spec, pose: best.pose, share: shareOf(best.pose, n, aspect), cover: 0, work: null, subject: 'nana', onto: null, side: 0, spotCam: false, master: false, lead: false, safe: true, score: best.score } : null;
   }
   function candidates(type, st, sc, opt = {}) {
     let spec = opt.spec || S[type];
@@ -502,8 +541,13 @@ export function createDirector(o = {}) {
       if (fg >= R.fgMax) return no(`foreground ${Math.round(fg * 100)}%`);
       // (fishing-rod-pose) the thing in her hands (a rod, a broom) across her head or a pole before the lens: not this lens
       if (SCRIPT && !relax && R.propOccluder && subj.prop && subj.prop.length && !extra.ots && subj.prop.some((sg) => propHides(pose, sg, subj.head, aspect, R.propNear || 1.6))) return no('held thing in the way');
-      // the stream: the lens itself in a thing (a box, a coop wall: the sight rays start a little off the lens and miss it)
-      if (SCRIPT && R.lensClear && useSight && !lensClear(pose)) return no('lens in a thing');
+      // the stream: the lens itself in a thing (a box, a coop wall, the tree-house's hut: the sight rays start a little off
+      // the lens and miss it). Always, even before a place's sight settles: a lens in a solid is a flat frame
+      if (SCRIPT && R.lensClear && sight && !lensClear(pose)) return no('lens in a thing');
+      if (banned.length && banned.some((b) => b.until > T && Math.hypot(b.x - pose.pos.x, b.y - pose.pos.y, b.z - pose.pos.z) < 0.6)) return no('thrown away');
+      // the stream: the lines from the lens to her head and her hands clear at seeMin at least (a deck's railing, a hut's
+      // wall, a roof between: the six body rays above weigh her body, this her face and hands)
+      if (SCRIPT && R.seeMin && sight && subjId === 'nana' && !extra.ots && seeShare(pose.pos, subj) < R.seeMin) return no('sight lines');
       // the stream: a post, a trunk, a chair back between the lens and her covering more than coverMax of the picture
       const cover = SCRIPT && R.coverMax != null ? Math.max(coverOf(pose, subj, useSight), extra.spotCam && R.spotCoverReach ? coverOf(pose, subj, useSight, R.spotCoverReach) : 0) : 0;
       if (cover > (relax ? R.coverMax * 2.5 : R.coverPick != null ? R.coverPick : R.coverMax)) return no(`cover ${Math.round(cover * 100)}%`);
@@ -772,7 +816,7 @@ export function createDirector(o = {}) {
     const out = X => (st.house ? Math.max(st.house.x0 - X.x, X.x - st.house.x1, st.house.z0 - X.z, X.z - st.house.z1, 0) : 0);
     if (st.indoor && st.house && R.indoorOut != null && out(P) > Math.max(R.indoorOut, out(Q) + 0.05)) return 'out';
     if (!useSight) return null;
-    if (R.lensClear && !lensClear(pose)) return 'lens';
+    if (R.lensClear && !lensClear(pose, R.lensRoomMove || R.lensRoom || 0.15)) return 'lens'; // (a walk round her may pass a thing nearer than a new shot may stand)
     const spec = cur.spec || S[cur.type], lim = spec.size >= 2 ? R.blockMaxNear : R.blockMax;
     const b = blockedShare(P, subj, sight, [], ['nana']);
     if (b > lim && b > blockedShare(Q, subj, sight, [], ['nana'])) return 'hidden';
@@ -1224,6 +1268,15 @@ export function createDirector(o = {}) {
   }
   /** The script's cut: decide (a hard reason, an event, a new job, the hold), then cut on the next bar (a hard one on the next beat). */
   function scriptCut(st, sc, n, held, ready, quiet) {
+    // (camera-solids 20/12) the lens in a thing NOW (an orbit, a drift, a follow, a world picture carried it there; the
+    // tree-house's hut): a cut at once, that place thrown away; checked twice a second, every kind of shot
+    if (SCRIPT && sight && typeof sight.near === 'function' && T >= lensAt) {
+      lensAt = T + 0.5;
+      if (sight.near(cur.pose.pos, 0.5 * (R.lensRoom || 0.15)) && T - lastCutT >= 0.5 && !(due && due.reason === 'lens-in')) {
+        banned.push({ x: cur.pose.pos.x, y: cur.pose.pos.y, z: cur.pose.pos.z, until: T + 120 }); stats.lensIn = (stats.lensIn || 0) + 1;
+        due = { reason: 'lens-in', hard: true, now: true, want: 'WIDE', safe: true }; retryAt = 0;
+      }
+    }
     if (locked || T < retryAt) return;
     // a hard reason (a new place, an empty frame, a hidden shot, her back) overrides a soft cut that waits for its bar
     const pl = points.find(p => /^place:/.test(p.reason) && p.at <= T);
@@ -1313,6 +1366,8 @@ export function createDirector(o = {}) {
     // a hidden / empty / back picture and no robust angle, or a calm cut that found nothing for 6 s (her in a corner): take
     // any clear one (a step of hers may hide it later: then again; a little more cover allowed)
     if (!c && (due.hard || T - due.since >= 6)) { relax = true; c = scriptPick(st, sc, due.want) || openingShot(st, sc); relax = false; }
+    // (camera-solids) out of a lens in a thing or a flat frame, never hold it: the verified wide one
+    if (!c && due.safe) c = safeShot(st);
     const was = due;
     // a calm change (to or from the establishing shot, a new time of day) dissolves, starting on the bar; any other is a straight cut
     const dis = c && (was.dissolve || (!was.hard && !/^event:/.test(was.reason) && (cur.type === 'EST' || c.type === 'EST') ? (R.dissolve || 1.5) : 0));
@@ -1376,6 +1431,20 @@ export function createDirector(o = {}) {
     /** QA: a world frame tried now (fr: { key, at, pts, dist, heights, … }): { ok, why: { refusal: count }, pose }. */
     frame(fr, st) { const why = {}; const c = frameShot(st, fr, why); return { ok: !!c, why, pose: c && c.pose }; },
     explain(type, st) { const why = []; const c = candidates(type, st, sceneOf(st, guest, focus), { why }); return { ok: c.length, why }; },
+    /** QA (app/test/camera-solids.test.js): every pose the director could pick for shot `type` now (relaxed: the hard cut's second try). */
+    shots(type, st, { relaxed = false } = {}) { relax = !!relaxed; try { return candidates(type, st, sceneOf(st, guest, focus)).map((c) => c.pose); } finally { relax = false; } },
+    /** QA: the last resort's pose now (a wide one verified clear), or null. */
+    safeShot(st) { return safeShot(st); },
+    /**
+     * A re-cut asked from outside (the page's watchdog: the frame nearly one flat colour, camera-solids 20/12): the place of
+     * the lens now is thrown away for `banSec` and the next shot is cut at once (the verified wide one if no other).
+     */
+    recut(reason = 'recut', banSec = 120) {
+      if (!cur) return false;
+      banned.push({ x: cur.pose.pos.x, y: cur.pose.pos.y, z: cur.pose.pos.z, until: T + banSec });
+      due = { reason, hard: true, now: true, want: 'WIDE', safe: true }; retryAt = 0; stats.recuts = (stats.recuts || 0) + 1;
+      return true;
+    },
     /** Cut to `type` at the next tick, whatever the rules (the lab's buttons). */
     force(type) { if (S[type]) forced = type; },
     /** No automatic cut while on (fades and forced cuts still happen): to look at one shot. */
@@ -1392,7 +1461,7 @@ export function createDirector(o = {}) {
       return { cuts: stats.cuts, fades: stats.fades, blacks: stats.blacks, events: stats.events, merged: stats.merged,
         eventMaxWait: r2(stats.eventMaxWait), minGap: stats.minGap === Infinity ? null : r2(stats.minGap), cutsTalking: stats.cutsTalking, earlyCuts: stats.earlyCuts,
         asl: L.length ? r2(L.reduce((s, v) => s + v, 0) / L.length) : null, byType: { ...stats.byType }, time: r2(T),
-        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops, orbitWhy: { ...orbitWhy } } : {}) };
+        ...(SCRIPT ? { onBar: stats.onBar, offBar: stats.offBar, job: kind, dissolves: stats.dissolves, share: JSON.parse(JSON.stringify(stats.share)), insert: { ...stats.insert }, cover: { ...stats.cover }, med: { ...stats.med }, mass: { ...stats.mass }, orbits: stats.orbits, orbitDeg: Math.round(stats.orbitDeg), orbitStops: stats.orbitStops, orbitWhy: { ...orbitWhy }, lensIn: stats.lensIn || 0, recuts: stats.recuts || 0 } : {}) };
     },
     /** Start again (a new seed: the same input gives the same film again). */
     reset(seed = o.seed == null ? 1 : o.seed) {

@@ -224,6 +224,30 @@ export function houseBlocker(stage) {
   };
 }
 
+/**
+ * The director's sight on the new stage (the page's, app/src/main-v2.js, and the tests'): every box of the home and the
+ * yard exactly (boxSight: the items, the porch, the yard's pieces put under the home's root) and the walls and roofs as
+ * the stage cuts them for each camera (houseBlocker).
+ *   sight(from, to)   a thing between the lens and her point     sight.seg(a, b)   a thing on the segment
+ *   sight.near(p, r)  a thing within r of p (the lens in a thing) sight.house / sight.walls   the house alone
+ */
+export function stageSight(stage) {
+  const houseBlocked = houseBlocker(stage), boxesBlocked = boxSight(stage);
+  // (the house's shell as solids for the lens, cut away or not: a lens in a wall or in the roof's slab, or at it, is no
+  // picture even where the stage sinks that wall for this camera)
+  const shell = boxSight(stage, { only: /^(wall:|roof$|porchRoof$)/ });
+  const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.7071, 0, 0.7071], [0.7071, 0, -0.7071]];
+  const sight = (from, to) => houseBlocked(from, to) || boxesBlocked(from, to);
+  sight.seg = (a, b) => houseBlocked(a, b) || boxesBlocked.seg(a, b);
+  // (a wall at the lens: a short line through it across the wall, as the stage cuts the walls for this camera)
+  sight.near = (p, r) => boxesBlocked.near(p, r) || shell.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
+  // (the house alone: its walls and roofs as a mass before her in a wide picture, core.js massOf)
+  sight.house = (a, b) => houseBlocked(a, b, true);
+  sight.walls = (a, b) => houseBlocked(a, b); // (QA: the cover's share that is the house, core.js measure)
+  sight.boxes = boxesBlocked;
+  return sight;
+}
+
 /** The pieces the director's grid folds (its scene sight): the home's items and the porch (deck, posts, rails), not the walls and roofs (houseBlocker). */
 export function sightRoot(stage) {
   const porch = stage.home && stage.home.root && stage.home.root.getObjectByName ? stage.home.root.getObjectByName('porch') : null;
@@ -249,6 +273,7 @@ export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/, only = null 
   const shown = only
     ? (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.name && only.test(q.name)) return true; return false; }
     : (o) => { for (let q = o; q && q !== root; q = q.parent) if (q.visible === false || (q.name && skip.test(q.name))) return false; return true; };
+  const nameOf = (m) => { const n = []; for (let q = m; q && q !== root; q = q.parent) if (q.name) n.unshift(q.name); return n.join('/'); }; // (QA: the groups it is in)
   function meshes() { const list = []; if (root) root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position && shown(o)) list.push(o); }); return list; }
   function rebuild(list) {
     boxes = []; cells = new Map();
@@ -275,7 +300,7 @@ export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/, only = null 
         let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
         for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
         if (x1 - x0 > 24 || z1 - z0 > 24) continue; // (a ground plane is no blocker)
-        const box = { c: ctr, u: U, h: half, s: 0 };
+        const box = { c: ctr, u: U, h: half, s: 0, name: nameOf(m) };
         boxes.push(box);
         for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i += 1) for (let k = Math.floor(z0 / CELL); k <= Math.floor(z1 / CELL); k += 1) {
           const kk = key(i, k); let l = cells.get(kk); if (!l) cells.set(kk, (l = [])); l.push(box);
@@ -338,5 +363,6 @@ export function boxSight(stage, { skip = /^(wall:|roof|porchRoof)/, only = null 
     return false;
   };
   blocked.count = () => { fresh(); return boxes.length; };
+  blocked.boxes = () => { fresh(); return boxes; }; // (QA: the oriented boxes { c, u, h } as read)
   return blocked;
 }

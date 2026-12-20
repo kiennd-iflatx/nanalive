@@ -194,6 +194,9 @@ export const STREAM_STYLE_V2 = Object.freeze({
     headClear: 0.45,    // the lens at least this far from her (big) head's surface
     bodyClear: 0.45,    // … and from her body's box (bent over the hens, an insert stood in her legs)
     lensClear: true,    // … and not inside a thing (a box, the coop: the cover rays start off the lens)
+    lensRoom: 0.3,      // … nor within this of one (camera-solids 20/12: the tree-house's hut, a wall, a roof's eaves)
+    lensRoomMove: 0.15, // … (a walk round her, under way: the near plane is 0.15 m)
+    seeMin: 0.7,        // the lines from the lens to her head and her hands: at least this share clear
     indoorYaw: { ...STREAM_STYLE.rules.indoorYaw, MED: [0, 20, 35, 50], INSERT: [45, 65, 85] },
     indoorOut: 0.05,    // she is inside: the camera in the house (the establishing shot aside): from outside a cut wall the next wall's end stood across the picture (the night desk test: half the picture a wall)
     faceMax: { MED: 60, INSERT: 95 }, // a medium shot sees her face (from further round, her big head is only hair); an insert no further round than her side (the test sheet: her trousers from behind)

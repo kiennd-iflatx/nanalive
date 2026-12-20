@@ -25,7 +25,7 @@ import { ACT_MAP } from '../../stage/src/index.js';
 import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
-import { readStageState, houseBlocker, boxSight } from '../../director/live-v2.js';
+import { readStageState, stageSight } from '../../director/live-v2.js';
 import { bpmOf } from '../../director/scripts.js';
 import { dayTOfHour } from '../../director/film/index.js'; // (no film look: the game has none)
 import { clockMode, hourAt as liveHourAt, phaseOfHour, dayAt } from './live-clock.js'; // (interaction-first: the ONE live clock)
@@ -37,6 +37,7 @@ import { fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
 import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
+import { createWatchdog } from './cam-watchdog.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
 import { createBoardV2 } from './board-v2.js'; // (interact) the recipe / project board
@@ -90,20 +91,10 @@ let camera = engine.camera;
 // the scene's sight test (the director's hidden, cover and lens checks): every box of the home exactly (director/live-v2.js
 // boxSight: the items, the porch with its posts and rails, the door) and the walls and roofs as the stage cuts them for
 // each camera (houseBlocker); the director's own grid gets nothing to fold (an empty root: ready at once)
-const sightWorld = zw.world; // (the yard's trees, fences, shed… in the director's grid, as on the v1 page)
-const houseBlocked = houseBlocker(stage);
-const boxesBlocked = boxSight(stage);
-const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.7071, 0, 0.7071], [0.7071, 0, -0.7071]];
-const sightWrap = () => {
-  const sight = (from, to) => houseBlocked(from, to) || boxesBlocked(from, to);
-  sight.seg = (a, b) => houseBlocked(a, b) || boxesBlocked.seg(a, b);
-  // (a wall at the lens: a short line through it across the wall, as the stage cuts the walls for this camera)
-  sight.near = (p, r) => boxesBlocked.near(p, r) || AXES.some(([x, y, z]) => houseBlocked({ x: p.x + x * r, y: p.y + y * r, z: p.z + z * r }, { x: p.x - x * r, y: p.y - y * r, z: p.z - z * r }));
-  // (the house alone: its walls and roofs as a mass before her in a wide picture, core.js massOf)
-  sight.house = (a, b) => houseBlocked(a, b, true);
-  sight.walls = (a, b) => houseBlocked(a, b); // (QA: the cover's share that is the house, core.js measure)
-  return sight;
-};
+const sightWorld = zw.world; // (the director's own grid folds it, but the page's sight below replaces that grid: stageSight holds the yard's real pieces)
+const boxesBlocked = { count: () => sightNow.boxes.count() };
+let sightNow = null;
+const sightWrap = () => (sightNow = stageSight(stage)); // (director/live-v2.js: the home's and the yard's boxes, the walls and roofs as cut)
 
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
@@ -432,6 +423,7 @@ function frame(now) {
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   engine.render();
+  watch(now); // (the picture's watchdog: right after the draw, while the canvas still holds it)
   stickerSnap();
   if (hud && now > hudAt) {
     hudAt = now + 500;
@@ -440,6 +432,23 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
+
+/* ── The picture's watchdog (camera-solids 20/12): a frame nearly one flat colour for over a second (the lens in the
+ * tree-house's hut, a wall, a roof, a crown) re-cuts at once (director recut: that lens place thrown away); logged with
+ * the shot and her place. A tiny copy of the canvas four times a second; not during a fade to black or a dissolve. ── */
+const wdCan = document.createElement('canvas'); wdCan.width = 32; wdCan.height = 18;
+const wdCtx = wdCan.getContext('2d', { willReadFrequently: true });
+const watchdog = createWatchdog({ recut: (why) => ctl.director.recut(why), log: (l) => console.warn(`[cam-watchdog] ${l}`) });
+let wdAt = 0;
+function watch(now) {
+  if (now < wdAt || !ctl) return; wdAt = now + 250;
+  if ((ctl.last && ctl.last.curtain > 0.02) || !dissolveEl.hidden) return;
+  try {
+    wdCtx.drawImage(canvas, 0, 0, 32, 18);
+    const cur = ctl.director.current, s = body.snapshot(), c = camera.position;
+    watchdog.sample(wdCtx.getImageData(0, 0, 32, 18).data, 32, 18, now / 1000, { shot: cur && (cur.world || cur.type), place: s.spot || `${Math.round(s.x)},${Math.round(s.z)}`, cam: `${c.x.toFixed(1)},${c.y.toFixed(1)},${c.z.toFixed(1)}` });
+  } catch (e) { wdAt = now + 5000; }
+}
 
 /* ── The picture's own measures (QA: __nana.camq(), the test runs sample it once a second): independent of the
  * director's rules, by ray casts on the drawn meshes of the home (walls as cut for this camera) and of her ── */
@@ -509,6 +518,9 @@ window.__nana = {
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
   camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
+  // (camera-solids) the watchdog's re-cuts (a flat frame) and the director's own (the lens in a thing), and the lens now: within 0.3 m of a solid?
+  get watchdog() { const st = ctl.director.stats(); return { flat: watchdog.count, lensIn: st.lensIn || 0, recuts: st.recuts || 0, log: watchdog.log, last: watchdog.last }; },
+  lensNear: (r = 0.3) => !!(sightNow && sightNow.near(camera.position, r)),
 };
 window.__nana.world = world;
 window.__nana.board = board;
