@@ -62,7 +62,7 @@ export function skillList(layer, { eligible = null } = {}) {
   const jobs = [];
   for (const j of layer.jobs) {
     const key = j.tree + (j.variant ? `:${j.variant}` : '');
-    if (seen.has(key) || j.urgent || /^(sleep|wake)$/.test(j.tree)) continue;
+    if (seen.has(key) || j.urgent || j.live || (j.holiday && !layer.live?.holidayOn(j.holiday)) || /^(sleep|wake)$/.test(j.tree)) continue;
     seen.add(key);
     jobs.push({ id: j.id, title: j.title, topics: (j.topics || []).slice(0, 3), outdoor: !!j.outdoor, fitsNow: ok ? ok.has(j.id) : null });
   }

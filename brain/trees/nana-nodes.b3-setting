@@ -1689,6 +1689,18 @@
     ]
   },
   {
+    "name": "StudyBeat",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Một nhịp của buổi học cùng Nana (bt-live.json study.beats): đi tới chỗ, thẻ, động tác của pha hiện tại (tập trung hoặc giải lao). Không có buổi học: xong ngay.",
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
     "name": "Variant",
     "type": "Condition",
     "group": [

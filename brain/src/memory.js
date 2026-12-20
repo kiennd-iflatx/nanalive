@@ -107,7 +107,9 @@ export class Memory {
       return `- [${p.id}] ${p.goal} — ${steps}${p.progress ? ` — tiến độ: ${p.progress}` : ''}`;
     });
     const summaries = (this.meta.summaries || []).slice(-3).map((s) => `- ${s.day}: ${s.text}`);
+    const names = Object.entries(this.meta.liveNames || {}).map(([id, n]) => `- ${id}: ${n}`).join('\n'); // (live: the names the viewers gave the animals; src/bt/live/names.js)
     return [
+      ...(names ? ['## Animal names (given by the viewers: use them)', names] : []),
       '## People Nana knows (harmless facts only)', people.join('\n') || '- (chưa ai)',
       '## Home notes', this.home.map((h) => `- ${h}`).join('\n') || '- (trống)',
       '## Projects (multi-day)', projects.join('\n') || '- (chưa có)',

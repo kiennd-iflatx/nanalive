@@ -16,7 +16,7 @@ export function fromGame(msg) {
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
 export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say'];
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -26,7 +26,11 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // sticker {kind} (brain-decide): the game's feeling bubble over her head, 1.5–3 s; kind = a game feeling name
 // (laugh mischievous startled scared holdbreath smug happy sad cross sleepy hungry loving; worried puzzled cry sheepish
 // suspicious breathless: the game's shared faces)
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say'];
+// (live content 20/12; src/bt/live/) study {phase:'focus'|'break'|'off', endsAt (ms), round, rounds}: the pomodoro timer;
+// poll {question, options:[label], endsAt, votes:{label: n}} | {off:true}: the chat vote; names {animalId: name}: the names
+// the viewers gave (cat dog cow …), always the whole table. Old bodies answer 'unknown op': harmless.
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names'];
+export const STUDY_PHASES = ['focus', 'break', 'off'];
 // pet_say {who: 'cat', text, feeling} (night cat): the cat answers a viewer while Nana sleeps: head up, a game feeling bubble,
 // the line as "Mèo: ..." in the subtitle, the camera cuts to it.
 export const BOARD_GENRES = ['recipe', 'garden', 'blueprint', 'pattern'];
@@ -128,6 +132,21 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       break;
     case 'sticker': c.kind = String(fields.kind || '').replace(/[^a-z]/g, '').slice(0, 20); break;
     case 'pet_say': c.who = 'cat'; c.text = String(fields.text || '').slice(0, 200); c.feeling = String(fields.feeling || 'happy').replace(/[^a-z]/g, '').slice(0, 20); break;
+    case 'study': {
+      c.phase = STUDY_PHASES.includes(fields.phase) ? fields.phase : 'off';
+      if (c.phase !== 'off') { c.endsAt = num(fields.endsAt) ?? 0; c.round = Math.max(1, Math.round(num(fields.round) ?? 1)); c.rounds = Math.max(c.round, Math.round(num(fields.rounds) ?? c.round)); }
+      break;
+    }
+    case 'poll':
+      if (fields.off) { c.off = true; break; }
+      c.question = String(fields.question || '').slice(0, 140);
+      c.options = (Array.isArray(fields.options) ? fields.options : []).slice(0, 4).map((o) => String(o).slice(0, 30));
+      c.endsAt = num(fields.endsAt) ?? 0;
+      c.votes = Object.fromEntries(c.options.map((o) => [o, Math.max(0, Math.round(num(fields.votes?.[o]) ?? 0))]));
+      break;
+    case 'names':
+      c.names = Object.fromEntries(Object.entries(fields.names || {}).slice(0, 20).filter(([k, v]) => /^[a-z_]{2,20}$/.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, 20)]));
+      break;
     case 'board':
       c.show = !!fields.show;
       if (c.show) {

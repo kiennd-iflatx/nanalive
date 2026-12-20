@@ -1,0 +1,1214 @@
+{
+  "version": "1.0.0",
+  "name": "holiday",
+  "desc": "Việc dịp lễ (Giáng sinh 20-26/12, bt-live.json holidays; bt-jobs.json entries có holiday): bốn biến thể: tree (trang trí cây thông), gifts (gói quà), cocoa (pha cacao nóng), sing (hát mừng). Chỉ vào lựa chọn khi dịp lễ đang diễn ra.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "102",
+    "name": "Selector",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "26",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "25",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "tree"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "6",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "1",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "doorInside"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "2",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Trang trí cây thông Giáng sinh",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "3",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "bright"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "4",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "holiday.tree",
+                  "chance": 0.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "5",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "21",
+            "name": "Loop",
+            "desc": "",
+            "args": {
+              "minMin": 2,
+              "maxMin": 3.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "20",
+                "name": "Shuffle",
+                "desc": "",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "9",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "7",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Treo quả châu lên cây",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "8",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_hang_laundry",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "13",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "10",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Quấn dây đèn quanh cây",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "11",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_hang_laundry",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "12",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "holiday.tree",
+                          "chance": 0.25
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "16",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "14",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Lùi lại ngắm cây",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "15",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 6,
+                          "secMax": 7.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "19",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "17",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Chọn thêm đồ trang trí",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "18",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "24",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "22",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cây thông lung linh",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "23",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_cheer",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "52",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "51",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "gifts"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "32",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "27",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "diningTable"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "28",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Gói quà Giáng sinh",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "29",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "30",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "holiday.gifts",
+                  "chance": 0.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "31",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "47",
+            "name": "Loop",
+            "desc": "",
+            "args": {
+              "minMin": 2,
+              "maxMin": 3.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "46",
+                "name": "Shuffle",
+                "desc": "",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "35",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "33",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Cắt giấy gói quà",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "34",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_fold",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "39",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "36",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Thắt nơ lên hộp quà",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "37",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_fold",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "38",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "holiday.gifts",
+                          "chance": 0.25
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "42",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "40",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngắm hộp quà xinh",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "41",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_look",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "45",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "43",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Viết thiệp nhỏ",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "44",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_write",
+                          "sec": 9,
+                          "secMax": 11
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "50",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "48",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đặt quà dưới gốc cây",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "49",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_pick",
+                  "sec": 5,
+                  "secMax": 6.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "78",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "77",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "cocoa"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "58",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "53",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "stove"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "54",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Pha cacao nóng",
+                  "cam": "INSERT",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "55",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "56",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "holiday.cocoa",
+                  "chance": 0.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "57",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_stoke",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "70",
+            "name": "Loop",
+            "desc": "",
+            "args": {
+              "minMin": 1.5,
+              "maxMin": 2.5
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "69",
+                "name": "Shuffle",
+                "desc": "",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "61",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "59",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Khuấy cacao trên bếp",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "60",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_stir",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "65",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "62",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Ngửi mùi cacao thơm",
+                          "cam": "CLOSE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "63",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_taste",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "64",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "holiday.cocoa",
+                          "chance": 0.25
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "68",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "66",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Rắc thêm quế lên trên",
+                          "cam": "INSERT",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "67",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "home_pick",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "76",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "71",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "teaNorth"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "72",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Ngồi nhấp cacao nóng",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "73",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "sit_chair",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "74",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "home_tea",
+                  "sec": 8,
+                  "secMax": 10
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "75",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "holiday.cocoa",
+                  "chance": 0.5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "101",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "100",
+            "name": "Variant",
+            "desc": "",
+            "args": {
+              "is": "sing"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "84",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "79",
+                "name": "Goto",
+                "desc": "",
+                "args": {
+                  "spot": "doorInside"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "80",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Hát mừng Giáng sinh",
+                  "cam": "MED",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "81",
+                "name": "Music",
+                "desc": "",
+                "args": {
+                  "mood": "bright"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "82",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "holiday.sing",
+                  "chance": 0.8
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "83",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_clap",
+                  "sec": 3,
+                  "secMax": 4
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "96",
+            "name": "Loop",
+            "desc": "",
+            "args": {
+              "minMin": 2,
+              "maxMin": 3
+            },
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "95",
+                "name": "Shuffle",
+                "desc": "",
+                "args": {
+                  "wrap": true
+                },
+                "input": [],
+                "output": [],
+                "children": [
+                  {
+                    "id": "88",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "85",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Hát nho nhỏ bài Giáng sinh",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "86",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_hum",
+                          "sec": 9,
+                          "secMax": 11
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "87",
+                        "name": "Say",
+                        "desc": "",
+                        "args": {
+                          "key": "holiday.sing",
+                          "chance": 0.3
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "91",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "89",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Lắc lư theo nhạc",
+                          "cam": "WIDE",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "90",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_dance",
+                          "sec": 8,
+                          "secMax": 10
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "94",
+                    "name": "Sequence",
+                    "desc": "",
+                    "args": {},
+                    "input": [],
+                    "output": [],
+                    "children": [
+                      {
+                        "id": "92",
+                        "name": "Activity",
+                        "desc": "",
+                        "args": {
+                          "text": "Vỗ tay theo nhịp",
+                          "cam": "MED",
+                          "mood": "calm"
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      },
+                      {
+                        "id": "93",
+                        "name": "Act",
+                        "desc": "",
+                        "args": {
+                          "name": "life_clap",
+                          "sec": 5,
+                          "secMax": 6.5
+                        },
+                        "input": [],
+                        "output": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "99",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "97",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Cúi chào mọi người",
+                  "cam": "WIDE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "98",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_cheer",
+                  "sec": 4,
+                  "secMax": 5
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

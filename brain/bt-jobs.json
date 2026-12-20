@@ -468,6 +468,88 @@
       "endAt": 5.4
     },
     {
+      "id": "study",
+      "tree": "study",
+      "title": "Học cùng Nana",
+      "hours": [
+        0,
+        24
+      ],
+      "w": 0,
+      "live": true,
+      "urgent": true,
+      "minMin": 1
+    },
+    {
+      "id": "story",
+      "tree": "story",
+      "title": "Kể chuyện trước khi ngủ",
+      "hours": [
+        20.8,
+        22.5
+      ],
+      "w": 0,
+      "live": true,
+      "oncePerDay": true,
+      "minMin": 1
+    },
+    {
+      "id": "holiday-tree",
+      "tree": "holiday",
+      "title": "Trang trí cây thông Giáng sinh",
+      "hours": [
+        8,
+        17
+      ],
+      "w": 3,
+      "variant": "tree",
+      "holiday": "christmas",
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "holiday-gifts",
+      "tree": "holiday",
+      "title": "Gói quà Giáng sinh",
+      "hours": [
+        9,
+        18
+      ],
+      "w": 2.6,
+      "variant": "gifts",
+      "holiday": "christmas",
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "holiday-cocoa",
+      "tree": "holiday",
+      "title": "Pha cacao nóng",
+      "hours": [
+        15,
+        21
+      ],
+      "w": 3,
+      "variant": "cocoa",
+      "holiday": "christmas",
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
+      "id": "holiday-sing",
+      "tree": "holiday",
+      "title": "Hát mừng Giáng sinh",
+      "hours": [
+        17,
+        21
+      ],
+      "w": 2.4,
+      "variant": "sing",
+      "holiday": "christmas",
+      "oncePerDay": true,
+      "minMin": 3
+    },
+    {
       "id": "idle-house",
       "tree": "idle-house",
       "title": "Dọn nhà xíu",

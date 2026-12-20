@@ -97,6 +97,16 @@
     "greetBatchSec": 30,
     "danceGapMin": 10
   },
+  "live": {
+    "enabled": true,
+    "study": true,
+    "names": true,
+    "polls": true,
+    "schedule": true,
+    "holidays": true,
+    "viewers": true,
+    "progress": true
+  },
   "limits": {
     "maxCmdsPerCall": 6,
     "sayMaxChars": 140,

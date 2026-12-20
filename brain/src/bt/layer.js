@@ -32,6 +32,7 @@ import { liveThings, thingAsk } from './things.js';
 import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
+import { Live } from './live/index.js';
 
 const RUNNING = 'running';
 const SUCCESS = 'success';
@@ -139,6 +140,7 @@ export class BtLayer {
     this.seasons = readSeasons(path.resolve(base, this.S.seasonsFile));
     this.bank = readBank(path.resolve(base, this.S.linesFile));
     this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
+    this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
     this.seasonTalkDay = null;   // the game day her morning season line was decided ({ day, want })
     this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
@@ -265,6 +267,8 @@ export class BtLayer {
   fix(x) { this.fixes.push(x); this.log(`goto ${x.spot} failed (${x.why || '?'})${x.alt ? `: trying ${x.alt}` : ': staying here'}`); }
   lines(key) {
     if (key === 'morningThanks') return this.morningThanks();
+    const dyn = this.live?.dynamicLines(key); // (live: the story's next line)
+    if (dyn) return dyn;
     return this.bank[key] || BT_LINES[key] || LINES[key] || [];
   }
   // (brain-lines) what the tags of a line are checked against: the season, the weather, the part of the game day
@@ -325,7 +329,9 @@ export class BtLayer {
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
   say(text, { reply = false, kind = null, again = false, pri = 1, who = null } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
-    if (!text || !this.b.safety.sayIsSafe(text)) return false;
+    if (!text) return false;
+    text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
+    if (!this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
     const line = { op: 'say', text: clip(text, this.cfg.limits.sayMaxChars), reply: kind === 'reply' || kind === 'crisis' };
     if (kind === 'crisis') { this.b.queue.push(line); this.saidAt.push(now); return true; }
@@ -434,6 +440,7 @@ export class BtLayer {
   // ---------- events from the brain ----------
 
   onHello() {
+    this.live?.onHello(this.now());
     this.worldSeason = null; this.worldFresh = true; // (the page started again: it shows the world as it stands)
     this.sent.clear();
     this.done.clear();
@@ -540,6 +547,8 @@ export class BtLayer {
       this.b.inbox.ack([rec.seq]);
       return;
     }
+    // (live content) a vote, naming an animal, "học cùng Nana", a poll ask, a returning viewer, a busy study: taken there
+    if (this.live.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; }
     // (interact) a recipe, how to grow or make a thing, why a hen crows: what she knows at once (no model), else a
     // promise and she looks it up when she is idle
     // (brain-decide §4) an earlier moment of this person (a birthday yesterday, an exam): she remembers it, once
@@ -737,6 +746,7 @@ export class BtLayer {
     }
     if (ev.kind === 'donate') { // (brain-decide §4: prepared; YouTube is not joined yet)
       const who = ev.from || 'bạn';
+      this.live.noteJournal({ kind: 'donate' });
       this.b.memory.seePerson(who, now);
       if (this.asleep()) { this.director.onMoment({ ev: { from: who, text: '' } }, { kind: 'donate' }, now); return; }
       const old = () => this.director.play('donate', [who], now);
@@ -780,6 +790,7 @@ export class BtLayer {
     this.expireChat(now);
     this.talk.step(now);
     this.director.step(now);
+    this.live.step(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     this.seasonTalk();
     this.syncWorld();
@@ -937,7 +948,8 @@ export class BtLayer {
     for (const fit of fits) {
       const out = [];
       for (const j of this.jobs) {
-        if (j.fallback || j.anchor || j.urgent) continue; // anchors come only by anchorDue, urgent jobs by their moment
+        if (j.fallback || j.anchor || j.urgent || j.live) continue; // anchors come only by anchorDue, urgent jobs by their moment, live jobs by src/bt/live/
+        if (j.holiday && !this.live.holidayOn(j.holiday)) continue; // a holiday's job only while it is on
         if (j.tree === lastTree) continue;              // no job twice in a row
         if (!fit(j)) continue;
         if (j.rainOnly && !rain) continue;
@@ -1417,7 +1429,7 @@ export class BtLayer {
     return usd;
   }
 
-  journal(now, e) { this.b.memory.journal(now, e); }
+  journal(now, e) { this.b.memory.journal(now, e); this.live?.noteJournal(e); }
 }
 
 class BtHistory {

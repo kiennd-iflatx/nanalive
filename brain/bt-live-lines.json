@@ -1,0 +1,171 @@
+{
+  "_doc": "Lines of the live-content features (src/bt/live/*, bt-live.json). Same rules as bt-lines.json (tags, {placeholders}, the same words never twice within 2 real hours), but ≥ 4 lines a key (tests/live.test.js). Placeholders: {who} {name} {label} {title} {day} {days} {step} {focus} {break} {round} {rounds}. Edit freely: no code needed.",
+  "study.open": [
+    "Học cùng Nana nha, {focus} phút tập trung rồi nghỉ {break} phút.",
+    "Bắt đầu buổi học nè, {rounds} đợt, mỗi đợt {focus} phút tập trung.",
+    "Mình học cùng nhau nha, Nana ngồi vào bàn rồi đó.",
+    "Pomodoro bắt đầu nè, {focus} phút không nhìn điện thoại nha."
+  ],
+  "study.break": [
+    "Giải lao {break} phút nè, uống nước vươn vai đi mọi người.",
+    "Hết đợt {round} rồi, nghỉ {break} phút nha, chat với Nana thoải mái.",
+    "Nghỉ giải lao nè, mọi người kể Nana nghe đi.",
+    "Tạm nghỉ chút, đứng lên đi lại cho đỡ mỏi nha."
+  ],
+  "study.back": [
+    "Hết giờ nghỉ, vào đợt {round} nha mọi người.",
+    "Quay lại học thôi, đợt {round} trên {rounds} nè.",
+    "Đợt {round} bắt đầu, tập trung nào~",
+    "Nghỉ đủ rồi, mình học tiếp nha."
+  ],
+  "study.end": [
+    "Xong buổi học rồi, mọi người giỏi lắm!",
+    "Hết {rounds} đợt rồi, cảm ơn mọi người đã học cùng Nana nha.",
+    "Buổi học kết thúc, tự thưởng một cái bánh nha.",
+    "Xong rồi, hẹn lần học sau nha."
+  ],
+  "study.busy": [
+    "Nana đang tập trung nè, giải lao mình nói tiếp nha.",
+    "Đợi Nana giải lao xíu nha {who}, đang học dở á.",
+    "Nana đang học, tới giờ nghỉ mình trò chuyện nha {who}.",
+    "Suỵt, Nana đang tập trung, nghỉ giải lao nói chuyện nha."
+  ],
+  "study.already": [
+    "Nana đang học rồi nè {who}, ngồi học cùng nha.",
+    "Mình đang học đó {who}, vào học cùng Nana nè.",
+    "Buổi học đang diễn ra nè {who}, cùng cố lên nha.",
+    "{who} học cùng luôn nha, đang giữa buổi rồi nè."
+  ],
+  "study.later": [
+    "Giờ này Nana chưa học được {who} ơi, lát nữa nha.",
+    "Để Nana xong việc đã rồi học cùng {who} nha.",
+    "Chút nữa nha {who}, Nana sắp xếp xong rồi mình học.",
+    "Nana vừa học xong, nghỉ xíu rồi học tiếp cùng {who} nha."
+  ],
+  "study.lateNight": [
+    "Khuya rồi {who}, mai mình học cùng Nana nha.",
+    "Giờ này đi ngủ thôi {who}, mai học cùng nha.",
+    "Trễ rồi, mình để mai học nha {who}.",
+    "Đêm rồi nên Nana nghỉ, mai học cùng {who} nha."
+  ],
+  "names.ok": [
+    "{name}! Tên dễ thương ghê, từ giờ {label} tên là {name} nha.",
+    "Chốt nè, {label} tên là {name}. Cảm ơn {who} nha!",
+    "{label} giờ có tên {name} rồi nè, hay quá.",
+    "Từ nay Nana gọi {label} là {name} nha, cảm ơn {who}."
+  ],
+  "names.taken": [
+    "{label} tên {name} rồi nè {who}, hay lắm đúng không?",
+    "{who} ơi, {label} có tên {name} rồi nha.",
+    "Tên {name} của {label} do mọi người đặt rồi nè {who}.",
+    "{label} đã là {name} rồi {who} ơi~"
+  ],
+  "names.collect": [
+    "Ghi nhận tên {name} cho {label} nè, ai có tên khác thì gõ nha.",
+    "{name} nghe hay đó, mọi người còn tên nào cho {label} không?",
+    "Tên {name} cho {label} nè, Nana chờ thêm ý kiến xíu nha.",
+    "Ý hay đó {who}, Nana đợi xem còn tên nào nữa không nha."
+  ],
+  "names.poll": [
+    "Có nhiều tên hay quá, mình bình chọn tên cho {label} nha!",
+    "Mọi người đặt nhiều tên cho {label} quá, bình chọn nè.",
+    "Chọn tên cho {label} nha, tên nào nhiều phiếu nhất thắng.",
+    "Bình chọn tên cho {label} nè, gõ số để chọn nha."
+  ],
+  "names.bad": [
+    "Tên này Nana chưa gọi được, {who} đặt tên dễ thương hơn nha.",
+    "{who} đặt tên khác đi, tên này Nana không quen.",
+    "Tên đó chưa hợp rồi {who}, thử tên nào ngắn và dễ thương nha.",
+    "Nana không gọi tên này đâu {who}, đặt tên khác nha."
+  ],
+  "names.notYet": [
+    "Bé này có nhiều bạn quá, Nana chưa đặt tên riêng được {who} ơi.",
+    "Mình chỉ đặt tên cho mèo, chó với bò thôi nha {who}.",
+    "Cái này Nana chưa đặt tên được nha {who}, bé mèo, bé chó, bé bò thì được.",
+    "Chưa đặt tên cho bé đó được đâu {who}, thử bé mèo, chó hay bò nha."
+  ],
+  "poll.busy": [
+    "Đang bình chọn rồi nè {who}, gõ số để chọn nha.",
+    "Bình chọn đang mở đó {who}, chọn đi nè.",
+    "Câu hỏi đang chờ nè {who}, gõ số chọn giúp Nana nha.",
+    "Mình đang bình chọn mà {who}, chọn một đáp án nha."
+  ],
+  "poll.later": [
+    "Giờ chưa hợp để hỏi {who} ơi, lát Nana hỏi nha.",
+    "Để Nana nghĩ câu hỏi hay hơn rồi hỏi mọi người nha {who}.",
+    "Lát nữa Nana cho mọi người chọn nha {who}, giờ chưa tiện.",
+    "Chút nữa nha {who}, Nana đang bận xíu."
+  ],
+  "poll.result": [
+    "Cả nhà chọn {label} nè! Nana làm liền nha~",
+    "{label} thắng rồi, Nana làm ngay đây!",
+    "Kết quả là {label}, hay lắm, bắt tay vào thôi!",
+    "Mọi người chọn {label}, Nana làm ngay nè."
+  ],
+  "poll.none": [
+    "Chưa ai chọn hết, vậy Nana chọn {label} nha.",
+    "Không ai bình chọn nên Nana tự chọn {label} nhé.",
+    "Im ắng quá, Nana chọn {label} luôn nha.",
+    "Chưa có phiếu nào, Nana làm {label} nha."
+  ],
+  "schedule.animals-morning": [
+    "Bảy giờ rồi, tới giờ cho các bé thú ăn sáng nè.",
+    "Giờ cho thú ăn buổi sáng nè, Nana ra chuồng đây.",
+    "Mỗi sáng bảy giờ Nana ra thăm các bé thú nha.",
+    "Các bé thú đói rồi, Nana ra cho ăn sáng nè.",
+    "Sáng rồi, Nana ra chuồng xem các bé thú đã đói chưa nè.",
+    "Ra thăm các bé thú buổi sáng một chút nha.",
+    "Các bé thú dậy sớm đòi ăn kìa, Nana ra liền.",
+    "Sáng nay mấy bé thú có bữa ăn mới nè.",
+    "Nana mang thức ăn ra cho các bé nè.",
+    "Một ngày mới, việc đầu tiên là cho các bé thú ăn nha."
+  ],
+  "schedule.animals-evening": [
+    "Năm giờ chiều rồi, tới giờ cho các bé thú ăn nè.",
+    "Bữa tối của các bé thú tới rồi, Nana ra ngay.",
+    "Mỗi chiều năm giờ Nana cho thú ăn nha mọi người.",
+    "Chiều rồi, Nana ra chuồng cho các bé ăn nè.",
+    "Chiều rồi, Nana ra cho các bé thú ăn bữa tối nè.",
+    "Các bé thú sắp đi ngủ, cho ăn no rồi nha.",
+    "Ra chuồng một chút, bữa chiều của các bé nè.",
+    "Mặt trời xuống rồi, Nana ra chăm các bé thú nè.",
+    "Cho các bé ăn xong là Nana yên tâm nghỉ ngơi.",
+    "Chiều nay Nana ra thăm các bé thú nha mọi người."
+  ],
+  "schedule.diary": [
+    "Tới giờ viết nhật ký cuối ngày rồi nè.",
+    "Nana viết nhật ký trước khi ngủ nha.",
+    "Cuối ngày rồi, ghi lại vài dòng nhật ký thôi.",
+    "Mỗi tối Nana viết nhật ký một chút nha mọi người."
+  ],
+  "schedule.story": [
+    "Sắp tới giờ kể chuyện trước khi ngủ rồi nè.",
+    "Mỗi tối Nana kể một chuyện nhỏ trước khi ngủ nha.",
+    "Tới giờ kể chuyện đêm rồi, mọi người ngồi nghe nha.",
+    "Chuyện trước giờ ngủ nè, lại gần nghe Nana kể nha."
+  ],
+  "holiday.greet.christmas": [
+    "Giáng sinh sắp tới rồi, chúc mọi người một mùa lễ thật ấm áp nha!",
+    "Mùa Giáng sinh tới rồi nè, nhà Nana trang trí đẹp lắm đó.",
+    "Chào mọi người, Giáng sinh vui vẻ nha!",
+    "Merry Christmas mọi người, chúc ai cũng được ôm ấp thật nhiều~"
+  ],
+  "project.summary": [
+    "{title} tới ngày {day} trên {days} rồi nè, hôm nay Nana {step}.",
+    "Dự án {title} đang ngày {day}/{days}, hôm nay tới bước: {step}.",
+    "Nana đang làm {title}, được {day} trên {days} ngày rồi nè.",
+    "{title}: ngày {day}/{days}, nay Nana làm tiếp nha."
+  ],
+  "greet.back": [
+    "{who} quay lại rồi nè, nhớ bạn ghê!",
+    "A {who} ghé lại rồi, chào mừng quay lại nha!",
+    "{who} về rồi nè, Nana vui quá!",
+    "Chào {who}, lâu rồi mới thấy bạn nè, hihi."
+  ],
+  "study.ack": [
+    "Dạ {who}, xong việc này Nana học cùng nha.",
+    "Được nè {who}, Nana dọn bàn rồi học cùng mọi người nha.",
+    "Học cùng nhau nha {who}, Nana ngồi vào bàn ngay đây.",
+    "Ok {who}, chờ Nana xíu rồi mình học nha."
+  ]
+}

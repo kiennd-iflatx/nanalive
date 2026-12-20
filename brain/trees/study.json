@@ -1,0 +1,156 @@
+{
+  "version": "1.0.0",
+  "name": "study",
+  "desc": "Học cùng Nana (pomodoro, src/bt/live/study.js): ngồi vào bàn, rồi lặp các nhịp học / giải lao (StudyBeat chọn nhịp của pha hiện tại từ bt-live.json) cho tới khi buổi học kết thúc (việc bị wrap), rồi gấp sách. Rất ít lời.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "13",
+    "name": "Sequence",
+    "desc": "",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "5",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "desk"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ngồi vào bàn học",
+              "cam": "WIDE",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "sit_chair",
+              "sec": 3,
+              "secMax": 4
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "focus"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "name": "Loop",
+        "desc": "",
+        "args": {
+          "minMin": 600,
+          "maxMin": 600
+        },
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "8",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "6",
+                "name": "StudyBeat",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "study.line",
+                  "chance": 0.12
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "12",
+        "name": "Sequence",
+        "desc": "",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Gấp sách, vươn vai",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "11",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_stretch",
+              "sec": 5,
+              "secMax": 6.5
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

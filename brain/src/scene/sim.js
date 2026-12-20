@@ -52,7 +52,7 @@ export { gameHourAt };
 
 export function makeSim({ layer = 'scenes', gameClock = false, cfgOverrides = {}, mind = null, seed = 7, start = new Date(2026, 11, 19, 9, 0, 0).getTime(), badSpots = new Set(), gotoMs = 6000, stepMs = 250, weather = 'clear', season = null, unknownOps = [] } = {}) {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-scene-'));
-  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, ...cfgOverrides });
+  const cfg = loadConfig(undefined, { dataDir: data, knowledgeDir: path.join(data, 'knowledge'), bt: { enabled: layer === 'bt' }, live: { enabled: false }, ...cfgOverrides }); // (live content off in the sims unless a test asks: cfgOverrides.live)
   let t = start;
   const now = () => t;
   const brain = new Brain({ cfg, mind: mind ? mind(cfg) : null, now, durable: false, seed });

@@ -1,0 +1,440 @@
+{
+  "_doc": "Live-content features (owner 20/12): everything a feature needs that is NOT code lives here, so a change is an edit of this file (and bt-lines.json for the words, bt-stories.json for the stories). Each feature is switched off by one flag in config.json live.<name> (live.enabled = all). Times: hours are GAME hours (a game day = 90 real minutes); every duration in minutes is REAL minutes. study = pomodoro with Nana (the page shows it by the 'study' command): times = REAL Vietnam time (UTC+7) 'HH:MM' a session starts at (once a real day, within lateMin after it; waitMin = how long it may wait for her hands to be free); a viewer may ask any time (ask = what to look for in the plain text, no accents); beats = what she does (act from the acts list, spot, sec <= 15, text = the card). names = viewers name the animals ('nameable' = the animal ids that take a name; words = how the viewers call them, plain no accents; collectSec = how long the first suggestions are collected, two different names = a poll). polls = a question to the chat: items { id, q, hours, options:[{label, job, topic?, title?}] } the winner is DONE (the job starts); everyMin = at most one by herself that often, durationMin = how long the votes are counted. schedule.pins = fixed jobs viewers can learn (dayMod [n, r] = only game days with day % n == r: the animals alternate morning / evening; needs memorable = only on a game day with something to write: a naming, a poll, a moment, a donation, a project step): at = game hour it starts, until = no later than; line = bank key said when it starts. holidays: from/to = 'MM-DD' of the REAL date (a lunar one such as Tet: set dates:[{from,to}] for the year, 'enabled': false until then), jobs = the job ids of bt-jobs.json that carry holiday:<id>, lines = bank keys. viewers.goneMin = a chatter who comes back after this long is greeted by name. progress = the morning summary of the running projects (game hours).",
+  "study": {
+    "focusMin": 25,
+    "breakMin": 5,
+    "rounds": 2,
+    "times": [
+      "09:00",
+      "14:00",
+      "20:00"
+    ],
+    "lateMin": 20,
+    "waitMin": 15,
+    "ask": [
+      "hoc cung nana",
+      "hoc cung",
+      "hoc bai cung",
+      "study with me",
+      "study with nana",
+      "pomodoro",
+      "lam bai cung"
+    ],
+    "askGapMin": 45,
+    "busyGapSec": 90,
+    "beats": {
+      "focus": [
+        {
+          "text": "Chép bài",
+          "act": "life_write",
+          "sec": 12,
+          "secMax": 14,
+          "spot": "desk",
+          "cam": "INSERT"
+        },
+        {
+          "text": "Đọc sách",
+          "act": "life_read",
+          "sec": 10,
+          "secMax": 12,
+          "spot": "desk",
+          "cam": "CLOSE"
+        },
+        {
+          "text": "Lật trang, ghi chú",
+          "act": "life_write",
+          "sec": 10,
+          "secMax": 13,
+          "spot": "desk",
+          "cam": "INSERT"
+        },
+        {
+          "text": "Suy nghĩ một chút",
+          "act": "home_look",
+          "sec": 6,
+          "secMax": 8,
+          "spot": "desk",
+          "cam": "MED"
+        },
+        {
+          "text": "Gạch dòng quan trọng",
+          "act": "life_write",
+          "sec": 9,
+          "secMax": 11,
+          "spot": "desk",
+          "cam": "INSERT"
+        }
+      ],
+      "break": [
+        {
+          "text": "Vươn vai thật dài",
+          "act": "home_stretch",
+          "sec": 6,
+          "secMax": 8,
+          "spot": "desk",
+          "cam": "MED"
+        },
+        {
+          "text": "Pha tách trà giải lao",
+          "act": "home_tea",
+          "sec": 9,
+          "secMax": 11,
+          "spot": "stove",
+          "cam": "INSERT"
+        },
+        {
+          "text": "Nhìn ra cửa sổ",
+          "act": "home_look",
+          "sec": 9,
+          "secMax": 11,
+          "spot": "window",
+          "cam": "OTS"
+        },
+        {
+          "text": "Nhấp trà, thở ra",
+          "act": "home_tea",
+          "sec": 8,
+          "secMax": 10,
+          "spot": "teaNorth",
+          "cam": "CLOSE"
+        },
+        {
+          "text": "Ngáp một cái",
+          "act": "life_yawn",
+          "sec": 5,
+          "secMax": 6,
+          "spot": "window",
+          "cam": "MED"
+        }
+      ]
+    }
+  },
+  "names": {
+    "nameable": [
+      "cat",
+      "dog",
+      "cow"
+    ],
+    "words": {
+      "cat": [
+        "meo",
+        "mimi",
+        "cat",
+        "kitty"
+      ],
+      "dog": [
+        "cho",
+        "cun",
+        "shiba",
+        "dog",
+        "puppy"
+      ],
+      "cow": [
+        "bo",
+        "cow"
+      ],
+      "pig": [
+        "heo",
+        "lon",
+        "pig"
+      ],
+      "sheep": [
+        "cuu",
+        "sheep"
+      ],
+      "rabbit": [
+        "tho",
+        "rabbit",
+        "bunny"
+      ],
+      "duck": [
+        "vit",
+        "duck"
+      ],
+      "hen": [
+        "ga",
+        "hen"
+      ],
+      "capybara": [
+        "capybara"
+      ]
+    },
+    "label": {
+      "cat": "bé mèo",
+      "dog": "bé chó",
+      "cow": "bé bò",
+      "pig": "bé heo",
+      "sheep": "bé cừu",
+      "rabbit": "bé thỏ",
+      "duck": "bé vịt",
+      "hen": "bé gà",
+      "capybara": "bé capybara"
+    },
+    "collectSec": 45,
+    "maxLen": 14,
+    "denyWords": [
+      "nana",
+      "gi",
+      "ai",
+      "do",
+      "nay",
+      "kia",
+      "nao",
+      "la",
+      "ten",
+      "con",
+      "be",
+      "ban",
+      "cho",
+      "bo",
+      "meo",
+      "ga",
+      "heo"
+    ]
+  },
+  "polls": {
+    "everyMin": 40,
+    "durationMin": 4,
+    "askGapMin": 15,
+    "ask": [
+      "binh chon",
+      "poll",
+      "cho tui chon",
+      "cho tui binh",
+      "cho tui vote",
+      "cho tui bau",
+      "vote di",
+      "hoi y kien"
+    ],
+    "items": [
+      {
+        "id": "lunch",
+        "q": "Trưa nay Nana nấu gì: {A} hay {B}?",
+        "hours": [
+          9.3,
+          10.6
+        ],
+        "options": [
+          {
+            "label": "canh chua",
+            "job": "cook-lunch",
+            "topic": "canh chua"
+          },
+          {
+            "label": "cá kho",
+            "job": "cook-lunch",
+            "topic": "cá kho"
+          },
+          {
+            "label": "trứng chiên",
+            "job": "cook-lunch",
+            "topic": "trứng chiên"
+          }
+        ]
+      },
+      {
+        "id": "dinner",
+        "q": "Tối nay nấu gì nè: {A} hay {B}?",
+        "hours": [
+          16.1,
+          17.2
+        ],
+        "options": [
+          {
+            "label": "cơm rau củ",
+            "job": "cook-dinner",
+            "topic": "cơm rau củ"
+          },
+          {
+            "label": "canh bí đỏ",
+            "job": "cook-dinner",
+            "topic": "canh bí đỏ"
+          },
+          {
+            "label": "cháo gà",
+            "job": "cook-dinner",
+            "topic": "cháo gà"
+          }
+        ]
+      },
+      {
+        "id": "bake",
+        "q": "Chiều nay Nana làm bánh gì: {A} hay {B}?",
+        "hours": [
+          13.2,
+          14.6
+        ],
+        "options": [
+          {
+            "label": "bánh flan",
+            "job": "bake",
+            "topic": "bánh flan"
+          },
+          {
+            "label": "bánh bông lan",
+            "job": "bake",
+            "topic": "bánh bông lan"
+          }
+        ]
+      },
+      {
+        "id": "tea",
+        "q": "Nana pha trà gì đây: {A} hay {B}?",
+        "hours": [
+          9.5,
+          18
+        ],
+        "options": [
+          {
+            "label": "trà gừng",
+            "job": "tea",
+            "topic": "trà gừng"
+          },
+          {
+            "label": "trà hoa cúc",
+            "job": "tea",
+            "topic": "trà hoa cúc"
+          },
+          {
+            "label": "trà đào",
+            "job": "tea",
+            "topic": "trà đào"
+          }
+        ]
+      },
+      {
+        "id": "garden",
+        "q": "Sáng nay Nana trồng gì: {A} hay {B}?",
+        "hours": [
+          7.2,
+          9.5
+        ],
+        "options": [
+          {
+            "label": "cà chua",
+            "job": "garden",
+            "title": "Trồng cà chua",
+            "topic": "cà chua"
+          },
+          {
+            "label": "hoa hướng dương",
+            "job": "garden",
+            "title": "Trồng hoa hướng dương",
+            "topic": "hoa hướng dương"
+          }
+        ]
+      },
+      {
+        "id": "music",
+        "q": "Nana hát hay nghe nhạc nè: {A} hay {B}?",
+        "hours": [
+          14,
+          19
+        ],
+        "options": [
+          {
+            "label": "hát một bài",
+            "job": "music",
+            "title": "Hát một bài cho mọi người",
+            "topic": "một bài hát"
+          },
+          {
+            "label": "nghe nhạc nhảy",
+            "job": "music",
+            "title": "Nghe nhạc, múa một chút",
+            "topic": "nhạc vui"
+          }
+        ]
+      }
+    ]
+  },
+  "schedule": {
+    "pins": [
+      {
+        "job": "animals-morning",
+        "at": 7,
+        "until": 9.6,
+        "line": "schedule.animals-morning",
+        "dayMod": [
+          2,
+          0
+        ]
+      },
+      {
+        "job": "animals-evening",
+        "at": 17,
+        "until": 18.8,
+        "line": "schedule.animals-evening",
+        "dayMod": [
+          2,
+          1
+        ]
+      },
+      {
+        "job": "write",
+        "at": 20.4,
+        "until": 22.4,
+        "line": "schedule.diary",
+        "needs": "memorable"
+      },
+      {
+        "job": "story",
+        "at": 21,
+        "until": 21.9,
+        "line": "schedule.story"
+      }
+    ]
+  },
+  "holidays": [
+    {
+      "id": "christmas",
+      "from": "12-20",
+      "to": "12-26",
+      "jobs": [
+        "holiday-tree",
+        "holiday-gifts",
+        "holiday-cocoa",
+        "holiday-sing"
+      ],
+      "greet": "holiday.greet.christmas",
+      "greetHours": [
+        6.5,
+        20
+      ]
+    },
+    {
+      "id": "newyear",
+      "from": "12-30",
+      "to": "01-02",
+      "enabled": false,
+      "jobs": [],
+      "greet": "holiday.greet.newyear",
+      "greetHours": [
+        6.5,
+        20
+      ]
+    },
+    {
+      "id": "tet",
+      "dates": [],
+      "enabled": false,
+      "jobs": [],
+      "greet": "holiday.greet.tet",
+      "greetHours": [
+        6.5,
+        20
+      ]
+    }
+  ],
+  "viewers": {
+    "goneMin": 30,
+    "keep": 150
+  },
+  "progress": {
+    "hours": [
+      6.2,
+      10
+    ],
+    "mins": 0
+  }
+}

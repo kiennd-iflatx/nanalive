@@ -1,0 +1,205 @@
+{
+  "_doc": "Bedtime stories (Nana tells one a night before she sleeps, ~4 lines, each ≤ 120 characters; the story job says them one by one). Add a story = add an object { id, title, lines:[3-5] }; no code. The one used last night is not used again until all have been told (memory meta.liveStoryDone).",
+  "stories": [
+    {
+      "id": "sao-be",
+      "title": "Ngôi sao bé nhỏ",
+      "lines": [
+        "Ngày xưa có một ngôi sao bé xíu, sợ bóng tối lắm.",
+        "Một đêm, sao bé thử sáng lên, và cả bầu trời bớt tối đi.",
+        "Mấy bạn đom đóm bay lại, thắp sáng cùng sao bé.",
+        "Từ đó sao bé hết sợ, vì biết mình sáng cũng đủ ấm rồi. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "gau-bong",
+      "title": "Chú gấu và hũ mật",
+      "lines": [
+        "Có chú gấu bông tìm được một hũ mật ong thật to.",
+        "Gấu định ăn một mình, nhưng nghe tiếng bụng của bạn thỏ réo ùng ục.",
+        "Gấu chia hũ mật làm đôi, hai bạn ăn mà ngọt cả đêm.",
+        "Chia nhau thì vui gấp đôi đó. Giờ nhắm mắt ngủ nha."
+      ]
+    },
+    {
+      "id": "may-hong",
+      "title": "Đám mây màu hồng",
+      "lines": [
+        "Trên trời có đám mây nhỏ buồn vì mình không trắng như mấy bạn.",
+        "Chiều xuống, mặt trời chạm vào mây, và mây hóa màu hồng đào.",
+        "Cả làng ngước lên khen đẹp quá chừng.",
+        "Mỗi người đều có một màu riêng để tỏa sáng. Chúc bạn ngủ ngon."
+      ]
+    },
+    {
+      "id": "ca-vang",
+      "title": "Chú cá vàng ngoài ao",
+      "lines": [
+        "Ngoài ao có chú cá vàng mơ được thấy trăng gần hơn.",
+        "Đêm nọ trăng soi xuống mặt nước, cá vàng bơi tới chạm vào bóng trăng.",
+        "Mặt ao gợn sóng lăn tăn, như trăng cười với cá.",
+        "Có những giấc mơ chỉ cần nhìn thôi cũng đủ vui. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "ga-con",
+      "title": "Gà con lạc đường",
+      "lines": [
+        "Gà con chạy theo cánh bướm rồi lạc xa chuồng.",
+        "Trời tối dần, gà con run run kêu chiếp chiếp.",
+        "Gà mẹ nghe tiếng, cứ cục tác gọi hoài cho tới khi con về.",
+        "Dù đi xa tới đâu, nhà vẫn luôn chờ mình. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "hat-giong",
+      "title": "Hạt giống ngủ quên",
+      "lines": [
+        "Có hạt giống ngủ quên dưới đất suốt mùa đông.",
+        "Xuân tới, mưa gõ nhẹ: dậy đi bạn ơi, trời ấm rồi.",
+        "Hạt giống vươn mình, nhú mầm xanh chào nắng.",
+        "Chậm một chút cũng không sao, rồi cũng tới lúc nở hoa. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "meo-cam",
+      "title": "Mèo cam canh trăng",
+      "lines": [
+        "Mèo cam hay thức khuya để canh trăng cho cả xóm.",
+        "Trăng đi chậm, mèo ngáp dài, nhưng vẫn ngồi trên mái nhà.",
+        "Gần sáng, trăng thì thầm: cảm ơn bạn, đi ngủ được rồi đó.",
+        "Mèo cuộn tròn trong chăn ấm. Bạn cũng ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "doi-guong",
+      "title": "Chiếc đèn lồng nhỏ",
+      "lines": [
+        "Có chiếc đèn lồng nhỏ treo ở hiên nhà, đêm nào cũng sáng.",
+        "Một hôm gió to, đèn run run suýt tắt.",
+        "Cánh cửa khép lại che gió cho đèn, đèn lại sáng ấm như cũ.",
+        "Có người che chở thì ánh sáng nào cũng bền. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "thuyen-giay",
+      "title": "Chiếc thuyền giấy",
+      "lines": [
+        "Bạn nhỏ gấp một chiếc thuyền giấy thả xuống con suối.",
+        "Thuyền đi qua cầu gỗ, qua bãi sậy, qua cả đàn vịt bơi.",
+        "Tới cuối suối, thuyền gặp biển và nằm ru ru trên sóng.",
+        "Những điều nhỏ nhỏ cũng có thể đi thật xa. Chúc bạn mơ đẹp."
+      ]
+    },
+    {
+      "id": "bi-do",
+      "title": "Quả bí đỏ lớn chậm",
+      "lines": [
+        "Trong vườn có quả bí đỏ lớn chậm hơn mọi quả khác.",
+        "Mấy quả bí bên cạnh cười, nhưng bí đỏ vẫn lặng lẽ hút nắng.",
+        "Tới mùa thu, nó tròn vo, vàng ruộm, to nhất vườn.",
+        "Mỗi người có nhịp của mình, cứ từ từ thôi. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "gio-nho",
+      "title": "Cơn gió nhỏ",
+      "lines": [
+        "Cơn gió nhỏ muốn thổi bay cả ngọn núi, nhưng núi chẳng nhúc nhích.",
+        "Gió bèn thổi nhẹ qua lá, lá khẽ hát một bài ru.",
+        "Cả cánh đồng thiếp đi trong tiếng hát êm êm ấy.",
+        "Dịu dàng đôi khi mạnh hơn sức lực đó. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "luoi-cau",
+      "title": "Chiếc cần câu cũ",
+      "lines": [
+        "Ông ngoại có chiếc cần câu cũ, câu cả buổi mà chẳng được con cá nào.",
+        "Ông vẫn cười, vì được ngồi nghe nước ao và ngắm hoàng hôn.",
+        "Cháu nhỏ ngồi cạnh, hai ông cháu im lặng mà vui lắm.",
+        "Có những lúc ngồi bên nhau là đủ. Chúc bạn ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "dom-dom",
+      "title": "Đom đóm đi lạc",
+      "lines": [
+        "Một chú đom đóm bay lạc khỏi đàn giữa đêm tối.",
+        "Chú sáng đèn nhỏ xíu, nhưng chẳng ai thấy.",
+        "Bỗng có tiếng gọi, cả đàn đã bay vòng lại tìm chú.",
+        "Chỉ cần còn sáng, người thương sẽ tìm thấy mình. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "tho-trang",
+      "title": "Thỏ trắng và củ cà rốt",
+      "lines": [
+        "Thỏ trắng nhổ được một củ cà rốt to hơn cả đầu mình.",
+        "Thỏ lăn mãi mới về tới nhà, mệt phờ cả người.",
+        "Cả nhà quây quần, mỗi người một miếng, ngọt lịm.",
+        "Việc khó có người cùng làm thì thành vui. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "cay-tao",
+      "title": "Cây táo biết hát",
+      "lines": [
+        "Trong vườn có cây táo hay ngân nga mỗi khi gió qua.",
+        "Chim sâu nghe thấy, đậu xuống làm tổ trên cành.",
+        "Mùa quả chín, cây táo cho cả vườn những trái đỏ ửng.",
+        "Tử tế một chút, đời sẽ đáp lại thật nhiều. Chúc bạn mơ đẹp."
+      ]
+    },
+    {
+      "id": "ngoi-nha",
+      "title": "Ngôi nhà nhỏ cuối đường",
+      "lines": [
+        "Cuối con đường làng có ngôi nhà nhỏ luôn để đèn sáng.",
+        "Ai đi ngang qua mệt mỏi cũng được vào uống chén trà ấm.",
+        "Họ ngồi bên bếp lửa, kể nhau nghe chuyện hôm nay.",
+        "Một nơi có đèn chờ là một nơi rất ấm. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "cu-meo",
+      "title": "Chú mèo học bơi",
+      "lines": [
+        "Chú mèo con sợ nước nên chỉ dám ngồi nhìn ao.",
+        "Bầy vịt rủ rê, chú thò một chân chạm nước lạnh ngắt.",
+        "Từng chút một, chú dám ngâm cả chân rồi nhìn cá bơi.",
+        "Sợ cũng không sao, thử từng bước nhỏ thôi. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "mua-dem",
+      "title": "Cơn mưa đêm",
+      "lines": [
+        "Đêm nọ trời mưa rả rích trên mái ngói.",
+        "Hạt mưa gõ nhịp, cây cỏ ngoài vườn uống no nê.",
+        "Sáng ra, mọi thứ xanh mướt và thơm mùi đất ẩm.",
+        "Có những cơn mưa đến để làm đẹp ngày mai. Ngủ ngon nha."
+      ]
+    },
+    {
+      "id": "long-vit",
+      "title": "Vịt con xấu hổ",
+      "lines": [
+        "Vịt con nghĩ giọng mình kêu to và dở lắm nên không dám cạc.",
+        "Một đêm, cáo lảng vảng, vịt con cạc lên báo động cả bầy.",
+        "Cả đàn kịp trốn, ai cũng cảm ơn giọng cạc ấy.",
+        "Điều mình ngại hóa ra lại có ích. Chúc bạn ngủ ngon."
+      ]
+    },
+    {
+      "id": "tam-chan",
+      "title": "Tấm chăn của bà",
+      "lines": [
+        "Bà có tấm chăn vá nhiều mảnh vải đủ màu.",
+        "Mỗi mảnh là một kỷ niệm: áo cũ, khăn cũ, váy hoa.",
+        "Đắp chăn vào, cháu nhỏ thấy như được bà ôm.",
+        "Kỷ niệm đẹp luôn ấm áp như thế. Ngủ ngon nha."
+      ]
+    }
+  ]
+}
