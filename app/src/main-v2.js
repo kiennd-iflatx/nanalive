@@ -124,7 +124,7 @@ const beatNow = () => (audio && !audio.paused && audio.readyState >= 2 ? { pos: 
 /* ── Body + the brain's link ── */
 let link = null, ctl = null;
 const clock = { hour: hourNow, night: () => phaseNow() === 'night', weather: () => weatherNow().kind };
-const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots) });
+const body = createBodyV2({ stage, emit: (ev) => link && link.send(ev), data: gameData.resident, clock, brainNames: Object.keys(homestead().spots), toys: zw.yard.toys });
 body.spawn();
 const limiter = makeLimiter();
 const seen = { activity: '' };

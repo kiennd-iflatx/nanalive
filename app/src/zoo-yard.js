@@ -18,6 +18,7 @@ import * as A from '../game-copy/client/src/game/homestead/areas.js';
 import { buildParts } from '../game-copy/client/src/game/homestead/parts.js';
 import { buildCrops } from '../game-copy/client/src/game/homestead/crops.js';
 import { buildSwing, startSwings } from '../game-copy/client/src/game/homestead/swing.js';
+import { buildSeesaw, buildCarousel, startToys } from '../game-copy/client/src/game/homestead/toys.js';
 import { linkYoung } from '../game-copy/client/src/game/homestead/young.js';
 import { setSwarmSpots } from '../game-copy/client/src/game/sky-life.js';
 import { YARD, yardSolids } from './zoo-layout.js';
@@ -46,6 +47,34 @@ function bakeRegions(root, size, [minX, minZ]) {
     for (const m of merged) { root.add(m.userData.shadowOnly ? staticShadowCaster(m) : m); m.matrixAutoUpdate = false; }
   }
   root.updateMatrixWorld(true);
+}
+
+/**
+ * What Nana rides: the swing, the seesaw and the carousel's seats as the stage's frame sees them (the game's rigs move them:
+ * swing.js, toys.js). toys.seat(kind, i) -> { x, y, z, facing, top } now (top: the seat's top, her hips go 0.24 m under it:
+ * her sit pose's seat), toys.ride(kind, i, on) sets the seat taken (the toy then moves), toys.count(kind), toys.has(kind).
+ */
+function makeToys(swingSeat, rigs) {
+  const rig = { seesaw: rigs.find((r) => r.kind === 'tilt'), carousel: rigs.find((r) => r.kind === 'spin') };
+  const seats = (kind) => (kind === 'swing' ? (swingSeat ? [swingSeat] : []) : rig[kind] ? rig[kind].seats : []);
+  const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+  return {
+    has: (kind) => seats(kind).length > 0,
+    count: (kind) => seats(kind).length,
+    seat(kind, i) {
+      const L = seats(kind); const s = L[i % Math.max(1, L.length)]; if (!s) return null;
+      if (kind === 'swing') return { x: s.x, z: s.z, y: 0, top: 0.5 + s.bar * (1 - Math.cos(s.arm.rotation.x)), facing: face(s.x, s.z, s.ax, s.az) };
+      if (kind === 'seesaw') { const o = s.pair; return { x: s.x, z: s.z, y: 0, top: s.y + 0.49, facing: face(s.x, s.z, o.x, o.z) }; }
+      const r = rig.carousel; // (the horse's way: the tangent of the turn, three's +y rotation takes (x, z) to (z, -x))
+      return { x: s.x, z: s.z, y: 0, top: s.y + 0.42, facing: face(0, 0, s.z - r.z, -(s.x - r.x)) };
+    },
+    ride(kind, i, on) {
+      const L = seats(kind); if (!L.length) return;
+      const ride = (s) => { s.occ = on ? { state: 'sit', g: { position: { x: s.x, z: s.z } } } : null; };
+      if (kind === 'swing') return ride(L[0]);
+      L.forEach((s, k) => { if (k === i % L.length) ride(s); else s.occ = on && kind === 'seesaw' ? { state: 'sit', g: { position: { x: s.x, z: s.z } } } : null; }); // (the seesaw's other end: taken too, so the beam rocks)
+    },
+  };
 }
 
 /** skipSpecies: the yard's animals the stage brings itself (the hens of the coop's pen: stage-life's, in the game's look). */
@@ -137,7 +166,17 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   // the swing (its own rig: it sways)
   const sw = data.pieces.find((p) => p.kind === 'swing');
   let stopSwing = () => {};
-  if (sw) { kit.setRoot(world.staticRoot); const s = toStage(sw.x, sw.z); const seat = buildSwing(world, 0, s.x, s.z, rad(sw.rot) + YARD.ROT); kit.setRoot(prevRoot); stopSwing = startSwings([seat]); }
+  let swingSeat = null;
+  if (sw) { kit.setRoot(world.staticRoot); const s = toStage(sw.x, sw.z); swingSeat = buildSwing(world, 0, s.x, s.z, rad(sw.rot) + YARD.ROT); kit.setRoot(prevRoot); stopSwing = startSwings([swingSeat]); }
+  // the seesaw and the wooden-horse carousel (the game's toys.js, as homestead/index.js builds them); what rides them
+  // (Nana's body) sets `occ` on the seats: the beam tips and the carousel turns only while ridden
+  const ss = data.pieces.find((p) => p.kind === 'seesaw'); const cs = data.pieces.find((p) => p.kind === 'carousel');
+  kit.setRoot(world.staticRoot);
+  const rigs = [ss && buildSeesaw(0, ...Object.values(toStage(ss.x, ss.z)), rad(ss.rot) + YARD.ROT), cs && buildCarousel(0, ...Object.values(toStage(cs.x, cs.z)), rad(cs.rot) + YARD.ROT)].filter(Boolean);
+  kit.setRoot(prevRoot);
+  const stopToys = startToys(rigs, [], () => null, () => null);
+  const toys = makeToys(swingSeat, rigs);
+  const stopAll = () => { stopSwing(); stopToys(); };
 
   // the yard's animals (game-data homestead.animals) but the coop's hens (the stage's, in the game's look)
   const animalObst = solids.filter((s) => !s.water).map((s) => {
@@ -161,5 +200,5 @@ export function buildZooYard(world, { skipHens = true } = {}) {
   const parts = buildParts(data, H, rng(3));
   if (sails[0]) { sails[0].userData.base = { pos: sails[0].position.clone(), rot: sails[0].rotation.clone() }; parts.windmill_sails = sails[0]; }
   const crops = buildCrops({ data, H, density, fruits });
-  return { H, parts, crops, animals, lamps, stopSwing, toStage };
+  return { H, parts, crops, animals, lamps, stopSwing: stopAll, toStage, toys };
 }
