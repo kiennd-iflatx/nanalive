@@ -192,7 +192,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     indoorOut: 0.05,    // she is inside: the camera in the house (the establishing shot aside): from outside a cut wall the next wall's end stood across the picture (the night desk test: half the picture a wall)
     faceMax: { MED: 60, INSERT: 95 }, // a medium shot sees her face (from further round, her big head is only hair); an insert no further round than her side (the test sheet: her trousers from behind)
     gridSettle: 0,      // (no dollhouse walls sinking on the new stage: the sight test counts at once indoors)
-    walkAhead: 8,       // a walk's shot sees her along her path this far ahead (a point a metre) …
+    walkAhead: 12,      // a walk's shot sees her along her path this far ahead (a point a metre) …
     walkLost: 0.2,      // … hidden at no more than this share of the points
     groundClear: 0.35,  // the lens at least this far over the ground under it (a hill's slope)
     faceCone: 65,       // a medium shot sees her face: her face in the picture, and bent over her work the lens within this of where her face looks
@@ -213,7 +213,7 @@ export const STREAM_STYLE_V2 = Object.freeze({
     behindHeadDeg: 110, // … more than this round from her face (the back of her big head: the live sheet 05:06)
     walkBackSec: 4,     // she walks away from the lens longer than this: a cut (a walk away is fine for a moment) …
     walkBackDeg: 135,   // … the lens more than this behind her way
-    medHideK: 1.3,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
+    medHideK: 1.5,      // a new medium shot: her hat's brim counted this wide over her hands (the page's measure saw face-only)
     medLowDeg: 9,       // … and each side also tried this much lower
     lieFeetDeg: 70,     // lying: never the lens within this of her feet's end round her head (her boots big before her face; the bed's foot board across her in a WIDE at 50°)
     lieYaw: [40, 65, 90, 115, 140, 165], // … all round her (her facing is her feet's way), each side
@@ -222,6 +222,31 @@ export const STREAM_STYLE_V2 = Object.freeze({
     repeatSec: 300,     // … (within this long) is scored down by repeatK (lying, a sleep of hours: repeatLie, all but never)
     repeatK: 1.2,
     repeatLie: 3,
+    // round 7 · the kitchen as one set (live-v2.js SETS): a held master wide from inside the room over all its spots while
+    // she moves between them; the spot's own shots (medium, insert) only once she stays at one setSettle s
+    setMaster: true,
+    setSettle: 6,
+    masterMin: 10,      // … the master holds this long at least before the cut to her spot
+    masterH: 2.0,       // … its lens this high over her floor (over the table and chairs, never in her way)
+    masterBonus: 2,
+    masterBackSec: 2,   // … her back on it (at the sink): cut on the bar after this
+    masterCoverSec: 3,  // … a chair, the table across her while she walks: the pan follows, cut only after this
+    masterHidSec: 1,    // … hidden: cut after this (≤ 2 s with the beat)
+    // round 7 · walks planned from her route (start → end): no shot she walks away from before the last walkAwayEnd s
+    walkPlan: true,
+    walkSpeed: 1.1,     // m/s (the route's time)
+    walkAwayEarly: 1,   // s walking away from the lens allowed before the route's last walkAwayEnd s
+    walkAwayEnd: 4,
+    // the lead wide: ahead of her route's end (along, aside) m, the lens leadH over her feet, panning with her as she comes
+    leadAt: [[1.2, 3.2], [2.5, 2.5], [0.5, 4.2], [-1, 4.5], [3.5, 1.5]],
+    leadH: 1.7,
+    leadMinShare: 0.1,  // (far at the start of a long walk: she grows as she comes)
+    leadBonus: 1.2,
+    leadClear: 2,       // … her route never nearer the lens than this (passing it she would walk away at its side: behind-head)
+    estBackSec: 4,      // her back in the establishing shot (she is small in it): cut after this
+    insertPickK: 1.3,   // a new insert: her head (hat brim, hair) counted this wide over her hands (the page saw hid:nana:Head)
+    indoorInWide: 0.3,  // an indoor wide stands at least this far inside the walls (the desk WIDE at the cut wall: a third yard)
+    worldHold: [9, 14], // a world beat (the chimney smoke, the washing line): the house / the line framed this long, then back to her
     medHandsSight: true, // … and one hand at least not behind a thing (the desk top from a low lens)    // … while it walks round her, her back is cut only after this long (a blocked way: backSec as before)
   }),
 });

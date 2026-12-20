@@ -60,6 +60,24 @@ export function stageShape(nana) {
   return { ...(box ? { box } : {}), hands, ...(head ? { head } : {}), ...(faceDir ? { faceDir } : {}), ...(heading != null ? { heading, walkHeading: toGameHeading(nana.heading) } : {}) };
 }
 
+/**
+ * The rooms' work sets (one place of several spots she moves between: the kitchen's stove, counter, sink and table):
+ * the camera films a set as one scene (core.js: a held master wide while she moves between its spots).
+ */
+export const SETS = Object.freeze({ kitchen: ['stove', 'counter', 'sink', 'diningTable'] });
+const SET_MARGIN = 0.9;
+/** The set she is in (and, walking, the set her walk ends in too): { name, box, pts: [{ x, z, facing }] } or null. */
+export function setOf(stage, p, end = null) {
+  for (const [name, ids] of Object.entries(SETS)) {
+    const pts = ids.map((id) => stage.spots && stage.spots[id]).filter(Boolean).map((s) => ({ x: s.x, z: s.z, facing: s.facing ?? null }));
+    if (pts.length < 2) continue;
+    const box = { x0: Math.min(...pts.map((q) => q.x)) - SET_MARGIN, x1: Math.max(...pts.map((q) => q.x)) + SET_MARGIN, z0: Math.min(...pts.map((q) => q.z)) - SET_MARGIN, z1: Math.max(...pts.map((q) => q.z)) + SET_MARGIN };
+    const inB = (q) => q.x > box.x0 && q.x < box.x1 && q.z > box.z0 && q.z < box.z1;
+    if (inB(p) && (!end || inB(end))) return { name, box, pts };
+  }
+  return null;
+}
+
 export function insideHouse(house, x, z) { return !!house && x > house.x0 && x < house.x1 && z > house.z0 && z < house.z1; }
 
 /** The director's state from the stage. act: the brain's act now (or null); talking: a line is showing. */
@@ -82,8 +100,9 @@ export function readStageState({ stage, act = null, talking = false, clock = { d
   const indoor = insideHouse(house, p.x, p.z);
   const spot = n.atSpot && stage.spots[n.atSpot];
   return {
+    set: indoor ? setOf(stage, p, n.walk && Array.isArray(n.walk.points) && n.walk.points.length ? n.walk.points[n.walk.points.length - 1] : null) : null,
     nana, people: [], place: indoor ? 'house' : 'yard', indoor, room: null, openAz: null, day: clock.day, phase: clock.phase,
-    house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1 } : null, // (indoors the camera stays near it: core.js indoorOut)
+    house: house ? { x0: house.x0, z0: house.z0, x1: house.x1, z1: house.z1, wallH: house.wallH } : null, // (indoors the camera stays near it: core.js indoorOut)
     spotCams: spot && spot.cams ? spot.cams : null, // (the home's camera points for this spot: core.js tries them first on the stream)
     groundAt: typeof stage.heightAt === 'function' ? (x, z) => stage.heightAt(x, z) : null, // (the lens never under a slope)
   };

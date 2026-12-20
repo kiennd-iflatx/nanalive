@@ -207,7 +207,7 @@ ctl = startDirector({
   onCut: (e) => {
     if (e && e.to) film.setShot(e.to);
     if (e && e.transition !== 'none') {
-      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass });
+      cutlog.push({ at: new Date().toTimeString().slice(0, 8), t: e.t, from: e.from, to: e.to, why: e.reason, tr: e.transition, bar: e.bar, act: e.act, job: e.job, held: e.held, range: e.range, back: e.back, hid: e.hid, share: e.share, hands: e.hands, cover: e.cover, medHands: e.medHands, coverWalls: e.coverWalls, spotCam: e.spotCam, dis: e.dissolve, orbit: e.orbit, mass: e.mass, master: e.master, lead: e.lead, world: e.world });
       if (cutlog.length > 300) cutlog.shift();
     }
   },
@@ -223,12 +223,28 @@ function worldPoint(key) {
   if (key === 'snowman' && item('snowman')) { const a = item('snowman').at; return { x: a[0], y: 0.6, z: a[1] }; }
   return null;
 }
+/** Round 7: the beat framed for itself (director/core.js frameShot): the chimney with its smoke over the roof from the
+ * yard; the washing line square on, both posts in the picture. */
+function worldFrame(key) {
+  const d = stage.data || {}, h = d.house || {}, item = (id) => (d.items || []).find((i) => i.id === id);
+  if (key === 'steam' && Array.isArray(h.chimney)) {
+    const [x, z] = h.chimney, r = h.ridge || 4.4;
+    return { key, at: { x, y: r + 0.85, z }, look: { x, y: (h.wallH || 2.7) + 0.9, z }, pts: [{ x, y: r + 0.85, z }, { x, y: r + 2.2, z }], dist: [10, 15], heights: [1.7, 2.2], fov: 40, side: -Math.PI / 4, sideK: 180 };
+  }
+  if (key === 'laundry' && item('laundryPostA') && item('laundryPostB')) {
+    const A = item('laundryPostA').at, B = item('laundryPostB').at, mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;
+    // (square on to the line, from the side away from the house: the line runs along z at the left wall)
+    const side = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), hx = (h.x0 + h.x1) / 2 || 0, away = Math.sin(side) * (mx - hx) >= 0 ? side : side + Math.PI;
+    return { key, at: { x: mx, y: 1.1, z: mz }, pts: [{ x: A[0], y: 1.7, z: A[1] }, { x: B[0], y: 1.7, z: B[1] }, { x: A[0], y: 0.2, z: A[1] }, { x: B[0], y: 0.2, z: B[1] }], dist: [4.5, 9], heights: [1.4, 1.8], fov: 40, side: away, sideK: 25 };
+  }
+  return null;
+}
 function worldBeat(was, now) {
   if (!ctl || performance.now() - worldBeatAt < 60000) return;
   for (const key of ['snowman', 'laundry', 'steam']) {
     if (!((now[key] || 0) > (was[key] || 0))) continue;
     const point = worldPoint(key);
-    if (point && ctl.event({ kind: 'world', priority: 2, point })) { worldBeatAt = performance.now(); console.info(`[world] beat ${key}`); }
+    if (point && ctl.event({ kind: 'world', priority: 2, point, frame: worldFrame(key) })) { worldBeatAt = performance.now(); console.info(`[world] beat ${key}`); }
     return;
   }
 }
@@ -311,7 +327,9 @@ function camq() {
     inside: insideThing(cam) || (boxD != null && boxD < 0.05), cover: Math.round((100 * cover) / rays) / 100, coverBy: cover ? by : undefined, mass: Math.round((100 * mass) / rays) / 100, dist: Math.round(dist * 100) / 100,
     hands: hands.length ? hands.filter((x) => x === 'ok').length / hands.length : null, handsWhy: hands.filter((x) => x !== 'ok').join(',') || undefined, face: faceS ? faceS.z < 1 && Math.abs(faceS.x) <= 1 && Math.abs(faceS.y) <= 1 : null,
     back: Math.round((Math.abs(Math.atan2(Math.sin(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))), Math.cos(Math.atan2(cam.x - n.x, cam.z - n.z) - Math.atan2(Math.cos(n.heading), -Math.sin(n.heading))))) * 180) / Math.PI),
-    act: n.act, moving: n.moving, place: st.place, spot: st.spot,
+    act: n.act, moving: n.moving, place: st.place, spot: st.spot, set: st.set ? st.set.name : undefined,
+    // (round 7: the director's flags: the set's master, a walk's lead wide, a world beat (the chimney, the line: not a shot of her))
+    master: !!(ctl.director.current && ctl.director.current.master) || undefined, lead: !!(ctl.director.current && ctl.director.current.lead) || undefined, world: (ctl.director.current && ctl.director.current.world) || undefined,
   };
 }
 
