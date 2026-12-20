@@ -38,6 +38,25 @@ At 03:20 on 21/12 a viewer wrote "Đồ khác đi" and Nana only promised to cha
 - When it passes, switched **on in the live** in one deploy. The old dictionary stays only as the fallback when the AI
   fails.
 
+## Cases covered (review of 21/12)
+- **Several requests in one line** ("đổi nón rồi múa đi"): the AI returns a list of at most 2–3 actions, done in order.
+- **Impossible** ("bay đi", an unknown dish): intent `cannot`, a cute refusal plus a suggestion. Unknown dishes or
+  skills go on the study (wish) list that already exists.
+- **Ambiguous:** the AI picks a sensible value, or returns `ask_back` with a short question.
+- **Conflicting viewers** (straw hat vs wool hat within ~30 s): first come first served, or a quick 1-min poll
+  ("Bin vs Mai, vote!").
+- **Spam of one request:** per-viewer and room-wide cooldowns per action (config).
+- **Cancel** ("thôi khỏi", "cancel"): removes that viewer's queued actions.
+- **Timed later** ("5 phút nữa", "tối nay kể chuyện"): `later` with a time, and it expires.
+- **Nana asleep:** the cat answers, and the action is queued until she wakes.
+- **Targets:** "ôm Mai": a target must be a visitor present now.
+- **Injection:** the existing rules stay; the `say` line is filtered too (profanity, length, viewer's language).
+- **Knowledge** (recipes, garden): an action `show_recipe` over the known dishes; unknown ones go to the study list.
+- **Cost cap per hour:** above it, fall back to the dictionary and canned lines until the next hour.
+- **Review loop:** every fix or drop by the validator is logged, and real failures are added to the golden set.
+- Already present and wired in: the safety fast path, spam, votes, per-viewer thread, crowded grouping, reply
+  language, the cat while asleep, visitors.
+
 ## Tests
 - **A golden set from real chat lines in the logs** (owner and viewer lines, Vietnamese and English, typos), with the
   expected intent and args.
