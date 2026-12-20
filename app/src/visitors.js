@@ -514,6 +514,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   }
   function remove(v) {
     if (v.phase === 'gone') return;
+    if (duo && duo.v === v) endDuo();
     releaseSpot(v); v.phase = 'gone'; v.tok += 1; dropBody(v);
     const i = list.indexOf(v); if (i >= 0) list.splice(i, 1);
     if (byId.get(v.id) === v) byId.delete(v.id);

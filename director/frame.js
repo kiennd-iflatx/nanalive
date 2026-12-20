@@ -287,14 +287,15 @@ export function otsCheck(pose, near, far, aspect = 16 / 9, o = {}) {
   const nr = clipRect(screenRect(pose, headShoulderPts(near), aspect));
   const share = areaOf(nr) / 4;
   if (share > max) return { ok: false, share, why: `near ${Math.round(share * 100)}%` };
+  if (share < (o.min ?? 0.03)) return { ok: false, share, why: 'no shoulder' }; // (the near one out of the picture: a single, not an over-the-shoulder)
   // (at one edge: the near one cut by the frame's side, its visible part on that side; never across the middle)
-  if (nr && share > 0.005 && !((nr.x1 >= 0.97 && nr.x0 > -0.1) || (nr.x0 <= -0.97 && nr.x1 < 0.1))) return { ok: false, share, why: 'near not at an edge' };
+  if (nr && !((nr.x1 >= 0.97 && nr.x0 > -0.1) || (nr.x0 <= -0.97 && nr.x1 < 0.1))) return { ok: false, share, why: 'near not at an edge' };
   const fh = headOf(far), fr = screenRect(pose, ballPts(fh, (fh.r || 0.3) * 0.9), aspect);
   if (!fr || fr.x0 < -0.95 || fr.x1 > 0.95 || fr.y0 < -0.95 || fr.y1 > 0.95) return { ok: false, share, why: 'her face cut' };
   if (areaOf(meet(fr, nr)) > 0.1 * areaOf(fr)) return { ok: false, share, why: 'near head over her face' };
   const c = project(pose, fh, aspect), ax = Math.abs(c.x);
   if (ax < xMin || ax > xMax || c.y < yMin || c.y > yMax) return { ok: false, share, why: 'her face off the thirds' };
-  if (nr && share > 0.005 && Math.sign(c.x) === Math.sign((nr.x0 + nr.x1) / 2)) return { ok: false, share, why: 'same side' };
+  if (nr && Math.sign(c.x) === Math.sign((nr.x0 + nr.x1) / 2)) return { ok: false, share, why: 'same side' };
   if (faceOff(far, pose.pos) > faceDeg) return { ok: false, share, why: 'her face turned away' };
   return { ok: true, share };
 }
