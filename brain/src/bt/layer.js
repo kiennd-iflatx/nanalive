@@ -29,7 +29,7 @@ import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
 import { Director, oddAsk } from './director.js';
 import { liveThings, thingAsk } from './things.js';
-import { Wear, performAsk, onPerformAsk, PERFORM_LINES, danceName, itemName } from './perform.js'; // (owner 20/12: her wardrobe, dances, pets as skills)
+import { Wear, performAsk, onPerformAsk, promiseOf, PERFORM_LINES, danceName, itemName } from './perform.js'; // (owner 20/12: her wardrobe, dances, pets as skills)
 import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
@@ -169,6 +169,7 @@ export class BtLayer {
     this.audience = new AudienceLang(brain.cfg?.i18n?.audience || {});
     this.trans = new TransCache({ dir: path.join(brain.dataDir, 'i18n-cache'), cfg: brain.cfg?.i18n?.translate || {}, cost: brain.cost, mind: () => brain.mind, now: () => brain.now(), log: (m) => this.log(m) }); // (lazy ja/ko/zh/ru/es lines)
     this.lineMem = new LineMemory(brain.memory.meta, { windowMs: this.S.repeatMin * 60e3, save: () => brain.memory.save() });
+    this.promised = []; // (owner 20/12) actions the reply model's lines promised ("xong ly trà là Nana thay đồ"): run after the job
     this.wear = new Wear(this);   // (owner 20/12) what she wears: one state (the weather's picks, a viewer's choice), the page's items
     this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
@@ -1034,6 +1035,7 @@ export class BtLayer {
     this.director.step(now);
     this.live.step(now);
     this.wear.step(now);
+    this.runPromised(now);
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     if (this.wake && now >= this.wake.at) this.wakeUp(now);
     this.quickBack(now);
@@ -1654,6 +1656,14 @@ export class BtLayer {
       let said = 0;
       // (owner 20/12) an English viewer always gets English: the model's Vietnamese line is swapped for its own English (en)
       if (chat[0].lang === 'en') says = says.map((c) => (hasVi(c.text) && c.en && !hasVi(c.en) ? { ...c, text: c.en } : c));
+      // (owner 20/12 live: "Ly trà xong là Nana thay liền nè" and she never changed) an action the line promises becomes a real queued
+      // action (runs after the job); a line naming clothes she does not have ("đồ ngủ") is swapped for a bank line
+      says = says.map((c) => {
+        const pr = promiseOf(c.text) || (c.en ? promiseOf(c.en) : null);
+        if (!pr) return c;
+        this.queuePromise(pr.pa, a.who, chat[0].text, now);
+        return pr.bad ? { op: 'say', text: this.pickLine('wear.later', { vars: { who: a.who }, kind: 'reply' }) } : c;
+      });
       for (const [i, c] of says.entries()) {
         const vi = !chat[0].lang || chat[0].lang === 'vi'; const nm = i === 0 && named;
         const t = nm ? (vi ? `${a.who} ơi, ${lower(c.text)}` : `${a.who}, ${lower(c.text)}`) : c.text;
@@ -1673,6 +1683,20 @@ export class BtLayer {
       this.journal(now, { kind: 'answer', chat: chat.map((c) => `${c.from}: ${c.text}`), said: says.map((c) => c.text), mind: mind.kind });
     })().catch((err) => this.log(`answer error: ${err.message}`)).finally(() => { if (this.answering === a) this.answering = null; });
     return true;
+  }
+
+  /** (owner 20/12) a promised action waits for the job to end (or 4 min), then runs as if the viewer had asked it; ≤ 2 wait, 10 min */
+  queuePromise(pa, who, text, now) {
+    if (this.promised.length >= 2 || this.promised.some((x) => x.pa.kind === pa.kind && x.who === who)) return;
+    this.promised.push({ pa, who, text, at: now });
+    this.log(`promised ${pa.kind} ${pa.pick || pa.item || pa.id || ''} for ${who}: queued after the job`);
+  }
+  runPromised(now) {
+    if (!this.promised.length) return;
+    this.promised = this.promised.filter((x) => now - x.at < 10 * 60e3);
+    const x = this.promised[0];
+    if (!x || this.asleep() || (this.job && now - x.at < 4 * 60e3) || this.side.request.length) return;
+    if (onPerformAsk(this, { ev: { from: x.who, text: x.text } }, x.pa, now)) this.promised.shift();
   }
 
   // §5.1: a model answer not back by answerMaxSec (6 s): a canned line by kind instead, and the model's answer, if it

@@ -201,6 +201,12 @@
         "pink dress"
       ]
     },
+    "again": {
+      "outfit": ["do khac", "bo khac", "doi bo khac", "thay bo khac", "bo do khac", "do khac di", "another outfit", "different outfit", "other outfit", "another dress", "something else to wear"],
+      "hat": ["mu khac", "non khac", "doi mu khac", "doi non khac", "another hat", "different hat", "other hat"],
+      "any": ["cai khac", "cai khac di", "something else", "change again", "change it again", "another one", "different one", "doi nua", "thay nua", "thay tiep", "doi tiep"]
+    },
+    "unknownItems": ["do ngu", "bo ngu", "ao ngu", "vay ngu", "pyjama", "pyjamas", "pajama", "pajamas", "ao khoac", "ao dai", "bikini", "do boi", "giay", "dep", "kinh", "gang tay", "tat"],
     "pick": {
       "hat": [
         "straw_hat",
@@ -411,6 +417,10 @@
     }
   ],
   "lines": {
+    "wear.later": [
+      "Xong việc này là Nana thay liền nha {who}~",
+      "Chút nữa Nana đổi đồ cho {who} nè!"
+    ],
     "wear.go": [
       "Đợi xíu nha {who}, Nana đổi sang {item} liền nè~",
       "{item} hả? Xoay một vòng là xong nè {who}!",
@@ -571,6 +581,10 @@
     "perform.full.en": [
       "Busy with another ask right now, {who}, a little later~"
     ]
+  },
+  "promise": {
+    "cues": ["sau", "xong", "lat nua", "chut nua", "lien", "se", "ngay", "de nana", "ti nua", "xiu nua", "soon", "later", "after", "will", "i ll", "gonna", "in a bit", "in a moment"],
+    "not": ["khong", "chua", "het", "dang", "da", "dung", "thich", "dont", "not", "never", "already", "cant", "cannot"]
   },
   "falseFriends": [
     "thấy",

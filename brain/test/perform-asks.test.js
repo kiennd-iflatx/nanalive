@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeSim } from '../src/scene/sim.js';
-import { performAsk, Wear, ITEMS, DANCES, PAGE } from '../src/bt/perform.js';
+import { performAsk, promiseOf, Wear, ITEMS, DANCES, PAGE } from '../src/bt/perform.js';
 import { checkPlan, skillList } from '../src/bt/skills.js';
 import { loadLore, matchLore } from '../src/lore.js';
 import { homeLore } from '../src/bt/home-facts.js';
@@ -194,4 +194,59 @@ test('the donate dances are the page\'s own ids (stage/data/perform.json): none 
   assert.deepEqual(got.dances.map((d) => d.id).sort(), [...ids].sort(), 'exactly the page\'s');
   assert.deepEqual(got.dances.filter((d) => d.withPets).map((d) => d.id), PAGE.dances.filter((d) => d.pets).map((d) => d.id));
   for (const d of got.dances) assert.ok(got.danceNames[d.id]?.en && d.words.length, d.id);
+});
+
+// (owner 20/12 live, 03:20: "Đồ khác đi" was not routed; the reply model promised "đồ ngủ" and nothing happened)
+test('"đồ khác đi" / "another outfit" / "mũ khác": a different item right after a wear; "cái khác" only after a change', async () => {
+  for (const [t, want] of [['Đồ khác đi', { pick: 'outfit' }], ['bộ khác đi', { pick: 'outfit' }], ['đổi bộ khác', { pick: 'outfit' }], ['mũ khác đi', { pick: 'hat' }], ['nón khác nha', { pick: 'hat' }], ['another outfit', { pick: 'outfit' }], ['different hat please', { pick: 'hat' }], ['something else', { any: true }], ['change again', { any: true }], ['cái khác đi', { any: true }]]) {
+    const got = performAsk(t);
+    assert.ok(got && got.kind === 'wear' && got.again, `"${t}": ${JSON.stringify(got)}`);
+    for (const [k, v] of Object.entries(want)) assert.equal(got[k], v, `"${t}" ${k}`);
+  }
+  assert.equal(performAsk('Đồ khác chưa?'), null);
+  const sim = await onJob('read');
+  const L = sim.brain.bt;
+  sim.chat('Bin', 'Thay đồ đi'); await sim.advance(40e3);
+  const o1 = L.wear.current().outfit;
+  assert.ok(o1, 'an outfit on');
+  sim.chat('Bin', 'Đồ khác đi'); await sim.advance(40e3);
+  const o2 = L.wear.current().outfit;
+  assert.ok(o2 && o2 !== o1, `another outfit: ${o1} -> ${o2}`);
+  sim.chat('Bin', 'another outfit'); await sim.advance(40e3);
+  const o3 = L.wear.current().outfit;
+  assert.ok(o3 && o3 !== o2, `another outfit (en): ${o2} -> ${o3}`);
+  const h0 = L.wear.current().hat;
+  sim.chat('Bin', 'mũ khác đi'); await sim.advance(40e3);
+  assert.equal(L.wear.current().outfit, o3, 'hat only: the outfit stays');
+  assert.ok(L.wear.current().hat && L.wear.current().hat !== h0 || h0 === null, 'a hat');
+  const t1 = sim.now();
+  sim.chat('Bin', 'cái khác đi'); await sim.advance(40e3); // the last change was a hat: another hat
+  assert.ok(sim.cmds(t1).some((x) => x.op === 'wear'), 'cái khác: a wear op');
+});
+
+test('promises: "xong ly trà là Nana thay đồ" is a real queued wear that runs after the job; no item that does not exist', async () => {
+  const bad = 'Khuya rồi nên Nana đổi đồ ngủ nha, đồ noel đỏ cho gấu bông nghỉ chút. Ly trà chanh xong là Nana thay liền nè.';
+  const pr = promiseOf(bad);
+  assert.ok(pr && pr.pa.kind === 'wear' && pr.bad, JSON.stringify(pr));
+  assert.equal(promiseOf('Nana thích mũ len lắm nha')?.pa, undefined, 'a liking is no promise');
+  assert.equal(promiseOf('Nana đang mặc đồ noel đó'), null);
+  assert.equal(promiseOf('Nana không thay đồ được đâu'), null);
+  assert.equal(promiseOf('Hôm nay trời đẹp ghê'), null);
+  assert.equal(promiseOf('Lát nữa Nana nhảy cho bạn xem nha')?.pa.kind, 'dance');
+  // the layer: a mocked reply model makes the promise; the line with "đồ ngủ" is swapped; the wear runs after the job
+  const sim = await onJob('read');
+  const L = sim.brain.bt;
+  L.b.pickMind = () => ({ kind: 'claude', think: async () => ({ commands: [{ op: 'say', text: bad, en: null }], usage: null, model: 'x' }) });
+  L.quietModel = () => true;
+  const t0 = sim.now();
+  const before = JSON.stringify(L.wear.current());
+  sim.chat('Bin', 'Nana ơi hôm nay vui không'); await sim.advance(8e3);
+  const said = sim.cmds(t0).filter((c) => c.op === 'say').map((c) => c.text).join(' | ');
+  assert.ok(!/đồ ngủ/.test(said), `no invented item said: ${said}`);
+  assert.equal(L.promised.length + (JSON.stringify(L.wear.current()) !== before ? 1 : 0) >= 1, true, 'queued (or already run)');
+  await sim.advance(5 * 60e3);
+  assert.notEqual(JSON.stringify(L.wear.current()), before, 'the promised wear really ran');
+  assert.equal(L.promised.length, 0);
+  const worn = Object.values(L.wear.current()).filter(Boolean);
+  for (const id of worn) assert.ok(ITEMS.has(id), id);
 });

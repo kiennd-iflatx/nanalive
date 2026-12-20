@@ -72,6 +72,17 @@ export function performAsk(text) {
     const m = re.exec(p);
     if (m && imperative(p, verbs)) return { kind: 'pet', animal: (P.cat || []).includes(m[1]) ? 'cat' : 'dog', how };
   }
+  // (owner 20/12 live: "Đồ khác đi" was not routed) "another outfit / different hat": an item of the slot that is not on her now
+  {
+    const AG = W.again || {};
+    const short = p.trim().split(/\s+/).length <= 6;
+    const ok = imperative(p, [...W.verbs, ...W.off, 'doi', 'thay']) || short;
+    if (ok) {
+      if (any(p, AG.hat)) return { kind: 'wear', pick: 'hat', slot: 'hat', again: true };
+      if (any(p, AG.outfit)) return { kind: 'wear', pick: 'outfit', slot: 'outfit', again: true };
+      if (any(p, AG.any)) return { kind: 'wear', pick: null, slot: null, again: true, any: true }; // (the slot she changed last, decided in onPerformAsk)
+    }
+  }
   // the wardrobe: a verb right before an item or a slot word ("đổi nón", "mặc áo mưa", "đội mũ len", "thay đồ", "wear a hat")
   const verbs = [...W.verbs, ...W.off];
   if (any(p, W.plain) && imperative(p, [...verbs, ...W.plain])) return { kind: 'wear', item: null, slot: null, plain: true };
@@ -148,6 +159,7 @@ export class Wear {
       c[w.slot] = item;
       if (w.slot === 'outfit') for (const x of w.with || []) { const ws = ITEMS.get(x)?.slot; if (ws) c[ws] = x; }
     } else if (!own && slot && SLOTS.includes(slot)) c[slot] = null;
+    if (!own) c.last = (item && ITEMS.get(item)?.slot) || slot || c.last || null;
     c.who = who; c.at = now;
     this.meta.wear = c;
     this.L.b.memory.save?.();
@@ -184,6 +196,7 @@ export function performSkills(wearing = null) {
  * -> true when handled.
  */
 export function onPerformAsk(L, rec, pa, now) {
+  pa = { ...pa };
   const who = rec.ev.from; const text = rec.ev.text || '';
   const en = guessLang(text) === 'en';
   const say = (key, vars = {}) => {
@@ -214,6 +227,11 @@ export function onPerformAsk(L, rec, pa, now) {
       const was = worn[pa.slot];
       if (!was) { say('wear.already', { item: lang === 'en' ? 'my own look' : 'đồ quen' }); return true; }
       say('wear.off', { item: itemName(was, lang) }); L.wear.choose({ item: null, slot: pa.slot, who }, now); return true;
+    }
+    if (pa.any) { // "cái khác đi": only right after she changed something (else it is not about clothes)
+      const c = L.wear.chosen(now);
+      if (!c || now - (c.at || 0) > 15 * 60e3) return false;
+      pa = { ...pa, pick: c.last || 'outfit', slot: c.last || 'outfit' };
     }
     const item = pa.item || pickItem(pa.pick, worn, L.rand);
     if (!item) return false;
@@ -255,4 +273,24 @@ export function onPerformAsk(L, rec, pa, now) {
     return true;
   }
   return false;
+}
+
+/**
+ * (owner 20/12 live: the reply model said "Nana thay liền nè" and nothing was scheduled) A promise in the model's line:
+ * "xong ly trà là Nana thay đồ", "chút nữa Nana nhảy cho nè" -> the perform ask it promises ({kind, ...} as performAsk), else null.
+ * `bad`: the line names a wardrobe item she does not have ("đồ ngủ"): the layer swaps the line (bt-perform.json lines wear.later).
+ * Past / negated / liking lines ("Nana đang mặc", "không thay", "Nana thích mũ len") are no promise.
+ */
+export function promiseOf(line) {
+  const raw = String(line || '');
+  const p = pad(raw);
+  if (p.trim().length < 4) return null;
+  const PR = ASKS.promise || {};
+  if (any(p, PR.not)) return null;
+  const bad = any(p, ASKS.wear.unknownItems);
+  const verb = any(p, ASKS.wear.verbs);
+  if (!(any(p, PR.cues) || (bad && verb))) return null;
+  const pa = performAsk(`${raw.replace(/[?!]+/g, '.')} đi`);
+  if (!pa) return null;
+  return { pa, bad: bad && pa.kind === 'wear' };
 }
