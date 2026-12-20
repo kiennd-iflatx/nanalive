@@ -49,3 +49,11 @@ export class StudyBeat extends Node {
     return { name: 'StudyBeat', type: 'Action', group: ['Nana'], desc: 'Một nhịp của buổi học cùng Nana (bt-live.json study.beats): đi tới chỗ, thẻ, động tác của pha hiện tại (tập trung hoặc giải lao). Không có buổi học: xong ngay.', status: ['success', 'running'] };
   }
 }
+
+// (owner 20/12) the diary read aloud (diary.js): a line of tonight's diary is left to read (else the slot is skipped)
+export class DiaryLeft extends Node {
+  onTick(tree) { return tree.owner.layer.live?.diary?.left() ? S : 'failure'; }
+  static get descriptor() {
+    return { name: 'DiaryLeft', type: 'Condition', group: ['Nana'], desc: 'Còn dòng nhật ký tối nay để đọc (bt-diary.json, diary.js). Hết: thất bại (bỏ qua nhịp đọc).', status: ['success', 'failure'] };
+  }
+}

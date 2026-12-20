@@ -1,0 +1,268 @@
+{
+  "_doc": "Nana's diary read aloud at the end of the day (owner 20/12). Code: src/bt/live/diary.js; job 'diary' (bt-jobs.json, trees/diary.json). pin: the diary starts `offset` hours BEFORE the start of the pin of job `before` (the bedtime story of bt-live.json schedule.pins; same unit as the pins, so a change of the clock moves it with the story), for `window` hours, once a day, as soon as her hands are free; replacesPin = the old pin it stands in for that day (the quiet diary writing). She reads minLines..maxLines lines built from TODAY's facts with the templates below (no model): the opening, the weather, then the facts (a poll, a viewer's request, the funny story, the jobs, a record), the viewers who chatted, the closing. At most maxNames viewer names in all (the chat names only, never what they wrote). Every template has vi + en ({who} {names} = viewer names; {winner} {title} {story} {jobs} = the Vietnamese words, {winnerEn} {titleEn} {storyEn} {jobsEn} their English). Several templates a kind: one is picked, never the same as yesterday when another is left. Add a template = add a {vi, en}; no code.",
+  "pin": {
+    "before": "story",
+    "offset": 0.5,
+    "window": 0.45,
+    "replacesPin": "write"
+  },
+  "minLines": 3,
+  "maxLines": 5,
+  "maxNames": 5,
+  "opening": [
+    {
+      "vi": "Nhật ký ơi, hôm nay của Nana nè.",
+      "en": "Dear diary, here is my day."
+    },
+    {
+      "vi": "Mở nhật ký ra nha, hôm nay có gì nào.",
+      "en": "Opening my diary. So, what happened today?"
+    },
+    {
+      "vi": "Nhật ký thân mến, Nana kể nghe nè.",
+      "en": "Dear diary, let me tell you."
+    },
+    {
+      "vi": "Tới giờ đọc nhật ký rồi, mọi người nghe Nana nha.",
+      "en": "Diary time! Listen to me, everyone."
+    }
+  ],
+  "weather": {
+    "rain": [
+      {
+        "vi": "Trời mưa rả rích, Nana ngồi nghe mưa mà buồn ngủ ghê.",
+        "en": "It rained all day. The rain made me so sleepy."
+      },
+      {
+        "vi": "Hôm nay mưa, mấy bé gà trốn hết trong chuồng, hihi.",
+        "en": "Rainy day. The hens all hid in the coop, hehe."
+      },
+      {
+        "vi": "Mưa cả buổi, Nana pha trà uống cho ấm bụng.",
+        "en": "Rain all day, so I made tea to stay warm."
+      },
+      {
+        "vi": "Trời mưa nên vườn tự tưới luôn, Nana được nghỉ một chút.",
+        "en": "It rained, so the garden watered itself. A little break for me."
+      }
+    ],
+    "snow": [
+      {
+        "vi": "Tuyết rơi trắng sân, Nana lạnh run mà vẫn vui.",
+        "en": "Snow covered the yard. I was cold but happy."
+      },
+      {
+        "vi": "Hôm nay có tuyết, bé mèo không chịu ra khỏi chăn.",
+        "en": "It snowed today. The cat would not leave the blanket."
+      },
+      {
+        "vi": "Tuyết rơi nhẹ, Nana muốn đắp người tuyết quá chừng.",
+        "en": "Light snow today. I really wanted to build a snowman."
+      },
+      {
+        "vi": "Trời tuyết lạnh ghê, may mà có trà nóng.",
+        "en": "Snowy and cold today. Lucky I had hot tea."
+      }
+    ],
+    "clear": [
+      {
+        "vi": "Trời nắng đẹp, mấy bé gà đi dạo khắp sân.",
+        "en": "Sunny and lovely. The hens strolled all over the yard."
+      },
+      {
+        "vi": "Hôm nay trời trong veo, Nana phơi đồ khô nhanh ghê.",
+        "en": "The sky was so clear today. My laundry dried in no time."
+      },
+      {
+        "vi": "Nắng ấm cả ngày, bé chó nằm hiên ngủ khò.",
+        "en": "Warm sun all day. The dog napped on the porch."
+      },
+      {
+        "vi": "Trời đẹp quá, Nana đi tới đi lui mà không biết mệt.",
+        "en": "Such nice weather. I ran around all day and never got tired."
+      }
+    ],
+    "other": [
+      {
+        "vi": "Trời hơi âm u, mà nhà Nana vẫn vui.",
+        "en": "A bit cloudy today, but home was still cheerful."
+      },
+      {
+        "vi": "Hôm nay trời lúc nắng lúc mây, như tâm trạng bé mèo.",
+        "en": "Sun, then clouds, then sun. Just like the cat's mood."
+      },
+      {
+        "vi": "Trời dịu dịu, hợp để làm việc nhà ghê.",
+        "en": "Mild weather, perfect for chores."
+      },
+      {
+        "vi": "Trời mát mát, Nana làm việc mà chẳng thấy mệt.",
+        "en": "Cool and breezy. I worked and did not feel tired at all."
+      }
+    ]
+  },
+  "facts": {
+    "pollWin": [
+      {
+        "vi": "{who} chọn {winner}, Nana làm liền luôn, hihi.",
+        "en": "{who} picked {winnerEn}, so I did it right away, hehe."
+      },
+      {
+        "vi": "Cả nhà bình chọn, {winner} thắng nha. Cảm ơn {who} đã chọn!",
+        "en": "We had a poll and {winnerEn} won. Thanks to {who} for voting!"
+      },
+      {
+        "vi": "{who} chọn {winner} đó, Nana làm vụng chút xíu mà vui.",
+        "en": "{who} picked {winnerEn}. I was a bit clumsy, but it was fun."
+      },
+      {
+        "vi": "Nhờ {who} bình chọn mà hôm nay có {winner}, ngon lành!",
+        "en": "Thanks to {who} voting, today we had {winnerEn}. Lovely!"
+      }
+    ],
+    "pollWinAll": [
+      {
+        "vi": "Cả nhà bình chọn, {winner} thắng, Nana làm liền nè.",
+        "en": "Everyone voted and {winnerEn} won, so I did it right away."
+      },
+      {
+        "vi": "Mọi người chọn {winner}, Nana nghe lời ngay.",
+        "en": "You all picked {winnerEn}, and I listened."
+      },
+      {
+        "vi": "{winner} thắng cuộc bình chọn hôm nay, hihi.",
+        "en": "{winnerEn} won today's poll, hehe."
+      },
+      {
+        "vi": "Bình chọn xong là có {winner}, vui ghê.",
+        "en": "After the vote we got {winnerEn}. So much fun."
+      }
+    ],
+    "request": [
+      {
+        "vi": "{who} nhờ Nana {title}, xong rồi nha, hihi.",
+        "en": "{who} asked me for this: {titleEn}. All done, hehe."
+      },
+      {
+        "vi": "Nana {title} cho {who} đó, làm vụng mà vui ghê.",
+        "en": "I spent a while {titleEn} for {who}. A bit clumsy, but so fun."
+      },
+      {
+        "vi": "{who} nhờ Nana {title}, Nana làm hết sức luôn.",
+        "en": "{who} asked me for this: {titleEn}. I gave it my best."
+      },
+      {
+        "vi": "Cảm ơn {who} đã nhờ Nana {title} nha.",
+        "en": "Thank you {who}, {titleEn} was a good idea."
+      }
+    ],
+    "story": [
+      {
+        "vi": "Nana kể chuyện \"{story}\", mọi người cười quá trời.",
+        "en": "I told the story \"{storyEn}\", and everyone laughed so much."
+      },
+      {
+        "vi": "Chuyện hôm nay là \"{story}\", Nana kể mà tự cười luôn.",
+        "en": "Today's story was \"{storyEn}\". I laughed at my own story."
+      },
+      {
+        "vi": "Chuyện \"{story}\" hôm nay hơi lạ, nhưng vui nha.",
+        "en": "Today's story, \"{storyEn}\", was a bit strange, but fun."
+      },
+      {
+        "vi": "Nana kể \"{story}\", chắc bé mèo nghe cũng thích.",
+        "en": "I told \"{storyEn}\". I think the cat liked it too."
+      }
+    ],
+    "jobs": [
+      {
+        "vi": "Hôm nay Nana {jobs}, bận mà vui.",
+        "en": "Today: {jobsEn}. Busy, but happy."
+      },
+      {
+        "vi": "Nana {jobs}, xong việc thấy nhẹ cả người.",
+        "en": "After {jobsEn}, I felt so light."
+      },
+      {
+        "vi": "Việc hôm nay: {jobs}. Giỏi ghê chưa, hihi.",
+        "en": "Today's work: {jobsEn}. Not bad, right? Hehe."
+      },
+      {
+        "vi": "Nana {jobs}, tối về mỏi tay mà vui.",
+        "en": "A day of {jobsEn}. Tired arms tonight, but happy."
+      }
+    ],
+    "quiet": [
+      {
+        "vi": "Hôm nay nhà yên ắng, Nana làm việc nhà thong thả.",
+        "en": "A quiet day at home. I did my chores slowly."
+      },
+      {
+        "vi": "Một ngày chậm rãi, đúng kiểu Nana thích.",
+        "en": "A slow day, just the way I like it."
+      },
+      {
+        "vi": "Hôm nay không có gì lạ, mà vậy là vui rồi.",
+        "en": "Nothing special happened today, and that is nice too."
+      },
+      {
+        "vi": "Ngày hôm nay nhẹ nhàng như tách trà ấm.",
+        "en": "Today was gentle, like a warm cup of tea."
+      }
+    ]
+  },
+  "chatters": [
+    {
+      "vi": "Cảm ơn {names} đã ghé chơi với Nana hôm nay.",
+      "en": "Thank you {names} for hanging out with me today."
+    },
+    {
+      "vi": "Nhà mình có {names} ghé chơi, vui ơi là vui.",
+      "en": "{names} dropped by today. So much fun."
+    },
+    {
+      "vi": "{names} chat với Nana cả buổi, cảm ơn nha!",
+      "en": "{names} chatted with me today. Thank you!"
+    },
+    {
+      "vi": "Nana nhớ hết nha: {names} hôm nay có ghé.",
+      "en": "I remember everyone: {names} came by today."
+    }
+  ],
+  "chattersMany": [
+    {
+      "vi": "Cảm ơn {names} và mọi người đã ghé chơi hôm nay.",
+      "en": "Thank you {names} and everyone for coming by today."
+    },
+    {
+      "vi": "Hôm nay đông vui ghê: {names} và nhiều bạn nữa.",
+      "en": "Such a lively day: {names} and many more friends."
+    },
+    {
+      "vi": "{names} và cả nhà chat với Nana, vui quá trời.",
+      "en": "{names} and everyone chatted with me. So much fun."
+    },
+    {
+      "vi": "Nhiều bạn ghé lắm, nào là {names}, cảm ơn cả nhà nha.",
+      "en": "So many friends came: {names} and more. Thank you all."
+    }
+  ],
+  "closing": [
+    {
+      "vi": "Vậy đó, mai gặp lại nha nhật ký.",
+      "en": "That's all. See you tomorrow, diary."
+    },
+    {
+      "vi": "Hết trang rồi, Nana đi kể chuyện cho mọi người nghe đây.",
+      "en": "End of the page. Story time next!"
+    },
+    {
+      "vi": "Gấp nhật ký lại, chúc cả nhà ngủ ngon sớm nha.",
+      "en": "Closing my diary. Sleep well soon, everyone."
+    },
+    {
+      "vi": "Ngày mai chắc cũng vui nữa, hihi.",
+      "en": "Tomorrow will be fun too, hehe."
+    }
+  ]
+}

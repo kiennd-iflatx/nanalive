@@ -8,7 +8,7 @@
 import { Node } from '../../vendor/behavior3.mjs';
 import { actLabel } from '../scene/vocab.js';
 import { pickThing } from './things.js';
-import { StudyBeat } from './live/nodes.js';
+import { StudyBeat, DiaryLeft } from './live/nodes.js';
 
 const L = (tree) => tree.owner.layer;
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -295,7 +295,7 @@ export class PickThing extends Node {
   static get descriptor() { return def('PickThing', 'Condition', 'Chọn một đồ trong nhà (state.things), đồ lâu chưa dùng trước: {thingSpot} {thingAct} {thingTitle} cho các nút sau. Không có đồ hợp: thất bại.', { args: [arg('kinds', 'string?', 'loại, cách nhau dấu phẩy (swing,carousel…); trống: mọi đồ'), arg('act', 'string?', 'chỉ đồ có act này'), arg('near', 'bool?', 'chỉ đồ ngay chỗ cô đang đứng'), arg('use', 'string?', "play: đồ chơi, ghế nghỉ (xích đu, bập bênh, ghế bập bênh…); visit: đồ không việc nào dùng (ghé qua khi đi dạo)")], status: ['success', 'failure'] }); }
 }
 
-export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, StudyBeat, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
+export const NANA_NODES = [Goto, Act, Face, Sticker, PickThing, StudyBeat, DiaryLeft, Say, Activity, Music, AskAI, RunJob, RunRequest, RunReaction, EndJob, Clear, RunProject, Diary, Weighted, Shuffle, Loop,
   Hour, Weather, IsNight, Asleep, HasChat, HasRequest, HasReaction, HasVisitor, HasJob, DecisionReady, RainOnJob, Near, Crisis, CrisisStart, JobIs, Variant, SideIs, ProjectDay, Chance];
 
 // ---------- helpers ----------

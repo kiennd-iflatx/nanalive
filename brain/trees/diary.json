@@ -1,0 +1,452 @@
+{
+  "version": "1.0.0",
+  "name": "diary",
+  "desc": "(owner 20/12) Đọc nhật ký cuối ngày trước giờ kể chuyện: 3–5 dòng dựng từ hôm nay (bt-diary.json, src/bt/live/diary.js), nêu tên người xem đã tham gia. Không gọi AI.",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "39",
+    "name": "Sequence",
+    "desc": "diary",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "5",
+        "name": "Sequence",
+        "desc": "mở",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "1",
+            "name": "Goto",
+            "desc": "",
+            "args": {
+              "spot": "desk"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "2",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Ngồi vào bàn, mở nhật ký",
+              "cam": "MED",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "3",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "sit_chair",
+              "sec": 3,
+              "secMax": 4
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "4",
+            "name": "Music",
+            "desc": "",
+            "args": {
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "11",
+        "name": "AlwaysSuccess",
+        "desc": "một dòng nhật ký",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "10",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "6",
+                "name": "DiaryLeft",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "7",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đọc nhật ký",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "8",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "diary.line",
+                  "chance": 1,
+                  "kind": "event"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "9",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_read",
+                  "sec": 9,
+                  "secMax": 11
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "17",
+        "name": "AlwaysSuccess",
+        "desc": "một dòng nhật ký",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "16",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "12",
+                "name": "DiaryLeft",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "13",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đọc nhật ký",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "14",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "diary.line",
+                  "chance": 1,
+                  "kind": "event"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "15",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_read",
+                  "sec": 9,
+                  "secMax": 11
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "23",
+        "name": "AlwaysSuccess",
+        "desc": "một dòng nhật ký",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "22",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "18",
+                "name": "DiaryLeft",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "19",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đọc nhật ký",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "20",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "diary.line",
+                  "chance": 1,
+                  "kind": "event"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "21",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_read",
+                  "sec": 9,
+                  "secMax": 11
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "29",
+        "name": "AlwaysSuccess",
+        "desc": "một dòng nhật ký",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "28",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "24",
+                "name": "DiaryLeft",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "25",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đọc nhật ký",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "26",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "diary.line",
+                  "chance": 1,
+                  "kind": "event"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "27",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_read",
+                  "sec": 9,
+                  "secMax": 11
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "35",
+        "name": "AlwaysSuccess",
+        "desc": "một dòng nhật ký",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "34",
+            "name": "Sequence",
+            "desc": "",
+            "args": {},
+            "input": [],
+            "output": [],
+            "children": [
+              {
+                "id": "30",
+                "name": "DiaryLeft",
+                "desc": "",
+                "args": {},
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "31",
+                "name": "Activity",
+                "desc": "",
+                "args": {
+                  "text": "Đọc nhật ký",
+                  "cam": "CLOSE",
+                  "mood": "calm"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "32",
+                "name": "Say",
+                "desc": "",
+                "args": {
+                  "key": "diary.line",
+                  "chance": 1,
+                  "kind": "event"
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              },
+              {
+                "id": "33",
+                "name": "Act",
+                "desc": "",
+                "args": {
+                  "name": "life_read",
+                  "sec": 9,
+                  "secMax": 11
+                },
+                "input": [],
+                "output": [],
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "38",
+        "name": "Sequence",
+        "desc": "đóng",
+        "args": {},
+        "input": [],
+        "output": [],
+        "children": [
+          {
+            "id": "36",
+            "name": "Activity",
+            "desc": "",
+            "args": {
+              "text": "Gấp nhật ký lại",
+              "cam": "INSERT",
+              "mood": "calm"
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          },
+          {
+            "id": "37",
+            "name": "Act",
+            "desc": "",
+            "args": {
+              "name": "home_pick",
+              "sec": 3,
+              "secMax": 4
+            },
+            "input": [],
+            "output": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

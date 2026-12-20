@@ -183,7 +183,7 @@ test('polls on her own: at most one in everyMin real minutes, only while someone
 });
 
 test('schedule: the animals alternate morning / evening by game day; the diary pin only after a memorable day; a story each game night (3-5 lines verbatim), never repeated within the bank', async () => {
-  const { sim, L } = mk();
+  const { sim, L } = mk({ diary: false }); // (the old quiet diary-writing pin; with the diary read aloud on, that one stands in for it: diary-records.test.js)
   await sim.start();
   L.live.data.study.times = [];
   const launched = [];

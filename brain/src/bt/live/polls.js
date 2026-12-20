@@ -126,7 +126,7 @@ export class Polls {
     const top = counts.map((c, i) => [c, i]).filter(([c]) => c === best).map(([, i]) => i);
     const win = a.options[top[Math.floor(L.rand() * top.length) % top.length]];
     L.say(L.pickLine(best > 0 ? 'poll.result' : 'poll.none', { vars: { label: win.label }, kind: 'event' }), { kind: 'event', again: true });
-    L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size });
+    L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size, who: [...a.votes.keys()].slice(0, 12) }); // (who: the diary thanks the voters by name)
     try { a.onWin?.(win, best); } catch (err) { L.log(`poll winner error: ${err.message}`); }
   }
 
