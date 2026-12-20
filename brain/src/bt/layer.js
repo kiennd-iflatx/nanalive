@@ -73,6 +73,8 @@ const BT_LINES = {
   privacy: ['Bạn đừng kể thông tin riêng trên chat nha, giữ cho an toàn á.'],
   danceAgain: ['Nana vừa múa xong, mỏi chân xíu, lát nữa nha {who}~', 'Hihi múa hoài mệt lắm {who} ơi, để lát nha.'],
   danceCalm: ['Để lát nữa nha {who}~'],
+  songNow: ['Nana hát nè, la la la~', 'Để Nana ngân một bài cho {who} nha~'],
+  songAgain: ['Nana vừa hát xong, để giọng nghỉ xíu, lát nữa nha {who}~', 'Hihi hát hoài khàn giọng mất {who} ơi, lát nha.'],
   handsBusy: ['Đợi Nana đặt {thing} xuống xíu nha {who}.', 'Tay Nana đang bận xíu, đợi chút nha {who}.'],
   lateNight: ['Khuya rồi, sáng mai Nana {topic} cho {who} nha.'],
   rainLater: ['Mưa rồi, mai Nana {step} nha.'],
@@ -150,7 +152,7 @@ export class BtLayer {
     this.lastOwnAt = -Infinity;
     this.sayQueue = [];          // replies waiting for the budget
     this.greets = [];            // { who, at } grouped
-    this.lastDanceAt = -Infinity;
+    this.lastDanceAt = -Infinity; this.lastHumAt = -Infinity; this.lastGreetLineAt = -Infinity;
     this.repliedAt = new Map();  // who -> ms of her last own answer
     this.rudeAt = new Map();     // who -> ms of the last change-of-subject line
     this.privacyAt = new Map();
@@ -287,7 +289,11 @@ export class BtLayer {
       this.b.queue.push(line); return true;
     }
     if (this.asleep()) return false;
-    if (kind === 'reply') { this.sayQueue.push({ line, at: now }); this.flushSay(now); return true; }
+    if (kind === 'reply') {
+      const entry = { line, at: now }; this.sayQueue.push(entry); this.flushSay(now);
+      if (this.sayQueue.includes(entry)) this.nodAck(now); // (brain-requests2: no room for words now: she nods to the camera, the words may follow)
+      return true;
+    }
     if (this.sayQueue.length || !this.sayRoom(now)) return false;
     if (kind === 'own') {
       if (now - this.lastOwnAt < (this.lateNight() ? this.S.nightOwnGapSec : this.S.ownGapSec) * 1000) return false;
@@ -425,6 +431,15 @@ export class BtLayer {
     else this.chatter.push(rec);
   }
 
+  // (brain-requests2) busy chat, the speech budget spent: she still answers the one who asked, with a smile and a nod
+  // toward the camera (over what she is doing: the act goes on), at most one nod every 5 s
+  nodAck(now) {
+    if (this.asleep() || now - (this.lastNodAt ?? -Infinity) < 5000) return;
+    this.lastNodAt = now; this.stats.nods = (this.stats.nods || 0) + 1;
+    this.heardAt = now; this.light({ op: 'face', name: 'happy', sec: 3 });
+    this.light({ op: 'act', name: 'home_nod', sec: 1.2, overlay: true });
+  }
+
   // §5.1 ≤ 1 s: a face that says she heard (at most one every 4 s: a busy chat does not flicker her face)
   heard(now, name = 'happy', sec = 4) {
     if (now - this.heardAt < 4000) return;
@@ -445,7 +460,7 @@ export class BtLayer {
     if (r.line && (last == null || now - last >= 30e3)) {
       this.quickAt.set(who, now); this.repliedAt.set(who, now);
       this.say(r.line, { kind: 'reply' });
-    }
+    } else if (r.line) this.nodAck(now); // (answered a moment ago: a nod this time)
     if (r.wave && this.canCut() && this.side.reaction.length < 2 && now - (this.lastWaveAt || -Infinity) > 60e3) { this.lastWaveAt = now; this.side.reaction.push({ tree: 'react', act: 'life_wave', at: now }); }
     this.journal(now, { kind: 'chat_quick', who, what: u.what || u.mood || u.kind });
   }
@@ -461,17 +476,20 @@ export class BtLayer {
     const v = { who, topic: req.topic || lower(req.title), doing: lower(this.job?.title || 'việc này'), current: lower(this.job?.title || 'việc này'), thing: thingInHand(this.curAct?.name) || THINGS[this.job?.tree] || 'đồ' };
     this.light({ op: 'face', name: 'happy', sec: 4 }); // ≤ 1 s: she heard it
     if (req.short) {
-      const dance = req.act === 'life_dance';
-      // §5.2 / §5.3: a dance ≤ 1 / 10 min (the same ask again: a cheerful no); never during the calm after a crisis
-      if (dance && this.calm()) { this.say(fillLine(pick(BT_LINES.danceCalm, this.rand), v), { kind: 'reply' }); return; }
-      if (dance && now - this.lastDanceAt < this.S.danceGapMin * 60e3) { this.say(fillLine(pick(BT_LINES.danceAgain, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
+      const dance = req.act === 'life_dance'; const song = req.act === 'life_hum';
+      const show = dance || song; const lastAt = song ? this.lastHumAt : this.lastDanceAt;
+      // §5.2 / §5.3: a dance ≤ 1 / 10 min, a song too (brain-requests2: each its own); the same ask again: a cheerful
+      // no; never during the calm after a crisis
+      if (show && this.calm()) { this.say(fillLine(pick(BT_LINES.danceCalm, this.rand), v), { kind: 'reply' }); return; }
+      if (show && now - lastAt < this.S.danceGapMin * 60e3) { this.say(fillLine(pick(song ? BT_LINES.songAgain : BT_LINES.danceAgain, this.rand), v), { kind: 'reply' }); this.journal(now, { kind: 'request', who, what: req.title, how: 'again' }); return; }
       if (this.queue.quotaLeft(who, now) <= 0) { this.say(fillLine(pick(LINES.quota, this.rand), v), { kind: 'reply' }); return; }
       this.queue.countAsk(who, now);
       if (this.side.request.length >= 2) { this.say(fillLine(pick(LINES.full, this.rand), v), { kind: 'reply' }); return; }
       if (dance) this.lastDanceAt = now;
+      if (song) this.lastHumAt = now;
       this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now });
       if (!this.canCut()) this.say(fillLine(pick(BT_LINES.handsBusy, this.rand), v), { kind: 'reply' });
-      else this.say(dance ? (/hát/.test(req.wish || '') ? 'Nana hát nè, la la la~' : 'Múa nè!') : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
+      else this.say(song ? fillLine(pick(BT_LINES.songNow, this.rand), v) : dance ? 'Múa nè!' : fillLine(pick(LINES.shortNow, this.rand), v), { kind: 'reply' });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
       return;
     }
@@ -545,9 +563,14 @@ export class BtLayer {
 
   clear(what) { if (what === 'visitor') this.visitor = null; }
 
-  // §5.2 greetings grouped: 30 s after the first one, one line with every name, and a wave if her hands are free.
+  // §5.2 greetings (brain-requests2): the first one is answered at once (≤ 6 s: a wave if her hands are free, a line
+  // with the name); greetings coming within 30 s after a greeting line are grouped: 30 s after it, one line with
+  // every name. (Old: every greeting waited 30 s for the group.)
   flushGreets(now) {
-    if (!this.greets.length || now - this.greets[0].at < this.S.greetBatchSec * 1000) return;
+    if (!this.greets.length) return;
+    const free = now - this.lastGreetLineAt >= this.S.greetBatchSec * 1000;
+    if (free ? now - this.greets[0].at < 1500 : now - this.lastGreetLineAt < this.S.greetBatchSec * 1000) return; // (1.5 s: two at once are one line)
+    this.lastGreetLineAt = now;
     const names = this.greets.map((g) => g.who);
     this.greets = [];
     let line;

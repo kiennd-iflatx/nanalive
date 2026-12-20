@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { buildModel, bake } from './model.js';
 import { Animator, headSpan } from './animator.js';
 import { CLIPS } from './clips.js';
-import { faceName, FACES, ZZ } from './faces.js';
+import { faceName, FACES, ZZ, NOTE } from './faces.js';
 import { propName } from './props.js';
 import { createActor, preferClip, TALKING } from '../act-map.js';
 import { HandIK } from './ik.js';
@@ -212,6 +212,8 @@ export class Nana {
   // radians, + = to her left; her face over the shot ≈ heading + mid, give or take swing / 2 (stage-fix3, for the camera)
   headSpan(name = this.anim.current) { return headSpan(CLIPS[name]); }
   lookAt(point) { this.lookTarget = point ? new THREE.Vector3(point.x, point.y ?? 1.0, point.z) : null; }
+  // a look for a while (brain-requests2: a nod toward the camera), then back to where she was looking
+  lookFor(point, sec) { this.lookBack = this.lookFor$ ? this.lookBack : this.lookTarget; this.lookAt(point); this.lookFor$ = { until: this.time + sec, at: this.lookTarget }; }
 
   // a hand to a point, over the motion (ik.js): target = { x, y, z } | Object3D | 'book.spine' (a thing in hand) |
   // a stage hook ('door.handle'); null lets go. Promise: true when the hand is there.
@@ -635,6 +637,8 @@ export class Nana {
     if (this.blinkIn <= 0 && !face.blinking) { face.blinking = true; this.blinkT = 0.12; face.refresh(); }
     if (face.blinking) { this.blinkT -= dt; if (this.blinkT <= 0) { face.blinking = false; this.blinkIn = 2 + this.rand() * 3; face.refresh(); } }
     this.stepSleep(dt);
+    this.stepHum(dt);
+    if (this.lookFor$ && this.time >= this.lookFor$.until) { if (this.lookTarget === this.lookFor$.at) this.lookTarget = this.lookBack || null; this.lookFor$ = null; this.lookBack = null; }
     // talk: the mouth moves through its frames (with short closed beats) while talk is on
     if (this.talking) {
       this.talkT -= dt;
@@ -682,6 +686,34 @@ export class Nana {
       m.visible = true;
       m.position.set(head.x + 0.08 + u * 0.14, head.y + 0.14 + u * 0.32, head.z);
       m.scale.setScalar(Math.max(0.001, Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.55 + u * 0.45)));
+    });
+  }
+
+  // humming (brain-requests2, the clip 'hum'): her round mouth opening and closing slowly with the song, and little
+  // notes rising beside her head and drifting away
+  stepHum(dt) {
+    const on = this.motion === 'hum' && !this.walk;
+    const face = this.model.face;
+    if (!this.notes) {
+      const g = new THREE.Group(); g.name = 'nana:notes';
+      for (let i = 0; i < 3; i += 1) { const m = new THREE.Mesh(bake(NOTE, face.colours), this.model.material); m.name = 'nana:note'; m.castShadow = false; m.visible = false; g.add(m); }
+      this.object3d.add(g); this.notes = g; this.humT = 0; this.humMouth = 0;
+    }
+    if (!on) { if (this.notes.visible) { this.notes.visible = false; if (!this.talking && face.talkFrame >= 0) { face.talkFrame = -1; face.refresh(); } } return; }
+    this.notes.visible = true;
+    this.humT += dt;
+    if (!this.talking) { this.humMouth -= dt; if (this.humMouth <= 0) { face.talkFrame = face.talkFrame >= 0 ? -1 : 0; this.humMouth = 0.35 + this.rand() * 0.35; face.refresh(); } }
+    this.object3d.updateMatrixWorld(true);
+    const hb = this.model.bones.Head; hb.getWorldPosition(_zv);
+    const q = hb.getWorldQuaternion(_hq);
+    _zv.addScaledVector(_zv2.set(0, 1, 0).applyQuaternion(q), 0.12).addScaledVector(_zv2.set(-1, 0, 0).applyQuaternion(q), 0.4); // (beside her head, out past her hair)
+    const head = this.object3d.worldToLocal(_zv);
+    this.notes.children.forEach((m, i) => {
+      const u = ((this.humT / 3.2 + i / 3) % 1); const side = i % 2 ? 1 : -1;
+      m.visible = true;
+      m.position.set(head.x - u * 0.1 + side * 0.05 * Math.sin(u * 6), head.y + u * 0.3, head.z + side * 0.04);
+      m.rotation.z = Math.sin(this.humT * 2 + i) * 0.25;
+      m.scale.setScalar(Math.max(0.001, Math.sin(Math.PI * Math.min(1, u * 1.1)) * 1.4));
     });
   }
 

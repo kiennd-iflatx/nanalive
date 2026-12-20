@@ -84,6 +84,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     walkTo(spot, near, done);
   }
   function act(name, sec) {
+    if (actEntry(name)?.react) { play(name); return { ok: true }; } // (a nod over what she does: her act goes on, brain-requests2)
     const k = kindOf(name);
     endWalk(false, 'replaced');
     S.step = null; S.micro = null;

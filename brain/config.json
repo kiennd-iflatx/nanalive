@@ -147,7 +147,7 @@
     "life_pour_honey",
     "life_knead",
     "life_reap",
-    "life_bundle_wheat", "life_chop", "life_peel", "life_rinse", "life_wash_dishes", "life_taste", "life_serve", "life_carry_tray", "life_wipe", "life_water_dipper", "life_sweep_in", "life_fold", "life_hang_laundry", "life_stoke", "life_blow_fire"
+    "life_bundle_wheat", "life_chop", "life_peel", "life_rinse", "life_wash_dishes", "life_taste", "life_serve", "life_carry_tray", "life_wipe", "life_water_dipper", "life_sweep_in", "life_fold", "life_hang_laundry", "life_stoke", "life_blow_fire", "life_hum"
   ],
   "postures": [
     "sit_chair",

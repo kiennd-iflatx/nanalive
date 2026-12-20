@@ -19,7 +19,7 @@ test('chat is sorted: requests (short / long), questions, chatter', () => {
   assert.deepEqual(parseRequest('Nana ơi, chỉ mình làm bánh bông lan đi'), { kind: 'cook', title: 'Làm bánh bông lan', topic: 'bánh bông lan', short: false });
   const d = parseRequest('Nana múa đi');
   assert.equal(d.kind, 'perform'); assert.equal(d.act, 'life_dance'); assert.equal(d.short, true);
-  assert.equal(parseRequest('hát đi nana').wish, 'động tác: hát');
+  assert.equal(parseRequest('hát đi nana').act, 'life_hum'); assert.equal(parseRequest('hát đi nana').wish, null); // (brain-requests2: her own song act, no wish)
   assert.equal(parseRequest('Nana tưới luống bí nha').kind, 'garden');
   assert.equal(parseRequest('nana dùng bột gì?'), null);
   assert.equal(classify('Nana dùng bột gì?'), 'question');

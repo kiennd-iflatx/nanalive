@@ -8,7 +8,7 @@ import { makeSim } from '../src/scene/sim.js';
 import { ACT_LABELS, actLabel } from '../src/scene/vocab.js';
 
 const cfg = JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
-const REACTIONS = ['life_yawn', 'life_sulk', 'life_dance', 'life_clap', 'life_cover_face', 'life_wave', 'life_cheer', 'life_balloon', 'life_shock'];
+const REACTIONS = ['life_yawn', 'life_sulk', 'life_dance', 'life_clap', 'life_cover_face', 'life_wave', 'life_cheer', 'life_balloon', 'life_shock', 'life_hum']; // (a song for a viewer: the perform tree's own card)
 
 test('a short Vietnamese line for every work act: each config act but the reactions, each home_* the trees use, the night\'s', () => {
   const used = new Set();

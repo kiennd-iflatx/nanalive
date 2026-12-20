@@ -283,6 +283,11 @@ clip('show_off', 'giơ đồ khoe', 'expr', 2.2, [[0, STAND], [0.6, merge(STAND,
 clip('sway', 'đung đưa, ngân nga khi chờ', 'base', 3, cycle(3, [
   merge(STAND, both({ LeftArm: [-10, 0, -10], LeftForeArm: [-40, 0, -30] }), { Hips: [0, 0, 4], Spine: [0, 0, -6], Head: [0, 0, 8] }),
   merge(STAND, both({ LeftArm: [-10, 0, -10], LeftForeArm: [-40, 0, -30] }), { Hips: [0, 0, -4], Spine: [0, 0, 6], Head: [0, 0, -8] })]), { loop: true, face: 'smile' });
+// humming a song for the viewers (brain-requests2, life_hum): hands clasped at her chest, a slow sway side to side
+// with a little bob, the head tilting with it (the face: eyes closed, a round mouth; the notes rise: nana.js)
+clip('hum', 'ngân nga hát', 'expr', 2.4, cycle(2.4, [
+  merge(STAND, both({ LeftArm: [-18, 0, -16], LeftForeArm: [-62, 0, -38] }), { Hips: [0, 0, 5], Spine: [2, 4, -7], Spine2: [0, 0, -3], Head: [-6, 6, 12] }),
+  merge(STAND, both({ LeftArm: [-18, 0, -16], LeftForeArm: [-62, 0, -38] }), { Hips: [0, 0, -5], Spine: [2, -4, 7], Spine2: [0, 0, 3], Head: [-6, -6, -12] })]), { loop: true, face: 'hum', root: [[0, [0, 0, 0]], [0.6, [0, -0.02, 0]], [1.2, [0, 0, 0]], [1.8, [0, -0.02, 0]], [2.4, [0, 0, 0]]] });
 clip('nod', 'gật đầu', 'expr', 1.0, [[0, {}], [0.25, { Head: [16, 0, 0] }], [0.5, { Head: [0, 0, 0] }], [0.75, { Head: [14, 0, 0] }], [1.0, {}]], { mask: ['Neck', 'Head'], then: 'back', layerable: true });
 clip('shake_head', 'lắc đầu', 'expr', 1.0, [[0, {}], [0.25, { Head: [0, 18, 0] }], [0.5, { Head: [0, -18, 0] }], [0.75, { Head: [0, 14, 0] }], [1.0, {}]], { mask: ['Neck', 'Head'], then: 'back', layerable: true });
 clip('ring_bell', 'kéo chuông', 'chore', 1.0, cycle(1.0, [merge(STAND, arm('R', [-160, 0, -6], [-10, 0, 0]), { Head: [-16, 0, 0] }), merge(STAND, arm('R', [-118, 0, -6], [-30, 0, 0]), { Head: [-10, 0, 0] })]), { loop: true });

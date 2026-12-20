@@ -80,3 +80,52 @@ test('what code understands (no model): accents or not, teencode; a weather rema
   assert.equal(k('điện thoại Nana đâu'), null); assert.equal(k('ngu'), 'insult'); assert.equal(k('ngủ ngon nha'), 'night');
   assert.equal(k('buồn chán quá'), 'bored'); assert.equal(k('đi bơi đi'), 'cant'); assert.equal(k('bơi giỏi ghê'), 'compliment');
 });
+
+test('brain-requests2: "hát đi" is a song of her own (life_hum 8–12 s and a short line), at most once / 10 min like the dance; a song after a dance is fine', async () => {
+  const sim = await STATES.free();
+  const L = sim.brain.bt;
+  let t0 = sim.now();
+  sim.chat('Bin', 'Nana hát đi');
+  await sim.advance(40_000, () => !L.side.request.length && sim.now() - t0 > 3000);
+  const hum = sim.cmds(t0).filter((c) => c.op === 'act' && c.name === 'life_hum');
+  assert.equal(hum.length, 1, `one song (${sim.cmds(t0).filter((c) => c.op === 'act').map((c) => c.name)})`);
+  assert.ok(hum[0].sec >= 8 && hum[0].sec <= 12 && hum[0].at - t0 <= 5000, `8–12 s, within 5 s (${hum[0].sec} s at ${(hum[0].at - t0) / 1000} s)`);
+  assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)), 'no dance for a song');
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /hát|ngân/.test(c.text) && c.at - t0 <= 6000), 'a short line');
+  await sim.advance(20_000);
+  t0 = sim.now();
+  sim.chat('Mia', 'hát nữa đi Nana');
+  await sim.advance(30_000);
+  assert.ok(!sim.cmds(t0).some((c) => c.op === 'act' && c.name === 'life_hum'), 'no second song');
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'say' && /lát|giọng/.test(c.text)), 'a cheerful no');
+  t0 = sim.now();
+  sim.chat('Tú', 'Nana múa đi');
+  await sim.advance(40_000);
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'act' && /dance/.test(c.name)), 'a dance still (its own limit)');
+});
+
+test('brain-requests2: busy chat with the speech budget spent: the ones who asked still get a smile and a nod toward the camera at once, over her act (not after it)', async () => {
+  const sim = await STATES.busy();
+  const L = sim.brain.bt;
+  const t0 = sim.now();
+  const asks = [['Mây', 'mấy giờ rồi'], ['Bin', 'Nana ơi'], ['Lan', 'cảm ơn Nana'], ['Tú', 'Nana xinh quá'], ['Kha', 'ăn cơm chưa'], ['Mia', 'trời mưa à']];
+  const heardBy = {};
+  for (const [who, text] of asks) { const at = sim.now(); sim.chat(who, text); await sim.advance(6000); heardBy[who] = sim.cmds(at).filter((c) => c.at - at <= 1000); }
+  await sim.advance(20_000);
+  const lines = sim.cmds(t0).filter((c) => c.op === 'say');
+  const nods = sim.cmds(t0).filter((c) => c.op === 'act' && c.name === 'home_nod');
+  const unanswered = asks.filter(([who]) => !lines.some((l) => l.text.includes(who)));
+  assert.ok(lines.length <= 3 && unanswered.length >= 2, `the budget: ${lines.length} lines, ${unanswered.length} without words`);
+  for (const [who] of unanswered) {
+    const h = heardBy[who];
+    assert.ok(h.some((c) => c.op === 'face'), `${who}: a smile within 1 s`);
+  }
+  assert.ok(nods.length >= 2, `nods: ${nods.length}`);
+  assert.ok(nods.every((n) => n.sec <= 1.5), 'a short nod');
+  const gaps = nods.slice(1).map((n, i) => n.at - nods[i].at);
+  assert.ok(gaps.every((g) => g >= 5000), `≤ 1 nod / 5 s (${gaps})`);
+  // over her act: the nod is sent while her work act is still running (not queued behind it)
+  const work = sim.cmds(t0 - 20_000).filter((c) => c.op === 'act' && c.name !== 'home_nod');
+  assert.ok(nods.some((n) => work.some((w) => w.at < n.at && w.at + w.sec * 1000 > n.at)), 'a nod in the middle of a work act');
+  assert.ok(L.stats.nods >= 2);
+});

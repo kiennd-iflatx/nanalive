@@ -18,7 +18,7 @@ const FILLER = /^(chỉ|dạy|hướng dẫn)\s+(mình|tui|tôi|em|anh|chị|b�
 // Short performances: < 1 minute (act, seconds, wish if the game lacks it).
 const SHORT = [
   [/múa|nhảy|dance/, 'life_dance', null],
-  [/hát|sing/, 'life_dance', 'động tác: hát'],
+  [/hát|ngân nga|sing|hum/, 'life_hum', null], // (brain-requests2: a song of her own, life_hum)
   [/vẫy tay|wave/, 'life_wave', null],
   [/vỗ tay|clap/, 'life_clap', null],
   [/cổ vũ|reo|cheer/, 'life_cheer', null],
@@ -33,7 +33,7 @@ export function parseRequest(text) {
   t = t.replace(POLITE_END, '').replace(FILLER, '').trim();
   if (!t) return null;
   for (const [re, act, wish] of SHORT) {
-    if (re.test(t) && (polite || /^(múa|nhảy|hát|vẫy|vỗ|cổ vũ|reo|ôm)/.test(t))) return { kind: 'perform', title: 'Múa cho người xem', act, short: true, wish, topic: t };
+    if (re.test(t) && (polite || /^(múa|nhảy|hát|ngân|vẫy|vỗ|cổ vũ|reo|ôm)/.test(t))) return { kind: 'perform', title: act === 'life_hum' ? 'Hát cho người xem' : 'Múa cho người xem', act, short: true, wish, topic: t };
   }
   // (brain-requests) "nấu gì đi", "nấu ăn đi", "nấu cơm đi": cook something (what is hers to choose)
   if (/^(nấu|làm|nấu món|làm món)\s+(gì|gi|cái gì|món gì|ăn|đồ ăn|cơm|món ngon)(\s+(đó|ăn|đi|ngon))?$/.test(t) && polite) return { kind: 'cook', title: 'Nấu món ngon', topic: 'món ngon', short: false, open: true };
