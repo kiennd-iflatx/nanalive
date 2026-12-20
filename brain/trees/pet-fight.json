@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "name": "pet-fight",
+  "desc": "(owner 20/12) Chó mèo cãi nhau (hoạt hình: đám khói, sao, BỐP!): Nana chạy tới can. 2-3 lần/ngày, không lúc ngủ, không lúc đang trả lời chat (live/pets.js).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "pet-fight",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Can chó mèo cãi nhau",
+          "cam": "WIDE",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "fight.stop"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_stop_fight",
+          "sec": 12,
+          "secMax": 14
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "fight.after"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

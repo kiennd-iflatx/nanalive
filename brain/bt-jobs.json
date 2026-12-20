@@ -1134,6 +1134,35 @@
       ],
       "w": 0.1,
       "fallback": true
+    },
+    {
+      "id": "dog-ride",
+      "tree": "dog-ride",
+      "title": "Cưỡi chó chạy vòng vòng",
+      "hours": [
+        8,
+        18.5
+      ],
+      "w": 1,
+      "urgent": true,
+      "outdoor": true,
+      "noRain": true,
+      "minMin": 2,
+      "gapMin": 120
+    },
+    {
+      "id": "pet-fight",
+      "tree": "pet-fight",
+      "title": "Can chó mèo cãi nhau",
+      "hours": [
+        7,
+        21.5
+      ],
+      "w": 1,
+      "urgent": true,
+      "noRain": true,
+      "minMin": 1,
+      "gapMin": 90
     }
   ]
 }

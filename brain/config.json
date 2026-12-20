@@ -217,7 +217,7 @@
     "life_reap",
     "life_bundle_wheat", "life_chop", "life_peel", "life_rinse", "life_wash_dishes", "life_taste", "life_serve", "life_carry_tray", "life_wipe", "life_water_dipper", "life_sweep_in", "life_fold", "life_hang_laundry", "life_stoke", "life_blow_fire", "life_fish_wait", "life_fish_bait", "life_fish_reel", "life_fish_cast", "life_hum",
     "life_swing", "life_carousel", "life_seesaw", "life_rock_chair", "life_telescope", "life_treehouse",
-    "life_carry_rod", "life_milk_cow", "life_feed_sheep", "life_pat_sheep"
+    "life_carry_rod", "life_milk_cow", "life_feed_sheep", "life_pat_sheep", "life_ride_dog", "life_scold_dog", "life_stop_fight"
   ],
   "postures": [
     "sit_chair",

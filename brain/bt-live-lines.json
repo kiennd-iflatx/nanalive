@@ -304,5 +304,17 @@
   ],
   "prompt.walk": [
     "Nana nên ghé đâu tiếp: ao vịt hay cối xay gió?"
+  ],
+  "dogride.ack": [
+    "Cưỡi cún hả? Để Nana gọi bé cún nha!",
+    "Ok nè {who}, Nana cưỡi cún một vòng liền!",
+    "{who} muốn xem cưỡi cún hả, chờ Nana chút nha.",
+    "Được luôn {who}, cún ơi lại đây nào!"
+  ],
+  "dogride.later": [
+    "Cún vừa chạy xong, mệt rồi, lát nữa nha {who}.",
+    "Để cún nghỉ chút đã nha {who}.",
+    "Bé cún đang thở phì phò, chờ tí nha {who}.",
+    "Hôm nay cún chạy nhiều rồi, mai cưỡi tiếp nha {who}."
   ]
 }

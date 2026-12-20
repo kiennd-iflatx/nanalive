@@ -1,0 +1,117 @@
+{
+  "version": "1.0.0",
+  "name": "dog-ride",
+  "desc": "(owner 20/12) Cưỡi chó chạy vòng vòng: tới chỗ bé cún, leo lên lưng, nó chạy vòng sân 30-60 s (mỗi Act cưỡi tiếp), mệt nằm bẹt thở phì phò, Nana xuống chống nạnh mắng yêu; cún dậy sau ~20 s (app body-v2.js).",
+  "group": [
+    "Nana"
+  ],
+  "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "dog-ride",
+    "args": {},
+    "input": [],
+    "output": [],
+    "children": [
+      {
+        "id": "2",
+        "name": "Activity",
+        "desc": "",
+        "args": {
+          "text": "Cưỡi chó chạy vòng vòng",
+          "cam": "FOLLOW",
+          "mood": "happy"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "3",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "dogride.start"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "4",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_ride_dog",
+          "sec": 14,
+          "secMax": 15
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "5",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_ride_dog",
+          "sec": 10,
+          "secMax": 15
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "6",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_ride_dog",
+          "sec": 10,
+          "secMax": 15
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "7",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "dogride.scold"
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "8",
+        "name": "Act",
+        "desc": "",
+        "args": {
+          "name": "life_scold_dog",
+          "sec": 8,
+          "secMax": 10
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      },
+      {
+        "id": "9",
+        "name": "Say",
+        "desc": "",
+        "args": {
+          "key": "dogride.after",
+          "chance": 0.6
+        },
+        "input": [],
+        "output": [],
+        "children": []
+      }
+    ]
+  }
+}

@@ -1123,6 +1123,27 @@
             }
           }
         ]
+      },
+      {
+        "id": "pets",
+        "q": "Nana chơi gì với bé cún: {A} hay {B}?",
+        "qEn": "What should Nana do with the pup: {A} or {B}?",
+        "hours": [
+          9,
+          17.5
+        ],
+        "options": [
+          {
+            "label": "cưỡi chó chạy vòng vòng",
+            "labelEn": "ride the dog round the yard",
+            "job": "dog-ride"
+          },
+          {
+            "label": "dắt cún đi dạo",
+            "labelEn": "a walk with the pup",
+            "job": "walk"
+          }
+        ]
       }
     ],
     "pace": {
@@ -1507,5 +1528,55 @@
     "quietMin": 25,
     "everyMin": 75,
     "ownChance": 0.6
+  },
+  "pets": {
+    "_doc": "(owner 20/12) live/pets.js. ride: her own dog ride ownPerDay [min,max] a live day when happy (mood joy >= joy), hours, gapMin; a viewer asks (ask phrases, plain words; notIf) -> as soon as her hands are free (waitMin), askGapMin between viewer rides, askPerDay at most. fight: the cat-and-dog squabble perDay [min,max] at random hours, never while she sleeps or within quietSec of a chat line; records.inc('catDogFights').",
+    "ride": {
+      "ownPerDay": [
+        1,
+        2
+      ],
+      "joy": 0.62,
+      "hours": [
+        8.5,
+        18
+      ],
+      "gapMin": 150,
+      "askGapMin": 20,
+      "askPerDay": 4,
+      "waitMin": 8,
+      "ask": [
+        "cuoi cho",
+        "cuoi cun",
+        "cuoi chu cho",
+        "cuoi con cho",
+        "cuoi be cun",
+        "cuoi shiba",
+        "ride the dog",
+        "ride your dog",
+        "ride the puppy",
+        "ride the pup",
+        "dog ride",
+        "doggy ride",
+        "ride a dog"
+      ],
+      "notIf": [
+        "khong cuoi",
+        "dung cuoi",
+        "dont ride",
+        "don t ride"
+      ]
+    },
+    "fight": {
+      "perDay": [
+        2,
+        3
+      ],
+      "hours": [
+        8,
+        21
+      ],
+      "quietSec": 60
+    }
   }
 }

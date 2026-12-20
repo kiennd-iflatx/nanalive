@@ -17,6 +17,7 @@ import { Viewers } from './viewers.js';
 import { Picks } from './picks.js';
 import { Diary } from './diary.js';
 import { Records } from './records.js';
+import { Pets } from './pets.js';
 import { Flavours } from './flavour.js';
 import { Outfit } from './outfit.js';
 import { Prompts } from './prompts.js';
@@ -44,6 +45,7 @@ export class Live {
     this.viewers = new Viewers(this);
     this.picks = new Picks(this);
     this.records = new Records(this); // (owner 20/12: the running records; other features call live.records.inc(id))
+    this.pets = new Pets(this); // (owner 20/12: the dog ride and the cat-and-dog squabble)
     this.diary = new Diary(this);     // (owner 20/12: the diary read aloud before the bedtime story)
     this.flavours = new Flavours(this); // (lively-1) the day's flavour + the weather's weights
     this.outfit = new Outfit(this);     // (lively-1) wear {hat, scarf, coat}
@@ -128,6 +130,7 @@ export class Live {
     if (this.on('polls') && this.polls.onAsk(who, text, now)) return true;
     if (this.on('study') && this.study.onChatBusy(who, now)) return true;
     if (this.on('schedule') && this.schedule.onAsk(who, text, now)) return true; // (owner 20/12: "kể chuyện đi" -> a funny story)
+    if (this.on('pets') && this.pets.onAsk(who, text, now)) return true; // (owner 20/12: "cưỡi chó đi" -> the dog ride)
     void plain;
     return false;
   }
@@ -142,6 +145,7 @@ export class Live {
     if (this.on('holidays')) this.holidays.step(now);
     if (this.on('diary')) this.diary.step(now);
     if (this.on('records')) this.records.step(now);
+    if (this.on('pets')) this.pets.step(now);
     if (this.on('flavours')) this.flavours.step(now);
     if (this.on('outfit')) this.outfit.step(now);
     if (this.on('prompts')) this.prompts.step(now);

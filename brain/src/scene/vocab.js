@@ -121,7 +121,7 @@ export const ACT_LABELS = {
   life_serve: 'Nana múc canh ra bát', life_carry_tray: 'Nana bưng khay', life_wipe: 'Nana lau bàn', life_water_dipper: 'Nana múc nước', life_fold: 'Nana gấp đồ',
   life_hang_laundry: 'Nana phơi đồ', life_stoke: 'Nana thêm củi vào bếp', life_blow_fire: 'Nana thổi lửa', life_fish_wait: 'Nana ngồi câu cá', life_fish_bait: 'Nana mắc mồi câu', life_fish_reel: 'Nana kéo cần câu', life_fish_cast: 'Nana quăng cần câu',
   life_swing: 'Nana chơi xích đu', life_carousel: 'Nana cưỡi vòng ngựa gỗ', life_seesaw: 'Nana chơi bập bênh', life_rock_chair: 'Nana đung đưa ghế bập bênh', sit_window: 'Nana ngồi bên cửa sổ', life_telescope: 'Nana ngắm qua kính thiên văn', life_treehouse: 'Nana lên nhà cây',
-  life_carry_rod: 'Nana vác cần câu', life_milk_cow: 'Nana vắt sữa bò', life_feed_sheep: 'Nana cho cừu ăn', life_pat_sheep: 'Nana vuốt lông cừu',
+  life_carry_rod: 'Nana vác cần câu', life_milk_cow: 'Nana vắt sữa bò', life_feed_sheep: 'Nana cho cừu ăn', life_pat_sheep: 'Nana vuốt lông cừu', life_ride_dog: 'Nana cưỡi chó', life_scold_dog: 'Nana mắng yêu bé cún', life_stop_fight: 'Nana can chó mèo',
   home_wake: 'Nana thức dậy', home_curtains_open: 'Nana kéo rèm ra', home_curtains_close: 'Nana kéo rèm lại', sit_chair: 'Nana ngồi nghỉ',
 };
 export const actLabel = (act) => ACT_LABELS[act] || null;
