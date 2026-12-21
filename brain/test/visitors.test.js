@@ -342,9 +342,9 @@ test('her job moves: helpers and chatters follow to the spots of her new place, 
   assert.match(by('H').spot, /^table_/); assert.match(by('C').spot, /^table_/);
 });
 
-test('the master flag: off on the live config, on in the dev profile; off = nothing changes', async () => {
+test('the master flag: on in the live config (owner 21/12) and the dev profile; off = nothing changes', async () => {
   const { loadConfig } = await import('../src/config.js');
-  assert.equal(loadConfig(undefined, {}, { profile: '' }).visitors.enabled, false);
+  const live = loadConfig(undefined, {}, { profile: '' }); assert.equal(live.visitors.enabled, true); assert.equal(live.visitors.max, 100); assert.equal(live.intent.mode, 'on');
   const dev = loadConfig(undefined, {}, { profile: 'dev' }).visitors;
   assert.equal(dev.enabled, true); assert.equal(dev.max, 100); assert.equal(dev.stayMin, 10);
   const sim = makeSim({ layer: 'bt', start: START, cfgOverrides: { live: { enabled: true } } });

@@ -53,7 +53,7 @@ With the intent router on (`brain.intent`), the `!` words stay code and the plai
 Safety, spam and rude lines are handled before all of this (a blocked word never reaches a command). The channel's own names never come in.
 
 ## Paste-ready text for the channel description (English; 694 characters with the visitors lines, 527 without; the limit is 900)
-Marked lines must wait until visitors are on: copy them in the day it is switched on.
+(Visitors are on in the live since 21/12: every line works.)
 
 ```
 Welcome to Nana's cozy farm, a live that never closes! 🌾
@@ -65,10 +65,7 @@ Just chat and Nana answers. You can ask her things:
 • what to cook, fish, garden, or "poll" for a chat vote
 • when a poll runs, type A, B, C or D
 Show your country: type !flag vn, !flag japan, !flag brazil or a flag emoji. !flag off removes it.
-[WAIT FOR VISITORS: delete this block until then]
 When you chat you walk into her yard as a little person with your name:
 !hug  !highfive  !wave  !holdhands  !piggyback  !dance  !help (lend a hand)  !leave (walk out)
-[END]
 Nana sleeps at night and loves a good morning. Be kind, have fun! 💛
 ```
-The two marker lines (`[WAIT…]`, `[END]`) are not part of the text: delete them.
