@@ -29,6 +29,15 @@ npm run song:add -- "/đường/dẫn/bai.mp3" --title "Tên bài" --themes love
 - Tạm cất một bài: `"off": true` trong `info.json`. Brain tự thấy bài mới sau tối đa 1 phút.
 - Lời bài hát không có tên khách: Nana nói tên trước khi hát, và tên hiện trên màn hình.
 
+## Kho bài và lời mời
+Nana chỉ biết những bài có trong `music/songs/`: tên, chủ đề, tâm trạng, tiếng đọc từ `info.json`. Không ghi vào trí nhớ hay persona; thêm một thư mục là tối đa 1 phút sau Nana biết. "Tên bài (A)" và "Tên bài (B)" tính là một bài (hộp hát thử trên TEST vẫn hiện đủ hai).
+- **Có bài hợp** (chủ đề, tiếng, tên bài): hát như trước.
+- **Chưa có** (chủ đề, thể loại, tiếng, tên bài, bài của ca sĩ khác; hoặc khách không nói gì thêm mà kho chưa có bài tiếng của họ): Nana nói thật là đang tập, mới được mấy bài, nêu bài gần nhất và HỎI có muốn nghe không. Chưa hát gì.
+- Lời mời riêng cho từng khách, giữ `offerSec` (90 giây). "có / yes / はい / 네 / oui / sí / 好" thì hát, "không / no" thì thôi, im lặng thì lời mời tự hết; từ chối hay hết giờ không mất lượt. Trả lời gọn như vậy do code hiểu, không gọi AI.
+- Router AI bật: khối `<songs>` (`show.block()`) đi cùng câu của khách trong lần gọi AI sẵn có, nằm ở phần thay đổi nên không hỏng cache. Tới 12 bài thì liệt kê; nhiều hơn thì số bài theo tiếng, theo chủ đề và 6 bài gần nhất. AI viết câu trả lời; code kiểm tên bài, sai thì dùng câu của code.
+- Router tắt hoặc lỗi: câu trong `bt-show.json` → `lines` (`missTheme missLang missOther own offer know knowLang known yes no`, Việt + Anh), và `in` (câu ngắn tiếng Nhật, Hàn, Trung, Pháp, Tây Ban Nha). Nhận ra tiếng, thể loại: `langWords`, `genres`.
+- Mã: `brain/src/bt/live/repertoire.js` (thuần), `show.js` `request → wish → propose → accept / refuse`. `/health` → `show.offered`, `show.accepted`.
+
 ## Xem thử, xuất clip dọc
 ```
 npm run song:render -- <slug> --part chorus --size 1080x1920 --clean --out clip.mp4            # clip dọc, sạch chữ
@@ -47,7 +56,7 @@ Một màn = đoạn × kiểu quay × chỗ × giờ × màu × đồ mặc × 
 - Thêm một kiểu, mở màn, màu hay chỗ = thêm một dòng trong file đó. Chỗ mới: chạy thêm `node scripts/song/tufts.mjs` (đọc các bụi cỏ quanh chỗ đó, để ống kính không chui vào cỏ).
 
 ## Một màn diễn ra thế nào
-khách xin → (chưa nói về gì: Nana hỏi một lần, chờ tối đa 60 s) → viết bài ở bàn, bảng góc trái đếm ngược → đi tới chỗ hát, khách và chó mèo tới → lời mở đầu → hát → cảm ơn → quay lại việc đang làm.
+khách xin → (chưa có bài hợp: nói thật và mời bài gần nhất, chờ khách gật) → (chưa nói về gì: Nana hỏi một lần, chờ tối đa 60 s) → viết bài ở bàn, bảng góc trái đếm ngược → đi tới chỗ hát, khách và chó mèo tới → lời mở đầu → hát → cảm ơn → quay lại việc đang làm.
 Khi hát: nhạc nền và tiếng cảnh nhỏ lại, chat để dành trả lời sau (không gọi AI), bình chọn và chuyện bất ngờ chờ. Lời kêu cứu của khách: dừng hát ngay. Người xin gõ "stop" / "dừng hát": dừng.
 Mỗi bước có giờ hết hạn; hỏng ở đâu cũng về một lối ra (`end()`): máy quay, nhạc, quần áo, khách, đèn trở lại như cũ.
 Theo dõi: `/health` → `show {state, today, queue, library, shows, dropped, hearts, last}`; log `song show: …`, và trên trang `[song] …`.
