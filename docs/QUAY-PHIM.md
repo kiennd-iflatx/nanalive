@@ -1,0 +1,68 @@
+# Film handbook (read THIS, do not search the code)
+Everything a worker needs to film a scene. Nothing else has to be read. A scene is data; the kit (`scripts/film/`) does distance of the lens, walking, captions, sound, and says in words what is wrong with a picture.
+
+## Make a scene
+```
+node scripts/film/shoot.mjs scene.mjs look  --n 1      # 2 small pictures a shot in one sheet + "LOOK AT: …" (about 15 s)
+node scripts/film/shoot.mjs scene.mjs look --shots 3,4  # only these
+node scripts/film/shoot.mjs scene.mjs video --n 1      # mp4 1920x1080 with sound (about 3.5 s a second of film); run it in the background when over 25 s of film
+   --tall: 1080x1920 (Shorts)   --n 0..9: your lane, one Chrome a lane   --out dir
+```
+Order of work: write all shots -> `look` -> fix the words of LOOK AT first, then what the sheet shows -> `look --shots` of what changed -> `video` once. Look at sheets only, never at single frames, unless a face must be judged.
+
+## The scene file
+```js
+import { props } from './cast.mjs';
+export default { id: 'p1', hour: 9.5, weather: 'clear' /* rain, snow */, props,
+  music: [{ file: 'busy-little-hands-a', shot: 0, to: 4, from: 0, gain: .35, stop: .4 }],   // from shot 0 to the end of shot 4; stop: the record is braked at its end (s)
+  start: { nana: { at: [2.6, 7], h: 0, face: 'smile' }, dog: { at: [3.6, 7.2], face: 'happy', wag: 1 } },
+  shots: [ { d: 2.4, cam: { on: ['nana','dog'], size: 'full' }, do: { nana: { go: [4.6, 8] }, dog: [{ to: 'nana' }, { t: 1.2, face: 'puzzled', jump: .3 }] }, say: 'good boy?', sfx: [[.2, 'pop', .4]], puff: [[.5, 'dog', 14]] } ] };
+```
+**Actors keep their state from shot to shot.** Who is not in `start`/`do` is not there; `off: true` sends one away.
+
+### do: { actor: change | [changes with t] } (t: seconds into the shot)
+| key | meaning |
+|---|---|
+| `at: [x, z]` or `[x, z, y]` | stands there at once (cuts allow it). `h`: where it looks, degrees: **0 = to the lens (south), 90 = right of the picture, -90 = left, 180 = to the house** |
+| `go: [x, z]`, `run: true`, `v`, `sec`, `h` | walks there (turns by itself, legs move); `h`: how it stands at the end; `back: true` backwards |
+| `to: 'dog'` / `[x,z]` / `'lens'` | turns to it. `look: 'lens' / 'nana' / [x,z,y] / null` : eyes and head only (dog, cat) |
+| `face`, `pose`, `clip`, `bones` | see the lists |
+| `add: { hz: .4 }` | dog, cat: on top of the pose: `hx` head down(+)/up(-), `hy` turn, `hz` tilt, `nx` neck, `ez` ears, `lu` lids shut 0..1, `br` brows, `jaw` (total with the face **never over .5**: the jaw falls off), `y`, `pitch`, `roll` |
+| `wag`, `jump: .3`, `shake: .4`, `bump: -3`, `tumble: 8`, `spin: 6` | tail; one hop (m); trembles (s); squash; rolls over / turns (rad/s) |
+| `on: ['nana', up, side, forward]` | a thing or a pet carried: metres from her feet (in her hands: `['nana', .75, 0, .38]`; on her head: 1.5; a sign beside the sheep: `['sheep', 0, .55, .2]`; a hat on the dog: `['dog', .66]`) |
+| `rx ry rz`, `scale`, `y`, `off` | lean, size, height, away |
+| nana: `wear: 'chef_hat'`, `hat: false`; cow: `hat: true`, `cow: { lid 0..1, moo 0..1, brow -1..1, tongue 0..1, px, py }`; any yard animal: `headRot: [x,y,z]` degrees | |
+
+### cam: { on, size, … } (kept when a shot has none; the lens stands still unless told)
+`on`: an actor, a list, or a spot `[x, z, y, height]`. `size`: face, close, mid, full, wide, far. `yaw`: degrees round it (0 = from the south, the house behind; 40 = from the right; `rel: true`: from where it looks). `pitch` 6 (up to 60 = from above; -5 = from below). `push: .8` in, `1.2` out. `arc: 20` round. `follow: true` with somebody who moves. `shake: .05` (`shakeFade`). `fov` 34. `d` its own distance, `dy`, `dx`.
+Who walks across shows a cheek, not a face: `yaw: 40` towards the side they go to, or let them stop and `to: 'lens'`.
+
+### the rest of a shot
+`say: 'text'` or `[[t, 'text', { big: true, col, until }]]`: short simple English, 1–5 words. `big`: yellow shout at the top. `sfx: [[t, name, gain .2–.9, speed, pan]]`. `puff: [[t, actor | [x,z,y], how many, { cols, speed, up, size }]]`. `flash: t`. `js`: a line run every frame (S, q seconds, u 0..1) only for what the kit cannot do.
+
+## Lists
+- **dog, cat poses:** stand sit lie sleep flop bow stretch scratch petted eat crouch leap fall splay · dog growl · cat arch lick push side
+- **dog, cat faces:** neutral happy astonished sulky sideeye sleepy closed blep squint pant cross dizzy puzzled · cat **judge**
+- **nana faces:** neutral smile happy laugh think surprised sad sleepy focus wink talk love angry scared shy hum
+- **nana poses (stiff, for stunts):** stand ride scream fly star bed. Own: `bones: { Arm: [x,y,z], ForeArm, UpLeg, Leg, Spine, Head }` degrees, both sides (LeftArm… for one); arm up in front: `[-90,0,0]`, over the head `[-165,0,22]`, wide `[0,0,90]`
+- **nana clips (alive, prefer them):** idle walk jog walk_carry sit_chair sit_floor sit_edge kneel squat sleep sleep_side stir cook_toss chop knead sweep water sniff show_off nod shake_head write read knit drink_tea sit_tea sit_rock scold_hips stop_fight look_scope wave clap laugh think stretch yawn look_around dance dance_disco cheer sulk shock cover_face bow point wish hold_front carry_front taste run_cover fish peel serve carry_tray dance_twirl
+- **yard:** cow · pig pig2 · sheep sheep2 · duck duck2 · hen1…hen8 · rabbit. Heights m: nana 1.66, cow 1.5, sheep 1.1, pig .85, dog .7, cat .64, hen .6, duck .55. They have no faces (the cow has): they act with `headRot`, `jump`, `shake`, turning, signs.
+- **things:** `props: { bread: { parts: [[colour, x, y, z, w, h, d, rx, ry, rz]…], tall }, s1: { sign: 'GUILTY', w, h } }` (metres, y up from its foot; shared ones: the film's `cast.mjs`)
+- **sounds:** achoo bark boing bonk box_roll charge cheer clang clap clatter cluck crunch dizzy dook error giggle grumble grunt gust ha heartbeat heavy_thud honk horn howl kazoo meow mock moo baa oink pop poof quack sad_trombone shutter slap slip smack snore splash squeak success sweep thud tick trumpet tummy twinkle whistle whoosh yuck zoom · made: BOOM DUN INHALE WIND FALL CRICKET SCRATCH (record stops) THUNDER RAIN8 PURR3 SCREAM GALLOP1.5 SCREECH TICK2
+- **music (`-a` or `-b`):** funny busy-little-hands teapot-polka rooster-jig market-day-musette kitchen-waltz whistle-and-ukulele · sly accordion-lane · warm porch-swing-piano barn-lullaby bread-in-the-oven little-garden-waltz · morning new-day-rising ukulele-breakfast · night quiet-moon-waltz
+
+## Places [x, z]
+Before the porch (the stage of most scenes): x -1…6, z 6…9.5, house behind; the grass there is mown for the lens. Porch floor z 0.3…2: rocker `[2.4, 1.03]` (sit_rock, sit_tea), little table `[1.5, 1.3]` (top .38 m), bench `[-2.8, 1.1]`. Well `[6.2, 5]`. Pond `[10, 13.8]`, its bank z 12.2. Vegetable beds x -10.6…-8, z 5…10. Scarecrow `[-9.3, 12.4]`. Coop `[11, 8.6]`. Shed `[-12.6, -6.6]`. Swing tree `[-8.6, -11]`. Gate `[0, 16]`. Indoors (lens inside too, `hour: 21` for lamps): dining table `[-3, -3]`, stove `[-4.2, -6.6]`, armchair `[2.6, -2.5]`, bed `[4.7, -6.6]` (top .35), window seat `[3.9, -.5]`.
+
+## What makes it good
+1. First picture = something already happening. No greeting.
+2. One idea a shot. Joke shots 0.8–2 s, a look at the lens 1–1.5 s, a sad or warm shot may be 3 s.
+3. **Before the punch line everything stops:** music off (`stop`), half a second of nothing, then the sound.
+4. After a big thing: the cat, looking at the lens.
+5. The eye goes to what moves: one thing moves, the others hold (`still: true`).
+6. Never two shots running with the same `on` and `size`. Change by at least two sizes, or 30 degrees.
+7. Everybody in the picture does something small: a look, a tilt, a blink.
+8. It must be understood without sound and without reading.
+
+## Known traps
+Jaw over .5 falls to the chest · an actor `on` something moves with it, take it `off` or give `at` to free it · Nana's back is dull: show her face or her hands · two in one another is told in LOOK AT, except on purpose · signs hide small animals: put them beside, not before · captions over a face: use `big` only on size mid or wider · kill only your own pids · always mute (the tool does it).
