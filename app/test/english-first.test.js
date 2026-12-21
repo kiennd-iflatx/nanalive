@@ -3,6 +3,7 @@
 // on the screen after a (re)connect: the real brain (fast-forward sim) drives the real panels.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pair, setLangMode, setSubLang, setPair, T } from '../src/ui-kit.js';
 import { infoLines, createInfoStrip } from '../src/ui-info.js';
 import { createPollPanel } from '../src/ui-poll.js';
@@ -68,7 +69,8 @@ test('no English: the Vietnamese is never the big line (pair, subtitle, strip, p
   world.page.hide();
 });
 
-test('ui-text.json: every fixed word has English and Vietnamese', () => {
+test('ui-text.json: every fixed word has English and Vietnamese; the squabble\'s pop words are English', () => {
+  const src = readFileSync(new URL('../src/pet-show.js', import.meta.url), 'utf8'); noViBig([/POP_WORDS = (\[.*?\])/.exec(src)[1]], 'pop words'); // (the file itself needs a GPU page)
   const walk = (o, at) => { if (o && typeof o === 'object') { if ('vi' in o || 'en' in o) { assert.ok(o.vi && o.en && !VI.test(o.en), at); return; } for (const [k, v] of Object.entries(o)) if (!k.startsWith('_')) walk(v, `${at}.${k}`); } };
   walk(T, 'ui-text');
 });
