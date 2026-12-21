@@ -28,7 +28,7 @@ import { realMinUntil, phaseOf, phaseEnd, clockHourAt, hoursOfRealMin, getClockM
 import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
 import { Director, oddAsk } from './director.js';
-import { liveThings, thingAsk } from './things.js';
+import { liveThings, thingAsk, goAsk } from './things.js';
 import { Wear, performAsk, onPerformAsk, promiseOf, PERFORM_LINES, danceName, itemName } from './perform.js'; // (owner 20/12: her wardrobe, dances, pets as skills)
 import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
@@ -737,6 +737,8 @@ export class BtLayer {
     // (brain-decide, the home's things) "đi xích đu đi", "chơi vòng ngựa nha": the thing's own skill
     const th = !this.b.safety.hasPersonalData(text) && !parseRequest(text) && thingAsk(text); // (a cooking ask etc.: its own job)
     if (th && this.director.onThing(rec, th, now)) { this.b.inbox.ack([rec.seq]); this.journal(now, { kind: 'chat_thing', who, what: th.kinds[0] }); return; }
+    const go = !th && !this.b.safety.hasPersonalData(text) && goAsk(text); // ("ra vườn đi", "vào nhà đi": places.js GO_PLACES)
+    if (go && this.director.onPlace(rec, go, now)) { this.b.inbox.ack([rec.seq]); this.journal(now, { kind: 'chat_go', who, what: go }); return; }
     if (u?.kind === 'cant' && oddAsk(text, null) && this.director.onAsk(rec, null, now, () => this.onUnderstood(rec, u, now))) { this.b.inbox.ack([rec.seq]); return; }
     // (D, owner 20/12) a quiet room: every line the code would answer with a canned line goes to the reply model with the
     // thread instead (her face at once); a crowded room keeps the quick code lines
@@ -1362,7 +1364,7 @@ export class BtLayer {
   requestFits(e) {
     const h = this.hour();
     if (e.needsThings && !liveThings(this).some((t) => t.acts.length)) return false;
-    if (e.outdoor && this.raining()) return false;
+    if (e.outdoor && !e.rainGear && this.raining()) return false; // (rainGear: the job is made for the rain, in her raincoat)
     const entries = this.jobs.filter((x) => x.tree === e.tree);
     if (entries.some((x) => inHours(h, [(x.hours[0] - 1 + 24) % 24, x.hours[1]]))) return true;
     // (interaction-first) awake all night but her half hour of sleep: by day most things, at night the indoor ones

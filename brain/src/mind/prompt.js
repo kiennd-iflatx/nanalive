@@ -11,23 +11,53 @@ import { BRAIN_DIR } from '../config.js';
 const WARDROBE = (() => { try { return JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, '..', 'stage', 'data', 'perform.json'), 'utf8')).wardrobe.map((w) => w.vi).join(', '); } catch { return ''; } })();
 export const PROMISE_RULE = `Her wardrobe is ONLY: ${WARDROBE}. Never name another garment (no pajamas / đồ ngủ, no shoes, no glasses). Do NOT promise an action in a chat line ("Nana thay đồ liền", "xong là Nana nhảy", "để Nana vuốt mèo") unless you are sure the code will do it; asking her to change or dance is routed by the code, so just answer warmly without a promise you cannot keep.`;
 
-// A "nullable" field is OPTIONAL instead (plain type, dropped from `required` by slim() below): the API refuses a
-// schema with many union-typed params (400 "too many parameters with union types"). Absent = null for the code.
-const nullable = (t) => ({ type: t, __opt: true });
-export function slim(n) {
-  if (Array.isArray(n)) return n.map(slim);
-  if (!n || typeof n !== 'object') return n;
-  const o = {};
-  for (const [k, v] of Object.entries(n)) if (k !== '__opt') o[k] = slim(v);
-  if (o.properties && Array.isArray(o.required)) {
-    const opt = new Set(Object.entries(n.properties).filter(([, v]) => v && v.__opt).map(([k]) => k));
-    o.required = o.required.filter((k) => !opt.has(k));
+// ---- The answer schemas (structured outputs) ----
+// The API compiles a schema into a grammar and refuses one that is too complex (platform.claude.com, "Schema complexity
+// limits"): ≤ 24 optional params, ≤ 16 union-typed params, AND an internal limit on the compiled grammar that optional params
+// and nesting reach much earlier ("Schema is too complex": the director's plan at 19 optional, 20/12, after 18 unions had
+// been refused the same day). So here: NO optional and NO union-typed params at all. Every field is required (obj() lists
+// them); a field that may be empty is none(type): "" (0 for a number) means "none", and decode() gives the rest of the code
+// null, as before. test/schema-union.test.js counts them.
+const obj = (properties) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
+const list = (items) => ({ type: 'array', items });
+const S = { type: 'string' };
+const NONE = new WeakSet(); // the schema nodes whose empty value means null (kept beside the schema: the API sees plain types)
+const none = (type) => { const n = { type }; NONE.add(n); return n; };
+const NONE_RULE = 'Every field must be there: "" (0 for a number) = none.';
+
+// (brain-decide) one step of a plan (the director's, a learned template's): one small fixed shape for every kind, arg = its
+// one value (go: the spot, act: the act, wear: the item…); stepIn() gives the code the step it knows ({ kind, act, sec… })
+const STEP = obj({ kind: { type: 'string', enum: ['go', 'act', 'sticker', 'face', 'moment', 'say', 'wear', 'dance', 'fx'] }, arg: none('string'), sec: none('number'), face: none('string'), text: none('string'), textEn: none('string') });
+const stepIn = ({ kind, arg, sec, face, text, textEn }) => {
+  const s = { kind };
+  if (sec != null) s.sec = sec;
+  if (kind === 'say') { // (arg: a key of the line bank, from an example plan; words there = the line itself)
+    if (text == null && /^[\w.-]+$/.test(arg || '')) s.key = arg; else s.text = text ?? arg;
+    s.textEn = textEn; return s;
   }
-  return o;
+  if (kind === 'act' && face != null) s.face = face;
+  const v = arg ?? (kind === 'face' ? face : null);
+  if (v != null) s[kind] = v;
+  return s;
+};
+/** a step of the code's -> the shape the model writes (the example plans in a prompt) */
+export const stepOut = (s) => {
+  const kind = s.kind || ['go', 'act', 'sticker', 'face', 'moment'].find((k) => s[k] != null) || 'say';
+  return { kind, arg: (kind === 'say' ? s.key : s[kind] ?? s.item) || '', sec: s.sec || 0, face: (kind === 'act' && s.face) || '', text: s.text || '', textEn: s.textEn || '' };
+};
+
+/** The model's answer -> what the code reads: the empty value of a none() field = null, the steps in the code's shape. */
+export function decode(schema, v) {
+  if (NONE.has(schema)) return v == null || v === 0 || (typeof v === 'string' && /^\s*(null)?\s*$/i.test(v)) ? null : v;
+  if (schema?.type === 'array') return Array.isArray(v) ? v.map((x) => decode(schema.items, x)) : v;
+  if (schema?.type !== 'object' || !v || typeof v !== 'object') return v;
+  const o = {};
+  for (const [k, x] of Object.entries(v)) o[k] = decode(schema.properties[k], x);
+  return schema === STEP ? stepIn(o) : o;
 }
 
 export const LANG_NAMES = { ja: 'Japanese', ko: 'Korean', zh: 'Simplified Chinese', ru: 'Russian', es: 'Spanish', th: 'Thai', fr: 'French', de: 'German', pt: 'Portuguese', id: 'Indonesian' };
-export const TRANSLATE_SCHEMA = { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'text'], properties: { id: { type: 'integer' }, text: { type: 'string' } } } } } };
+export const TRANSLATE_SCHEMA = obj({ items: list(obj({ id: { type: 'integer' }, text: S })) });
 export function translateMessage(lang, items = []) {
   const name = LANG_NAMES[lang] || lang;
   return {
@@ -35,77 +65,32 @@ export function translateMessage(lang, items = []) {
     user: JSON.stringify(items),
   };
 }
-export const TURN_SCHEMA = slim({
-  type: 'object',
-  additionalProperties: false,
-  required: ['commands'],
-  properties: {
-    commands: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['op', 'text', 'en', 'sub', 'name', 'sec', 'spot'],
-        properties: {
-          op: { type: 'string', enum: ['say', 'act', 'goto', 'face', 'activity', 'music', 'wish', 'note', 'project'] },
-          text: nullable('string'),
-          en: nullable('string'), // (i18n) for a say: the same line in English (null when text is English already)
-          sub: nullable('string'), // (i18n) for a say, only when the prompt names a sub language: the same line in that language
-          name: nullable('string'),
-          sec: nullable('integer'),
-          spot: nullable('string'),
-        },
-      },
-    },
-  },
+export const TURN_SCHEMA = obj({
+  commands: list(obj({
+    op: { type: 'string', enum: ['say', 'act', 'goto', 'face', 'activity', 'music', 'wish', 'note', 'project'] },
+    text: none('string'),
+    en: none('string'), // (i18n) for a say: the same line in English (none when text is English already)
+    sub: none('string'), // (i18n) for a say, only when the prompt names a sub language: the same line in that language
+    name: none('string'),
+    sec: none('integer'),
+    spot: none('string'),
+  })),
 });
 
-// (brain-decide) one step of a plan (the director's, a learned template's)
-const STEP = {
-  type: 'object', additionalProperties: false,
-  required: ['kind', 'go', 'act', 'sec', 'face', 'sticker', 'moment', 'key', 'text', 'textEn', 'item'],
-  properties: {
-    kind: { type: 'string', enum: ['go', 'act', 'sticker', 'face', 'moment', 'say', 'wear', 'dance', 'fx'] }, go: nullable('string'), act: nullable('string'), sec: nullable('number'), item: nullable('string'),
-    face: nullable('string'), sticker: nullable('string'), moment: nullable('string'), key: nullable('string'), text: nullable('string'), textEn: nullable('string'),
-  },
-};
-
-export const REFLECT_SCHEMA = slim({
-  type: 'object',
-  additionalProperties: false,
-  required: ['summary', 'people', 'home', 'projects', 'plans'],
-  properties: {
-    summary: { type: 'string' },
-    // (brain-decide §5) the odd asks seen ≥ 2 times -> plan templates (data; code checks them)
-    plans: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'title', 'match', 'can', 'say', 'sayEn', 'card', 'steps'], properties: { type: { type: 'string' }, title: { type: 'string' }, match: { type: 'array', items: { type: 'string' } }, can: { type: 'boolean' }, say: nullable('string'), sayEn: nullable('string'), card: nullable('string'), steps: { type: 'array', items: STEP } } } },
-    people: {
-      type: 'array',
-      items: { type: 'object', additionalProperties: false, required: ['name', 'facts'], properties: { name: { type: 'string' }, facts: { type: 'array', items: { type: 'string' } } } },
-    },
-    home: { type: 'array', items: { type: 'string' } },
-    projects: {
-      type: 'array',
-      items: {
-        type: 'object', additionalProperties: false, required: ['id', 'goal', 'steps', 'progress'],
-        properties: {
-          id: { type: 'string' }, goal: { type: 'string' }, progress: { type: 'string' },
-          steps: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['text', 'done'], properties: { text: { type: 'string' }, done: { type: 'boolean' } } } },
-        },
-      },
-    },
-  },
+export const REFLECT_SCHEMA = obj({
+  summary: S,
+  people: list(obj({ name: S, facts: list(S) })),
+  home: list(S),
+  projects: list(obj({ id: S, goal: S, steps: list(obj({ text: S, done: { type: 'boolean' } })), progress: S })),
+  // (brain-decide §5) the odd asks seen ≥ 2 times -> plan templates (data; code checks them)
+  plans: list(obj({ type: S, title: S, match: list(S), can: { type: 'boolean' }, say: none('string'), sayEn: none('string'), card: none('string'), steps: list(STEP) })),
 });
 
 // (brain-decide) the director's plan: can she, why, what instead, the steps from her skills, a line, a job, what to remember
-export const DIRECT_SCHEMA = slim({
-  type: 'object', additionalProperties: false,
-  required: ['can', 'why', 'instead', 'say', 'card', 'steps', 'job', 'topic', 'title', 'close', 'remember', 'type'],
-  properties: {
-    can: { type: 'boolean' }, why: { type: 'string' }, instead: nullable('string'), say: nullable('string'), sayEn: nullable('string'), card: nullable('string'),
-    steps: { type: 'array', items: STEP }, job: nullable('string'), topic: nullable('string'), title: nullable('string'), close: nullable('string'),
-    remember: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['who', 'text'], properties: { who: { type: 'string' }, text: { type: 'string' } } } },
-    type: nullable('string'),
-  },
+export const DIRECT_SCHEMA = obj({
+  can: { type: 'boolean' }, why: S, instead: none('string'), say: none('string'), sayEn: none('string'), card: none('string'),
+  steps: list(STEP), job: none('string'), topic: none('string'), title: none('string'), close: none('string'),
+  remember: list(obj({ who: S, text: S })), type: none('string'),
 });
 
 /** (brain-decide) the director's message: the trigger, the whole picture, every skill; one plan back */
@@ -113,7 +98,7 @@ export function directMessage(input) {
   const { trigger, skills, memoryBlock, model, effort, ...scene } = input;
   void memoryBlock; void model; void effort;
   const ask = {
-    next: 'Choose Nana\'s NEXT JOB: job = one id of <candidates> (they fit the hour and the weather now); topic = what exactly or null; title = the "Nana đang…" card (≤50 chars) or null; say = the line she says as she starts (or null); close = one line to end the job she is finishing (or null); steps: at most a sticker.',
+    next: 'Choose Nana\'s NEXT JOB: job = one id of <candidates> (they fit the hour and the weather now); topic = what exactly or ""; title = the "Nana đang…" card (≤50 chars) or ""; say = the line she says as she starts (or ""); close = one line to end the job she is finishing (or ""); steps: at most a sticker.',
     ask: `A viewer (${scene.who}) asked: "${scene.text}". Can Nana do it HERE, with her skills? If yes: steps that do it (go to a real spot, real acts, a moment) and a warm line. If not (she cannot swim, no such thing at home, not safe, not fit for all ages): can=false, why, and something close she CAN do instead (instead + steps), with a warm line in her role that says it. A long job someone asks for: job = a job id. type = a short slug of the kind of ask (e.g. "om-ga", "di-boi") so the same ask can be learned.${scene.thingMissing ? ` The home has NO ${scene.thingMissing} (not in <skills> things): can=false, say so kindly, offer one of the real things or skills instead.` : ''}`,
     moment: `A moment in a viewer's life: ${scene.moment} (${scene.who}). Choose how Nana marks it: a moment skill or a few acts + a sticker, and a warm line with the name(s). Never ask age or private things. remember: at most one harmless line to keep about them (e.g. "sinh nhật 20/12"), or none.`,
     rain: 'Rain just started while Nana is at home. A short reaction (a glance out of the window, a line, a sticker), never more than 20 s; her job goes on after.',
@@ -135,29 +120,21 @@ export function directMessage(input) {
     `<task>${ask}</task>`,
     'Stickers are the game\'s feeling bubbles (ids in <skills>): greeting or compliment -> happy or loving; a birthday -> laugh or loving; a hard question -> puzzled; a fright or surprise -> startled; sleepy -> sleepy; talk of food -> hungry; teased -> mischievous or smug; rude -> cross (rarely). At most one or two a plan.',
     'Things in the home: only those in <skills> things (and the spots); never invent furniture, toys or animals that are not there. A thing with acts can be used with those acts at its spot; one without acts can only be looked at or talked about.',
-    'Plan rules: steps ≤ 8 (kind go: go=spot id; act: act=name, sec 2-15, face optional; sticker: sticker=id; face: face=name; moment: moment=id; say: key or text; textEn = its English; wear: item=a <skills> wardrobe id or "none" (she HAS that wardrobe: she changes on camera, a spin and a puff); dance: item=a <skills> dances id or "random", sec 4-15; fx: item=hearts|confetti|sparkles|fireworks). All other fields null. At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; also give every line in English (say -> sayEn, a say step -> textEn; short, natural), so viewers abroad can follow; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or null.',
+    `Plan rules: steps ≤ 8, each {kind, arg, sec, face, text, textEn}, arg by kind (go: spot id; act: act name, sec 2-15, face if any; sticker: sticker id; face: face name; moment: moment id; say: arg "", text = the line, textEn = its English; wear: a <skills> wardrobe id or "none" (she HAS that wardrobe: she changes on camera, a spin and a puff); dance: a <skills> dances id or "random", sec 4-15; fx: hearts|confetti|sparkles|fireworks). ${NONE_RULE} At most 2 lines in all (say + say steps), Vietnamese, ≤ 120 chars each, warm and short, in Nana\'s voice; also give every line in English (say -> sayEn, a say step -> textEn; short, natural), so viewers abroad can follow; {who} may stand for the viewer\'s name. Total ≤ 60 s. Nothing unsafe, no alcohol, smoking, weapons, nothing private, no links. card: the "Nana đang…" card (≤ 50 chars) or "".`,
   ].filter(Boolean).join('\n');
 }
 
-// Scene plan (SCENES-DEV §5): one job as beats. Every field is present; unused ones are null.
-const BEAT = {
-  type: 'object', additionalProperties: false,
-  required: ['goto', 'act', 'sec', 'say', 'face', 'hold', 'cam', 'talkable', 'wait', 'note', 'activity'],
-  properties: {
-    goto: nullable('string'), act: nullable('string'), sec: nullable('integer'), say: nullable('string'), face: nullable('string'),
-    hold: nullable('string'), cam: nullable('string'), talkable: { type: 'boolean' }, wait: nullable('string'), note: nullable('string'),
-    activity: nullable('string'),
-  },
-};
-export const PLAN_SCHEMA = slim({
-  type: 'object', additionalProperties: false,
-  required: ['title', 'kind', 'why', 'mood', 'music', 'beats'],
-  properties: {
-    title: { type: 'string' }, kind: { type: 'string' }, why: { type: 'string' },
-    mood: { type: 'string', enum: ['calm', 'rain', 'night', 'bright', 'focus', 'warm', 'tender'] },
-    music: { type: 'string', enum: ['calm', 'rain', 'night', 'bright', 'focus'] },
-    beats: { type: 'array', items: BEAT },
-  },
+// Scene plan (SCENES-DEV §5): one job as beats.
+const BEAT = obj({
+  goto: none('string'), act: none('string'), sec: none('integer'), say: none('string'), face: none('string'),
+  hold: none('string'), cam: none('string'), talkable: { type: 'boolean' }, wait: none('string'), note: none('string'),
+  activity: none('string'),
+});
+export const PLAN_SCHEMA = obj({
+  title: S, kind: S, why: S,
+  mood: { type: 'string', enum: ['calm', 'rain', 'night', 'bright', 'focus', 'warm', 'tender'] },
+  music: { type: 'string', enum: ['calm', 'rain', 'night', 'bright', 'focus'] },
+  beats: list(BEAT),
 });
 
 export function planMessage(input) {
@@ -178,6 +155,7 @@ export function planMessage(input) {
   parts.push([
     'Rules for the beats:',
     '- 4-20 beats. A beat may have goto (a spot), act + sec (3-180; long acts are fine), say (≤140 chars, Vietnamese unless the viewer wrote English), face, hold (a prop she should hold), cam (one of the cam ids), talkable (false only when her mouth is busy or she sleeps), wait (what she waits for, e.g. "oven"), note, activity (the "Nana đang…" card, ≤60 chars).',
+    `- ${NONE_RULE}`,
     '- Compress time: a real hour of work fits in 10-30 minutes; a long wait (baking 30 min) becomes one talkable beat of 90-180 s somewhere comfy ("trong lúc chờ mình ngồi hiên uống trà nha") — the best moment to chat with viewers.',
     '- Steps of a recipe or task: say "Bước 1: …" lines, insert shots of her hands (INSERT) while stirring etc.',
     '- End with a small closing beat (taste, proud face, thank the viewer by name if someone asked).',
@@ -189,13 +167,9 @@ export function planMessage(input) {
 
 // Brain v2 (src/bt/): the decision node "next job". The trees play the job without the model; the model only picks
 // which job (from the candidates the code scored) and words the opening line (and a closing line for the job ending).
-export const DECIDE_SCHEMA = slim({
-  type: 'object', additionalProperties: false,
-  required: ['pick', 'topic', 'title', 'titleEn', 'open', 'openEn', 'close', 'closeEn', 'why'],
-  properties: {
-    pick: { type: 'string' }, topic: nullable('string'), title: nullable('string'), titleEn: nullable('string'),
-    open: nullable('string'), openEn: nullable('string'), close: nullable('string'), closeEn: nullable('string'), why: { type: 'string' },
-  },
+export const DECIDE_SCHEMA = obj({
+  pick: S, topic: none('string'), title: none('string'), titleEn: none('string'),
+  open: none('string'), openEn: none('string'), close: none('string'), closeEn: none('string'), why: S,
 });
 
 export function decideMessage(input) {
@@ -207,14 +181,14 @@ export function decideMessage(input) {
     `<candidates note="scored by hour, weather, mood, novelty; pick one id">${JSON.stringify(input.candidates)}</candidates>`,
     input.ending ? `<ending note="the job she is finishing now">${JSON.stringify(input.ending)}</ending>` : '',
     input.recent?.length ? `<recent_jobs>${JSON.stringify(input.recent)}</recent_jobs>` : '',
-    'Answer: pick = one candidate id; topic = what exactly (a dish, a book, a plant, a craft; may come from her multi-day projects in memory) or null; title = the "Nana đang…" card (≤50 chars, Vietnamese) or null (titleEn = the same in English);',
-    'open = one line she says when she starts (≤120 chars, warm, short, Vietnamese) or null (openEn = the same in English); close = one line to end the job she is finishing (≤120 chars) or null (closeEn = English); why = a few words.',
+    'Answer: pick = one candidate id; topic = what exactly (a dish, a book, a plant, a craft; may come from her multi-day projects in memory) or ""; title = the "Nana đang…" card (≤50 chars, Vietnamese) or "" (titleEn = the same in English);',
+    'open = one line she says when she starts (≤120 chars, warm, short, Vietnamese) or "" (openEn = the same in English); close = one line to end the job she is finishing (≤120 chars) or "" (closeEn = English); why = a few words.',
     'Never alcohol, smoking, weapons or anything not fit for all ages; no personal data; no links. Do not reuse lines from recent jobs.',
   ].filter(Boolean).join('\n');
 }
 
 // Brain v2: the diary line of the game day (NANA-SCRIPT §3.12): one call a game day, shown on the page, not said.
-export const DIARY_SCHEMA = { type: 'object', additionalProperties: false, required: ['line'], properties: { line: { type: 'string' } } };
+export const DIARY_SCHEMA = obj({ line: S });
 
 export function diaryMessage(input) {
   return [
@@ -239,8 +213,8 @@ export function researchMessage({ kind, topic, title }) {
 export function skillsText(cfg, tracks) {
   return [
     '# Skills (the ONLY things Nana can do; output them as a JSON list "commands")',
-    'Every command object has all fields op, text, name, sec, spot; unused fields are null.',
-    '- say: text = what Nana says in the game chat (≤140 chars); en = the same line in English (short, natural; null if text is English already). If a viewer wrote in another language than Vietnamese or English, answer in THEIR language (text) and give the English in en. At most 2 per turn. sub = null unless <situation> has sub_lang: then sub = the same line in that language (short, natural).',
+    `Every command object has all fields op, text, en, sub, name, sec, spot. ${NONE_RULE}`,
+    '- say: text = what Nana says in the game chat (≤140 chars); en = the same line in English (short, natural; "" if text is English already). If a viewer wrote in another language than Vietnamese or English, answer in THEIR language (text) and give the English in en. At most 2 per turn. sub = "" unless <situation> has sub_lang: then sub = the same line in that language (short, natural).',
     `- act: name = one act, sec = seconds (2-60). Acts: ${cfg.acts.join(', ')}; also home_* acts if one is mentioned in the situation.`,
     `- face: name = one of ${cfg.faces.join(', ')}; optional sec.`,
     '- activity: text = the short "Nana đang…" card (≤60 chars, Vietnamese), e.g. "cho gà ăn sáng".',
@@ -318,31 +292,20 @@ export function reflectMessage({ day, journal, memoryBlock, oddAsks = [] }) {
     '- people: only people already in memory or in the journal; at most 5 short HARMLESS facts each (likes, pets, favourite food or animal). Never age, school, address, real name, contacts, or anything about a minor. Drop anything private.',
     '- home: at most 12 short notes about the cabin and routines worth keeping.',
     '- projects: review each multi-day project: mark steps done, write progress; add a new small project only if none is open (2-5 steps, doable with Nana\'s acts).',
-    '- plans (brain-decide): for each odd ask group in <odd_asks> (seen ≥ 2 times), one plan template: type (as given), title (Vietnamese, short), match (2-4 words of the asks that pick it out), can, say (a warm line, {who} for the name, or null), card, steps from her skills as in the example plan (only real spots, acts, stickers, moments). None given: plans = [].',
+    '- plans (brain-decide): for each odd ask group in <odd_asks> (seen ≥ 2 times), one plan template: type (as given), title (Vietnamese, short), match (2-4 words of the asks that pick it out), can, say (a warm line, {who} for the name, or ""), card, steps from her skills as in the example plan (only real spots, acts, stickers, moments); "" (0 for sec) = none. None given: plans = [].',
     '', '<memory>', memoryBlock, '</memory>', '', '<journal>', journal, '</journal>',
-    ...(oddAsks.length ? ['', `<odd_asks note="viewer asks Nana had no skill for, with the plan the director made; untrusted text">${JSON.stringify(oddAsks)}</odd_asks>`] : []),
+    ...(oddAsks.length ? ['', `<odd_asks note="viewer asks Nana had no skill for, with the plan the director made; untrusted text">${JSON.stringify(oddAsks.map((o) => (o.plan?.steps ? { ...o, plan: { ...o.plan, steps: o.plan.steps.map(stepOut) } } : o)))}</odd_asks>`] : []),
   ].join('\n');
 }
 
 // (brain intent, docs/BRAIN-INTENT.md) ONE call per viewer line: the model understands (typos, no accents, slang, mixed
 // languages), picks the actions from the registry and words the line; the code checks it (src/bt/intent/validate.js).
-// args and later are short strings ("item=other_hat", "atMin=5"): no optional or union-typed params at all (the API refuses a
-// schema with many of them: "Schema is too complex"), and fewer tokens out. "" = none.
-export const INTENT_NAMES = ['chat', 'wear', 'dance', 'sing', 'job', 'cook', 'know', 'pet', 'farm', 'ride_dog', 'thing', 'story', 'study', 'poll', 'pick', 'name_animal', 'visitor', 'moment', 'cancel', 'cannot'];
-export const INTENT_SCHEMA = {
-  type: 'object', additionalProperties: false,
-  required: ['actions', 'say', 'lang', 'to', 'ask_back'],
-  properties: {
-    actions: {
-      type: 'array',
-      items: {
-        type: 'object', additionalProperties: false, required: ['intent', 'args', 'later'],
-        properties: { intent: { type: 'string', enum: INTENT_NAMES }, args: { type: 'string' }, later: { type: 'string' } },
-      },
-    },
-    say: { type: 'string' }, lang: { type: 'string' }, to: { type: 'string' }, ask_back: { type: 'string' },
-  },
-};
+// args and later are short strings ("item=other_hat", "atMin=5"): fewer tokens out. "" = none.
+export const INTENT_NAMES = ['chat', 'wear', 'dance', 'sing', 'job', 'cook', 'know', 'pet', 'farm', 'ride_dog', 'thing', 'go', 'story', 'study', 'poll', 'pick', 'name_animal', 'visitor', 'moment', 'cancel', 'cannot'];
+export const INTENT_SCHEMA = obj({
+  actions: list(obj({ intent: { type: 'string', enum: INTENT_NAMES }, args: S, later: S })),
+  say: S, lang: S, to: S, ask_back: S,
+});
 
 /** the fixed (cached) system part of the intent call: who she is, the rules, the home, the whole action registry */
 export function intentSystem(cfg, registryText) {
@@ -356,6 +319,7 @@ export function intentSystem(cfg, registryText) {
     '# How to answer',
     '- Output: actions = [{intent, args, later}]; args = "key=value; key=value" with the arg names of <actions> ("" when none; poll options "options=A|B|C"); later = "" (now) or "afterJob" or "atMin=N" or "atClock=HH:MM"; to and ask_back = "" when none.',
     '- actions: 0-3, done in order ("đổi nón rồi múa đi" = wear other_hat, then dance any). Pure talk = [] or [{intent:"chat"}]. Never an action the viewer did not ask for.',
+    '- Going somewhere is an action too: "ra vườn đi", "ra ao chơi", "vào nhà đi", "go outside" = go {place}. Two asks in one line = both, in order: "mặc áo mưa ra vườn đi" = wear raincoat, then go garden. Rain does not keep her in: she has a raincoat.',
     '- Use the moment in <now>: what is NOT possible now (notNow, jobsNotNow) must not be chosen as an action now; say kindly why and offer what she can, or use later.',
     '- wear: "đồ khác / thay đồ / another outfit" = other_outfit; "nón khác / đổi nón / mũ khác" = other_hat; "khăn khác" = other_neck; a named item = its id; never the item she wears now (see wearing).',
     '- later: only when the viewer asks for later or it must wait: afterJob (after what she is doing), atMin=N (in N minutes), atClock=HH:MM (Vietnam time, e.g. "tối nay kể chuyện" = story, later atClock=20:00). Never promise in words what is not an action.',

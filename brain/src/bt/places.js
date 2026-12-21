@@ -58,6 +58,31 @@ const SAME = { rockingchair: 'rocker', windowbench: 'windowseat', window: 'windo
 const key = (k) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export const placeInfo = (kind) => PLACES[SAME[key(kind)] || key(kind)] || null;
 
+// ---------- where a viewer can send her ("ra vườn đi", "vào nhà đi", "go to the pond"): the intent action `go` ----------
+// vi / en: the name in a line. kind: the PLACES entry it is (its outdoor and roof flags); an area with no entry says it here.
+// words: how a viewer names it (plain; the old dictionary, things.js goAsk). spots: the first one the page has. acts: her small motions there. rainJob: the job (bt-jobs.json, rainGear) that IS going
+// there in the rain. The hours only shape her own picks: a viewer's ask is honoured whenever she is awake (owner 20/12).
+export const GO_PLACES = {
+  house: { words: 'nha|trong nha|inside|the house', vi: 'trong nhà', en: 'the house', indoor: true, spots: ['armchair', 'teaSouth', 'doorInside'], acts: ['sit_chair', 'life_hum', 'home_stretch'] },
+  porch: { words: 'hien|hien nha|the porch', vi: 'hiên nhà', en: 'the porch', roof: true, spots: ['porch', 'steps'], acts: ['home_look', 'home_stretch', 'life_hum'] },
+  yard: { words: 'san|ngoai san|outside|the yard', vi: 'sân', en: 'the yard', spots: ['spawn', 'yard', 'doorOutside'], acts: ['home_stretch', 'home_look', 'life_hum'], rainJob: 'rain-round' },
+  garden: { words: 'vuon|vuon rau|the garden', vi: 'vườn rau', en: 'the garden', spots: ['vegRows', 'bedCabbage', 'gardenGate'], acts: ['home_look', 'home_pick', 'home_stretch'], rainJob: 'rain-garden' },
+  pens: { words: 'chuong trai|the pens', vi: 'chuồng trại', en: 'the animal pens', kind: 'coop', spots: ['coopGate', 'coop'], acts: ['home_look', 'life_wipe', 'home_stretch'], rainJob: 'rain-round' },
+  pond: { words: 'ao|bo ao|the pond', vi: 'bờ ao', en: 'the pond', kind: 'pond', spots: ['pond'], acts: ['home_look', 'home_stretch', 'life_hum'] },
+  bridge: { vi: 'cầu gỗ', en: 'the wooden bridge', kind: 'bridge', spots: ['bridge'], acts: ['home_look', 'life_hum', 'home_stretch'] },
+  flowers: { vi: 'luống hoa', en: 'the flower bed', kind: 'sunflowers', spots: ['sunflowers', 'flowers'], acts: ['home_look', 'home_pick', 'home_stretch'] },
+  orchard: { vi: 'vườn táo', en: 'the orchard', kind: 'sheepfold', spots: ['appleTree', 'orchard'], acts: ['home_look', 'home_pick', 'life_hum'] },
+  meadow: { vi: 'đồng cỏ', en: 'the meadow', kind: 'cowfield', spots: ['meadow'], acts: ['home_look', 'home_stretch', 'life_hum'] },
+  hill: { words: 'doi|the hill', vi: 'ngọn đồi', en: 'the hill', kind: 'treehouse', spots: ['hillTop'], acts: ['home_look', 'home_stretch', 'life_hum'] },
+};
+/** out in the open: wet in the rain (the raincoat), no place to be in a thunderstorm */
+export const goOutside = (id) => { const g = GO_PLACES[id]; return !!g && !g.indoor && !g.roof && !(g.kind && !PLACES[g.kind].outdoor); };
+/** the page's spot of a place (the first one it has), or null: no such place in this home */
+export function goSpot(L, id) {
+  const known = L.vocab.knownSpots(); const { spots } = GO_PLACES[id];
+  return spots.find((s) => known.has(s) && !L.failedSpots?.has(s)) || L.spotOf(spots[0]);
+}
+
 /** The animals of the home (the game's own: homestead.json animals, in their pens; hens of the coop are the stage's, in
  *  the game's look). where: the spot she goes to; acts: what she REALLY can do there (the body plays these: life_feed_hens,
  *  life_hug_pet, home_pick, home_look, life_milk_cow, life_feed_sheep, life_pat_sheep); watch: only looks. sleeps: the hours they sleep (the game's sleepChance: from about 20:30 to 5:30). */

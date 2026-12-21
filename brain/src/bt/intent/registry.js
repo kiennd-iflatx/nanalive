@@ -12,7 +12,7 @@ import { BRAIN_DIR } from '../../config.js';
 import { PAGE, ASKS, ITEMS } from '../perform.js';
 import { THING_INFO } from '../things.js';
 import { MOMENT_KINDS } from '../moments.js';
-import { animalAsleep } from '../places.js';
+import { animalAsleep, GO_PLACES, goOutside, goSpot } from '../places.js';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 export const SLOTS = ['hat', 'neck', 'outfit'];
@@ -42,6 +42,7 @@ export function registryData(L = null) {
     nameable: live.names?.nameable || [],
     things: THING_INFO.filter((t) => t.words).map((t) => ({ kind: t.kinds[0], kinds: t.kinds, name: t.name })),
     moments: Object.keys(MOMENT_KINDS).filter((k) => MOMENT_KINDS[k].re),
+    places: Object.entries(GO_PLACES).map(([id, g]) => ({ id, vi: g.vi, en: g.en })),
     farm: Object.keys(FARM),
     patFarm: (ASKS.farm || []).filter((f) => f.act).map((f) => f.animal),
   };
@@ -60,7 +61,7 @@ export function jobGroups(jobs) {
   return [...by.values()].map((g) => {
     const j = g.find((x) => !x.variant && !x.night) || g[0];
     const all = (k) => g.every((x) => !!x[k]);
-    return { id: j.id, title: j.title.replace(/ (sáng|buổi chiều|buổi chiều tối|trước khi ngủ)$/i, ''), tree: j.tree, ids: g.map((x) => x.id), outdoor: all('outdoor'), noRain: all('noRain'), rainOnly: all('rainOnly'), snowOnly: all('snowOnly'), clearOnly: all('clearOnly'), holiday: j.holiday || null };
+    return { id: j.id, title: j.title.replace(/ (sáng|buổi chiều|buổi chiều tối|trước khi ngủ)$/i, ''), tree: j.tree, ids: g.map((x) => x.id), outdoor: all('outdoor'), noRain: all('noRain'), rainGear: all('rainGear'), rainOnly: all('rainOnly'), snowOnly: all('snowOnly'), clearOnly: all('clearOnly'), holiday: j.holiday || null };
   });
 }
 
@@ -87,6 +88,8 @@ export function buildRegistry(d) {
   add('ride_dog', 'ride the big dog around the yard', {}, (st) => (st.raining ? 'rain' : null));
   add('thing', 'go to / use a thing of the home', { thing: { values: d.things.map((t) => t.kind) } }, () => null,
     { valueWhy: (st, v) => (st.things && !st.things.includes(v) ? 'not in the home now' : null) });
+  add('go', 'go to a place and stay a while ("ra vườn", "vào nhà", "go to the pond"); in the rain her raincoat goes on', { place: { values: d.places.map((p) => p.id) } }, (st) => (st.asleep ? 'asleep' : null),
+    { valueWhy: goWhy });
   add('story', 'a funny story', {}, (st) => (st.bedTime ? 'bedtime' : null));
   add('study', 'study session with viewers ("học cùng Nana")', {}, (st) => (st.bedTime || st.hour >= 21 ? 'late' : null));
   add('poll', 'a 1-min chat poll', { options: { list: true, desc: '2-4 short labels, | between' } }, (st) => (st.pollOn ? 'a poll is running' : null));
@@ -109,12 +112,19 @@ export function wearSlot(item, d = { wardrobe: PAGE.wardrobe }) {
   return d.wardrobe.find((w) => w.id === item)?.slot || null;
 }
 
+/** a place she can go to now: any hour she is awake, in the rain too (the raincoat); never in the open in a thunderstorm */
+function goWhy(st, id) {
+  if (st.places && !st.places.includes(id)) return 'no such place at home';
+  if (st.storm && goOutside(id)) return 'thunderstorm outside';
+  return null;
+}
+
 function jobWhy(j, st) {
   if (!j) return null;
   if (st.bedTime) return 'bedtime';
   if (j.rainOnly && !st.raining) return 'only in the rain';
   if (j.snowOnly && !st.snow) return 'only with snow';
-  if ((j.noRain || j.outdoor) && st.raining) return 'raining (outdoor)';
+  if ((j.noRain || (j.outdoor && !j.rainGear)) && st.raining) return 'raining (outdoor)';
   if (j.clearOnly && !st.clear) return 'needs a clear sky';
   if (j.holiday && !(st.holidays || []).includes(j.holiday)) return 'not the holiday';
   if (st.fits && (j.ids || [j.id]).every((id) => st.fits[id] === false)) return 'not at this hour';
@@ -128,7 +138,7 @@ export function stateOf(L, now = L.now(), who = null) {
   const things = (L.vocab?.live?.things || []).length ? [...new Set((L.vocab.live.things || []).map((t) => String(t.kind).toLowerCase().replace(/[^a-z0-9]/g, '')))].map((k) => THING_INFO.find((x) => x.kinds.includes(k))?.kinds[0]).filter(Boolean) : null;
   const fits = {}; for (const j of L.jobs || []) { try { fits[j.id] = L.requestFits(j); } catch { /* */ } }
   return {
-    hour: Math.round(h * 10) / 10, night: L.night(), asleep: L.asleep(), bedTime: L.bedTime(), raining: L.raining(), snow: /snow|tuyết/i.test(L.b.state.weather || ''),
+    hour: Math.round(h * 10) / 10, night: L.night(), asleep: L.asleep(), bedTime: L.bedTime(), raining: L.raining(), storm: L.weatherIs('storm'), snow: /snow|tuyết/i.test(L.b.state.weather || ''),
     clear: !L.raining() && !/snow|cloud|fog/i.test(L.b.state.weather || ''), weather: L.b.state.weather || null,
     animalsAsleep: animalAsleep(h), calm: L.calm(), crisis: L.crisis(),
     danceAgoMin: Number.isFinite(L.lastDanceAt) ? (now - L.lastDanceAt) / 60e3 : null, songAgoMin: Number.isFinite(L.lastHumAt) ? (now - L.lastHumAt) / 60e3 : null, danceGapMin: L.S.danceGapMin,
@@ -137,6 +147,7 @@ export function stateOf(L, now = L.now(), who = null) {
     doing: L.job ? { job: L.job.id, title: L.job.title } : null,
     visitorsOn: vOn, visitors: vOn ? L.live.visitors.list().map((v) => v.name) : [], viewerVisits: vOn && !!who && !!L.live.visitors.idOf(who),
     pollOn: !!L.live?.polls?.isOn?.(), holidays: ['christmas'].filter((x) => L.live?.holidayOn?.(x)), things, fits,
+    places: Object.keys(GO_PLACES).filter((id) => goSpot(L, id)),
   };
 }
 
@@ -162,6 +173,7 @@ export function staticText(reg, d) {
     job: d.jobs.map((j) => `${j.id} ${j.title}`).join(', '),
     thing: d.things.map((t) => `${t.kind} ${t.name}`).join(', '),
     pick: d.picks.map((p) => `${p.id} ${p.title}`).join(', '),
+    place: d.places.map((p) => `${p.id} ${p.vi}`).join(', '),
   };
   const lines = ['<actions note="the ONLY things Nana does on a viewer\'s ask: intent {args}: what. args values only from the lists">'];
   for (const a of reg.values()) {
@@ -178,11 +190,13 @@ export function availText(reg, st) {
   const no = [];
   for (const a of reg.values()) { const why = a.available(st, {}); if (why && a.name !== 'job') no.push(`${a.name}: ${why}`); }
   const badJobs = (reg.get('job').args.job.values || []).filter((v) => reg.get('job').valueWhy(st, v));
+  const badPlaces = reg.get('go').args.place.values.filter((v) => reg.get('go').valueWhy(st, v));
   const w = st.wearing || {};
   const out = {
     hour: st.hour, weather: st.weather, night: st.night, asleep: st.asleep || undefined, doing: st.doing?.title || null, handsBusy: st.handsBusy || undefined, seated: st.seated || undefined,
     wearing: { hat: w.hat || 'none', neck: w.neck || 'none', outfit: w.outfit || 'own clothes' },
     notNow: no, jobsNotNow: badJobs.length > 25 ? `all but: ${(reg.get('job').args.job.values || []).filter((v) => !badJobs.includes(v)).join(', ')}` : badJobs,
+    ...(badPlaces.length ? { placesNotNow: badPlaces } : {}),
     visitors: st.visitorsOn ? st.visitors : [], ...(st.things ? { thingsHere: st.things } : {}),
   };
   return JSON.stringify(out);

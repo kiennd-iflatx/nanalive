@@ -5,7 +5,8 @@
 // play.json), the read job (the rocking chair), the stargazing (the telescope), a viewer's "đi xích đu đi" and the
 // model's plans all use them; the model is told exactly which things there are, so it never makes one up.
 import { normalize } from '../util.js';
-import { placeFit, nowOf } from './places.js';
+import { placeFit, nowOf, GO_PLACES } from './places.js';
+import { plain } from './replies.js';
 
 const key = (k) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -85,6 +86,13 @@ export function thingAsk(text) {
   const t = normalize(text);
   if (!POLITE.test(t) || !VERB.test(` ${t}`)) return null;
   return THING_INFO.find((x) => x.words && x.words.test(t)) || null;
+}
+
+const GO_ASK = Object.entries(GO_PLACES).filter(([, g]) => g.words).map(([id, g]) => [id, new RegExp(`^(?:nana )?(?:oi )?(?:di )?(?:ra|vo|vao|ve|len|xuong|go to|go) (?:${g.words})(?: (?:choi|ngoi|dao|di|nha|nhe|nana|please|pls))*$`)]);
+/** the old dictionary (no model): a whole line that only sends her somewhere ("ra vườn đi", "go to the pond") -> the place id */
+export function goAsk(text) {
+  const t = plain(text).replace(/[^a-z0-9]+/g, ' ').trim();
+  return GO_ASK.find(([, re]) => re.test(t))?.[0] || null;
 }
 
 /** one of the home's things: by kinds (comma list, '' = any), an act wanted, only where she is (near), by its use

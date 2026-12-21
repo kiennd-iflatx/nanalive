@@ -16,8 +16,9 @@ import path from 'node:path';
 import { checkPlan, planTree, skillList, MOMENTS, STICKERS } from './skills.js';
 import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
 import { pickThing, THING_INFO } from './things.js';
-import { nowOf } from './places.js';
-import { normalize, clip, dayStamp } from '../util.js';
+import { nowOf, GO_PLACES, goOutside, goSpot } from './places.js';
+import { normalize, clip, dayStamp, guessLang } from '../util.js';
+import { en as toEn } from '../i18n.js';
 
 export const DIRECT_DEFAULTS = {
   enabled: true,
@@ -32,6 +33,7 @@ export const DIRECT_DEFAULTS = {
   dropFail: 2,          // one that failed this many times is dropped
   nextByAI: true,       // the next job through the director too (else the old decide)
   stickerGapSec: 3,     // stickers at most this often
+  refusedAlert: 3,      // this many plan calls in a row refused by the API (400): an ERROR line, /health plan.ok = false
 };
 
 const POLITE = /\s*(đi|đii+|nha|nhé|nhe|nhá|giùm|dùm|với|đc không|được không|dc ko|đi mà|please|pls)[\s!.~]*$/iu;
@@ -61,6 +63,7 @@ export class Director {
     this.waits = [];       // calls on their way: { at, late, done, fallback }
     this.stickerAt = -Infinity;
     this.gather = new Map(); // kind -> { names, at } (moments gathered in a crowd)
+    this.calls = { refused: 0, refusedAll: 0, lastError: null, lastErrorAt: null, lastOkAt: null }; // the API's side of the plan calls (/health plan)
     this.last = null;      // the last plan played (for tests): { plan, source, who, trigger }
     this.stats = { asks: 0, calls: 0, plans: 0, fallbacks: 0, invalid: 0, late: 0, learnedUsed: 0, moments: 0, follows: 0, nextAI: 0, events: 0, byModel: {} };
   }
@@ -122,12 +125,33 @@ export class Director {
     this.waits.push(w);
     Promise.resolve(this.b.mind.direct(input)).then((res) => {
       L.cost(res, 'direct');
+      this.noteCall(res, trigger);
       if (w.late) { this.stats.late += 1; L.log(`plan too late (${trigger}): dropped`); return; }
       w.done = true;
       const r = res?.data ? checkPlan(res.data, { layer: L, eligible: extra.eligible || input.skills.jobs.filter((x) => x.fitsNow).map((x) => x.id), who: extra.who || null, allowJob }) : { ok: false, why: res?.error || 'no answer' };
       if (!r.ok) { this.stats.invalid += 1; L.journal(this.now(), { kind: 'plan_bad', trigger, why: r.why }); L.log(`plan refused (${trigger}): ${r.why}`); this.fall(fallback, r.why); return; }
       onPlan(r.plan, res.data);
     }).catch((err) => { if (!w.late) { w.done = true; L.log(`plan error: ${err.message}`); this.fall(fallback, 'error'); } });
+  }
+  /** (20-21/12: every plan call was refused for half a day, a line lost among the others) A call the API refuses (a 400: the
+   *  request itself is wrong, it will not heal by itself) several times in a row: one clear ERROR line and /health plan */
+  noteCall(res, trigger) {
+    const c = this.calls;
+    const alert = this.S.refusedAlert;
+    if (res?.data) {
+      if (c.refused >= alert) this.L.log(`plan calls accepted again (after ${c.refused} refused)`);
+      c.refused = 0; c.lastOkAt = this.now();
+      return;
+    }
+    c.lastError = String(res?.error || 'no answer').slice(0, 200); c.lastErrorAt = this.now();
+    if (!/^bad request/.test(c.lastError)) return; // (a slow net, a rate limit: passes by itself)
+    c.refused += 1; c.refusedAll += 1;
+    if (c.refused === alert) this.L.log(`ERROR the AI does not choose Nana's jobs: ${c.refused} plan calls in a row refused by the API, code chooses instead (last: ${trigger}, ${c.lastError})`);
+  }
+  /** /health plan: ok = false while the API refuses the calls; lastOkAt null = no plan by the model since the start */
+  health() {
+    const c = this.calls; const iso = (t) => (t ? new Date(t).toISOString() : null);
+    return { ok: c.refused < this.S.refusedAlert, refused: c.refused, refusedAll: c.refusedAll, lastError: c.lastError, lastErrorAt: iso(c.lastErrorAt), lastOkAt: iso(c.lastOkAt), calls: this.stats.calls, nextByAI: this.stats.nextAI, nextByCode: this.L.stats.codeDecides };
   }
   fall(fallback, why) { this.stats.fallbacks += 1; try { fallback?.(why); } catch (err) { this.L.log(`fallback error: ${err.message}`); } }
 
@@ -206,6 +230,34 @@ export class Director {
     if (this.available(now)) { this.ask('ask', { who, text: rec.ev.text, thingMissing: info.name }, (plan) => this.run(plan, { who, source: 'ai', trigger: 'ask' }), none, { allowJob: false }); return true; }
     none();
     return true;
+  }
+
+  // ---------- a viewer's "ra vườn đi", "vào nhà đi" (the intent action go, places.js GO_PLACES) ----------
+  /** She goes there and stays a while, her job pauses. Rain, a place in the open: the rain job of that place (the pens, the
+   *  garden's ditch) when it fits the hour, else a short visit; the raincoat is on for both. -> false: not now; 'later': after the dish on
+   *  the stove */
+  onPlace(rec, id, now) {
+    const L = this.L; const who = rec.ev.from; const g = GO_PLACES[id];
+    const spot = g && goSpot(L, id);
+    if (!spot) return false;
+    const w = nowOf(L); const wet = w.rain && goOutside(id);
+    const job = wet && g.rainJob ? L.jobs.find((j) => j.id === g.rainJob && L.requestFits(j)) : null;
+    if (job) { L.onRequest(rec, { kind: 'job', jobId: job.id, title: job.title, topic: null, short: false }, now); return true; }
+    if (!this.canChange(now) || L.side.request.length >= 2) return false;
+    const en = guessLang(rec.ev.text || '') === 'en';
+    const soon = !L.asleep() && /^(cook|bake)$/.test(L.job?.tree || ''); // (the stove is on: after the dish)
+    const key = `go.${soon ? 'later' : g.indoor ? 'in' : wet ? 'rain' : 'out'}`;
+    const vi = L.pickLine(key, { vars: { who, place: g.vi }, kind: 'reply' });
+    const r = checkPlan({ can: true, card: `Nana ${g.indoor ? 'vào' : 'ra'} ${g.vi.replace(/^trong /, '')} cho ${who}`, steps: [{ go: spot }, ...[...g.acts, g.acts[0]].map((act) => ({ act, sec: 12 })), { sticker: 'happy' }] }, { layer: L, who, allowJob: false, asked: true });
+    if (!r.ok) { L.log(`go ${id} refused: ${r.why}`); return false; }
+    L.say(en ? toEn(vi) || vi : vi, { kind: 'reply', pri: 2, who, ...(en ? { lang: 'en' } : {}) });
+    this.reflex(now, { sticker: 'happy' });
+    const mark = L.side.request.length;
+    this.run(r.plan, { who, source: 'code', trigger: 'go' });
+    const mine = L.side.request.length > mark ? L.side.request[L.side.request.length - 1] : null;
+    if (mine && soon) mine.afterJob = L.job;
+    if (mine && wet) mine.rainGear = true; // (live/outfit.js: the raincoat while she is out)
+    return soon ? 'later' : true; // ('later': the dish first, so the bank's words, not "right now")
   }
 
   // ---------- events: rain / snow starting, a visitor, a donation ----------

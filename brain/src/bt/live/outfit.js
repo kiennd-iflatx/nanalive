@@ -34,7 +34,8 @@ export class Outfit {
     const v = this.voted?.date === liveDate(now) ? this.voted : null;
     if (v?.scarf) set.scarf = v.scarf;
     if (v?.hat && day) set.hat = v.hat;
-    if (L.job?.rainGear && L.raining()) set.coat = 'raincoat';
+    const out = L.sideInst?.request ? L.side.request[0] : null; // (a viewer sent her out in the rain: director.js onPlace)
+    if ((L.job?.rainGear || out?.rainGear) && L.raining()) set.coat = 'raincoat';
     if (L.asleep()) { set.hat = 'none'; set.coat = 'none'; } // (in bed)
     return set;
   }

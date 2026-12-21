@@ -7,7 +7,7 @@ import { allowedNow, wearSlot } from './registry.js';
 
 export const MAX_ACTIONS = 3;
 // an arg the action cannot go without, and the default of an optional one
-const NEEDS = { wear: ['item'], job: ['job'], pet: ['animal'], farm: ['animal'], thing: ['thing'], pick: ['pick'], name_animal: ['animal', 'name'], visitor: ['cmd'], moment: ['kind'], cook: ['dish'], poll: [] };
+const NEEDS = { wear: ['item'], job: ['job'], pet: ['animal'], farm: ['animal'], thing: ['thing'], pick: ['pick'], name_animal: ['animal', 'name'], go: ['place'], visitor: ['cmd'], moment: ['kind'], cook: ['dish'], poll: [] };
 const DEFAULTS = { dance: { dance: 'any' }, pet: { how: 'pet' }, farm: { how: 'job' }, know: { kind: 'recipes' } };
 
 const norm = (s) => plain(String(s ?? '')).replace(/[_-]+/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -44,6 +44,7 @@ export function labelsOf(d) {
   for (const x of d.dances || []) L[x.id] = [x.vi, x.en];
   for (const j of d.jobs || []) L[j.id] = [j.title];
   for (const t of d.things || []) L[t.kind] = [t.name, ...(t.kinds || [])];
+  for (const p of d.places || []) L[p.id] = [...(L[p.id] || []), p.vi, p.en];
   return L;
 }
 
@@ -92,6 +93,12 @@ export function checkAction(raw, view) {
     if (!near) return { ok: false, why: `unknown intent "${name}"`, fixes };
     fixes.push(`intent ${name} -> ${near}`); a = reg.get(near);
   }
+  // a place that is a thing of the home ("go place=well"): the thing's own action (she uses it there)
+  if (a.name === 'go') {
+    const p = parseArgs(raw.args).place; const things = reg.get('thing').args.thing.values;
+    const t = p && !nearest(p, a.args.place.values, labels) && nearest(p, things, labels);
+    if (t) { fixes.push(`go ${p} -> thing ${t}`); a = reg.get('thing'); raw = { ...raw, args: { thing: t } }; }
+  }
   const args = { ...(DEFAULTS[a.name] || {}) };
   for (const [k, v] of Object.entries(parseArgs(raw.args))) if (v != null && v !== '' && a.args[k]) args[k] = v;
   for (const [k, spec] of Object.entries(a.args)) {
@@ -109,7 +116,7 @@ export function checkAction(raw, view) {
         const slot = a.name === 'wear' && !/^(off|other)_/.test(v) ? wearSlot(v) : null;
         if (slot && slot !== 'all' && allowed.includes(`other_${slot}`)) { fixes.push(`wear ${v} is on already -> other_${slot}`); v = `other_${slot}`; }
         else if (a.name === 'dance' && allowed.includes('any')) { fixes.push(`dance ${v} -> any`); v = 'any'; }
-        else return { ok: false, why: `${a.name}.${k}=${v} not now${a.valueWhy ? `: ${a.valueWhy(st, v)}` : ''}`, fixes };
+        else return { ok: false, why: `${a.name}.${k}=${v} not now${a.valueWhy ? `: ${a.valueWhy(st, v)}` : ''}`, fixes, ...(a.name === 'go' ? { notNow: a.valueWhy(st, v), name: a.name } : {}) };
       }
       args[k] = v;
     } else if (spec.list) {

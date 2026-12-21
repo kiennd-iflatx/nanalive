@@ -32,7 +32,8 @@ account. No key = the brain does not connect (it logs that); a wrong key is refu
 with a growing wait (1 s up to 15 s); a lost link is retried the same way (the body walks on its
 own meanwhile). Keys are never printed or logged. Only one brain per body: a second one replaces
 the first, and the replaced one does not reconnect.
-Health: `http://127.0.0.1:7788/health` (link up, mind, mood, cost today).
+Health: `http://127.0.0.1:7788/health` (link up, mind, mood, cost today; `plan`: is the AI choosing her
+jobs? `ok: false` = the API refuses the plan calls, `lastError` says why; also one `ERROR` line in the log).
 
 ## How it works (one agent, sleeping between turns)
 

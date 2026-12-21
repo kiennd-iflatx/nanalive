@@ -169,6 +169,12 @@ export const CASES = [
   ['w48', 'Bin', 'dance then change your hat', 'day', 'dance; wear item=other_hat'],
   ['w49', 'Bin', 'ra vườn tưới cây đi', 'rain', ' || job job=water-morning/water-evening/garden later'],
   ['w50', 'Bin', 'cho mèo ăn rồi ôm cún nha', 'day', 'pet animal=cat; pet animal=dog || pet animal=dog'],
+  // going somewhere (dev 21/12: "mặc áo mưa ra vườn đi" changed her clothes and left her indoors)
+  ['w51', 'Bin', 'mặc áo mưa ra vườn đi', 'rain', 'wear item=raincoat; go place=garden || wear item=raincoat; job job=rain-round'],
+  ['w52', 'Bin', 'ra vườn đi', 'day', 'go place=garden'],
+  ['w53', 'Bin', 'ra ao chơi', 'day', 'go place=pond || thing thing=pond'],
+  ['w54', 'Bin', 'vào nhà đi', 'day', 'go place=house'],
+  ['w55', 'Bin', 'go to the pond', 'rain', 'go place=pond || thing thing=pond'],
 ];
 
 /** "wear item=a/b; dance later || '' " -> alternatives: [[{intent, args: {k: [vals]}, later}]] ; '' = [] ; 'ASK' = ask */

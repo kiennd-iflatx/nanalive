@@ -8,7 +8,8 @@ import { MockMind } from '../src/mind/mock.js';
 import { registryData, buildRegistry, staticText, availText } from '../src/bt/intent/registry.js';
 import { validateReply, checkAction, labelsOf, nearest, normLater, parseArgs } from '../src/bt/intent/validate.js';
 import { INTENT_SCHEMA, intentMessage } from '../src/mind/prompt.js';
-import { unions } from './schema-union.test.js';
+import { goAsk } from '../src/bt/things.js';
+import { measure } from './schema-union.test.js';
 import { sceneOf } from './intent-golden/cases.js';
 
 const d = registryData(null); const reg = buildRegistry(d); const labels = labelsOf(d);
@@ -36,9 +37,7 @@ test('the moment\'s delta: night = no farm, the jobs that do not fit, what she w
 });
 
 test('the schema: no union-typed and no optional params (the API refuses "too complex"), intent from the registry', () => {
-  assert.equal(unions(INTENT_SCHEMA), 0);
-  const req = (n) => { if (!n || typeof n !== 'object') return true; if (n.properties) for (const k of Object.keys(n.properties)) if (!n.required.includes(k)) return false; return Object.values(n).every(req); };
-  assert.ok(req(INTENT_SCHEMA));
+  assert.deepEqual(measure(INTENT_SCHEMA), { props: 8, optional: 0, unions: 0 });
   for (const name of INTENT_SCHEMA.properties.actions.items.properties.intent.enum) assert.ok(reg.has(name), name);
   assert.ok(intentMessage({ avail: '{}', chat: [{ from: 'Bin', text: 'hi' }] }).includes('<chat'));
 });
@@ -220,4 +219,74 @@ test('the promise-catcher is off behind the flag (promises come only as later ac
   await sim.start(); await sim.advance(20000);
   assert.equal(sim.brain.bt.intent.enabled(), true);
   assert.equal(sim.brain.bt.promised.length, 0);
+});
+
+// ---------- going somewhere (places.js GO_PLACES), the rain (dev 21/12: "mặc áo mưa ra vườn đi" only changed her clothes) ----------
+test('validator: go = a place of the home; unknown dropped, a thing\'s name goes to the thing, rain is fine, a thunderstorm is not', () => {
+  const go = (place, scene = 'day', extra = {}) => validateReply({ actions: [{ intent: 'go', args: `place=${place}`, later: '' }], say: 'x', lang: 'vi' }, view(scene, extra));
+  for (const [raw, id] of [['garden', 'garden'], ['pond', 'pond'], ['the pond', 'pond'], ['trong nhà', 'house'], ['sân', 'yard']]) assert.deepEqual(go(raw).actions[0]?.args, { place: id }, raw);
+  assert.deepEqual([go('well').actions[0].intent, go('well').actions[0].args.thing], ['thing', 'well']);
+  assert.equal(go('siêu thị').actions.length, 0);
+  assert.equal(go('garden', 'rain').actions[0].args.place, 'garden');
+  assert.equal(go('garden', 'night').actions[0].args.place, 'garden'); // (asked by a viewer: any hour she is awake)
+  const s = go('garden', 'rain', { storm: true }); assert.equal(s.actions.length, 0); assert.match(s.drops[0].notNow, /thunderstorm/);
+  assert.equal(go('house', 'rain', { storm: true }).actions.length, 1);
+  assert.equal(go('hill', 'day', { places: ['garden', 'house'] }).actions.length, 0); // (a page without that place)
+  assert.equal(go('garden', 'day', { asleep: true }).actions.length, 0);
+  assert.deepEqual(JSON.parse(availText(reg, { ...sceneOf('rain'), storm: true })).placesNotNow.includes('house'), false);
+});
+
+test('validator: a job in the raincoat can be asked in the rain, the other outdoor jobs cannot', () => {
+  const job = (id, scene) => validateReply({ actions: [{ intent: 'job', args: `job=${id}`, later: '' }], say: 'x' }, view(scene));
+  assert.equal(job('rain-round', 'rain').actions.length, 1);
+  assert.equal(job('rain-round', 'day').actions.length, 0);
+  assert.equal(job('walk', 'rain').actions.length, 0);
+});
+
+const RAINY = { actions: [{ intent: 'wear', args: 'item=raincoat', later: '' }, { intent: 'go', args: 'place=garden', later: '' }], say: 'Mặc áo mưa ra vườn liền nè Bin!', lang: 'vi', to: 'Bin', ask_back: '' };
+test('flow: "mặc áo mưa ra vườn đi" in the rain -> the raincoat, then the rain job in the garden', async () => {
+  const sim = brainWith([RAINY]);
+  sim.weather = 'rain';
+  await sim.start(); await sim.advance(20000);
+  const t0 = sim.now(); await line(sim, 'Bin', 'mặc áo mưa ra vườn đi', 1000);
+  const L = sim.brain.bt;
+  await sim.advance(8 * 60e3, () => L.job?.tree === 'rainout');
+  assert.equal(L.job?.tree, 'rainout', L.job?.id); assert.equal(L.job.requestedBy, 'Bin');
+  assert.ok(ops(sim, t0, 'wear').some((c) => c.item === 'raincoat'));
+  await sim.advance(60e3);
+  assert.equal(L.wear.current().outfit, 'raincoat');
+  assert.ok(said(sim, t0).includes(RAINY.say), said(sim, t0).join(' | '));
+});
+
+test('flow: "ra ao chơi" -> she walks there and is busy a while; in the rain with the raincoat on, off again after', async () => {
+  for (const weather of ['clear', 'rain']) {
+    const sim = brainWith([{ actions: [{ intent: 'go', args: 'place=pond', later: '' }], say: 'Ra ao liền nè!', lang: 'vi', to: '', ask_back: '' }]);
+    sim.weather = weather;
+    await sim.start(); await sim.advance(20000);
+    const L = sim.brain.bt; if (/^(cook|bake)$/.test(L.job?.tree)) L.endJob('test');
+    const t0 = sim.now(); let coat = false;
+    await line(sim, 'Bin', 'ra ao chơi', 1000);
+    await sim.advance(120e3, () => { coat ||= sim.spot === 'pond' && L.wear.current().outfit === 'raincoat'; return false; });
+    const c = sim.cmds(t0); const at = c.findIndex((x) => x.op === 'goto' && x.spot === 'pond');
+    assert.ok(at >= 0, `${weather}: ${JSON.stringify(c.map((x) => x.spot || x.op))}`);
+    assert.ok(c.slice(at).filter((x) => x.op === 'act').length >= 3);
+    assert.equal(coat, weather === 'rain', weather);
+    if (weather === 'rain' && !L.job?.rainGear) assert.notEqual(L.wear.current().outfit, 'raincoat');
+  }
+});
+
+test('the dictionary (no model): a line that only sends her somewhere; other lines are not taken', () => {
+  for (const [t, id] of [['ra vườn đi', 'garden'], ['Nana ơi ra ao chơi', 'pond'], ['vào nhà đi', 'house'], ['vô nhà nha nana', 'house'], ['go to the pond', 'pond'], ['go outside please', 'yard'], ['ra sân chơi đi', 'yard']]) assert.equal(goAsk(t), id, t);
+  for (const t of ['nhà có gì', 'ra vườn tưới cây đi', 'Nana ra vườn chưa', 'về nhà mình đi', 'đi bơi đi', 'ao sâu ko']) assert.equal(goAsk(t), null, t);
+});
+
+test('flow: "ra vườn đi" with the stove on -> after the dish, and she says so (not the model\'s "right now")', async () => {
+  const sim = brainWith([{ actions: [{ intent: 'go', args: 'place=garden', later: '' }], say: 'Nana ra vườn liền nè!', lang: 'vi', to: '', ask_back: '' }]);
+  await sim.start(); await sim.advance(20000);
+  const L = sim.brain.bt; const e = L.jobs.find((j) => j.tree === 'cook');
+  L.endJob('test'); L.decision.ready = L.codeDecision([{ id: e.id, score: 1 }], null);
+  await sim.advance(30000, () => L.job?.tree === 'cook'); assert.equal(L.job?.tree, 'cook');
+  const t0 = sim.now(); await line(sim, 'Bin', 'ra vườn đi', 12000);
+  const s = said(sim, t0); assert.ok(!s.includes('Nana ra vườn liền nè!'), s.join(' | ')); assert.ok(s.length >= 1);
+  assert.equal(L.side.request[0]?.afterJob, L.job);
 });
