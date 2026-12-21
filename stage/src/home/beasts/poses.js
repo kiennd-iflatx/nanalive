@@ -50,12 +50,12 @@ export const POSES = (k) => ({
 });
 
 export const FACES = {
-  neutral: { lu: 0.04, co: 0.35 },
-  happy: { lu: 0.02, ld: 0.16, co: 1, br: 0.6, jaw: 0.34 },
+  neutral: { lu: 0, es: 0.05, py: -0.3, bt: 0.3, br: 0.25, co: 0.45 },
+  happy: { lu: 0, es: 0.05, py: -0.2, ld: 0.14, co: 1, br: 0.6, jaw: 0.34 },
   proud: { lu: 0.42, ld: 0.12, co: 1, br: 0.7, bt: -0.1, py: 0.15 },
-  surprised: { es: 0.09, ps: -0.12, br: 1, jaw: 0.28, co: 0 },
-  shocked: { es: 0.16, ps: -0.34, br: 1.3, bt: 0.7, jaw: 0.55, co: -0.4 },
-  ashamed: { lu: 0.05, bt: 1, br: 0.3, te: 1, bl: 1, co: -0.6, py: -0.15 }, // (the owner's picture)
+  surprised: { es: 0.14, py: -0.3, ps: -0.12, br: 1, jaw: 0.28, co: 0 },
+  shocked: { es: 0.2, py: -0.35, ps: -0.34, br: 1.3, bt: 0.7, jaw: 0.55, co: -0.4 },
+  ashamed: { lu: 0, es: 0.05, bt: 1, br: 0.3, te: 1, bl: 1, co: -0.6, py: -0.15 }, // (the owner's picture)
   crying: { lu: 0.24, ld: 0.2, bt: 1.2, br: 0.4, te: 1, dr: 1, bl: 0.6, co: -1, jaw: 0.42 },
   angry: { lu: 0.3, bt: -1.35, br: -1.3, co: -1, ck: 1, nt: 0.6 },
   sleepy: { lu: 0.58, bt: 0.5, br: 0.2, co: 0, jaw: 0.04 },

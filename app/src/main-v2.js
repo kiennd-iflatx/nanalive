@@ -21,7 +21,7 @@ import { homestead } from '@shared/homestead';
 import { checkCmd, makeLimiter } from '@shared/resident-bridge';
 import { windAt } from '@shared/world-clock';
 import { worldNow } from '../game-copy/client/src/game/server-clock.js';
-import { ACT_MAP } from '../../stage/src/index.js';
+import { ACT_MAP, loadBeasts } from '../../stage/src/index.js';
 import { createZooWorld, perkCat } from './zoo-world.js'; // (map-zoo 20/12: the Zoo yard + the new house, drawn by the game's engine at high)
 import { startDirector } from '../../director/live.js';
 import { STREAM_STYLE_V2 } from '../../director/shots.js';
@@ -675,7 +675,7 @@ function camq() {
   };
 }
 
-window.__nana = {
+window.__nana = { loadBeasts, // (the clips' camera brings a beast in; the live never calls it yet)
   ready: true, v: 2, engine, body, stage, nana: stage.nana, film, toys: zw.yard.toys, yardLife: zw.yardLife,
   get director() { return ctl; },
   pets: zw.pets, // (QA: the cat's and the dog's new bodies: .play('dog', 'sneeze'), .cat, .dog)

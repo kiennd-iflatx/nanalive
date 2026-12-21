@@ -40,6 +40,8 @@ export { CROP_STAGES } from './home/crops.js';
 export { SEASONS, SEASON_CROPS, SEASON_COLOURS } from './home/season.js';
 export { PROJECT_STEPS, JOB_STATES, applyProjectStep, applyJobState } from './home/projects.js';
 export const HOME_DATA = HOME;
+/** The baby beasts (home/beasts/, docs/LINH-THU.md): loaded only when somebody asks. */
+export const loadBeasts = () => import('./home/beasts/index.js');
 
 // the bare-ground spots (home: false)
 export const DEFAULT_SPOTS = {
