@@ -65,10 +65,10 @@ export function createVisitorsUi({ root } = {}) {
   }
   return {
     el: layer,
-    tick({ visitors = [], nana = null, nanaBubble = null, camera = null, blocked = null } = {}) {
+    tick({ visitors = [], nana = null, nanaBubble = null, camera = null, blocked = null, slow = 1 } = {}) { // (slow: the wall checks this much rarer, frame-budget.js)
       if (!camera) return;
       const w = root.clientWidth || 1280; const h = root.clientHeight || 720; const clock = performance.now();
-      seen.clear(); rays = visitors.length <= 24 ? 99 : RAYS; rayMs = Math.max(400, visitors.length * 5);
+      seen.clear(); rays = visitors.length <= 24 ? 99 : Math.ceil(RAYS / slow); rayMs = Math.max(400, visitors.length * 5) * slow;
       for (const v of visitors) {
         if (!v.inScene) continue;
         const head = v.nana.model.bones.HeadTop_End || v.nana.model.bones.Head; if (!head) continue;

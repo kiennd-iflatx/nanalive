@@ -88,8 +88,13 @@ export function startYardAnimals(animals, me) {
       },
     };
   }
+  // (frame-budget.js) `thin`: an animal out of the picture (with room for its shadow) is posed every 3rd frame only; the frame it
+  // comes back in it is posed at once
+  const seen = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(); let thin = false;
+  function lens(cam) { pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); seen.setFromProjectionMatrix(pm); }
+  const inPicture = (a) => { ball.center.copy(a.g.position); ball.radius = a.r + 4; return seen.intersectsSphere(ball); };
   return {
-    list, claim,
+    list, claim, get thin() { return thin; }, set thin(on) { thin = !!on; },
     update(dt, camera, phaseReady = true) {
       t += dt;
       // the first frame the sky knows the hour: a pen at midnight is already asleep, at noon not (ai.js resume)
@@ -100,7 +105,8 @@ export function startYardAnimals(animals, me) {
       keepClear();
       n++;
       for (const a of list) if (((n + (a.stride | 0)) & 1) === 0) pushOut(a);
-      for (const a of list) AnimalAI.pose(a, dt, t);
+      if (thin && camera) lens(camera);
+      list.forEach((a, i) => { if (!thin || !camera || (n + i) % 3 === 0 || inPicture(a)) AnimalAI.pose(a, dt, t); });
       if (camera) updateSleepBubbles(fake, me(), camera);
     },
     summary() {
