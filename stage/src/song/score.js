@@ -8,6 +8,7 @@ export const smooth = (u) => { const x = clamp(u); return x * x * (3 - 2 * x); }
 export function rng(seed) { let s = seed >>> 0; const r = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.pick = (l) => l[Math.floor(r() * l.length)]; r.in = (a, b) => a + (b - a) * r(); return r; }
 export function weighted(r, list, w) { const W = list.map((x) => Math.max(0, w(x))); const sum = W.reduce((a, b) => a + b, 0); if (!(sum > 0)) return null; let k = r() * sum; for (let i = 0; i < list.length; i += 1) { k -= W[i]; if (k <= 0) return list[i]; } return list.at(-1); }
 
+const r3 = (x) => Math.round(x * 1000) / 1000;
 export function readScore(s) {
   const mouth = s.mouth || { fps: 25, open: '', shape: '' }; const E = s.energy || { fps: 2, v: [0.5] }; const P = s.pitch || { fps: 5, v: '' };
   const beats = s.beats && s.beats.length > 1 ? s.beats : Array.from({ length: Math.ceil((s.dur || 60) / 0.6) }, (_, i) => i * 0.6);
@@ -16,9 +17,11 @@ export function readScore(s) {
   for (let i = 0; i < pv.length; i += 1) { const c = P.v[i]; const want = c && c !== '-' ? Number(c) / 9 : 0.4; last += (want - last) * 0.35; pv[i] = last; }
   for (let i = pv.length - 2; i >= 0; i -= 1) pv[i] += (pv[i + 1] - pv[i]) * 0.4;
   const at = (arr, f, t) => { const x = clamp(t * f, 0, arr.length - 1); const i = Math.floor(x); return lerp(+arr[i], +arr[Math.min(arr.length - 1, i + 1)], x - i); };
+  // (the whole song as one part beside the three of score.json: from the start to where its sound ends)
+  const own = Object.values(s.parts || {}); const mean = (k) => own.reduce((a, p) => a + (p[k] ?? 0.5), 0) / (own.length || 1); const dur = s.dur || beats.at(-1); const parts = { ...s.parts, full: { t0: 0, t1: r3(dur - 0.05), fadeIn: 0.05, fadeOut: 1.4, energy: r3(mean('energy')), voice: r3(mean('voice')) } };
   return {
     // (words only shared out over the song, nobody heard them: they ran ahead of the singing, owner 21/12: not shown)
-    raw: s, dur: s.dur, bpm: s.bpm, beats, downbeats: s.downbeats || beats.filter((_, i) => i % 4 === 0), phrases: s.phrases || [], long: s.long || [], accents: s.accents || [], breaths: s.breaths || [], lines: s.linesFrom === 'spread' ? [] : s.lines || [], sections: s.sections || [], parts: s.parts,
+    raw: s, dur: s.dur, bpm: s.bpm, beats, downbeats: s.downbeats || beats.filter((_, i) => i % 4 === 0), phrases: s.phrases || [], long: s.long || [], accents: s.accents || [], breaths: s.breaths || [], lines: s.linesFrom === 'spread' ? [] : s.lines || [], sections: s.sections || [], parts,
     /** The beat's count at t, with its fraction. */
     beat(t) { const i = clamp(bs(beats, t), 0, beats.length - 2); return i + (t - beats[i]) / (beats[i + 1] - beats[i] || 0.5); },
     beatSec(t) { const i = clamp(bs(beats, t), 0, beats.length - 2); return beats[i + 1] - beats[i]; },

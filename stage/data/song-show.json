@@ -27,6 +27,13 @@
     { "id": "aurora", "feel": [0.2, 1], "a": "#6ef0d0", "b": "#7f9bff", "c": "#e4fff8", "key": "#d4f0ff", "looks": ["moon", "dusk"] },
     { "id": "ember", "feel": [0.3, 1], "a": "#ff8a5c", "b": "#ffd23f", "c": "#ffeacc", "key": "#ffc48a", "looks": ["campfire", "moon", "sunset", "dusk"] }
   ],
+  "_effects": "By the song's mood (choose.js effectsOf). ribbons: how strong the light behind her hands is; motes, petals: how many in the air round her; hits: glints on the accents (0: none); wow: what bursts at the big moment; bow: petals after the last note; butterflies, lanterns: may they come; rain: soft streaks a second; fireflies; spin false: she never spins; slow: how much longer the shots are; key: the colour of her one light (none: the palette's).",
+  "effects": [
+    { "id": "lively", "moods": ["happy", "lively", "playful", "warm", "hopeful"], "ribbons": 1, "motes": 1, "petals": 1, "hits": 1, "wow": { "stars": 46, "petals": 60 }, "bow": { "petals": 40 }, "butterflies": 1, "lanterns": 1, "rain": 0, "fireflies": 0 },
+    { "id": "tender", "moods": ["tender", "calm"], "themes": ["goodnight", "calm"], "ribbons": 0.75, "motes": 0.8, "petals": 0.8, "hits": 0, "wow": { "petals": 34, "dots": 18 }, "bow": { "petals": 24 }, "butterflies": 0.35, "lanterns": 1, "rain": 0, "fireflies": 0, "slow": 1.15 },
+    { "id": "dreamy", "moods": ["dreamy"], "themes": ["moon"], "ribbons": 1.15, "motes": 1.5, "petals": 0, "hits": 0.4, "wow": { "dots": 70 }, "bow": { "dots": 26 }, "butterflies": 0, "lanterns": 1, "rain": 0, "fireflies": 3 },
+    { "id": "sad", "moods": ["sad"], "themes": ["breakup"], "ribbons": 0.32, "motes": 0, "petals": 0, "hits": 0, "wow": {}, "bow": {}, "butterflies": 0, "lanterns": 0, "rain": 34, "fireflies": 1.2, "spin": false, "slow": 1.4, "key": "#ffc48a" }
+  ],
   "looks": [
     { "id": "day", "hours": [7, 16.6] }, { "id": "sunset", "hours": [16.6, 18] }, { "id": "dusk", "hours": [18, 19.2] }, { "id": "moon", "hours": [19.2, 31] }
   ],

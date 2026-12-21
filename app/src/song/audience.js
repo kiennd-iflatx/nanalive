@@ -58,6 +58,9 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
     },
     /** The chat lights up the crowd: v (its light stick for sec seconds), and one or two next to them a moment later: it runs on like a wave. */
     lift(v, sec, t) { if (!v.song) return; v.song.stick = Math.max(v.song.stick || 0, t + sec); const near = S.list.filter((q) => q !== v && q.song).sort((a, b) => Math.hypot(a.nana.position.x - v.nana.position.x, a.nana.position.z - v.nana.position.z) - Math.hypot(b.nana.position.x - v.nana.position.x, b.nana.position.z - v.nana.position.z)).slice(0, 2); near.forEach((q, i) => { q.song.stickFrom = Math.max(q.song.stickFrom || 0, 0) > t ? q.song.stickFrom : t + 0.35 + 0.3 * i; q.song.stick = Math.max(q.song.stick || 0, t + sec * 0.75); }); },
+    /** A pet's moment (the song's script): a step of bits.js ({ t, pose, face, look, c, osc, up, bump, still }) or a bit's name; it keeps it for its time, then listens again. */
+    cue(kind, step) { const a = S.pets.find((q) => q.kind === kind); if (!a || !a.concert || !a.hold) return false; a.concert.cue = step; return true; },
+    pet: (kind) => S.pets.find((q) => q.kind === kind) || null,
     guest(forId) { const v = S.list.find((x) => x.id === forId) || S.list.find((x) => x.song && x.song.slot.row === 0) || null; return v; },
     /** Each frame while she sings: beat (the song's beat count), lively 0..1, clap: the end. */
     tick(dt, { beat = 0, lively = 0.5, clap = false, singing = false, t = 0, all = false } = {}) {
