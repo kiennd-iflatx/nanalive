@@ -52,7 +52,7 @@ Who walks across shows a cheek, not a face: `yaw: 40` towards the side they go t
 - **music (`-a` or `-b`):** funny busy-little-hands teapot-polka rooster-jig market-day-musette kitchen-waltz whistle-and-ukulele · sly accordion-lane · warm porch-swing-piano barn-lullaby bread-in-the-oven little-garden-waltz · morning new-day-rising ukulele-breakfast · night quiet-moon-waltz
 
 ## Places [x, z]
-Before the porch (the stage of most scenes): x -1…6, z 6…9.5, house behind; the grass there is mown for the lens. Porch floor z 0.3…2: rocker `[2.4, 1.03]` (sit_rock, sit_tea), little table `[1.5, 1.3]` (top .38 m), bench `[-2.8, 1.1]`. Well `[6.2, 5]`. Pond `[10, 13.8]`, its bank z 12.2. Vegetable beds x -10.6…-8, z 5…10. Scarecrow `[-9.3, 12.4]`. Coop `[11, 8.6]`. Shed `[-12.6, -6.6]`. Swing tree `[-8.6, -11]`. Gate `[0, 16]`. Indoors (lens inside too, `hour: 21` for lamps): dining table `[-3, -3]`, stove `[-4.2, -6.6]`, armchair `[2.6, -2.5]`, bed `[4.7, -6.6]` (top .35), window seat `[3.9, -.5]`.
+Before the porch (the stage of most scenes): x -5…9, z 6…9.5, house behind; grass and flowers are mown there (elsewhere: `mow: [[x0, x1, z0, z1]]` in the scene). Porch floor z 0.3…2: rocker `[2.4, 1.03]` (sit_rock, sit_tea), little table `[1.5, 1.3]` (top .38 m), bench `[-2.8, 1.1]`. Well `[6.2, 5]`. Pond `[10, 13.8]`, its bank z 12.2. Vegetable beds x -10.6…-8, z 5…10. Scarecrow `[-9.3, 12.4]`. Coop `[11, 8.6]`. Shed `[-12.6, -6.6]`. Swing tree `[-8.6, -11]`. Gate `[0, 16]`. Indoors (lens inside too, `hour: 21` for lamps): dining table `[-3, -3]`, stove `[-4.2, -6.6]`, armchair `[2.6, -2.5]`, bed `[4.7, -6.6]` (top .35), window seat `[3.9, -.5]`.
 
 ## What makes it good
 1. First picture = something already happening. No greeting.
