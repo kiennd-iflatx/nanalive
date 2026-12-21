@@ -654,7 +654,8 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     const s = S.all.get(name) || S.all.get(String(name).replace(/^v:/, ''));
     if (!s) return { ok: false, why: 'unknown spot' };
     if (s.owner && s.owner !== v.id) return { ok: false, why: 'spot taken' };
-    takeSpot(v, s); goTo(v, s); v.pinUntil = now() + 60000;
+    takeSpot(v, s); v.pinUntil = now() + 60000;
+    goTo(v, s).then((ok) => { if (ok && v.spot === s) v.pinUntil = now() + 60000; }); // (its minute there counts from when it gets there: a walk over the yard took half of it)
     return { ok: true };
   }
   function run(raw, done) {

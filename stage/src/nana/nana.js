@@ -28,7 +28,8 @@ const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 const GAIT_RATE = [0.45, 1.35];
 const WALK_ACC = 1.1; const WALK_DEC = 0.9; const STOP_AT = 0.06;
 const NEAR_SWITCH = 0.9; const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.0; const GLIDE = 0.25; // (BIG_TURN, follow-up 20/12: from 1.6 rad: a right-angle start walked an arc into the counter)
-const SPARSE = 0.055; // s: a longer step than any frame of the page (main-v2.js: at most 0.05)
+const SPARSE = 0.055; // s: a longer step than any frame of the page (main-v2.js: at most 0.05): a visitor posed a few times a second
+const WALK_SUB = 0.04; // s: … its walk is still worked out in steps no longer than this (stepWalkSparse)
 const WALKING = /^(ual_)?(walk|jog|turn|crouch_walk)/;
 const D2R = Math.PI / 180; const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _ea = new THREE.Euler(); const _eb = new THREE.Euler();
 const _fl = new THREE.Vector3(); const _fr = new THREE.Vector3(); const _ft = new THREE.Vector3();
@@ -486,7 +487,7 @@ export class Nana {
     w.w += Math.max(-acc * dt, Math.min(acc * dt, want - w.w));
     const step = Math.abs(w.w * dt) > Math.abs(d) ? d : w.w * dt;
     // turning on the spot (the turn's steps): round the foot that is down, not round her middle (that foot stays put)
-    const pivot = this.anim.current === 'turn' && Math.abs(step) > 1e-5;
+    const pivot = !this.sparse && this.anim.current === 'turn' && Math.abs(step) > 1e-5; // (sparse: no pose between two sub-steps to stand on)
     let P = null;
     if (pivot) { this.object3d.updateMatrixWorld(true); const L = footPoint(this.model, 'Left', _fl); const R = footPoint(this.model, 'Right', _fr); P = (L.y <= R.y ? L : R).clone(); }
     this.heading = this.heading + step;
@@ -496,6 +497,22 @@ export class Nana {
       this.position.x += P.x - Q.x; this.position.z += P.z - Q.z;
     }
     return Math.abs(wrap(to - this.heading));
+  }
+
+  // Posed a few times a second (a visitor small in the picture or out of it): the way is walked as at 30 fps (the same steering,
+  // turning, corners, solids and stop: stepWalk, in small steps), only the pose is made once. Between two poses there is no
+  // foot to stand on: she goes along her heading as fast as her planted feet carry her at 30 fps (her size x the share below:
+  // the frame the feet change over gives no way), never slower than the gait's slowest steps (her steps do not stop while she
+  // makes way: that creep is what opens a jam at the gate); and stops on the goal itself.
+  stepWalkSparse(dt) {
+    const n = Math.ceil(dt / WALK_SUB - 1e-9); const h = dt / n;
+    this.sparse = true;
+    this.near = this.walk && this.walk.phase === 'go' && this.movers ? this.movers() : null; // (who is near: asked once a pose)
+    for (let i = 0; i < n && this.walk; i += 1) {
+      this.stepWalk(h);
+      if (this.walk && this.walk.phase === 'go') { const c = this.walk.clip; const d = Math.max(this.walk.v, gaitSpeed(c) * GAIT_RATE[0]) * h * this.object3d.scale.z * (/^ual_/.test(c) ? 0.98 : 0.88); this.position.x += Math.sin(this.heading) * d; this.position.z += Math.cos(this.heading) * d; }
+    }
+    this.sparse = false; this.near = null;
   }
 
   stepWalk(dt) {
@@ -520,7 +537,7 @@ export class Nana {
       // she steps round it (to the side that is free) and slows; one right before her and no side free: she waits (the
       // animal makes way: the stage pushes it off her circle), after 2 s she steps round anyway
       let slow = 1;
-      for (const o of this.movers ? this.movers() : []) {
+      for (const o of this.near || (this.movers ? this.movers() : [])) {
         const ox = o.x - this.position.x; const oz = o.z - this.position.z;
         const fwd = ox * ax + oz * az; const clear = (o.r || 0.3) + 0.3;
         if (fwd <= 0 || fwd > 1.5 + clear || fwd > dist + clear) continue;
@@ -573,18 +590,17 @@ export class Nana {
       // near the goal: she stops on the foot that stands now, when what is left is where that foot is (her rest
       // stance centres her over it): the other foot then comes up beside it in a small lifted step ('face'), the last
       // cm glide in
-      const pf = this.plant?.foot ? footPoint(this.model, this.plant.foot, _ft) : null;
+      const pf = !this.sparse && this.plant?.foot ? footPoint(this.model, this.plant.foot, _ft) : null;
       const ahead = pf ? (pf.x - this.position.x) * Math.sin(this.heading) + (pf.z - this.position.z) * Math.cos(this.heading) : 0;
       // (on the goal with the standing foot behind her: one more step, so she stops on the front foot)
       const stepLen = (natural * (CLIPS[w.clip]?.dur || 1)) / 2;
       const past = (aim.x - this.position.x) * Math.sin(this.heading) + (aim.z - this.position.z) * Math.cos(this.heading) < -0.02;
-      // (posed a few times a second: a step is longer than the stop's window, she would walk round the goal: near enough is there)
-      const there = dt > SPARSE && left <= Math.max(0.08, w.v * dt * 1.2);
+      const there = this.sparse && left <= Math.max(0.03, w.v * dt * 1.2); // (no foot to stop on: on the goal)
       if (w.points.length === 1 && (there || (pf && ahead >= -0.03 && left <= ahead + 0.015) || ((left <= 0.01 || past) && (!pf || ahead >= -0.03 || left > stepLen)))) {
         w.phase = 'face';
         // the closing step: the foot that is not standing lifts on its way to her rest stance (an arc over the fade,
         // down at its end), so it does not drag along the ground; the standing one stays standing
-        const foot = this.plant ? (this.plant.foot === 'Left' ? 'Right' : 'Left') : null;
+        const foot = pf ? (this.plant.foot === 'Left' ? 'Right' : 'Left') : null;
         if (foot) { const of = footPoint(this.model, foot, new THREE.Vector3()); w.close = { foot, t: 0, dur: 0.5, lift: Math.min(1.4, 0.8 + Math.hypot(of.x - pf.x, of.z - pf.z) / 0.3) }; this.plant.hold = true; }
         this.restFrom();
       }
@@ -636,9 +652,8 @@ export class Nana {
     if (!this.walk || k < 0.02) { this.plant = null; return; }
     if (!this.plant) this.plant = new Planter();
     const d = this.plant.step(footPoint(this.model, 'Left', _fl), footPoint(this.model, 'Right', _fr), this.position, this.heading, dt, this.walk.phase === 'face');
-    if (dt > SPARSE && this.walk.phase === 'go') { // (a small visitor posed a few times a second: a step is only a few poses, and the frame the feet change over gives no way: it goes at its walk's own speed, the foot taken up again from there)
-      d.x = Math.sin(this.heading) * this.walk.v * dt; d.z = Math.cos(this.heading) * this.walk.v * dt;
-      const F = this.plant.foot === 'Left' ? _fl : _fr; this.plant.at.x = F.x + d.x; this.plant.at.z = F.z + d.z;
+    if (dt > SPARSE) { // (stepWalkSparse has moved her: the foot down is only noted, to be taken up when she is posed on every frame again)
+      const F = this.plant.foot === 'Left' ? _fl : _fr; this.plant.at.x = F.x; this.plant.at.z = F.z; return;
     }
     this.position.x += d.x; this.position.z += d.z; // (also while the steps fade in and out: the foot down stays down)
   }
@@ -647,7 +662,7 @@ export class Nana {
   update(dt) {
     this.time += dt;
     this.stepTimers();
-    this.stepWalk(dt);
+    if (dt > SPARSE && this.walk) this.stepWalkSparse(dt); else this.stepWalk(dt);
     this.stepDrive(dt);
     this.actor.update(dt);
     this.stepLook(dt);

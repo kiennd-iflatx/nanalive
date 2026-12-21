@@ -166,3 +166,19 @@ test("three's toon and depth shaders still have the places the batch hooks into"
   const d = sh('depth'); crowdHook(d, U, true); assert.ok(d.vertexShader.includes('transformed = crowdPlace();') && d.vertexShader.includes('crowdHalf = vec3( 0.0 )'));
   const g = createCrowdBatch({ max: 1 }).mesh.geometry; assert.ok(g.attributes.position.array.every((x) => x === 0), 'another material draws nothing of it');
 });
+
+test('posed 7.5 times a second a visitor walks as at 30: the same speed, round the same corner, to the same place, facing the same way', async () => {
+  const go = async (fps) => {
+    const n = body(12); const W = [{ x: 4, z: 0 }, { x: 4, z: 5 }]; n.planner = (from, to) => [...W, to]; let t = 0, off = 0, done = false; n.walkTo({ x: 0, z: 7, facing: 2 }, { speed: 1.05 }).then(() => { done = true; });
+    while (!done && t < 60) { n.update(1 / fps); t += 1 / fps; const p = n.position; off = Math.max(off, p.x - 4); await flush(); }
+    return { t, off, p: n.position, h: n.heading };
+  };
+  const a = await go(30), b = await go(7.5), c = await go(15);
+  for (const q of [b, c]) { assert.ok(Math.hypot(q.p.x, q.p.z - 7) < 1e-6 && Math.abs(q.h - 2) < 1e-6, 'on its place'); assert.ok(Math.abs(q.t - a.t) / a.t < 0.12, `${q.t.toFixed(1)} s against ${a.t.toFixed(1)} s`); assert.ok(q.off < Math.max(0.3, a.off + 0.1), `wide of the corner by ${q.off.toFixed(2)} m (30 fps ${a.off.toFixed(2)})`); }
+});
+
+test('put somewhere else at once (the queue outside moving up): drawn there at once, no streak across the yard', () => {
+  const batch = createCrowdBatch({ max: 1 }); const n = body(8); batch.add(n); n.position.set(0, 0, 60); n.update(1 / 30); batch.pose(n); batch.place(n, 1);
+  batch.mark(n); n.position.set(0.2, 0, 60); batch.pose(n, true); batch.place(n, 0.5); const s = batch.slots.get(n); assert.ok(Math.abs(s.at.x - 0.1) < 1e-9, 'a step: on the way');
+  batch.mark(n); n.position.set(1, 0, 46); batch.place(n, 0.25); assert.deepEqual([s.at.x, s.at.z], [1, 46]); batch.pose(n, true); batch.place(n, 0.3); assert.deepEqual([s.at.x, s.at.z], [1, 46]);
+});

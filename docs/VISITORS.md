@@ -122,7 +122,9 @@ These shots are new and must be proven beautiful before they go live:
 All visitors are drawn in one batched call plus one in the shadow pass (`app/src/crowd-batch.js`, after the Zoo's `crowd-instanced.js`): each box
 of a body is an instance, its bones go up in a float texture, the material is the same: frozen before / after pictures (noon, night) show the same people; what differs is the leaves, the animals and Nana's own place.
 `app/src/visitors-crowd.js` poses each one as often as the picture needs (150 px tall and up: every frame; smaller: 15 / 10 times a second, the
-frames between mixed by the shader; out of the picture 7.5), and finds who is near whom with a grid. The page's cap `VIS.max` is 300.
+frames between mixed by the shader; out of the picture 7.5), and finds who is near whom with a grid. Its walk is still worked out
+in steps of at most 0.04 s (`nana.js` `stepWalkSparse`), at the speed its feet carry it at 30 fps; a walk that gets no nearer its goal for 4 s
+stops steering round the others for 3 s (`squeezeStep`). The page's cap `VIS.max` is 300.
 
 Measured in a lab (1080p, rain, the live beside it, everyone put in a block in the open yard before one fixed lens, all in the picture):
 
