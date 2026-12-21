@@ -283,3 +283,16 @@ test('the pace (owner 21/12: "Hi" took 34 s): at once after a message, 3 s betwe
   t = Date.UTC(2027, 0, 8, 8, 1); r = make(); r.running = true; r.videoId = 'v'; watching = 0; const end = t + 23.9 * 36e5; let calls = 0;
   while (t < end) { r.charge(5, 'chat'); calls += 1; t += 10e3; await r.pace(10000); } assert.ok(r.q.chat <= r.chatBudget() && calls > 1600, `${calls} ${r.q.chat}`);
 });
+
+test('the chat window (youtube.page): a line goes to her at once, the same line from the API is not said twice; while the window works the API only looks now and then; a line the window missed makes it start again; it fails: the API reads alone', async () => {
+  let t = Date.UTC(2027, 0, 6, 9, 0); const got = []; const W = { up: true, onSince: 0, starts: 1, state: 'on', bad: [], ok() { return this.up; }, open() {}, close() {}, distrust(w) { this.bad.push(w); this.up = false; } };
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v', page: true } }, key: KEY, page: W, brain: { onEvent: (e) => got.push(e), now: () => t }, now: () => t, sleep: async (ms) => { t += ms; }, fetchImpl: async () => new Response('{"items":[]}') });
+  r.running = true; r.videoId = 'v'; r.startedAt = t - 1000; W.onSince = t - 5000;
+  const at = t - 900; const api = (id, ms, text) => ({ id, snippet: { type: 'textMessageEvent', publishedAt: new Date(ms).toISOString(), displayMessage: text }, authorDetails: { displayName: '@bin', channelId: 'UCbin' } });
+  r.onPage({ id: 'x1', name: '@bin', text: 'hi Nana', usec: at * 1000 + 312, channelId: 'UCbin', owner: false, mod: false }); t += 1100; r.flush(false);
+  assert.equal(got.length, 1); assert.equal(got[0].text, 'hi Nana'); assert.equal(got[0].src, 'youtube'); assert.equal(r.health().from, 'page'); assert.ok(r.health().lagMs < 1000);
+  r.onMessage(api('LCC.1', at, 'hi Nana')); r.flush(true); assert.equal(got.length, 1, 'not twice');
+  const a = t; await r.pace(10000); assert.ok((t - a) / 1000 >= 240); assert.equal(r.tier, 'page');
+  W.up = true; r.onMessage(api('LCC.2', t - 60e3, 'did you see me?')); r.flush(true); assert.equal(got.length, 2, 'the API brings what the window missed'); assert.equal(W.bad.length, 1);
+  const b = t; await r.pace(10000); assert.ok((t - b) / 1000 < 60, 'the API alone again'); assert.notEqual(r.tier, 'page');
+});

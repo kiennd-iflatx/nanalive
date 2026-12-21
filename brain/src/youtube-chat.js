@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { platformUid, NameBook, chatEvent, donateEvent } from './platform-chat.js';
 import { guessLang } from './util.js';
+import { YouTubePage } from './youtube-page.js';
 
 export const YT_DEFAULTS = {
   enabled: false, videoId: null, channelId: null, base: 'https://youtube.googleapis.com', mode: 'stream',
@@ -31,6 +32,8 @@ export const YT_DEFAULTS = {
   // (every connection is closed by YouTube after ~10 s and costs 5 units: a whole day without a gap is 40,000 units, the quota is 10,000: so there
   // are gaps. fastHours [from, to] by the Vietnam clock would read those hours with fastGapSec; off: the viewers are from everywhere, owner 21/12)
   fastHours: null, fastGapSec: 3,
+  // page: the chat window read as a viewer sees it (youtube-page.js), the API then only looks every backupSec and takes over when the window fails
+  page: false, backupSec: 240,
   hotMin: 5, watchedGapSec: 4, quietGapSec: 120, viewersSec: 75,
 };
 
@@ -75,7 +78,7 @@ const sleepReal = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 
 export class YouTubeChat {
   /** cfg: the brain's config (youtube, donate); brain: onEvent / now / feed; key: the API key (never logged) */
-  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal, quotaFile = null } = {}) {
+  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal, quotaFile = null, page = null } = {}) {
     this.cfg = cfg; this.brain = brain; this.key = key || null;
     this.Y = { ...YT_DEFAULTS, ...(cfg.youtube || {}), costs: { ...YT_DEFAULTS.costs, ...(cfg.youtube?.costs || {}) } };
     this.fetch = fetchImpl; this.now = now; this.sleep = sleep;
@@ -89,6 +92,7 @@ export class YouTubeChat {
     this.quotaFile = quotaFile; if (quotaFile) try { const q = JSON.parse(fs.readFileSync(quotaFile, 'utf8')); if (q.day === ptDay(this.now()) && Number.isFinite(q.used)) this.q = { ...this.q, ...q }; } catch { /* (none yet) */ }
     this.msgsToday = 0; this.donations = 0; this.dropped = 0; this.lastFindAt = -Infinity; this.lastSearchAt = -Infinity;
     this.minWaitMs = 0; this.startedAt = null; this.abort = null; this.loop = null;
+    this.page = page; this.said = new Set(); this.lagMs = null; // (page: made at start(), or given by a test)
     this.held = []; // (a text message waits holdSec: a deletion right after it cancels it)
   }
 
@@ -98,7 +102,7 @@ export class YouTubeChat {
   health() {
     this.quotaDay();
     return { on: !!(this.Y.enabled && this.key), state: this.state, liveChatId: this.liveChatId || undefined, videoId: this.videoId || undefined, connected: this.connected,
-      msgsToday: this.msgsToday, pace: this.tier || null, viewers: this.viewers || 0, quotaUsedToday: this.q.used, quotaChat: this.q.chat, quotaFind: this.q.find, lastError: this.lastError };
+      msgsToday: this.msgsToday, pace: this.tier || null, page: this.page ? { state: this.page.ok() ? 'on' : this.page.state, starts: this.page.starts } : null, lagMs: this.lagMs, from: this.from || null, viewers: this.viewers || 0, quotaUsedToday: this.q.used, quotaChat: this.q.chat, quotaFind: this.q.find, lastError: this.lastError };
   }
 
   start() {
@@ -106,12 +110,14 @@ export class YouTubeChat {
     if (!this.key) { this.state = 'off'; this.lastError = 'no YT_API_KEY'; this.log('on in the config, but no YT_API_KEY: not reading'); return false; }
     if (!this.Y.videoId && !this.Y.channelId) { this.state = 'off'; this.lastError = 'no videoId or channelId'; this.log('no youtube.videoId or youtube.channelId: not reading'); return false; }
     this.running = true; this.startedAt = this.now();
+    if (this.Y.page && !this.page) this.page = new YouTubePage({ log: (s) => this.log(s), onMessage: (m) => this.onPage(m), pidFile: this.quotaFile ? path.join(path.dirname(this.quotaFile), 'youtube-page.pid') : null });
+    if (this.page) { this.pageFlush = setInterval(() => this.flush(false), 300); this.pageFlush.unref?.(); }
     this.log(`reading the live chat (${this.Y.videoId ? `video ${this.Y.videoId}` : `channel ${this.Y.channelId}`}, ${this.Y.mode})`);
     this.loop = this.run().catch((e) => { this.lastError = e.message; this.log(`stopped: ${e.message}`); });
     return true;
   }
 
-  async stop() { this.running = false; try { this.abort?.abort(); } catch { /* */ } await this.loop; this.state = 'off'; this.connected = false; }
+  async stop() { this.running = false; clearInterval(this.pageFlush); this.page?.close(); try { this.abort?.abort(); } catch { /* */ } await this.loop; this.state = 'off'; this.connected = false; }
 
   // ---------------- the quota ----------------
 
@@ -145,7 +151,7 @@ export class YouTubeChat {
           const found = await this.find();
           if (!found) continue;
           this.liveChatId = found.liveChatId; this.videoId = found.videoId; this.pageToken = null;
-          this.log(`live found: video ${found.videoId}`);
+          this.log(`live found: video ${found.videoId}`); this.page?.open(found.videoId);
         }
         const t0 = this.now();
         if (this.Y.mode === 'list') await this.readList(); else await this.readStream();
@@ -177,7 +183,7 @@ export class YouTubeChat {
     await this.wait(ms);
   }
 
-  endLive() { this.liveChatId = null; this.videoId = null; this.pageToken = null; this.connected = false; this.state = 'searching'; this.lastFindAt = this.now(); }
+  endLive() { this.page?.close(); this.liveChatId = null; this.videoId = null; this.pageToken = null; this.connected = false; this.state = 'searching'; this.lastFindAt = this.now(); }
 
   /** space the reading calls so the day's chat budget lasts until midnight Pacific */
   async pace(callMs) {
@@ -185,6 +191,7 @@ export class YouTubeChat {
     const left = this.chatBudget() - this.quotaDay().chat;
     const msLeft = msToPtMidnight(this.now());
     if (left < cost) { this.state = 'budget'; this.connected = false; this.log('the day\'s chat budget is used: waiting for midnight Pacific'); await this.wait(msLeft + 1000); return; }
+    if (this.page?.ok()) { this.tier = 'page'; const end = this.now() + this.Y.backupSec * 1000; while (this.running && this.now() < end && this.page.ok()) await this.wait(1000); return; }
     // fast while the budget stands above what a quiet rest of the day needs; else spread evenly over what is left
     const quiet = (msLeft / (this.Y.quietGapSec * 1000 + 10e3)) * cost;
     if (left - quiet <= cost) { this.tier = 'spread'; const ms = Math.max(this.minWaitMs, msLeft / Math.floor(left / cost) - callMs); if (ms > 0) await this.wait(ms); return; }
@@ -314,13 +321,23 @@ export class YouTubeChat {
 
   remember(id) { this.seen.add(id); this.seenOrder.push(id); if (this.seenOrder.length > 5000) this.seen.delete(this.seenOrder.shift()); }
 
-  onMessage(m) {
+  /** a line of the chat window -> as the API gives it */
+  onPage(p) {
+    if (!p.text || !p.usec) return;
+    this.onMessage({ id: `page:${p.id}`, snippet: { type: 'textMessageEvent', publishedAt: new Date(Math.floor(p.usec / 1000)).toISOString(), displayMessage: p.text }, authorDetails: { displayName: p.name, channelId: p.channelId, isChatOwner: p.owner, isChatModerator: p.mod } }, true);
+  }
+
+  onMessage(m, fromPage = false) {
     const s = m.snippet || {}; const a = m.authorDetails || {};
     const type = s.type || 'textMessageEvent';
     if (s.hasDisplayContent === false && type === 'textMessageEvent') return;
     const at = Date.parse(s.publishedAt || '');
     // (the backlog from before the brain started, and lines too old to answer now: skipped)
     if (Number.isFinite(at) && ((this.startedAt != null && at < this.startedAt - this.Y.backlogSec * 1000) || at < this.now() - this.Y.staleSec * 1000)) return;
+    // (the same line comes from the window and from the API, with two ids: its author and its moment are the same)
+    const one = `${a.channelId || s.authorChannelId}|${at}`; if (type === 'textMessageEvent' && Number.isFinite(at)) { if (this.said.has(one)) return; this.said.add(one); if (this.said.size > 3000) this.said.delete(this.said.values().next().value); }
+    if (!fromPage && type === 'textMessageEvent' && this.page?.ok() && this.now() - at > 20e3 && at > (this.page.onSince ?? 0)) this.page.distrust('a line it did not show');
+    this.lagMs = Number.isFinite(at) ? this.now() - at : null; this.from = fromPage ? 'page' : 'api';
     const uid = hashUid(a.channelId || s.authorChannelId);
     const from = this.names.nameFor(a.displayName, uid);
     const flags = { uid, isOwner: !!a.isChatOwner, isModerator: !!a.isChatModerator };
