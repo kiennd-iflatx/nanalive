@@ -102,7 +102,7 @@ export class Brain {
     }
     if (m.t === 'state') {
       const prevWeather = this.state.weather;
-      this.state = m;
+      this.state = m; this.stateAt = now;
       this.mood.setHour(m.hour);
       if (m.spot) this.seenSpots.add(m.spot);
       if (m.spots && typeof m.spots === 'object') { for (const k of Object.keys(m.spots).slice(0, 200)) this.seenSpots.add(k); if (this.scenes) this.scenes.vocab.setWorld(m); if (this.bt) this.bt.vocab.setWorld(m); }
@@ -275,12 +275,24 @@ export class Brain {
   // Scene mood tag (calm, rain, night, bright, focus): only a hint for the next song, never a cut.
   queueMusicTag(tag, act, now) { this.music.hintTag(tag, now); }
 
+  // How long a goto sent at `sentAt` may take (the way can be 90 s long, the old flat 60 s cut it half way). The base limit
+  // (cmdTimeoutSec.goto) holds for a page that is not walking; while the page's own state (every ~2 s, field `moving`: old
+  // pages send it too) says she is still walking, a fresh one since the goto was sent, the limit is the hard ceiling
+  // (cmdTimeoutSec.gotoMax): a really stuck walk still ends there, a silent page at the base limit.
+  gotoLimitMs(sentAt, now = this.now()) {
+    const c = this.cfg.limits.cmdTimeoutSec;
+    const base = (c.goto || 60) * 1000;
+    const max = Math.max(base, (c.gotoMax || 0) * 1000);
+    const walking = this.state.t === 'state' && this.state.moving && this.stateAt >= sentAt && now - this.stateAt <= 8000;
+    return walking ? max : base;
+  }
+
   // Outbox: act/goto move the body, so they run one at a time (wait for done or a timeout).
   // Light commands (say, face, activity, music) go at once when they are at the head of the
   // queue, so a chat reply is not stuck behind a long act. Order of the queue is kept.
   stepOutbox(now) {
     if (this.inFlight) {
-      const tmo = (this.cfg.limits.cmdTimeoutSec[this.inFlight.op] || 10) * 1000 + (this.inFlight.op === 'act' ? (this.inFlight.sec || 0) * 1000 : 0);
+      const tmo = this.inFlight.op === 'goto' ? this.gotoLimitMs(this.inFlight.sentAt, now) : (this.cfg.limits.cmdTimeoutSec[this.inFlight.op] || 10) * 1000 + (this.inFlight.op === 'act' ? (this.inFlight.sec || 0) * 1000 : 0);
       if (now - this.inFlight.sentAt >= tmo) {
         this.log(`command ${this.inFlight.id} (${this.inFlight.op}) timed out`);
         this.inFlight = null;

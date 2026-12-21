@@ -329,7 +329,7 @@ export class BtLayer {
   }
   spotOf(name) { return name ? this.vocab.resolveSpot(name, this.failedSpots).spot : null; }
   alternativeSpot(spot) { this.failedSpots.add(spot); return this.vocab.alternativeSpot(spot, this.failedSpots); }
-  timeoutMs(op) { return (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
+  timeoutMs(op, sentAt) { return op === 'goto' && sentAt != null && this.b.gotoLimitMs ? this.b.gotoLimitMs(sentAt, this.now()) : (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
   clampSec(s) { const L = this.cfg.limits; return Math.max(L.actSecMin, Math.min(L.actSecMax, Math.round(s * 2) / 2)); }
   fix(x) { this.fixes.push(x); this.log(`goto ${x.spot} failed (${x.why || '?'})${x.alt ? `: trying ${x.alt}` : ': staying here'}`); }
   lines(key) {

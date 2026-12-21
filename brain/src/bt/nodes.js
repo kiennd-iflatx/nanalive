@@ -41,18 +41,21 @@ export class Goto extends Node {
       tree.setState(this, st);
       return R; // (no link: id null, tried again next tick)
     }
-    const d = lay.doneOf(st.id);
+    let d = lay.doneOf(st.id);
     if (!d) {
-      if (now - st.sentAt < lay.timeoutMs('goto')) { tree.setState(this, st); return R; }
+      if (now - st.sentAt < lay.timeoutMs('goto', st.sentAt)) { tree.setState(this, st); return R; }
+      // (the walk did not end by the ceiling: she is stuck somewhere on the way) never go on as if she had arrived: the same
+      // road as a walk the page says failed (the nearest other spot, then the job ends here)
       lay.log(`goto ${st.spot} timed out`);
-      return S;
+      d = { ok: false, why: 'timeout' };
     }
     if (!d.ok && d.why !== 'replaced') {
       const alt = st.tries < 2 ? lay.alternativeSpot(st.spot) : null;
       lay.fix({ spot: st.spot, alt, why: d.why || null });
       if (alt) { tree.setState(this, { spot: alt, tries: st.tries + 1, id: null }); return R; }
     } else if (!d.ok) { tree.setState(this, { ...st, id: null }); return R; } // replaced by another command: walk again
-    return S; // there, or staying where she is (a job never breaks on a missing spot)
+    if (!d.ok && !lay.isAt(st.spot)) return F; // a walk that failed: not there, so the next step (fishing, feeding) must not start here
+    return S; // there
   }
 
   static get descriptor() {

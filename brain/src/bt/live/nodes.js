@@ -25,7 +25,7 @@ export class StudyBeat extends Node {
       else {
         if (!st.id || (st.gen !== lay.bodyGen && !lay.doneOf(st.id))) { st.id = lay.heavy('goto', { spot }); st.gen = lay.bodyGen; st.sentAt = now; tree.setState(this, st); return R; }
         const d = lay.doneOf(st.id);
-        if (!d && now - st.sentAt < lay.timeoutMs('goto')) { tree.setState(this, st); return R; }
+        if (!d && now - st.sentAt < lay.timeoutMs('goto', st.sentAt)) { tree.setState(this, st); return R; }
         if (d && !d.ok && d.why === 'replaced') { st.id = null; tree.setState(this, st); return R; }
         st.stage = 'act'; st.id = null; st.gen = -1;
       }
