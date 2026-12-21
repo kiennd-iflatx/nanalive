@@ -22,6 +22,7 @@ import { plain } from '../replies.js';
 import { guessLang, clip } from '../../util.js';
 import { pairEn } from '../../i18n.js';
 import { classify, fillLine } from '../../scene/attention.js';
+import { viewerKey } from './flags.js';
 
 export const VISITOR_DEFAULTS = {
   enabled: false, max: 10, stayMin: 10, looks: 24, queueMax: 30, inviteWaitSec: 6, cmdGapSec: 8, bubbleGapSec: 3,
@@ -101,15 +102,7 @@ export class Visitors {
 
   // ---------- who they are ----------
 
-  keyOf(ev) {
-    if (ev.isOwner) return null; // (the channel's own account)
-    const raw = String(ev.vkey ?? ev.from ?? '').trim().toLowerCase();
-    const selfs = (this.S.selfNames || []).map((n) => plain(n));
-    if (selfs.includes(plain(raw))) return null;
-    const id = ev.uid || raw;
-    if (!id) return null;
-    return `${ev.src || 'dev'}:${id}`;
-  }
+  keyOf(ev) { return viewerKey(ev, this.S.selfNames); } // (the same key as the viewers' flags: flags.js)
 
   /** a name fit to show over a head: else "Guest" (a rude name, private data, a link, nothing) */
   nameOf(ev) {
@@ -261,7 +254,8 @@ export class Visitors {
     this.present.set(v.id, v);
     this.stats.entered += 1;
     const soft = this.soft();
-    this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role, ...(soft ? { soft: true } : {}) });
+    v.flag = this.live.flags?.on() ? this.live.flags.get(v.key) : null; // (the country they said they are from: the flag on their tag)
+    this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role, ...(v.flag ? { flag: v.flag } : {}), ...(soft ? { soft: true } : {}) });
     this.send({ op: 'visitor', action: 'role', vid: v.id, role });
     this.place(v, this.storyFor ? ['campfire'] : null);
     this.L.journal(now, { kind: 'visitor_enter', who: v.name, role, n: this.present.size, platform: v.platform });
@@ -283,6 +277,16 @@ export class Visitors {
     this.invites = this.invites.filter((x) => x.id !== v.id);
     this.L.journal(now, { kind: 'visitor_leave', who: v.name, why, n: this.present.size });
     this.L.log(`visitor out: ${v.name} (${why}) ${this.present.size}/${this.S.max}`);
+  }
+
+  /** a viewer set / removed their flag (flags.js; code null = removed): the visitor inside shows it now (a second `enter` updates the
+   *  tag on the page; an old page ignores the field); they come in with it next time */
+  setFlag(key, code) {
+    if (!this.on()) return;
+    const v = this.byKey(key);
+    if (!v) return;
+    v.flag = code || null;
+    this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role: v.role, ...(v.flag ? { flag: v.flag } : {}), ...(this.soft() ? { soft: true } : {}) });
   }
 
   setRole(v, role, now) {
@@ -447,7 +451,7 @@ export class Visitors {
     if (!this.on()) return;
     for (const v of this.present.values()) {
       v.arrived = false;
-      this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role: v.role });
+      this.send({ op: 'visitor', action: 'enter', vid: v.id, name: v.name, platform: v.platform, look: v.look, role: v.role, ...(v.flag ? { flag: v.flag } : {}) });
       this.send({ op: 'visitor', action: 'role', vid: v.id, role: v.role });
       if (v.spot) this.send({ op: 'visitor', action: 'goto', vid: v.id, spot: v.spot });
     }

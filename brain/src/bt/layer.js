@@ -769,6 +769,8 @@ export class BtLayer {
     const who = rec.ev.from;
     this.talk.noteLine(who, now);
     if (!rec.rerouted) this.noteConvo(who, 'viewer', text, rec.at ?? now);
+    // (viewer flags) "!flag vn": stored and answered whether the visitors are on or not (taken there: no model)
+    if (this.live.flags?.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; }
     // (visitors wave 1) the viewer walks in / stays longer, their bubble, a touch command (taken there: no model)
     if (!rec.visited && this.live.visitorsOn()) { rec.visited = true; this.live.visitors.bangOnly = this.intent.on(); if (this.live.visitors.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } } // (brain intent on: only "!hug"-like commands here, the words go to the model)
     if (this.asleep()) { rec.rerouted = true; this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }

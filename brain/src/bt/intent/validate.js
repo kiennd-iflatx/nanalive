@@ -4,10 +4,11 @@
 // The same check runs again at the moment of acting (a `later` action, a queued one).
 import { plain } from '../replies.js';
 import { allowedNow, wearSlot } from './registry.js';
+import { resolveCountry } from '../countries.js';
 
 export const MAX_ACTIONS = 3;
 // an arg the action cannot go without, and the default of an optional one
-const NEEDS = { wear: ['item'], job: ['job'], pet: ['animal'], farm: ['animal'], thing: ['thing'], pick: ['pick'], name_animal: ['animal', 'name'], go: ['place'], visitor: ['cmd'], moment: ['kind'], cook: ['dish'], poll: [] };
+const NEEDS = { wear: ['item'], job: ['job'], pet: ['animal'], farm: ['animal'], thing: ['thing'], pick: ['pick'], name_animal: ['animal', 'name'], go: ['place'], visitor: ['cmd'], moment: ['kind'], cook: ['dish'], flag: ['country'], poll: [] };
 const DEFAULTS = { dance: { dance: 'any' }, pet: { how: 'pet' }, farm: { how: 'job' }, know: { kind: 'recipes' } };
 
 const norm = (s) => plain(String(s ?? '')).replace(/[_-]+/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -140,6 +141,11 @@ export function checkAction(raw, view) {
       if (!st.viewerVisits) return { ok: false, why: 'the viewer is not visiting', fixes };
       delete args.target;
     }
+  }
+  if (a.name === 'flag') { // the country the viewer said: one ISO code, else no flag (never a guess; ambiguous / unknown: the line only)
+    const r = resolveCountry(args.country);
+    if (r.kind !== 'ok') return { ok: false, why: `flag: "${args.country}" is ${r.kind === 'ask' ? 'ambiguous' : 'not a country'}`, fixes };
+    args.code = r.code;
   }
   const later = normLater(raw.later);
   if (raw.later && !later && !/^(now|none|null|)$/i.test(String(raw.later).trim())) fixes.push('later unreadable: now');

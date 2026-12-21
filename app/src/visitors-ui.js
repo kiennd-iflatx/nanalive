@@ -1,5 +1,5 @@
 /**
- * Over the visitors' heads (docs/VISITORS.md): a name tag with the platform's mark (YouTube red, Twitch purple, Kick green)
+ * Over the visitors' heads (docs/VISITORS.md): a name tag (the country flag if the viewer set one with !flag, then the platform's mark: YouTube red, Twitch purple, Kick green, then the name)
  * and a short chat bubble; over Nana a short bubble "@name …" when she answers one of them (the subtitle at the bottom
  * stays as it is). The look is the Zoo game's head tags (ZooOnline client/src/styles/hud/nametags.css: .nametag on a dark
  * translucent plate, white heavy text; .bubble on paper with an ink edge, at most 3 lines, a pop), sized for the stream
@@ -10,6 +10,8 @@
 import { Vector3 } from 'three';
 import { div, useUnit } from './ui-kit.js';
 
+/** "JP" -> the flag emoji (two regional indicators); anything else: nothing */
+export const flagEmoji = (code) => (/^[A-Z]{2}$/.test(code || '') ? String.fromCodePoint(...[...code].map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)) : '');
 export const MARKS = { yt: { bg: '#ff0033', fg: '#fff', t: '▶' }, tw: { bg: '#9146ff', fg: '#fff', t: 'T' }, kick: { bg: '#53fc18', fg: '#0b0b0b', t: 'K' }, dev: { bg: '#8a8f98', fg: '#fff', t: '•' } };
 const MAX_D = 26; const BUBBLE_D = 34;
 const FONT = "var(--font, Nunito, 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans CJK SC', sans-serif)";
@@ -33,12 +35,13 @@ export function createVisitorsUi({ root } = {}) {
     }, el);
     const tag = div(doc, 'nametag', { display: id === 'nana' ? 'none' : 'flex', alignItems: 'center', gap: 'calc(var(--u) * 0.3)', padding: 'calc(var(--u) * 0.08) calc(var(--u) * 0.45)', borderRadius: 'calc(var(--u) * 0.3)', whiteSpace: 'nowrap',
       font: `800 calc(var(--u) * 0.78)/1.2 ${FONT}`, color: '#fff', background: 'rgba(58,40,26,.72)', textShadow: '0 1px 0 rgba(0,0,0,.35)' }, el);
+    const flag = div(doc, 'flag', { display: 'none', alignItems: 'center', justifyContent: 'center', height: 'calc(var(--u) * 0.95)', font: `400 calc(var(--u) * 0.82)/1 "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`, textShadow: 'none' }, tag); // (the emoji flag: before the platform mark; nothing without one)
     const mark = div(doc, 'mark', { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'calc(var(--u) * 0.95)', height: 'calc(var(--u) * 0.95)', borderRadius: 'calc(var(--u) * 0.22)', font: `900 calc(var(--u) * 0.6)/1 ${FONT}` }, tag);
     const name = div(doc, 'name', {}, tag);
-    const t = { el, tag, mark, nameEl: name, bubble, name: '', text: '', plat: '', shown: false, hid: { at: -1e9, v: true } }; // (hid: nothing shown before its first look)
+    const t = { el, tag, flag, mark, nameEl: name, flagCode: '', bubble, name: '', text: '', plat: '', shown: false, hid: { at: -1e9, v: true } }; // (hid: nothing shown before its first look)
     tags.set(id, t); return t;
   }
-  function place(id, obj, head, top, { name = '', platform = 'dev', bubble = null, soft = false, camera, blocked, clock, w, h }) {
+  function place(id, obj, head, top, { name = '', platform = 'dev', flag = '', bubble = null, soft = false, camera, blocked, clock, w, h }) {
     const t = tags.get(id) || make(id);
     head.getWorldPosition(v3); v3.y += top;
     const d = v3.distanceTo(camera.position);
@@ -50,6 +53,7 @@ export function createVisitorsUi({ root } = {}) {
     if (!ok) { if (t.shown) { t.shown = false; t.el.style.display = 'none'; } return; }
     if (t.name !== name && id !== 'nana') { t.name = name; t.nameEl.textContent = name; }
     if (t.plat !== platform && id !== 'nana') { t.plat = platform; const m = MARKS[platform] || MARKS.dev; Object.assign(t.mark.style, { background: m.bg, color: m.fg }); t.mark.textContent = m.t; }
+    if (t.flagCode !== flag && id !== 'nana') { t.flagCode = flag; t.flag.textContent = flagEmoji(flag); t.flag.style.display = flag ? 'inline-flex' : 'none'; }
     const text = bubble || '';
     if (t.soft !== soft) { t.soft = soft; t.bubble.style.opacity = soft ? '0.72' : '1'; t.bubble.style.fontSize = soft ? 'calc(var(--u) * 0.78)' : 'calc(var(--u) * 0.95)'; } // (her sleep: a quiet bubble)
     if (t.text !== text) {
@@ -73,7 +77,7 @@ export function createVisitorsUi({ root } = {}) {
         if (!v.inScene) continue;
         const head = v.nana.model.bones.HeadTop_End || v.nana.model.bones.Head; if (!head) continue;
         seen.add(v.id);
-        place(v.id, v.nana.object3d, head, 0.22, { name: v.name, platform: v.platform, bubble: v.bubble ? v.bubble.text : null, soft: !!(v.bubble && v.bubble.soft), camera, blocked, clock, w, h });
+        place(v.id, v.nana.object3d, head, 0.22, { name: v.name, platform: v.platform, flag: v.flag || '', bubble: v.bubble ? v.bubble.text : null, soft: !!(v.bubble && v.bubble.soft), camera, blocked, clock, w, h });
       }
       if (nana) {
         const head = nana.model.bones.HeadTop_End || nana.model.bones.Head;

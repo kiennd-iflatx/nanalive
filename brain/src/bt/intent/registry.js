@@ -97,6 +97,8 @@ export function buildRegistry(d) {
   add('name_animal', 'name a farm animal', { animal: { values: d.nameable }, name: { text: true, desc: '' } });
   add('visitor', 'a touch with a viewer visiting her yard', { cmd: { values: d.visitorCmds }, target: { text: true, desc: 'a name in visitors; omit = the viewer' } },
     (st) => (!st.visitorsOn ? 'nobody visits the yard' : null));
+  add('flag', "their OWN country flag, only when THEY clearly say where THEY are from / live ('I'm from Brazil', 'mình ở Nhật'); never 'I love Japan', trips, news, others",
+    { country: { text: true, desc: '' } });
   add('moment', 'the viewer\'s moment: birthday today, exam passed, sad day, big thanks', { kind: { values: d.moments } });
   add('cancel', 'cancel what this viewer asked', {});
   add('cannot', 'she cannot (fly, swim, leave the farm, unsafe): cute no + what she can instead in say', { wish: { text: true, desc: 'a harmless skill for her wish list, optional' } });

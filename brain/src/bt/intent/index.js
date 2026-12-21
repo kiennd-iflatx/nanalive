@@ -31,7 +31,7 @@ export const INTENT_DEFAULTS = {
   conflict: 'first',      // two viewers on the same slot within conflictSec: first | poll
   conflictSec: 30,
   // cooldowns [per viewer, per room] in seconds, by action
-  cooldowns: { default: [30, 8], wear: [40, 12], pet: [60, 20], farm: [120, 30], thing: [90, 25], go: [60, 20], ride_dog: [120, 60], job: [90, 0], cook: [120, 0], poll: [120, 60], pick: [20, 0], story: [300, 60], study: [300, 60], visitor: [6, 0], name_animal: [60, 0], know: [10, 0], moment: [0, 0], cancel: [0, 0], cannot: [0, 0], dance: [0, 0], sing: [0, 0] },
+  cooldowns: { default: [30, 8], wear: [40, 12], pet: [60, 20], farm: [120, 30], thing: [90, 25], go: [60, 20], ride_dog: [120, 60], job: [90, 0], cook: [120, 0], poll: [120, 60], pick: [20, 0], story: [300, 60], study: [300, 60], visitor: [6, 0], name_animal: [60, 0], flag: [0, 0], know: [10, 0], moment: [0, 0], cancel: [0, 0], cannot: [0, 0], dance: [0, 0], sing: [0, 0] },
   laterPerViewer: 2, laterMax: 6, laterAfterJobMin: 20, laterMaxMin: 180, laterClockMaxH: 12,
 };
 // the bank keys of a route that said no / not now: its own words go out, not the model's
@@ -253,7 +253,7 @@ export class Intent {
     if (c.r === false && !c.lines.length) return { ok: false, refused: true, lines: [this.bankLine('intent.notNow', rec)] };
     const refused = c.keys.some((k) => REFUSED.test(k));
     if (!refused) this.mark(a.intent, who, now);
-    return { ok: true, refused, fixed: a.fixed, routeWords: a.intent === 'know' || c.r === 'later', lines: c.lines };
+    return { ok: true, refused, fixed: a.fixed, routeWords: a.intent === 'know' || c.r === 'later' || (a.intent === 'flag' && c.lines.length > 0), lines: c.lines };
   }
 
   cooldown(intent, who, now) {
@@ -322,6 +322,7 @@ export class Intent {
         const v = x.target ? [...V.present.values()].find((y) => y.name === x.target) : V.byKey(V.keyOf(rec.ev));
         return v ? V.runCommand(v, x.cmd, now) : false;
       }
+      case 'flag': return live?.on?.('flags') ? live.flags.fromIntent(rec, x.code, now) : false; // (the viewer said where they are from: the flag on their tag, a canned welcome)
       case 'moment': return L.director.onMoment(rec, { kind: x.kind }, now, { code: true });
       default: return false;
     }
