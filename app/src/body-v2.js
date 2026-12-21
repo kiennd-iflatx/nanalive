@@ -680,6 +680,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
       case 'act': { const r = act(args.name, args.sec, args.beat); return done(r.ok, r.why); }
       case 'face': { const r = face(args.name, args.sec); return done(r.ok, r.why); }
       case 'goto': letGoAnimal(); return goto(args.spot, done);
+      case 'place': letGoAnimal(); S.hold = null; S.step = null; S.micro = null; S.asked = null; return walkTo({ x: args.x, z: args.z, facing: args.facing }, null, done); // (the song show: a point, not a spot)
       default: return done(false, 'unknown op');
     }
   }
@@ -694,5 +695,5 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     show(null, null);
   }
 
-  return { run, tick, followRide, snapshot, describe, spawn, access, state: S, get shown() { return S.shown; } };
+  return { run, tick, show, followRide, snapshot, describe, spawn, access, state: S, get shown() { return S.shown; } };
 }

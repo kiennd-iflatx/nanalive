@@ -78,6 +78,7 @@ const flat = (u) => u;
 
 // -> { q: { bone: Quaternion }, root: Vector3 (drawing units) }
 export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
+  if (clip.live) return clip.live(out); // (a motion worked out elsewhere on its own clock: the song show, src/song/performer.js)
   const c = compile(clip);
   if (c.mode === 'cubic') {
     segment(c.times, t, flat); const a = SA; const b = SB; const u = SU;

@@ -1,0 +1,199 @@
+/**
+ * The song show on the page (docs/SONG-SHOW.md): she sings one part of a song (45-60 s) like a singer. One op, driven by the brain or the lab:
+ *   {op:'song', action:'prepare', url (the song folder), show {seed, part, style, opening, place, palette, outfit, company}, for?, forId?, why? {en, sub}, title?}
+ *        loads the song, plans the show, she walks to the place, who is near comes; done ok when she stands there
+ *   {op:'song', action:'start'}   the card, the song, the bow; done at once; the page says {kind:'song', action:'started' | 'ended', why}
+ *   {op:'song', action:'stop', why?}   ends it cleanly now
+ * The one clock is the song's own sound (audio.currentTime); before its first note and after its last the page's. Everything is a function of that time
+ * (stage/src/song/): a slow frame loses nothing. Whatever happens (a stalled sound, an error, a time-out) end() runs once: the camera, the music, her body, the
+ * visitors, the lights and the scene are as before.
+ */
+import { Color, Vector3 } from 'three';
+import { CLIPS } from '../../../stage/src/nana/clips.js';
+import { GESTURE } from '../../../stage/src/nana/sing-clips.js';
+import { singMouth } from '../../../stage/src/nana/sing-face.js';
+import { wear, wornOf } from '../../../stage/src/nana/wardrobe.js';
+import { createPerformer } from '../../../stage/src/song/performer.js';
+import { planShow, faceAt } from '../../../stage/src/song/plan.js';
+import { chooseShow, byId, DATA } from '../../../stage/src/song/choose.js';
+import { readScore, feelOf, clamp, smooth } from '../../../stage/src/song/score.js';
+import { shotAt, lensOf, clearShots } from '../../../stage/src/song/camera.js';
+import TUFTS from '../../../stage/data/song-tufts.json' with { type: 'json' };
+import { createSongFx } from './fx.js';
+import { createSongUi } from './ui.js';
+import { createAudience } from './audience.js';
+
+export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 60, volume: 1 };
+const WARM = new Color(1, 0.93, 0.84); const D = Math.PI / 180; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** deps: stage, body, ctl(), scene, camera(), root (the picture's element), visitors, sight() (the lens test), emit(ev), hour(), night01(), duck(on) (the music and the
+ *  place's sound), offline (the page's clock is stepped: no sound), clean (no card, no bars: a clip). */
+export function createSong({ stage, sun = null, body, ctl, scene, camera, root, visitors = null, sight = () => null, emit = () => {}, hour = () => 18, night01 = () => 0, weather = () => 'clear', duck = () => {}, offline = false, clean = false, lyrics = true, hearts = null, now = () => performance.now(), makeAudio = () => new Audio(), log = (s) => console.info(`[song] ${s}`) }) {
+  const nana = stage.nana; const cfg = { ...SONG }; let R = null; let tok = 0; // R: the show running now
+  const audience = createAudience({ stage, visitors, now }); const cache = new Map();
+  const fill = scene.getObjectByName ? scene.getObjectByName('nana-fill') : null;
+  const V = Array.from({ length: 4 }, () => new Vector3()); const head = new Vector3(); const mid = new Vector3(); const face = {}; const M = {}; const lens = { pos: {}, target: {}, fov: 40 }; const light = new Float32Array(4); const gaze = { yaw: 0, pitch: 0 }; const L0 = new Vector3();
+  const say = (action, extra = {}) => emit({ t: 'event', kind: 'song', action, ...extra });
+
+  async function load(url) {
+    if (cache.has(url)) return cache.get(url);
+    const get = async (f) => { const r = await fetch(`${url}/${f}`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
+    const [info, score] = await Promise.all([get('info.json'), get('score.json')]); const o = { info, score: readScore(score) }; if (cache.size > 6) cache.delete(cache.keys().next().value); cache.set(url, o); return o;
+  }
+  const groundAt = (x, z) => { const y = stage.home?.heightAt ? stage.home.heightAt(x, z) : 0; return Number.isFinite(y) ? y : 0; };
+  const aspect = () => camera().aspect || 16 / 9;
+
+  /* ── prepare ── */
+  async function prepare(raw, done) {
+    if (R) end('replaced'); const my = ++tok; R = { phase: 'load', tok: my, at: now(), raw }; const r = R; const alive = () => R === r;
+    try {
+      const { info, score } = await load(raw.url); if (!alive()) return done(false, 'stopped');
+      const part = score.parts[raw.show?.part] ? raw.show.part : 'chorus'; const feel = feelOf(info, score, score.parts[part]);
+      const want = raw.show || {}; const seed = Number(want.seed) || 1;
+      r.show = { ...chooseShow({ seed, feel, hour: hour(), weather: weather(), want, themes: info.themes }), part }; r.plan = planShow({ info, score, show: r.show, guest: true }); r.info = info;
+      r.plan.gazeOf = (c) => GESTURE[c.g].gaze; r.plan.firm = (t) => { const c = r.perf && r.perf.cueAt(t); return !!c && c.g === 'fist' && t > c.t - 0.2; }; r.forId = raw.forId ? String(raw.forId) : null;
+      const p = r.plan.place; r.place = { x: p.x, z: p.z, front: p.front };
+      r.audio = offline ? null : makeAudio(); if (r.audio) { r.audio.preload = 'auto'; r.audio.src = `${raw.url}/song.m4a`; r.audio.currentTime = r.plan.part.t0; }
+      r.phase = 'walk';
+      // (how near the crowd stands: a lens that travels, or a tall picture, needs the ground before her)
+      const r0 = p.indoor ? 2.2 : aspect() < 1 ? 3.7 : r.plan.style.take ? 3.4 : r.plan.style.id === 'circling' ? 3.0 : 2.5;
+      const arrived = (ok, why) => { if (!alive()) return done(false, 'stopped'); if (!ok) { end('walk'); return done(false, why || 'walk'); } r.phase = 'ready'; r.at = now(); hold(true); setup(r); done(true); };
+      if (offline || raw.now) { body.state.walk = null; nana.stopWalk(); nana.play('idle', { fade: 0 }).catch(() => {}); nana.position.set(p.x, groundAt(p.x, p.z), p.z); nana.heading = p.front; nana.atSpot = null; audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, settle: true, pets: r.show.company === 'pets', r0 }); arrived(true); }
+      else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0 }); body.run('place', { x: p.x, z: p.z, facing: p.front }, arrived); }
+    } catch (e) { if (alive()) end('load'); done(false, e.message); }
+  }
+  // her body is the show's: no micro act, no idle loop, no act of its own (body-v2.js hold) until end()
+  function hold(on) { const s = body.state; if (on) { s.hold = { until: Infinity, act: 'sing_show', posture: null }; s.step = null; s.micro = null; body.show?.('sing_show', null); } else if (s.hold && s.hold.act === 'sing_show') { s.hold = null; body.show?.(null, null); s.lastCmdAt = 0; } }
+  function setup(r) {
+    const P = r.plan; r.perf = createPerformer({ score: P.score, part: P.part, acting: P.acting, seed: r.show.seed }); r.t = P.part.t0 - cfg.cardSec; r.warm = 0;
+    r.fx = createSongFx({ scene, palette: P.palette, night01: night01() }); r.ui = createSongUi({ root, bars: !clean, front: P.style.front ? (P.place.indoor ? 'curtain' : P.style.front) : null });
+    r.worn = wornOf(nana); if (r.show.outfit) { try { wear(nana, r.show.outfit); r.dressed = true; } catch { /* (her own clothes) */ } }
+    const raw = r.raw; const T = DATA.text; const name = raw.for ? String(raw.for).slice(0, 24) : ''; const sub = raw.sub || {}; const put = (s, q) => s.replace('{name}', q);
+    r.card = { over: '🎤 Nana Live', big: name ? put(T.singsFor.en, raw.forFlag ? `${name} ${raw.forFlag}` : name) : `${T.sings.en}: ${r.info.title || 'a song'}`, why: raw.why?.en || (name ? `“${r.info.title || ''}”` : ''), sub: sub.card || (name ? put(T.singsFor.vi, name) + (raw.why?.sub ? ` ${raw.why.sub}` : '') : T.sings.vi) };
+    r.ui.card(r.card); r.ui.hint(T.hint.en, sub.hint || T.hint.vi);
+    clearLens(r);
+  }
+  function clearLens(r) {
+    const s = sight(); const P = r.plan; const at = { x: r.place.x, z: r.place.z, y: groundAt(r.place.x, r.place.z), front: r.place.front, head: { x: r.place.x, y: groundAt(r.place.x, r.place.z) + 1.03, z: r.place.z } }; at.hands = { x: at.x + Math.sin(at.front) * 0.25, y: at.y + 0.75, z: at.z + Math.cos(at.front) * 0.25 };
+    const g = audience.guest(r.forId); if (g && g.song) { const q = g.song.slot; at.guest = { x: q.x, z: q.z, y: groundAt(q.x, q.z), front: q.facing }; }
+    r.guest = g; const people = [...audience.list.map((v) => v.song.slot), ...audience.pets.map((q) => ({ ...q, low: true }))]; const tufts = TUFTS[P.place.id] || []; const asp = aspect(); const H = (stage.data || {}).house || {}; const indoor = at.x > H.x0 && at.x < H.x1 && at.z > H.z0 && at.z < H.z1;
+    const bad = (p, look, f) => {
+      const on = f.on === 'guest' && at.guest ? at.guest : at; const chest = { x: on.x, y: on.y + 0.95, z: on.z }; if (on !== at) { const X = chest.x - p.x; const Z = chest.z - p.z; const u = clamp(((at.x - p.x) * X + (at.z - p.z) * Z) / (X * X + Z * Z || 1)); if (Math.hypot(p.x + X * u - at.x, p.z + Z * u - at.z) < 1.0) return 'nana'; }
+      if (people.some((q) => q !== (g && g.song && g.song.slot) && Math.hypot(q.x - p.x, q.z - p.z) < (q.low ? 1.15 : 0.95) && p.y < groundAt(q.x, q.z) + (q.low ? 1.35 : 1.7))) return 'person';
+      // (a head right before the lens over her)
+      const dx = chest.x - p.x; const dz = chest.z - p.z; const L = Math.hypot(dx, dz) || 1; for (const q of people) { if (g && g.song && q === g.song.slot && f.on === 'guest') continue; const u = ((q.x - p.x) * dx + (q.z - p.z) * dz) / (L * L); if (u > 0.02 && u < 0.9) { const off = Math.hypot(p.x + dx * u - q.x, p.z + dz * u - q.z); if (off < 0.5 && p.y + (chest.y - p.y) * u < groundAt(q.x, q.z) + (q.low ? 0.85 : 1.38)) return 'head'; } }
+      // (the tall grass and the flowers: not in the director's sight)
+      for (const q of tufts) { const top = q[2] + 0.12; if (Math.abs(q[0] - p.x) < 0.55 && Math.abs(q[1] - p.z) < 0.55 && p.y < top + 0.1) return 'grass'; const u = ((q[0] - p.x) * dx + (q[1] - p.z) * dz) / (L * L); if (u > 0.01 && u < 0.88 && p.y + (chest.y - 0.25 - p.y) * u < top && Math.hypot(p.x + dx * u - q[0], p.z + dz * u - q[1]) < 0.34) return 'grass'; }
+      if (!s) return null; if (indoor && !(p.x > H.x0 + 0.2 && p.x < H.x1 - 0.2 && p.z > H.z0 + 0.2 && p.z < H.z1 - 0.2)) return 'wall';
+      if (s.near(p, 0.28)) return 'near'; for (const [side, up] of [[0, 0.95], [0, 1.2], [0.24, 0.8], [-0.24, 0.8], [0.3, 1.1], [-0.3, 1.1]]) if (s(p, { x: on.x + (dz / L) * side, y: on.y + up, z: on.z - (dx / L) * side })) return 'seen'; return null;
+    };
+ P.shots = clearShots(P.shots, at, asp, bad, { ground: groundAt, log: (m) => log(`shot ${m}`) }); if (!at.guest) P.shots = P.shots.filter((x) => x.move !== 'guest');
+    for (let i = 0; i < P.shots.length - 1; i += 1) P.shots[i].t1 = P.shots[i + 1].t0;
+  }
+
+  /* ── start ── */
+  function start(done) {
+    const r = R; if (!r || r.phase !== 'ready') return done(false, 'not ready');
+    r.phase = 'sing'; r.at = now(); r.begun = false; r.over = false; r.lastT = r.t; r.moved = now(); r.shot = null;
+    CLIPS.song_live = { name: 'song_live', dur: 4, loop: true, group: 'song', keys: [[0, {}]], live: (out) => { try { return r.perf.pose(r.t, out); } catch (e) { broke(r, e); return out; } } }; // (an error here would stop the whole page's picture)
+    nana.play('song_live', { fade: 0.9 }).catch(() => {}); r.glance = nana.glanceIn; nana.glance = null; nana.lookAt(null); nana.talk(false); duck(true);
+    const c = ctl(); if (c && c.script) c.script({ name: 'song', until: now() + (r.plan.part.t1 - r.plan.part.t0 + cfg.cardSec + cfg.outroSec + 14) * 1000, pose: (dt) => film(r, dt), recut: () => recut(r), onEnd: (why) => { if (R === r && !r.over && why === 'time') end('time'); } });
+    say('started', { show: r.show, sec: Math.round(r.plan.part.t1 - r.plan.part.t0) }); done(true);
+  }
+  const broke = (r, e) => { if (!r.broken) { r.broken = true; log(`error: ${e.message}`); } };
+  const guarded = (f) => (dt) => { const r = R; if (!r) return; if (r.broken) { end('error'); return; } try { f(dt); } catch (e) { broke(r, e); end('error'); } };
+  // the clock: the song's sound; before its first note and after its last, the page's own time
+  function clock(r, dt) {
+    const p = r.plan.part; const a = r.audio; const step = Math.min(dt, 0.1);
+    if (r.t < p.t0 - 0.02 && !r.begun) { r.t += step; if (r.t >= p.t0 - 0.3 && a && !r.asked) { r.asked = true; r.askedAt = now(); a.currentTime = p.t0; a.volume = 0; a.play().catch((e) => { log(`sound: ${e.message}`); r.fail = true; }); } if (r.t < p.t0 - 0.02) return; }
+    if (!a) { r.t += step; r.begun = true; return; }
+    if (r.t >= p.t1) { r.t += step; if (!a.paused) a.pause(); return; }
+    if (!r.begun) { if (a.currentTime > p.t0 + 0.01 && !a.paused) { r.begun = true; r.moved = now(); } else { r.t = p.t0 - 0.02; if (r.fail || now() - r.askedAt > cfg.stallMs) end('sound'); return; } }
+    const ct = a.currentTime; const guess = r.t + step; const e = ct - guess; // (currentTime comes in small steps: followed softly, a jump at once)
+    if (ct !== r.lastCt) { r.lastCt = ct; r.moved = now(); } else if (now() - r.moved > cfg.stallMs) { end('stall'); return; }
+    r.t = Math.abs(e) > 0.12 ? ct : Math.max(r.t, guess + e * 0.12);
+    const inn = clamp((r.t - p.t0) / (p.fadeIn || 0.3)); const out = clamp((p.t1 - r.t) / (p.fadeOut || 1.4)); a.volume = clamp(cfg.volume * (r.raw.volume ?? 1) * inn * out);
+  }
+  /** At the frame's start (before her body is posed). */
+  function pre(dt) {
+    const r = R; if (!r) return;
+    if (r.phase !== 'sing') { const lim = r.phase === 'load' ? 20000 : r.phase === 'walk' ? cfg.walkMs : cfg.waitMs; if (now() - r.at > lim) end(`${r.phase} time-out`); return; }
+    clock(r, dt); if (R !== r) return; const P = r.plan; nana.glanceIn = 9; nana.glance = null;
+    // her eyes' way: to the lens on her lines (when she sings to them), to where the gesture goes otherwise; her head follows softly
+    const c = r.perf.cueAt(r.t); const z = c ? GESTURE[c.g].gaze : 'lens'; const b = r.perf.body(r.t); let y = 0; let p = 0; let k = 0;
+    if (r.lensAt && (z === 'lens' || !c)) { const dx = r.lensAt.x - nana.position.x; const dz = r.lensAt.z - nana.position.z; y = wrap(Math.atan2(dx, dz) - nana.heading - b.yaw) / D; p = -Math.atan2(r.lensAt.y - nana.position.y - 1.05, Math.hypot(dx, dz)) / D; k = Math.abs(y) < 75 ? 0.62 : 0; y = clamp(y, -58, 58); p = clamp(p, -16, 12); } else if (z === 'hand') { k = 0.15; }
+    if (r.shot && r.shot.move === 'guest' && r.guest) k = 0.2; const s = 1 - Math.exp(-dt * 3.2); gaze.yaw += (y * k - gaze.yaw) * s; gaze.pitch += (p * k - gaze.pitch) * s; r.perf.setGaze(gaze);
+    faceAt(P, r.t, cfg.mouthLeadMs / 1000, face, singMouth, M); const F = nana.model.face; const g = F.sing; if (!g || g.eyes !== face.eyes || g.mouth !== face.mouth || g.brow !== face.brow || g.cheek !== face.cheek) { F.sing = { ...face }; F.refresh(); }
+  }
+  /* ── the film ── */
+  function recut(r) { const s = r.shot; if (!s) return false; log(`flat picture on ${s.move}: a plain shot`); r.banned = s; return true; }
+  function film(r, dt) {
+    if (R !== r || r.phase !== 'sing') return null; const P = r.plan; const t = r.t; const asp = aspect(); const S = P.shots;
+    if (t > P.part.t1 + cfg.outroSec) return null;
+    let s = S[0]; for (const x of S) if (t >= x.t0) s = x; if (r.banned === s) s = { ...s, move: 'plain', way: null, a: { size: 'chest', az: 8, el: 3 }, b: { size: 'close', az: 4, el: 2 }, ease: 'inout' };
+    const cut = !r.shot || r.shot.t0 !== s.t0 || r.shot.move !== s.move; r.shot = s;
+    nana.object3d.updateMatrixWorld(true); const B = nana.model.bones; B.Head.getWorldPosition(head); head.y += 0.22; B.LeftHand.getWorldPosition(V[0]); B.RightHand.getWorldPosition(V[1]); mid.copy(V[0]).add(V[1]).multiplyScalar(0.5);
+    // what the lens follows, softly (a body in motion inside a steady picture, not a picture shaken by her)
+    const A = (r.follow ||= { x: head.x, y: head.y, z: head.z, hx: mid.x, hy: mid.y, hz: mid.z, X: nana.position.x, Z: nana.position.z }); const q = cut ? 1 : 1 - Math.exp(-dt * 3.4); const qh = cut ? 1 : 1 - Math.exp(-dt * 5);
+    const top = Math.min(head.y, nana.position.y + 1.12); A.x += (head.x - A.x) * q; A.y += (top - A.y) * q; A.z += (head.z - A.z) * q; A.hx += (mid.x - A.hx) * qh; A.hy += (mid.y - A.hy) * qh; A.hz += (mid.z - A.hz) * qh;
+    const at = { x: r.place.x, z: r.place.z, y: nana.position.y, front: r.place.front, head: A, hands: { x: A.hx, y: A.hy, z: A.hz } };
+    if (r.guest && r.guest.song) { const n = r.guest.nana; at.guest = { x: n.position.x, y: n.position.y, z: n.position.z, front: n.heading }; }
+    let f = shotAt(s, Math.max(t, s.t0 - (s === S[0] ? cfg.cardSec : 0)), asp); if (t < P.part.t0 && s === S[0]) { const u = smooth((P.part.t0 - t) / cfg.cardSec); f = { ...f, d: f.d * (1 + 0.5 * u), az: f.az - 10 * u * (s.side || 1), h: f.h * (1 + 0.5 * u) }; }
+    if (t > P.part.t1) { const u = smooth((t - P.part.t1) / (cfg.outroSec + 1)); f = { ...f, d: f.d * (1 + 0.25 * u), el: f.el + 3 * u, h: f.h * (1 + 0.25 * u) }; }
+    lensOf(f, at, t, asp, lens, groundAt);
+    // (somebody at the lens all the same: a visitor on their way, a pet: the lens goes up over them, never through)
+    let near = 9; for (const v of visitors ? visitors.list : []) { const q = v.nana.position; near = Math.min(near, Math.hypot(q.x - lens.pos.x, q.z - lens.pos.z)); } for (const a of stage.animals ? [stage.animals.dog, stage.animals.cat] : []) { const q = a.object3d.position; near = Math.min(near, Math.hypot(q.x - lens.pos.x, q.z - lens.pos.z) + 0.1); }
+    const up = Math.max(0, nana.position.y + 1.72 - lens.pos.y) * smooth((1.05 - near) / 0.45); r.up = cut ? up : (r.up || 0) + (up - (r.up || 0)) * (1 - Math.exp(-dt * 7)); lens.pos.y += r.up;
+    r.lensAt = L0.set(lens.pos.x, lens.pos.y, lens.pos.z); return lens;
+  }
+  /** After her body, the world and the camera of this frame. */
+  function tick(dt) {
+    const r = R; if (!r) return; const P = r.plan;
+    if (r.phase !== 'sing') { if (audience.on) audience.tick(dt, {}); return; }
+    const t = r.t; const p = P.part; const score = P.score; const beat = score.beat(t); const bump = Math.max(0, 1 - (beat % 1) * 2.4); const e = score.energy(t); const singing = t >= p.t0 && t <= p.t1; const k = smooth((t - p.t0 + 2.2) / 1.8) * (1 - smooth((t - p.t1 - 1.4) / 2.4));
+    const B = nana.model.bones; B.LeftHandIndex1.getWorldPosition(V[0]); B.RightHandIndex1.getWorldPosition(V[1]); B.LeftToeBase.getWorldPosition(V[2]); B.RightToeBase.getWorldPosition(V[3]); const h = r.perf.hands(t); light[0] = h.L * k; light[1] = h.R * k; light[2] = light[3] = h.F * k * 0.8;
+    const lively = clamp(P.feel + (e - p.energy) * 0.7); const cam = camera(); r.her ||= {}; Object.assign(r.her, { x: nana.position.x, y: nana.position.y, z: nana.position.z, front: r.place.front, lens: Math.atan2(cam.position.x - nana.position.x, cam.position.z - nana.position.z), head: B.Head.getWorldPosition(head).setY(head.y + 0.2) });
+    cues(r, t, e, lively); r.warm = hearts != null ? hearts / 3 : r.warm;
+    r.fx.tick(t, dt, { her: r.her, hands: V, light, camera: cam, energy: e, beat: bump, k, warm: r.warm, lively, fireflies: night01() > 0.5 });
+    // her key light: the stage's own soft fill, warmer, on her from beside the lens, breathing with the song (the stage sets it anew every frame: nothing to put back but its colour)
+    if (fill) { r.fillWas ||= { c: fill.color.getHex(), d: fill.distance }; const n = night01(); const dark = P.opening && P.opening.dark ? 1 - smooth((t - p.t0 - 1.5) / 1.4) * 0.999 : 0; fill.color.setStyle(P.palette.key).lerp(WARM, 0.72); const a = r.her.lens + 0.55; fill.position.set(r.her.x + Math.sin(a) * 1.25, r.her.y + 1.55, r.her.z + Math.cos(a) * 1.25); fill.distance = 4.2; fill.intensity = (0.1 + 0.46 * n) * (0.85 + 0.25 * e + 0.1 * bump + 0.25 * r.warm) * (1 - 0.82 * dark) * k + fill.intensity * (1 - k); }
+    // (the low sun paints skin and hair one orange: its tint taken back a little while she is filmed; the game sets it anew every frame)
+    if (sun) sun.color.lerp(WARM, 0.4 * k);
+    const s0 = P.style.front ? r.shot : null; let ln = null; for (const l of score.lines) if (t >= l.t0 - 0.15 && t < l.t1 + 0.25) ln = l; const c0 = p.t0 - cfg.cardSec;
+    r.ui.tick({ k: singing || t < p.t0 ? smooth((t - c0) / 1.4) : 1 - smooth((t - p.t1 - 1.6) / 1.6), card: clean ? 0 : Math.min((t - c0 - 0.2) / 0.7, (p.t0 + 0.1 - t) / 0.7), line: lyrics ? ln : null, front: s0 && /^spy|behind/.test(s0.move) ? 1 : 0, shift: r.her.lens - r.place.front, night: night01(), dt, lineK: ln ? Math.min((t - ln.t0 + 0.15) / 0.2, (ln.t1 + 0.25 - t) / 0.3) : 0, hint: clean ? 0 : Math.min((t - p.t0 - 1) / 0.6, (p.t0 + 7 - t) / 0.6), veil: P.opening && P.opening.dark ? 0.35 * (1 - smooth((t - p.t0 - 0.9) / 1.6)) * smooth((t - c0) / 1) : 0.4 * (1 - smooth((t - c0) / 1.2)) * (clean ? 0 : 1) });
+    audience.tick(dt, { beat, lively, singing, clap: t > p.t1 + 0.4 });
+    if (t > p.t1 + cfg.outroSec) end('done');
+  }
+  // the show's marks, once each: the wow, the hits, petals on held notes, butterflies, lanterns at night
+  function cues(r, t, e, lively) {
+    const P = r.plan; const p = P.part; const m = (r.marks ||= { wow: false, hit: 0, lead: false, chorus: false }); const n = nana.position; const night = night01(); const her = { x: n.x, y: n.y + 0.9, z: n.z };
+    if (!m.lead && P.opening && P.opening.lead) { m.lead = true; if (P.opening.lead === 'butterfly') r.fx.butterflies(0.5); else lanterns(r, 10, t); }
+    if (!m.wow && t >= P.acting.wow - 0.05 && t < P.acting.wow + 2) { m.wow = true; r.fx.burst('stars', her, 46, t); r.fx.burst('petals', her, 60, t); r.fx.butterflies(1); m.fly = t; if (night > 0.35) lanterns(r, 12, t); }
+    if (m.fly && t > m.fly + 14) { m.fly = 0; r.fx.butterflies(P.opening && P.opening.lead === 'butterfly' ? 0.4 : 0); }
+    while (m.hit < P.score.accents.length && P.score.accents[m.hit][0] < t) { const a = P.score.accents[m.hit++]; if (a[0] < p.t0 || t - a[0] > 0.2 || lively < 0.55) continue; for (const i of [0, 1]) if (light[i] > 0.25) r.fx.burst('stars', V[i], Math.round(5 + 7 * e), t); }
+    if (t > p.t1 && !m.bow) { m.bow = true; r.fx.burst('petals', her, 40, t); }
+  }
+  function lanterns(r, n, t) { // (they rise behind her and to her sides, from beyond the light: never before the lens)
+    const f = r.place.front; const y = nana.position.y; for (let i = 0; i < n; i += 1) { const a = f + (95 + 170 * ((i + 0.5) / n) + (Math.random() - 0.5) * 12) * D; const d = 3.4 + Math.random() * 5.5; r.fx.lantern(nana.position.x + Math.sin(a) * d, y + 0.1 + Math.random() * 1.3, nana.position.z + Math.cos(a) * d, 0.8 + Math.random() * 0.7, t - Math.random() * 3); }
+  }
+  /** The one way out, whatever happened; runs once. */
+  function end(why) {
+    const r = R; if (!r || r.over) return; r.over = true; R = null; const sang = r.phase === 'sing';
+    const safe = (f) => { try { f(); } catch (e) { log(`end: ${e.message}`); } };
+    safe(() => { const a = r.audio; if (a) { a.pause(); a.removeAttribute('src'); a.load?.(); } }); safe(() => { const c = ctl(); if (sang && c && c.scripted === 'song') c.script(null); });
+    safe(() => { const F = nana.model.face; F.sing = null; F.refresh(); }); safe(() => { if (r.dressed) { wear(nana, null); for (const it of Object.values(r.worn || {})) if (it) wear(nana, it); } });
+    safe(() => { if (nana.motion === 'song_live') nana.play('idle', { fade: 0.9 }).catch(() => {}); nana.glanceIn = 3; }); safe(() => { if (r.fillWas && fill) { fill.color.setHex(r.fillWas.c); fill.distance = r.fillWas.d; } });
+    safe(() => audience.end()); safe(() => r.ui && r.ui.dispose()); safe(() => r.fx && r.fx.dispose()); safe(() => hold(false)); safe(() => { if (sang) duck(false); }); say('ended', { why, sang }); log(`over: ${why}`);
+  }
+  function run(raw, done) {
+    if (raw.action === 'prepare') { if (typeof raw.url !== 'string' || !raw.url) return done(false, 'url'); prepare(raw, done); return undefined; }
+    if (raw.action === 'start') return start(done); if (raw.action === 'stop') { end(String(raw.why || 'stopped').slice(0, 40)); return done(true); }
+    return done(false, 'song action: prepare|start|stop');
+  }
+  return {
+    ops: ['song'], run, pre: guarded(pre), tick: guarded(tick), end, audience, cfg, get running() { return R; }, get active() { return !!R; }, get singing() { return !!R && R.phase === 'sing'; },
+    /** The info strip's line while she sings (main-v2.js): { en, vi } or null. */
+    strip() { const r = R; if (!r || r.phase !== 'sing' || r.t < r.plan.part.t0 + 0.4) return null; const n = r.raw.for ? String(r.raw.for).slice(0, 20) : ''; const why = r.raw.why || {}; return { en: `🎤 ${r.info.title || 'a song'}${n ? ` · for ${n}` : ''}${why.en ? ` — ${why.en}` : ''}`, vi: n ? `Hát tặng ${n}${why.sub ? ` ${why.sub}` : ''}` : 'Nana đang hát' }; },
+    state: () => (R ? { phase: R.phase, t: R.t == null ? null : Math.round(R.t * 100) / 100, show: R.show, shot: R.shot && R.shot.move, gesture: R.perf && R.t != null ? (R.perf.cueAt(R.t) || {}).g : null } : { phase: 'off' }),
+  };
+}

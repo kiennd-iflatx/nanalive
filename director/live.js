@@ -83,6 +83,18 @@ export function startDirector(o = {}) {
   const read = o.read || (() => (app.screen === 'game' ? readGameState() : null));
   let world = null, sight = null, release = null, curtain = null, waited = 0;
   const last = { out: null };
+  // A scripted camera (the song show, app/src/song/show.js): its own poses on her for a while; the director lives on under it (its state
+  // stays fresh) and takes the lens back the moment the script ends, whatever ended it: null, an error, or its hard end `until` (ms).
+  let script = null;
+  const scripted = (dt) => {
+    if (!script) return null;
+    let p = null; const over = performance.now() > script.until;
+    if (!over) try { p = script.pose(dt); } catch (e) { console.warn('[director] script:', e.message); }
+    if (p && [p.pos.x, p.pos.y, p.pos.z, p.target.x, p.target.y, p.target.z, p.fov].every(Number.isFinite)) return p;
+    const s = script; script = null; d.recut(`${s.name} over`, 1);
+    if (s.onEnd) try { s.onEnd(over ? 'time' : 'done'); } catch (e) { console.warn('[director] script end:', e.message); }
+    return null;
+  };
 
   function step(dt) {
     const engine = engineOf(), st = engine && read();
@@ -99,7 +111,8 @@ export function startDirector(o = {}) {
     if (!release) release = takeCamera(engine);
     if (!curtain) curtain = makeCurtain(o.stage || engine.renderer.domElement.parentElement);
     d.setAspect(engine.camera.aspect || 16 / 9);
-    const out = d.tick(st, dt);
+    const out = d.tick(st, dt), sp = scripted(dt);
+    if (sp) { applyPose(engine, sp); curtain.set(0); last.out = { ...out, pose: sp, curtain: 0, cut: false, entry: null, scripted: true }; return last.out; }
     // a dissolve: the page keeps the old shot's picture (the camera still on it) and fades it out over the new one
     if (out.cut && out.entry && out.entry.dissolve && o.dissolve && release) { try { o.dissolve(out.entry.dissolve); } catch (e) { console.warn('[director] dissolve:', e.message); } }
     if (out.pose) applyPose(engine, out.pose);
@@ -120,6 +133,10 @@ export function startDirector(o = {}) {
   }
   const ctl = {
     director: d, step,
+    /** Take the lens: { name, until (performance.now ms, the hard end), pose(dt) -> { pos, target, fov } | null (over), recut?(why), onEnd?(why) }. null: give it back. */
+    script(s) { if (s) script = { name: 'script', until: performance.now() + 90000, ...s }; else if (script) script.until = -1; },
+    get scripted() { return script ? script.name : null; },
+    recut(why) { return script ? (script.recut ? script.recut(why) : false) : d.recut(why); },
     hint: (h) => d.hint(h),
     event: (e) => d.event(e),
     log: () => d.log.slice(-60),
