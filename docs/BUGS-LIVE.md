@@ -118,3 +118,6 @@
 - "mặc áo mưa ra vườn đi": chỉ mặc áo mưa, không ra vườn (luồng intent bỏ mất vế 2; chỉ TEST).
 - Khách mới vào: "body does not show visitor (unknown spot)": chỗ đứng 'gate' trang không biết (chỉ TEST).
 - AI CHỌN VIỆC LẠI HỎNG từ 19:37 ngày 20/12 (sau 91b2ff0): API trả 400 "Schema is too complex", mọi lượt 'next' rơi về code. Live và TEST đều bị. Test schema-union chỉ đếm union, không bắt được lỗi này.
+- ĐÃ SỬA, đã lên live 09:52 (202a519): AI chọn việc lại (mọi schema 0 trường tùy chọn, báo động `/health` plan). "ra vườn đi / ra ao chơi / vào nhà đi" có hành động `go` (TEST: đủ; live: câu chỉ có nơi đến).
+- MỚI THẤY: việc do AI chọn hiện tên TIẾNG VIỆT ở dòng to của bảng góc trái ("Nana đang pha trà nghỉ tay"), sai luật tiếng Anh là dòng chính.
+- MỚI THẤY: brain khởi động lại thì bảng công thức cũ kẹt trên màn hình (Pumpkin soup vẫn hiện khi Nana đã pha trà, đi ra vườn). Cùng loại lỗi với bảng bình chọn kẹt 00:00.
