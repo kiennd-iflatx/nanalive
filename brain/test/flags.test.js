@@ -242,3 +242,9 @@ test('intent flow: "I\'m from Brazil" sets the flag with the canned welcome (one
   sim.chat('Bob', 'I love Japan'); await new Promise((r) => setImmediate(r)); await sim.advance(15000);
   assert.equal(F.get('dev:bob'), null); assert.equal(sim.brain.mind.calls, 2);
 });
+
+test('an answer in French, Spanish or Portuguese is not taken for Vietnamese; a Vietnamese one still is', async () => {
+  const { viFor } = await import('../src/i18n.js');
+  for (const [l, t] of [['fr', 'Bonjour à toi! Je vais à la cuisine'], ['es', '¿Cómo estás?'], ['pt', 'Olá, você voltou, fique à vontade'], ['it', 'È bello qui, perché no'], ['de', 'Schön, dass du da bist']]) assert.equal(viFor(t, l), false, t);
+  for (const l of ['fr', 'es', 'en']) for (const t of ['Nana đang nấu canh nè', 'Hay ghê, để Nana nghĩ thêm xíu nha']) assert.equal(viFor(t, l), true, `${l}: ${t}`);
+});

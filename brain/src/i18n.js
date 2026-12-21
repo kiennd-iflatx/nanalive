@@ -199,3 +199,12 @@ export function builtinPairs() {
   return { [cfg.fallbackLine.vi]: cfg.fallbackLine.en, [cfg.safety.crisisReply.vi]: cfg.safety.crisisReply.en };
 }
 export const uniqueVi = (groups) => [...new Set(Object.values(groups).flat().filter((s) => typeof s === 'string' && hasVi(s)))];
+
+// (owner 21/12) an answer in French, Spanish, Portuguese… has à é ó ê too: for a viewer of another language only the letters no
+// other language has (ă đ ơ ư, the stacked and dotted ones), or plain Vietnamese words, make it Vietnamese
+const VI_STRICT = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủũứừửữựỳỵỷỹ]/i;
+export function viFor(text, lang, names = []) {
+  if (!lang || lang === 'vi' || lang === 'en') return looksVi(text, names);
+  const t = String(text ?? '').normalize('NFC');
+  return VI_STRICT.test(names.reduce((s, n) => (n ? s.split(n).join(' ') : s), t)) || looksVi(t.normalize('NFD').replace(/\p{M}/gu, ''), names);
+}

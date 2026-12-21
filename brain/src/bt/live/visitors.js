@@ -315,7 +315,8 @@ export class Visitors {
   sayLine(key, v, { lang = null, pri = 2, vars = {} } = {}) {
     const list = this.D.lines?.[key];
     if (!list?.length) return false;
-    const l = lang || v?.lang || 'vi';
+    const known = v?.from ? this.L.viewerLang?.(v.from) : null; // (what they write in, once the model has read a line)
+    const l = known ? (known === 'vi' ? 'vi' : 'en') : lang || v?.lang || 'vi';
     const strings = list.map((x) => (l === 'en' ? x.en : x.vi)).filter(Boolean);
     const text = this.L.pickLine(strings, { fill: (s) => fillLine(s, { who: v?.name || '', ...vars }), kind: 'reply' });
     if (!text) return false;

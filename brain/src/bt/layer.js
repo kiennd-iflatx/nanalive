@@ -34,7 +34,7 @@ import { momentOf } from './moments.js';
 import { catReply, catMorning } from './cat.js';
 import { MOMENT_LINES } from './moment-lines.js';
 import { Live } from './live/index.js';
-import { en as toEn, pairEn, inLang, hasVi, looksVi, enOf } from '../i18n.js';
+import { en as toEn, pairEn, inLang, hasVi, looksVi, viFor, enOf } from '../i18n.js';
 import { THINGS, HAND_THINGS } from './hand-things.js';
 import { AudienceLang } from '../audience.js';
 import { TransCache } from '../i18n-cache.js';
@@ -447,7 +447,7 @@ export class BtLayer {
     const eng = this.cfg.i18n?.enabled === false ? null : ((enText && !looksVi(enText, this.namesNow()) ? enText : null) || enOf(plainText) || enOf(text));
     // (owner 20/12) an answer to a viewer shows ONLY in the viewer's language: reply + lang, no English line
     if (line.reply) { let r = asIs ? { text: line.text, lang } : this.replyIn(line.text, lang || this.viewerLang(who || langWho || this.replyTo) || guessLangOf(text), eng);
-      if (!asIs && r.lang !== 'vi' && looksVi(r.text, this.namesNow())) { // (no words of theirs at all: a short English line, never Vietnamese to them)
+      if (!asIs && r.lang !== 'vi' && viFor(r.text, r.lang, this.namesNow())) { // (no words of theirs at all: a short English line, never Vietnamese to them)
         this.b.i18n?.note('reply', r.text);
         const e = enOf(this.pickLine('canned', { vars: { who: [who, langWho, this.replyTo].find((x) => typeof x === 'string' && x) || 'bạn' }, kind: 'reply' })); if (e) r = { text: e, lang: 'en' };
       }
@@ -514,7 +514,7 @@ export class BtLayer {
   }
   /** a line of the code's Vietnamese bank for a viewer of another language: theirs, else English (never Vietnamese) -> { text, lang } */
   replyIn(text, lang, eng = null) {
-    if (lang === 'vi' || this.cfg.i18n?.enabled === false || !looksVi(text, this.namesNow())) return { text, lang: lang === 'vi' && !hasVi(text) ? guessLangOf(text) : lang };
+    if (lang === 'vi' || this.cfg.i18n?.enabled === false || !viFor(text, lang, this.namesNow())) return { text, lang: lang === 'vi' && !hasVi(text) ? guessLangOf(text) : lang };
     if (lang !== 'en') { if (guessLangOf(text) === lang) return { text, lang }; const t = this.trans.get(text, lang); if (t) return { text: t, lang }; }
     const e = eng || enOf(text);
     return e && !looksVi(e, this.namesNow()) ? { text: e, lang: 'en' } : { text, lang };
