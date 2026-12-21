@@ -144,6 +144,14 @@ const YARD_ALIAS = {
   bed_1: 'bedCarrot', bed_2: 'bedCabbage', bed_3: 'bedPumpkin', bed_4: 'bedBeet', bed_5: 'vegRows', bed_6: 'plot',
   flowers: 'sunflowers', tree_1: 'appleTree', tree_2: 'appleTree2', tree_3: 'orchard', compost: 'shedDoor',
 };
+// (owner 21/12 "đứng xuyên cây": the game's spots for the beds and fields are at their CENTRE, in the middle of the plants) where she
+// stands to work a bed or a field: outside its edge (the plants reach 0.5 m, her body 0.25 m, the boards 0.07 m) facing its middle.
+// name -> [yard X, yard Z, the piece she works] (the piece's rect: homestead.json; the spot's name is the brain's, unchanged)
+const WORK_AT = {
+  bedCarrot: [-19.35, -10.2, 'bed_carrot'], bedCabbage: [-19.35, -15.4, 'bed_cabbage'], // (the path between the two columns of beds: the east side of these two,
+  bedPumpkin: [-17.85, -10.2, 'bed_pumpkin'], bedBeet: [-17.85, -15.4, 'bed_beet'], //  the west side of these two)
+  vegRows: [20.4, 26.25, 'veg_row_b'], maize: [-8.0, 21.1, 'field_maize'], sunflowers: [3.2, 25.0, 'field_sun'],
+};
 const SNOWMAN_AT = [0.6, -3.4]; // (yard metres: the open grass north of the main path, by the stream)
 const WHEAT_AT = [-16.0, 25.0]; // (yard metres: in the first wheat field, east of the scarecrow)
 
@@ -184,6 +192,11 @@ export function zooHome() {
     const p = toStage(at[0], at[1]); spots[name] = { x: +p.x.toFixed(2), z: +p.z.toFixed(2), facing, ...extra };
   };
   for (const [k, s] of Object.entries(D0.spots)) if (!spots[k] && !HOUSE_ALIAS[k] && !inF(s.x, s.z)) yardSpot(k, s.x, s.z);
+  for (const [k, [X, Z, id]] of Object.entries(WORK_AT)) { // (see WORK_AT)
+    const pc = D0.pieces.find((p) => p.id === id); const m = pc.rect ? [(pc.rect[0] + pc.rect[2]) / 2, (pc.rect[1] + pc.rect[3]) / 2] : [pc.x, pc.z];
+    const a = toStage(X, Z); const c = toStage(m[0], m[1]);
+    spots[k] = { ...(spots[k] || {}), x: +a.x.toFixed(2), z: +a.z.toFixed(2), facing: +Math.atan2(c.x - a.x, c.z - a.z).toFixed(4) };
+  }
   // the toys' places (the seesaw's and the carousel's, as the swing's from the game's spots): free ground at a seat, facing it
   const toyAt = (name, piece, X, Z) => { yardSpot(name, X, Z); const c = toStage(piece.x, piece.z); const sp = spots[name]; sp.facing = +Math.atan2(c.x - sp.x, c.z - sp.z).toFixed(4); };
   const SS = D0.pieces.find((p) => p.kind === 'seesaw'); const CS = D0.pieces.find((p) => p.kind === 'carousel'); const SW = D0.pieces.find((p) => p.kind === 'swing');

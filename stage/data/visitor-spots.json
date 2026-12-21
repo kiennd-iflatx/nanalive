@@ -229,8 +229,8 @@
     { "id": "eastlawn_9", "x": 21.61, "z": 3.5, "facing": -2.0944, "pose": "stand" },
     { "id": "eastlawn_10", "x": 20.4, "z": 1.4, "facing": 0, "pose": "stand" },
     { "id": "eastlawn_11", "x": 19.19, "z": 3.5, "facing": 2.0944, "pose": "stand" },
-    { "id": "eastlawn_12", "x": 13.45, "z": -6.88, "facing": -2.7925, "pose": "stand", "grp": "g10" },
-    { "id": "eastlawn_13", "x": 13.03, "z": -8.05, "facing": 0.3491, "pose": "stand", "grp": "g10" }
+    { "id": "eastlawn_12", "x": 16.28, "z": -5.18, "facing": -2.7925, "pose": "stand", "grp": "g10" },
+    { "id": "eastlawn_13", "x": 15.85, "z": -6.35, "facing": 0.3491, "pose": "stand", "grp": "g10" }
    ]
   },
   "backyard": {
@@ -550,8 +550,8 @@
    ],
    "wander": true,
    "spots": [
-    { "id": "banks_1", "x": -24.5, "z": 11.4, "facing": -1.5708, "pose": "stand", "grp": "g21" },
-    { "id": "banks_2", "x": -25.5, "z": 11.4, "facing": 1.5708, "pose": "stand", "grp": "g21" },
+    { "id": "banks_1", "x": -23.93, "z": 10.83, "facing": -1.5708, "pose": "stand", "grp": "g21" },
+    { "id": "banks_2", "x": -24.93, "z": 10.83, "facing": 1.5708, "pose": "stand", "grp": "g21" },
     { "id": "banks_3", "x": -14.33, "z": 11.17, "facing": -0.008, "pose": "stand" },
     { "id": "banks_4", "x": -8, "z": 11.5, "facing": -1.5708, "pose": "stand", "grp": "g22" },
     { "id": "banks_5", "x": -9, "z": 11.5, "facing": 1.5708, "pose": "stand", "grp": "g22" },

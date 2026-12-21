@@ -27,7 +27,7 @@
     "thingKinds": ["swing", "seesaw", "rocker", "bench", "well", "telescope", "carousel", "treehouse", "hutch", "coop", "windmill", "jetty", "beehive", "scarecrow", "laundry", "lamp", "bridge", "birdhouse", "sunflowers", "shed"],
     "loop": [
       { "spot": "porch", "act": "home_look", "sec": [5, 9] },
-      { "spot": "bedPumpkin", "near": [0, 2.6], "act": "home_water", "sec": [6, 10] },
+      { "spot": "bedPumpkin", "act": "home_water", "sec": [6, 10] },
       { "spot": "coop", "near": [0.6, -0.6], "act": "home_look", "sec": [4, 8] },
       { "spot": "bench", "posture": "sit_chair", "sec": [8, 14] },
       { "spot": "lamp", "act": "life_yawn", "sec": [3, 6] }
