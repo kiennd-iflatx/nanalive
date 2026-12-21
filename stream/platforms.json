@@ -1,1 +1,1 @@
-{ "youtube": false, "twitch": false, "kick": false }
+{ "youtube": true, "twitch": false, "kick": false }
