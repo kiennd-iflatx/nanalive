@@ -88,6 +88,8 @@ export function createSongFx({ scene, palette, night01 = 0, set = PLAIN, texts =
         vec4 mv=viewMatrix*vec4(p,1.0); vC=vec4(aC.rgb,pop*tw*smoothstep(0.55,1.25,-mv.z)*keepOff(mv)); float s=aC.w*(aK.x<0.5?(0.6+0.4*tw):1.0); float r=aK.y*t+aK.w; vec2 q=vU; if(aK.x>1.5&&aK.x<2.5){ q=mat2(cos(r),-sin(r),sin(r),cos(r))*vec2(vU.x,vU.y*(0.35+0.65*abs(cos(t*2.1+aK.w)))); }
         else if(aK.x>19.5){ float g=0.3*exp(-t*7.0)*cos(t*24.0); float a=0.09*sin(aK.w)+aK.y*sin(t*9.0)*exp(-t*1.2); q=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(vU.x*2.0,vU.y)*(1.0+g)*smoothstep(0.0,0.09,t); }
         else if(aK.x>9.5) q=vec2(vU.x*0.07,vU.y); else if(aK.x>8.5){ q=mat2(cos(r),-sin(r),sin(r),cos(r))*vec2(vU.x*0.42,vU.y*(0.2+0.8*abs(cos(t*5.0+aK.w)))); } else if(aK.x>7.5) q=mat2(cos(r),-sin(r),sin(r),cos(r))*vU;
+        // (a word is read or it is nothing: whole inside the picture, before whatever stands there)
+        if(aK.x>19.5&&-mv.z>0.7){ float z=-mv.z; vec2 P=vec2(projectionMatrix[0][0],projectionMatrix[1][1]); vec2 h=min(vec2(s*1.75,s*0.8)*P/z,vec2(0.9,0.8)); vec2 n=clamp(mv.xy*P/z,vec2(-0.97,-0.6)+h,vec2(0.97,0.86)-h); mv.xy=n*z/P; float f=0.6/z; mv.xyz*=f; s*=f; }
         mv.xy+=q*s; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; varying float vT; uniform sampler2D uW;
       float hrt(vec2 p){ p.y-=0.12; p.x=abs(p.x); p*=1.15; return length(p-vec2(0.0,0.0)-vec2(0.36,0.18))-0.42<0.0||(p.x+(-p.y)*0.0<0.72&&p.y<0.3&&(p.x-0.72)-(p.y)<-0.0&&p.x-p.y*0.86<0.78&&p.y>-0.78)?1.0:0.0; }

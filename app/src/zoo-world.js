@@ -214,6 +214,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // house, 3 cm over the boards: green by day and white in snow, patches under the desk and along the walls (owner 20/12). Every
   // low triangle inside the house is taken out of the yard's meshes; the snow shader below also skips the indoors.
   stripIndoor(world.staticRoot, stage.data.house);
+  // (one clump of tall grass stood right before the porch, between her stage there and the lens: in the corner of every song's wide picture, over the cat)
+  stripIndoor(world.staticRoot, { x0: 1, x1: 2.7, z0: 6.2, z1: 9 }, 0, { from: 0.12, top: 1.3, mark: 'porchClump' });
   indoorU.value.set(stage.data.house.x0 + 0.05, stage.data.house.z0 + 0.05, stage.data.house.x1 - 0.05, stage.data.house.z1 - 0.05); indoorTopU.value = stage.data.house.wallH - 0.15;
   { const pc = stage.data.house.porch; if (PORCH_NO_SNOW && pc) porchU.value.set(pc.x0 + 0.05, pc.z0 + 0.02, pc.x1 - 0.05, pc.z1 - 0.05); }
   snowify(world.staticRoot);
