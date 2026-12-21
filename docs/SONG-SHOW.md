@@ -12,8 +12,8 @@ TEST đã bật sẵn (`brain/config.dev.json`). Các số và lời nói: `brai
 | `sources` | ai được khởi động: `request` (khách xin), `self` (Nana tự hứng), `donate` | true, true, **false** |
 | `chatLights` | tim, vỗ tay trong chat thắp sáng sân khấu | true |
 | `countdown` | bảng góc trái đếm ngược "Nana sings in 1:30" | true |
-| `leadSec`, `usualLeadSec` | từ lúc nhận tới nốt đầu: ít nhất, nhiều nhất, thường | 60–150, 100 |
-| `gapMin`, `perViewerMin`, `queueMax` | nghỉ giữa hai màn, mỗi khách một bài trong, hàng chờ | 10 phút, 120 phút, 3 |
+| `leadSec`, `usualLeadSec` | từ lúc nhận tới nốt đầu: ít nhất, nhiều nhất, thường | 45–150, 55 |
+| `gapMin`, `perViewerMin`, `queueMax` | nghỉ giữa hai màn, mỗi khách một bài trong, hàng chờ | 5 phút, 30 phút, 3 |
 | `self` | mấy màn tự hứng mỗi ngày, cách nhau, lúc nào (hoàng hôn, trăng, mưa) | ≤ 3, 90 phút |
 | `volume`, `nightVolume` | âm lượng bài hát, ban đêm | 1, 0.6 |
 | `mouthLeadMs` | miệng đi trước tiếng (ms). Hình trễ hơn tiếng: tăng | 35 |

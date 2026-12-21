@@ -174,7 +174,8 @@ export class SongShow {
   donate({ who, theme = 'thanks', lang = 'en' }, now = this.L.now()) { if (!this.on('donate') || !this.library(now).length || this.queue.length >= this.D.queueMax) return false; this.queue.unshift({ src: 'donate', who, key: `donate:${who}`, lang, at: now, theme: this.theme(theme) || 'thanks', for: this.name(who), ...this.reason({}, { theme }) }); return true; }
   theme(id) { return THEMES.some((t) => t.id === id) ? id : null; }
   reason(a, q) { const en = this.words(a.because); const sub = this.words(a.because_sub); const b = this.D.becauseOf[this.theme(a.theme) || q.theme] || null; return en ? { why: { en, sub: sub || '', own: true } } : b ? { why: { en: b.en, sub: b.vi } } : {}; }
-  waitMin(now, ahead) { const gap = Math.max(0, this.lastEnd + this.D.gapMin * 60e3 - now) / 60e3; const running = this.cur ? 2.5 + this.D.gapMin : 0; return Math.ceil((this.cur ? running : gap) + Math.max(0, ahead) * (this.D.gapMin + 2.5) - 0.25); }
+  // (a whole song with its writing, walk and thanks: about 3.5 min)
+  waitMin(now, ahead) { const gap = Math.max(0, this.lastEnd + this.D.gapMin * 60e3 - now) / 60e3; const running = this.cur ? 3.5 + this.D.gapMin : 0; return Math.ceil((this.cur ? running : gap) + Math.max(0, ahead) * (this.D.gapMin + 3.5) - 0.25); }
 
   /** The owner's button on the TEST page (server.js): this song now, no writing, no walk, no countdown; again: its next part. -> an error text or null */
   play(slug, now = this.L.now()) {

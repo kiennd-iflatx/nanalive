@@ -3,8 +3,8 @@
   "sources": { "request": true, "self": true, "donate": false },
   "chatLights": true, "countdown": true,
   "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 125,
-  "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 118, "walkMps": 1.05, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
-  "whole": true, "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "offerSec": 90, "chatFirstMaxSec": 25,
+  "askWaitSec": 25, "leadSec": [45, 150], "usualLeadSec": 55, "selfLeadSec": 55, "writeSec": [12, 20], "walkMaxSec": 118, "walkMps": 1.05, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
+  "whole": true, "queueMax": 3, "perViewerMin": 30, "gapMin": 5, "offerSec": 90, "chatFirstMaxSec": 25,
   "self": { "perDay": 3, "gapMin": 90, "chance": 0.12, "everySec": 60, "moments": [
     { "id": "sunset", "hours": [16.8, 18.3], "weather": "clear", "themes": ["home", "happy", "love", "calm"], "en": "because the sunset is so pretty", "vi": "vì hoàng hôn đẹp quá" },
     { "id": "moon", "hours": [19.5, 22.7], "weather": "clear", "themes": ["moon", "missing", "goodnight", "love"], "en": "for the moon tonight", "vi": "tặng vầng trăng đêm nay" },
