@@ -184,6 +184,14 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     sp.position.copy(o.position); sp.target.position.copy(o.position).add(new THREE.Vector3(0, -2, 0.6));
     o.parent.add(sp, sp.target); o.parent.remove(o); l.light = sp;
   }
+  // (owner 21/12, 21:03 on YouTube: "bật quá mức… mất chi tiết… tương phản quá mức") the table stood under two full ceiling lamps, deep yellow: table, chairs,
+  // floor, cat and skin were one orange (hue 23-31°), and the kitchen's corner, out of every lamp's reach, five times darker. The rooms' lamps: weaker,
+  // paler, reaching further; the light in between comes from ROOM_NIGHT below
+  const ROOM_LAMPS = { power: 0.52, bed: 0.75, reach: 1.28, colour: 0xffe5c6 };
+  for (const l of stage.home.lights) {
+    if (!/^(kitchen|craft|read|room|bed)Lamp$/.test(l.item || '')) continue;
+    l.power *= l.item === 'bedLamp' ? ROOM_LAMPS.bed : ROOM_LAMPS.power; l.light.distance *= ROOM_LAMPS.reach; l.light.color.setHex(ROOM_LAMPS.colour);
+  }
   // (bugs 20/12 evening) a little fishing stool at the jetty's end: she sat on nothing there (no seat in reach: the fishing acts fell
   // back to standing, or she fished on the arched bridge where the walk had timed out); the spot is a seat now, its top at her
   // sitting height (0.24 m), a crate stool of the yard's wood
@@ -290,6 +298,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // only 80 % undone, the sky light's 60 %), and a shot of her inside from outside (a wall cut away, the roof on) counts as a room view too
   const INDOOR = { sun: 0.4, sunTint: 0.95, hemiTint: 0.85, hemiGain: 1.12 };
   const _sunW = new THREE.Color(0xfff3e4), _hemiW = new THREE.Color(0xf4f2f4), _grdW = new THREE.Color(0xd9d3c8);
+  const ROOM_NIGHT = { gain: 0.72, tint: 0.55 }, _roomSky = new THREE.Color(0xc4c8e2), _roomGrd = new THREE.Color(0x8a8494); // (the lamps' light come back from the walls: the corners are read, a little cool against the lamps)
   let indoorK = 0;
   function indoorLight(dt) {
     const c = stage.cut;
@@ -299,6 +308,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     const k = indoorK * (1 - 0.6 * Math.min(1, Math.max(0, Ambience.night || 0))); // (at night the moon is weak already, the lamps carry)
     const { sun, hemi } = engine;
     sun.intensity *= 1 - (1 - INDOOR.sun) * k; sun.color.lerp(_sunW, INDOOR.sunTint * k);
+    const n = indoorK * Math.min(1, Math.max(0, Ambience.night || 0)) * (stage.states.lamps ? 1 : 0);
+    if (n > 0.003) { hemi.intensity *= 1 + ROOM_NIGHT.gain * n; hemi.color.lerp(_roomSky, ROOM_NIGHT.tint * n); hemi.groundColor.lerp(_roomGrd, ROOM_NIGHT.tint * n); }
     hemi.intensity *= 1 + (INDOOR.hemiGain - 1) * k; hemi.color.lerp(_hemiW, INDOOR.hemiTint * k); hemi.groundColor.lerp(_grdW, INDOOR.hemiTint * k);
   }
   // The high farm view at night reads dark on a phone: while it is the shot, the sky light is lifted (eased) by NIGHT_LIFT of
