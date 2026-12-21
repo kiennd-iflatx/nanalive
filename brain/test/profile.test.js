@@ -164,7 +164,7 @@ test('a dev brain answers /status with its profile; it has no /dev/* proxy', asy
   const srv = await listen(testPageHandler({ brain: { cfg: dev, feed: new Feed(5) } }));
   const base = `http://127.0.0.1:${srv.address().port}`;
   try {
-    assert.deepEqual(JSON.parse((await req(base, '/status')).body), { ok: true, profile: 'dev', donate: false });
+    assert.deepEqual(JSON.parse((await req(base, '/status')).body), { ok: true, profile: 'dev', donate: false, music: { on: true, title: null } });
     assert.equal((await req(base, '/dev/status')).status, 404);
     assert.equal(dev.testHost, '127.0.0.1', 'the dev page is localhost only');
   } finally { srv.close(); }
