@@ -290,3 +290,11 @@ test('flow: "ra vườn đi" with the stove on -> after the dish, and she says s
   const s = said(sim, t0); assert.ok(!s.includes('Nana ra vườn liền nè!'), s.join(' | ')); assert.ok(s.length >= 1);
   assert.equal(L.side.request[0]?.afterJob, L.job);
 });
+
+test('flow: an answer and a question back in one reply: both are said (TEST 21/12: only the question came); no answer: the question alone', async () => {
+  for (const [say, ask, want] of [['I know seven songs so far.', 'Want to hear one?', 'I know seven songs so far. Want to hear one?'], ['', 'Which one do you mean?', 'Which one do you mean?'], ['x'.repeat(8) + ' is long '.repeat(14), 'And a question that does not fit any more?', null]]) {
+    const sim = brainWith([{ actions: [], say, lang: 'en', to: '', ask_back: ask }]); await sim.start(); await sim.advance(20000);
+    const t0 = sim.now(); await line(sim, 'Bin', 'so what do you know about all of this, tell me', 6000); const s = said(sim, t0).join(' | ');
+    if (want) assert.ok(s.includes(want), s); else assert.ok(!s.includes(ask), s);
+  }
+});

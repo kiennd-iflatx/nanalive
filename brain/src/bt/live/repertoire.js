@@ -47,11 +47,12 @@ export function yesNo(text) {
 
 /* ── the block for the models ── */
 const count = (R, f) => { const n = {}; for (const s of R) for (const k of [f(s)].flat()) if (k) n[k] = (n[k] || 0) + 1; return n; };
-const one = (s) => `${s.title} | ${s.lang} | ${s.themes.slice(0, 3).join(', ') || s.mood || 'song'}`;
+const LN = new Intl.DisplayNames(['en'], { type: 'language' }); const tongue = (l) => { try { return `${LN.of(l)} (${l})`; } catch { return l; } }; // (named: she once said "in ja, zh, fr")
+const one = (s) => `${s.title} | ${tongue(s.lang)} | ${s.themes.slice(0, 3).join(', ') || s.mood || 'song'}`;
 /** All her songs, or (more than `max`) the counts and the few nearest to what is asked (score(song): higher = nearer). Short whatever the library holds. */
 export function songsBlock(R, { max = 12, near = 6, score = () => 0, offered = null, notNow = null } = {}) {
   const more = { ...(offered ? { you_offered_this_viewer: offered } : {}), ...(notNow ? { no_song_for_this_viewer_now: notNow } : {}) };
   if (!R.length) return JSON.stringify({ learned: 0, note: 'no song learned yet, she only hums a little tune' });
   if (R.length <= max) return JSON.stringify({ learned: R.length, songs: R.map(one), ...more });
-  return JSON.stringify({ learned: R.length, by_language: count(R, (s) => s.lang), by_theme: count(R, (s) => s.themes.slice(0, 3)), nearest_to_this_line: [...R].sort((a, b) => score(b) - score(a)).slice(0, near).map(one), ...more });
+  return JSON.stringify({ learned: R.length, by_language: count(R, (s) => tongue(s.lang)), by_theme: count(R, (s) => s.themes.slice(0, 3)), nearest_to_this_line: [...R].sort((a, b) => score(b) - score(a)).slice(0, near).map(one), ...more });
 }

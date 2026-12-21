@@ -174,7 +174,9 @@ export class Intent {
     if (!v.actions.length) this.stats.chat += 1;
     const lang = this.langOf(rec, v.lang);
     if (/^[a-z]{2}$/.test(v.lang || '')) L.setViewerLang(who, v.lang); // (it read the line: every later line to them is in it)
-    let say = this.cleanSay(v.askBack && !v.actions.length ? v.askBack : v.say, rec, lang);
+    // (TEST 21/12: "what songs do you know?" got only her question back) with no action: her answer AND her question when both fit, else the answer; no answer: the question
+    const both = v.askBack && !v.actions.length ? (!v.say || v.askBack.includes(v.say) ? v.askBack : v.say.includes(v.askBack) || v.say.length + v.askBack.length + 1 > L.cfg.limits.sayMaxChars ? v.say : `${v.say} ${v.askBack}`) : v.say;
+    let say = this.cleanSay(both, rec, lang);
     const results = [];
     for (const a of v.actions) results.push(this.run(a, rec, now, { asked: true, say }));
     // an action dropped as not possible now: its route says why (a dance a moment ago…), else the bank's "not now"

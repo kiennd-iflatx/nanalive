@@ -62,7 +62,7 @@ export function readLibrary(dir) {
 export function chooseSong(lib, { theme, want = null, only = null, lang = 'en', history = [], rand = Math.random }) {
   if (!lib.length) return null; const T = THEMES.find((t) => t.id === theme) || null; const last = (slug, part) => { const i = history.findIndex((h) => h.song === slug && (!part || h.part === part)); return i < 0 ? 99 : i; };
   const mine = only ? lib.filter((s) => only.includes(s.slug)) : []; const ok = (s) => (!T || hasTheme(s, theme)) && (!want || s.lang === want); const right = only ? mine : lib.filter(ok); const pool = right.length ? right : lib;
-  const fit = (s) => { const own = s.themes.indexOf(theme); const near = T ? s.themes.filter((x) => T.near.includes(x)).length : 0; return (own >= 0 ? 6 - own * 0.5 : near ? 3 + Math.min(near, 2) * 0.3 : T && s.mood === T.mood ? 1.5 : 0) + (want && s.lang === want ? 4 : 0) + (s.lang === lang ? 1.2 : s.lang === 'en' ? 0.5 : 0) - 2.5 * Math.max(0, 1 - last(s.slug) / Math.min(8, lib.length * 2)); };
+  const fit = (s) => { const own = s.themes.indexOf(theme); const near = T ? s.themes.filter((x) => T.near.includes(x)).length : 0; return (own >= 0 ? 6 - own * 0.5 : near ? 3 + Math.min(near, 2) * 0.3 : T && s.mood === T.mood ? 1.5 : 0) + (want && s.lang === want ? 4 : 0) + (s.lang === lang ? 3 : s.lang === 'en' ? 0.5 : 0) - 2.5 * Math.max(0, 1 - last(s.slug) / Math.min(8, lib.length * 2)); };
   const L = pool.map((s) => ({ s, v: fit(s) + rand() * 0.2 })).sort((a, b) => b.v - a.v)[0].s;
   const part = Object.keys(L.parts).map((p) => ({ p, a: last(L.slug, p), r: rand() })).sort((a, b) => b.a - a.a || a.r - b.r)[0].p;
   return { song: L, part, exact: right.length > 0 };
