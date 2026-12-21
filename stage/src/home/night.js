@@ -47,8 +47,8 @@ export function createNight({ scene, built, data }) {
       const L = b.foot - now.edge; const zc = (now.edge + b.foot) / 2; const W = b.x1 - b.x0; const hh = Math.max(0.03, now.top - b.base);
       top.scale.set(W - 0.06, 0.06, L); top.position.set(0, now.top - 0.03, zc);
       for (const [m, x] of [[sideL, b.x0 + 0.01], [sideR, b.x1 - 0.01]]) { m.scale.set(0.05, hh + 0.04, L); m.position.set(x, b.base - 0.04 + (hh + 0.04) / 2, zc); }
-      foot.scale.set(W + 0.02, hh + 0.12, 0.05); foot.position.set(0, b.base - 0.12 + (hh + 0.12) / 2, b.foot);
-      fold.scale.set(W - 0.02, now.fold, 0.16); fold.position.set(0, now.top + now.fold / 2 - 0.01, now.edge + 0.08);
+      foot.scale.set(W + 0.03, hh + 0.12, 0.05); foot.position.set(0, b.base - 0.12 + (hh + 0.12) / 2, b.foot);
+      fold.scale.set(W - 0.02, now.fold, 0.16); fold.position.set(0, now.top + now.fold / 2 - 0.01, now.edge + 0.09);
       const r = 0.045; // (the rolls: the top's long edges, its foot, the turned-down edge's front)
       for (const [m, x] of [[rollL, b.x0 + 0.02], [rollR, b.x1 - 0.02]]) { m.scale.set(r, r, L - 0.02); m.position.set(x, now.top - r + 0.006, zc); }
       rollFoot.scale.set(r, r, W - 0.02); rollFoot.position.set(0, now.top - r + 0.006, b.foot - 0.01);

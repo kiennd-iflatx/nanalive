@@ -93,12 +93,13 @@ function houseParts(h) {
     // right (+π/2): u = -(z - cz)
     const sign = name === 'back' || name === 'right' ? -1 : 1;
     const ops = open(name).map((o) => ({ ...o, at: sign * (o.at - w.centre) }));
-    const boxes = wallBoxes(w.len, H, T, ops, colours);
+    // (the side walls stop at the inner faces of the front and back walls: their ends were inside them, two planks' tops in one plane at the corner)
+    const boxes = wallBoxes(name === 'left' || name === 'right' ? w.len - 2 * T - 0.024 : w.len, H, T, ops, colours);
     if (name === 'left' || name === 'right') { // the gable above it, in steps
       const n = 8;
       for (let i = 0; i < n; i += 1) {
         const y0 = H + ((h.ridge - H) * i) / n; const y1 = H + ((h.ridge - H) * (i + 1)) / n;
-        boxes.push(box(w.len * (1 - (i + 0.5) / n), y1 - y0, T, zooTone(ZOO.wood, 0.05), 0, (y0 + y1) / 2, 0));
+        boxes.push(box((w.len - 2 * T - 0.024) * (1 - (i + 0.5) / n), y1 - y0, T, zooTone(ZOO.wood, 0.05), 0, (y0 + y1) / 2, 0));
       }
     }
     out[name] = { ...w, boxes, openings: open(name).map((o) => ({ ...o })), glass: ops.filter((o) => !o.door).map((o) => box(o.w - 0.08, o.h - 0.06, 0.02, 'glass', o.at, (o.sill ?? 0) + o.h / 2, 0)) };
@@ -108,7 +109,7 @@ function houseParts(h) {
   // roof: two slopes along x with eaves, the ridge along x
   const over = 0.5; const half = D / 2 + over; const rise = h.ridge - H;
   const slope = Math.atan2(rise, D / 2); const len = Math.hypot(D / 2 + over, rise * (D / 2 + over) / (D / 2));
-  const roof = [];
+  const roof = []; const shEnds = []; // (the shingles' x ends: the ridge pieces keep 1 cm off them, no two ends in one plane)
   // map-zoo (owner 20/12: the roof as the Zoo cabin's): a dark deck and rows of brown shingles, each its own length and tone
   // (cabin.js: PAL.roof, rows 0.62 m, every other row a shade darker), a ridge cap of its own pieces
   for (const s of [1, -1]) {
@@ -120,13 +121,17 @@ function houseParts(h) {
       while (x < xEnd - 0.01) {
         const w = Math.min(xEnd - x, 0.62 + rnd() * 0.5); const base = ZOO_ROOF[Math.floor(rnd() * ZOO_ROOF.length)];
         const tone = zooTone([i % 2 ? shade(base, 0.93) : base], 0.06);
-        boxes.push(box(w - 0.04, 0.07, 0.6, tone, x + w / 2, 0.095 + (i % 2) * 0.012, zr));
+        boxes.push(box(w - 0.04, 0.07, 0.6, tone, x + w / 2, 0.095 + (i % 2) * 0.012, zr)); shEnds.push(x + 0.02, x + w - 0.02);
         x += w;
       }
     }
     roof.push({ pos: [cx, yc, zc], rot: [s * slope, 0, 0], boxes });
   }
-  for (let x = cx - W / 2 - over; x < cx + W / 2 + over - 0.01; x += 0.9) roof.push(box(Math.min(0.85, cx + W / 2 + over - x), 0.1, 0.5, zooTone([ZOO_ROOF[1]], 0.06), x + 0.45, h.ridge + 0.17, cz));
+  const clear = (e) => { let v = e; while (shEnds.some((q) => Math.abs(q - v) < 0.012) || Math.abs(v - (cx + W / 2 + over)) < 0.004) v += 0.015; return v; };
+  for (let x = cx - W / 2 - over; x < cx + W / 2 + over - 0.01; x += 0.9) {
+    const a = clear(x + 0.025); const b = clear(x + Math.min(0.85, cx + W / 2 + over - x) - 0.025 + 0.05);
+    roof.push(box(b - a, 0.1, 0.5, zooTone([ZOO_ROOF[1]], 0.06), (a + b) / 2, h.ridge + 0.17, cz));
+  }
   roof.push(box(W + 2 * over + 0.1, 0.2, 0.34, 0x50301a, cx, h.ridge + 0.04, cz));
   void half;
   // chimney (the stove pipe comes out here)
@@ -150,7 +155,7 @@ function houseParts(h) {
   }
   const p = h.porch;
   const porch = p ? [box(p.x1 - p.x0, 0.06, p.z1 - p.z0, 'plank', (p.x0 + p.x1) / 2, 0.01, (p.z0 + p.z1) / 2),
-    ...Array.from({ length: Math.floor((p.x1 - p.x0) / 0.3) }, (_, i) => box(0.02, 0.062, p.z1 - p.z0, 'plankDark', p.x0 + 0.3 * (i + 1), 0.011, (p.z0 + p.z1) / 2)),
+    ...Array.from({ length: Math.floor((p.x1 - p.x0) / 0.3) }, (_, i) => box(0.02, 0.066, p.z1 - p.z0 - 0.04, 'plankDark', p.x0 + 0.3 * (i + 1) + 0.008, 0.013, (p.z0 + p.z1) / 2)),
     box(1.4, 0.06, 0.4, 'plank', 0, 0.01, p.z1 + 0.25),
     ...[p.x0 + 0.1, -1.3, 1.3, p.x1 - 0.1].map((x) => box(0.14, H - 0.1, 0.14, 'woodDark', x, (H - 0.1) / 2, p.z1 - 0.1)),
     box(p.x1 - p.x0 + 0.2, 0.1, 0.12, 'woodDark', (p.x0 + p.x1) / 2, H - 0.12, p.z1 - 0.1),
@@ -163,6 +168,7 @@ function houseParts(h) {
 const itemMatrix = (it, y = 0) => new THREE.Matrix4().compose(new THREE.Vector3(it.at[0], y, it.at[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), it.rot || 0), new THREE.Vector3(1, 1, 1));
 
 export function buildHome(data, { material = null } = {}) {
+  seed = 7; // (the walls', roof's and floor's boards cut the same on every build: the z-fight test sees what the live shows)
   const mat = material || toonMaterial();
   const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, depthWrite: false, emissive: 0x000000 }); // (depthWrite off, owner 21/12: the pane hid the rain and snow outside: they are drawn after it)
   const root = new THREE.Group(); root.name = 'home';
@@ -190,15 +196,15 @@ export function buildHome(data, { material = null } = {}) {
   const pleat = (H) => {
     const n = 10; const out = [];
     for (let i = 0; i < n; i += 1) { const deep = i % 2; out.push(box(1 / n + 0.004, H - 0.06, 0.016, deep ? 'curtainDark' : 'curtain', (i + 0.5) / n, 0.01, deep ? 0.014 : -0.014)); }
-    out.push(box(1, 0.05, 0.03, 'curtainDark', 0.5, H / 2 - 0.025, 0), box(1, 0.04, 0.03, 'curtainDark', 0.5, -H / 2 + 0.02, 0));
+    out.push(box(1.06, 0.05, 0.03, 'curtainDark', 0.5, H / 2 - 0.025, 0), box(1.06, 0.04, 0.03, 'curtainDark', 0.5, -H / 2 + 0.02, 0)); // (a hair wider than the folds: the ends never in one plane at any scale)
     return out;
   };
   for (const [name, w] of Object.entries(hp.walls)) {
     const sign = name === 'back' || name === 'right' ? -1 : 1;
     for (const o of w.openings) {
       if (o.door || o.curtain === 'none') continue;
-      const u = sign * (o.at - w.centre); const y0 = o.sill ?? 0; const y1 = y0 + o.h; const Hc = o.h + 0.3; const yc = y1 + 0.14 - Hc / 2;
-      const g = new THREE.Group(); g.name = `curtains:${name}:${o.at}`; g.position.set(u, 0, -(h.wallT / 2 + 0.06));
+      const u = sign * (o.at - w.centre); const y0 = o.sill ?? 0; const y1 = y0 + o.h; const Hc = o.h + 0.14 - (o.seat ? 0.09 : -0.16); /* (a window over the window seat: the curtain ends above the cushions) */ const yc = y1 + 0.14 - Hc / 2;
+      const g = new THREE.Group(); g.name = `curtains:${name}:${o.at}`; g.position.set(u, 0, -(h.wallT / 2 + 0.13)); // (7 cm further in than the sill's inner edge: the folds hang in front of the sill, never through it)
       const rod = mesh([box(o.w + 0.44, 0.035, 0.035, 'woodDark', 0, y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', -(o.w / 2 + 0.22), y1 + 0.17, 0), box(0.06, 0.06, 0.06, 'woodDark', o.w / 2 + 0.22, y1 + 0.17, 0)], `curtains:${name}:rod`);
       g.add(rod);
       const panels = [-1, 1].map((sd) => { const m = mesh(pleat(Hc), `curtains:${name}:panel`); m.position.set(sd * (o.w / 2 + 0.18), yc, 0); if (sd > 0) m.rotation.y = Math.PI; m.castShadow = true; g.add(m); return m; });
@@ -251,7 +257,7 @@ export function buildHome(data, { material = null } = {}) {
     // a state may show in several items (stage-season: knit = the scarf on the desk and on the peg by the door): one
     // set of meshes per item, all switched together; meshes = the first item's (stage-life reads the laundry's)
     for (const [state, variants] of Object.entries(k.parts || {})) {
-      const ms = variants.map((boxes, i) => { const m = boxes.length ? mesh(boxes, `item:${it.id}:${state}:${i}`) : new THREE.Group(); m.visible = i === 0; g.add(m); return m; });
+      const ms = variants.map((boxes, i) => { const m = boxes.length ? mesh(boxes, `item:${it.id}:${state}:${i}`) : new THREE.Group(); m.visible = i === 0; m.userData.zTag = { state, variant: i }; g.add(m); return m; }); // (zTag: variants of one state are never shown together: the z-fight test)
       if (!parts[state]) parts[state] = { meshes: ms, sets: [], value: 0, steps: ms.length, unit: false };
       parts[state].sets.push({ item: it.id, meshes: ms });
       parts[state].steps = Math.max(parts[state].steps, ms.length);

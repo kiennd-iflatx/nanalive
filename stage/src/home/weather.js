@@ -91,18 +91,25 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), coverMat);
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.007; ground.name = 'snowCover'; ground.receiveShadow = true; ground.visible = false;
   group.add(ground);
-  for (const [grp, mname] of [[built.roof, 'roof:mesh'], [built.porchRoof, 'porchRoof:mesh']]) {
-    const src = grp.getObjectByName(mname);
-    if (!src) continue;
-    const m = new THREE.Mesh(src.geometry, snowWhite); m.name = 'snowRoof'; m.position.copy(src.position); m.position.y += 0.06; m.rotation.copy(src.rotation); m.scale.copy(src.scale); m.receiveShadow = true;
-    grp.add(m); // (in the roof's group: cut away with it)
+  // the snow on the roofs: the house's two slopes each one slab (not a copy of the roof's shingles: a copy has every one of
+  // their faces again in the roof's own planes, and fought with them), 2 cm bigger than the deck, its foot inside the shingles
+  { const h = built.house; const W = h.x1 - h.x0; const D = h.z1 - h.z0; const over = 0.5; const rise = h.ridge - h.wallH;
+    const slope = Math.atan2(rise, D / 2); const len = Math.hypot(D / 2 + over, rise * (D / 2 + over) / (D / 2));
+    for (const sgn of [1, -1]) {
+      const g = new THREE.Group(); g.position.set((h.x0 + h.x1) / 2, h.wallH + rise - rise * ((D / 2 + over) / 2) / (D / 2), (h.z0 + h.z1) / 2 + sgn * (D / 2 + over) / 2); g.rotation.x = sgn * slope;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(W + 2 * over + 0.04, 0.07, len + 0.04), snowWhite); m.name = 'snowRoof'; m.position.y = 0.175; m.receiveShadow = true;
+      g.add(m); built.roof.add(g); // (in the roof's group: cut away with it)
+    }
+    const src = built.porchRoof.getObjectByName('porchRoof:mesh');
+    if (src) { const m = new THREE.Mesh(src.geometry, snowWhite); m.name = 'snowRoof'; m.position.copy(src.position); m.position.y += 0.1; m.position.x += 0.011; m.position.z += 0.03; m.rotation.copy(src.rotation); m.scale.copy(src.scale); m.receiveShadow = true; built.porchRoof.add(m); }
   }
   // snow caps on what stands a little above the lawn: the beds, the stepping stones, the compost, the well's roof
   const caps = [];
-  const cap = (it, w, d, y, rot = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d), snowWhite); m.position.set(0, y, 0); m.rotation.y = rot; m.name = 'snowCap'; m.receiveShadow = true; m.visible = false; it.group.add(m); caps.push(m); };
+  // (a cap grows from its foot, in the soil, and is never thinner than 2.4 cm: its top is clear of the crops' tops (the z-fight test))
+  const cap = (it, w, d, y, rot = 0) => { const gc = new THREE.BoxGeometry(w, 0.035, d); gc.translate(0, 0.0175, 0); const m = new THREE.Mesh(gc, snowWhite); m.position.set(0, y - 0.0175, 0); m.rotation.y = rot; m.name = 'snowCap'; m.scale.y = 1.2; m.receiveShadow = true; m.visible = false; it.group.add(m); caps.push(m); };
   for (const it of Object.values(built.items)) {
-    if (it.kind === 'vegBed') cap(it, 0.98, 1.96, 0.18);
-    else if (it.kind === 'flowerBed') cap(it, 2.2, 0.78, 0.16);
+    if (it.kind === 'vegBed') cap(it, 0.98, 1.96, 0.1925);
+    else if (it.kind === 'flowerBed') cap(it, 2.2, 0.78, 0.1695);
     else if (it.kind === 'stepStone') cap(it, 0.62, 0.52, 0.06, 0.2);
     else if (it.kind === 'compost') cap(it, 1.1, 0.9, 0.38);
   }
@@ -247,7 +254,7 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     puddleLook.wet(clamp01((wet - 0.15) / 0.12)); puddleLook.time(now.t % 1000);
     ground.visible = now.cover > 0.04;
     coverMat.color.copy(GRASS).lerp(SNOW, clamp01(now.cover * 1.6)); coverMat.emissive.setRGB(0.1, 0.12, 0.15).multiplyScalar(clamp01(now.cover * 1.6));
-    for (const c of caps) { c.visible = now.cover > 0.3; c.scale.y = clamp01((now.cover - 0.3) / 0.4) + 0.2; }
+    for (const c of caps) { c.visible = now.cover > 0.3; c.scale.y = clamp01((now.cover - 0.3) / 0.4) * 0.5 + 0.7; }
     if (ice) ice.visible = now.cover > 0.25;
     const roofSnow = now.cover > 0.25;
     built.roof.traverse((o) => { if (o.name === 'snowRoof') o.visible = roofSnow; });

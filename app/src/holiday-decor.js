@@ -73,7 +73,7 @@ export function createHolidayDecor({ scene, date = new Date(), flag = null, data
         const a = (i / it.gifts) * Math.PI * 2 + 0.6, s = 0.22 + (i % 2) * 0.1;
         const b = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.85, s), new THREE.MeshLambertMaterial({ color: palette[i % palette.length] }));
         b.position.set(Math.cos(a) * 0.95, s * 0.43, Math.sin(a) * 0.95); b.rotation.y = a; g.add(b);
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(s * 1.02, s * 0.12, s * 0.2), new THREE.MeshLambertMaterial({ color: 0xfff3d0 })); rib.position.copy(b.position); rib.position.y += s * 0.2; rib.rotation.y = a; g.add(rib);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(s * 1.06, s * 0.12, s * 0.2), new THREE.MeshLambertMaterial({ color: 0xfff3d0 })); rib.position.copy(b.position); rib.position.y += s * 0.2; rib.rotation.y = a; g.add(rib);
       }
       lamp.position.set(x, 1.6, z + 0.8); group.add(g);
       solids.push({ id: `holiday:${h.id}:tree${(h.items || []).indexOf(it)}`, x, z, r: 0.75 });
