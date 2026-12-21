@@ -106,8 +106,8 @@ export function coop(g, p, r) {
   // hatch on the +x side (facing the player's path) with ramp, nest box on the -x side
   bx(g, 0x2a1c12, p.x + w / 2 + 0.01, lift + 0.2, p.z, 0.03, 0.6, 0.55);
   bx(g, PAL.woodD, p.x + w / 2 + 0.03, lift + 0.2, p.z - 0.31, 0.05, 0.64, 0.07); bx(g, PAL.woodD, p.x + w / 2 + 0.03, lift + 0.2, p.z + 0.31, 0.05, 0.64, 0.07);
-  cb(g, PAL.wood[2], p.x + w / 2 + 0.7, lift / 2 - 0.02, p.z, 1.3, 0.07, 0.5, 0, 0, 0.42);
-  for (let i = 0; i < 4; i++) cb(g, PAL.woodD, p.x + w / 2 + 0.25 + i * 0.28, lift - 0.12 - i * 0.12, p.z, 0.05, 0.05, 0.5, 0, 0, 0.42);
+  cb(g, PAL.wood[2], p.x + w / 2 + 0.7, lift / 2 - 0.02, p.z, 1.3, 0.07, 0.5, 0, 0, -0.42); // (nana-live: down outwards, as its slats)
+  for (let i = 0; i < 4; i++) cb(g, PAL.woodD, p.x + w / 2 + 0.25 + i * 0.28, lift - 0.045 - i * 0.125, p.z, 0.05, 0.05, 0.5, 0, 0, -0.42);
   bx(g, PAL.wood[0], p.x - w / 2 - 0.3, lift + 0.15, p.z, 0.4, 0.45, 0.8);
   bx(g, 0xe8c95a, p.x - w / 2 - 0.3, lift + 0.55, p.z, 0.36, 0.05, 0.7);
   // roof
@@ -306,7 +306,7 @@ export function hutch(g, p, r) {
   bx(g, PAL.woodD, p.x + 0.04, leg + 0.02, fz, 0.06, h, 0.08);
   gableRoof(g, r, p.x, leg + h, p.z, w, d, 0.6, PAL.roof, 0.2);
   // a ramp down from the doorway, a heap of hay and a carrot on the roof's sign
-  cb(g, PAL.wood[2], p.x - w / 2 + 0.55, leg / 2 + 0.1, fz + 0.5, 0.4, 0.05, 0.9, -0.55, 0, 0);
+  cb(g, PAL.wood[2], p.x - w / 2 + 0.55, leg / 2 + 0.03, fz + 0.52, 0.4, 0.05, 1.12, 0.5, 0, 0); // (nana-live, owner 21/12: it went up outwards; now from the doorway's floor down to the ground)
   for (let i = 0; i < 4; i++) bx(g, vary(0xe6c85a, r, 0.06), p.x + w / 2 - 0.5 + (r() - 0.5) * 0.4, 0, fz + 0.45 + (r() - 0.5) * 0.3, 0.28, 0.1 + i * 0.03, 0.2, r() * 3);
   bx(g, 0xf3ead2, p.x, leg + h * 0.72, fz + 0.06, 0.3, 0.2, 0.03); bx(g, 0xf08a2a, p.x, leg + h * 0.72 + 0.03, fz + 0.08, 0.08, 0.14, 0.02);
 }
