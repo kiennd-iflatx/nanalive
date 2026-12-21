@@ -529,8 +529,15 @@ function liveLook(h) {
 const hud = Q.get('hud') === '1' ? document.getElementById('hud') : null;
 if (hud) hud.hidden = false;
 let last = 0, hourAt = 0, hudAt = 0;
+// (?cap=N) at most N pictures a second, evenly spaced: the video takes 30
+const CAP = Math.max(0, Number(Q.get('cap')) || 0); let capAt = 0;
+function nextFrame() {
+  if (!CAP) { requestAnimationFrame(frame); return; }
+  const t = performance.now(), step = 1000 / CAP; capAt = t - capAt > step * 2 ? t + step : capAt + step;
+  setTimeout(() => requestAnimationFrame(frame), Math.max(0, capAt - t - 8));
+}
 function frame(now) {
-  requestAnimationFrame(frame);
+  nextFrame();
   const t0 = performance.now();
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
   last = now;
