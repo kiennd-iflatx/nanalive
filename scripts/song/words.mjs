@@ -5,10 +5,13 @@
 // a stretch without voice, the second one's time is taken. ~0.4 cents a song, once: the answer is kept in music/songs/<slug>/words.json (in git) and laid into
 // score.json (lines with `w`, linesFrom 'heard'); npm run song:add lays it in again. The key ELEVENLABS_API_KEY: from the environment or .env.song, never logged.
 //   lines: [{ i, t0, t1, text, w: [[t0, t1, from, to]…] }]   i: the line of lyrics.txt; from, to: the letters of text
+//   voice: how loud the singing itself is (voice.py; kept when the words are asked for again)
+//   letters: [[from, how long]…] hundredths of a second, every letter of the lyrics: what her lips are written from (lips.mjs -> score.json mouth)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { lipsOf } from './lips.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'); const API = 'https://api.elevenlabs.io/v1/';
 const r2 = (x) => Math.round(x * 100) / 100; const letter = (c) => /[\p{L}\p{N}]/u.test(c); const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
@@ -35,6 +38,8 @@ export function match(A, B) {
   const M = new Map(); let i = 0; let j = 0; while (i < n && j < m) { if (A[i].c === B[j].c && Math.abs(A[i].t0 - B[j].t0) < 6 && D[i * w + j] === D[(i + 1) * w + j + 1] + 1) { M.set(i, j); i += 1; j += 1; } else if (D[(i + 1) * w + j] >= D[i * w + j + 1]) i += 1; else j += 1; } return M;
 }
 
+/** Every letter's time as words.json keeps it. */
+export const layLetters = (laid) => lettersOf(laid.characters || []).map((x) => [Math.round(x.t0 * 100), Math.max(0, Math.round((x.t1 - x.t0) * 100))]);
 /** The two answers -> the lines with their words' times (pure). laid: { characters }, heard: { words } | null */
 export function layWords(lines, laid, heard = null) {
   const A = lettersOf(laid.characters || []); const B = heard ? lettersOf(heard.words.filter((x) => x.type === 'word').map((x) => ({ text: x.text, start: x.start, end: x.end }))) : [];
@@ -60,7 +65,7 @@ export function layWords(lines, laid, heard = null) {
 export function applyWords(dir) {
   const f = (n) => path.join(dir, n); if (!fs.existsSync(f('words.json')) || !fs.existsSync(f('score.json')) || !fs.existsSync(f('lyrics.txt'))) return 0;
   const W = JSON.parse(fs.readFileSync(f('words.json'), 'utf8')); if (W.of !== hashOf(cleanLyrics(fs.readFileSync(f('lyrics.txt'), 'utf8')))) return 0;
-  const s = JSON.parse(fs.readFileSync(f('score.json'), 'utf8')); s.lines = W.lines; s.linesFrom = 'heard'; fs.writeFileSync(f('score.json'), JSON.stringify(s)); return W.lines.length;
+  const s = JSON.parse(fs.readFileSync(f('score.json'), 'utf8')); s.lines = W.lines; s.linesFrom = 'heard'; if (W.letters) { let lang = 'en'; try { lang = JSON.parse(fs.readFileSync(f('info.json'), 'utf8')).lang || lang; } catch { /* (a new song: told by its letters) */ } s.mouth = lipsOf(W.lines, W.letters, lang, s.dur, W.voice); s.mouthFrom = 'words'; } fs.writeFileSync(f('score.json'), JSON.stringify(s)); return W.lines.length;
 }
 
 export function songKey() { if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY; try { return /^ELEVENLABS_API_KEY=(\S+)/m.exec(fs.readFileSync(path.join(ROOT, '.env.song'), 'utf8'))?.[1] || null; } catch { return null; } }
@@ -73,7 +78,8 @@ export async function songWords(dir, { redo = false, key = songKey(), fetchImpl 
     const r = await fetchImpl(API + url, { method: 'POST', headers: { 'xi-api-key': key }, body: F, signal: AbortSignal.timeout(180000) }); if (!r.ok) throw new Error(`${url} ${r.status}: ${(await r.text()).split(key).join('***').slice(0, 200)}`); return r.json();
   };
   const [laid, heard] = await Promise.all([ask('forced-alignment', { text: lines.join('\n') }), ask('speech-to-text', { model_id: 'scribe_v2', timestamps_granularity: 'word' }).catch(() => null)]);
-  fs.writeFileSync(f('words.json'), `${JSON.stringify({ v: 1, from: 'elevenlabs', of: hashOf(lines), lines: layWords(lines, laid, heard) })}\n`); applyWords(dir); return { lines: lines.length, asked: true };
+  let voice; try { voice = JSON.parse(fs.readFileSync(f('words.json'), 'utf8')).voice; } catch { /* (its first time) */ }
+  fs.writeFileSync(f('words.json'), `${JSON.stringify({ v: 1, from: 'elevenlabs', of: hashOf(lines), lines: layWords(lines, laid, heard), letters: layLetters(laid), voice })}\n`); applyWords(dir); return { lines: lines.length, asked: true };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

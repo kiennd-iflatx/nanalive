@@ -7,25 +7,27 @@ const Z = FZ;
 export const LEVELS = 7;
 /* One mouth: a rounded opening (three boxes: the middle taller than the sides), the upper teeth, the tongue, a lip line round it. */
 function mouth(shape, k) { // k 0..1
-  const W = shape === 'e' ? 0.24 + 0.1 * k : shape === 'o' ? 0.13 + 0.05 * k : 0.2 + 0.08 * k;
-  const H = shape === 'e' ? 0.05 + 0.13 * k : shape === 'o' ? 0.08 + 0.17 * k : 0.05 + 0.24 * k;
-  const top = 0.405 + (shape === 'o' ? 0.01 : 0) + 0.01 * k; const y = top - H / 2; const w1 = W * 0.7; const h2 = H * (shape === 'o' ? 0.72 : 0.68);
+  const W = shape === 'i' ? 0.27 + 0.13 * k : shape === 'e' ? 0.24 + 0.1 * k : shape === 'u' ? 0.1 + 0.03 * k : shape === 'o' ? 0.13 + 0.05 * k : 0.2 + 0.08 * k;
+  const H = shape === 'i' ? 0.045 + 0.13 * k : shape === 'u' ? 0.07 + 0.14 * k : shape === 'e' ? 0.05 + 0.13 * k : shape === 'o' ? 0.08 + 0.17 * k : 0.05 + 0.24 * k;
+  const top = 0.405 + (shape === 'o' || shape === 'u' ? 0.01 : 0) + 0.01 * k; const y = top - H / 2; const w1 = W * 0.7; const h2 = H * (shape === 'o' || shape === 'u' ? 0.72 : 0.68);
   const out = [
     [W + 0.05, h2 + 0.03, 0.022, 'mouth', 0, y, Z], [w1 + 0.05, H + 0.045, 0.022, 'mouth', 0, y, Z + 0.001], // the lips
     [W, h2, 0.026, 'mouthIn', 0, y, Z + 0.003], [w1, H, 0.026, 'mouthIn', 0, y, Z + 0.004]];
-  if (H > 0.11 && shape !== 'o') out.push([w1 * 0.92, Math.min(0.045, H * 0.24), 0.028, 'eyeWhite', 0, top - Math.min(0.045, H * 0.24) / 2 - 0.004, Z + 0.006]);
+  if ((H > 0.11 && shape !== 'o' && shape !== 'u') || (shape === 'i' && H > 0.07)) out.push([w1 * 0.92, Math.min(0.045, H * 0.24), 0.028, 'eyeWhite', 0, top - Math.min(0.045, H * 0.24) / 2 - 0.004, Z + 0.006]);
   if (H > 0.12) out.push([w1 * 0.72, H * 0.3, 0.028, 'tongue', 0, y - H * 0.33, Z + 0.006]);
   return out;
 }
 export const SING_MOUTH = {
   rest: [[0.16, 0.035, 0.026, 'mouth', 0, 0.36, Z], [0.045, 0.045, 0.026, 'mouth', -0.095, 0.385, Z], [0.045, 0.045, 0.026, 'mouth', 0.095, 0.385, Z]], // a soft smile
   shut: [[0.13, 0.04, 0.026, 'mouth', 0, 0.375, Z]], // the lips together (a consonant)
+  press: [[0.19, 0.055, 0.026, 'mouth', 0, 0.37, Z]], // m, b, p: pressed
+  bite: [[0.2, 0.075, 0.026, 'mouth', 0, 0.36, Z], [0.14, 0.04, 0.03, 'eyeWhite', 0, 0.385, Z]], // f, v: the teeth on the lip
   breath: [[0.1, 0.055, 0.026, 'mouthIn', 0, 0.36, Z], [0.13, 0.025, 0.028, 'mouth', 0, 0.395, Z]],
 };
-const KEY = { a: [], e: [], o: [] };
-for (const s of ['a', 'e', 'o']) for (let i = 0; i < LEVELS; i += 1) { const n = `${s}${i}`; SING_MOUTH[n] = mouth(s, i / (LEVELS - 1)); KEY[s].push(n); }
+const KEY = { a: [], e: [], i: [], o: [], u: [] };
+for (const s of ['a', 'e', 'i', 'o', 'u']) for (let i = 0; i < LEVELS; i += 1) { const n = `${s}${i}`; SING_MOUTH[n] = mouth(s, i / (LEVELS - 1)); KEY[s].push(n); }
 export function singMouth(open, shape, voiced = true, breath = false) {
-  if (open < 0.07) return breath ? 'breath' : voiced ? 'shut' : 'rest';
+  if (shape === 'm') return 'press'; if (shape === 'f') return 'bite'; if (open < 0.07) return breath ? 'breath' : voiced ? 'shut' : 'rest';
   return (KEY[shape] || KEY.a)[Math.min(LEVELS - 1, Math.round(open * (LEVELS - 1)))];
 }
 

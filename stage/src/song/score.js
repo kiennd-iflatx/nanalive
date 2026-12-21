@@ -10,7 +10,7 @@ export function weighted(r, list, w) { const W = list.map((x) => Math.max(0, w(x
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 export function readScore(s) {
-  const mouth = s.mouth || { fps: 25, open: '', shape: '' }; const E = s.energy || { fps: 2, v: [0.5] }; const P = s.pitch || { fps: 5, v: '' };
+  const mouth = s.mouth || { fps: 25, open: '', shape: '' }; const lips = s.mouthFrom === 'words'; /* (lips: written from the words, scripts/song/lips.mjs; else from the loudness of the voice) */ const E = s.energy || { fps: 2, v: [0.5] }; const P = s.pitch || { fps: 5, v: '' };
   const beats = s.beats && s.beats.length > 1 ? s.beats : Array.from({ length: Math.ceil((s.dur || 60) / 0.6) }, (_, i) => i * 0.6);
   // the melody's height smoothed (0..1; held through the pauses), 5 a second
   const pv = new Float32Array(Math.max(2, P.v.length)); let last = 0.45;
@@ -27,8 +27,8 @@ export function readScore(s) {
     beatSec(t) { const i = clamp(bs(beats, t), 0, beats.length - 2); return beats[i + 1] - beats[i]; },
     energy: (t) => at(E.v, E.fps, t),
     pitch: (t) => at(pv, P.fps, t),
-    /** Her mouth: { open 0..1, shape 'a' | 'e' | 'o' | '-' } into out. */
-    mouth(t, out) { const x = t * mouth.fps; const i = Math.floor(x); const a = (mouth.open.charCodeAt(i) || 48) - 48; const b = (mouth.open.charCodeAt(i + 1) || 48) - 48; out.open = clamp((a + (b - a) * (x - i)) / 9); out.shape = mouth.shape[Math.round(x)] || '-'; return out; },
+    /** Her mouth: { open 0..1, shape 'a' | 'e' | 'i' | 'o' | 'u' | 'm' | 'f' | '-', on: in a word (null: not known) } into out. */
+    mouth(t, out) { const x = t * mouth.fps; const i = Math.floor(x); const a = (mouth.open.charCodeAt(i) || 48) - 48; const b = (mouth.open.charCodeAt(i + 1) || 48) - 48; out.open = clamp((a + (b - a) * (x - i)) / 9); out.shape = mouth.shape[lips ? i : Math.round(x)] || '-'; if (lips && (out.shape === 'm' || out.shape === 'f')) out.open = a / 9; out.on = lips ? out.shape !== '-' : null; return out; },
     phraseAt(t) { const L = s.phrases || []; for (let i = 0; i < L.length; i += 1) if (t >= L[i][0] && t <= L[i][1]) return i; return -1; },
     longAt(t) { for (const l of s.long || []) if (t >= l[0] - 0.05 && t <= l[1]) return l; return null; },
     nearestBeat(t, list = beats) { const i = bs(list, t); const a = list[Math.max(0, i)]; const b = list[Math.min(list.length - 1, i + 1)]; return Math.abs(a - t) <= Math.abs(b - t) ? a : b; },

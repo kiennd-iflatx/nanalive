@@ -17,6 +17,7 @@ TEST đã bật sẵn (`brain/config.dev.json`). Các số và lời nói: `brai
 | `self` | mấy màn tự hứng mỗi ngày, cách nhau, lúc nào (hoàng hôn, trăng, mưa) | ≤ 3, 90 phút |
 | `volume`, `nightVolume` | âm lượng bài hát, ban đêm | 1, 0.6 |
 | `mouthLeadMs` | miệng đi trước tiếng (ms). Hình trễ hơn tiếng: tăng | 35 |
+| `whole` | hát cả bài (true) hay một trong ba đoạn (false) | true |
 
 ## Thêm bài hát
 ```
@@ -25,6 +26,7 @@ npm run song:add -- "/đường/dẫn/bai.mp3" --title "Tên bài" --themes love
 - Nhận mp3, m4a, wav… Tạo `music/songs/<slug>/`: `song.m4a` (không vào git), `info.json` (sửa tay được), `score.json` (nhịp, câu hát, miệng, ba đoạn). Bài 4 phút mất khoảng 1 phút.
 - Không ghi `--themes`, `--mood`, `--lang` thì máy đoán; mở `info.json` xem lại. Chủ đề: `birthday love breakup encourage missing friendship thanks goodnight moon rain home christmas happy calm`.
 - Có file lời (`--lyrics`, mỗi câu một dòng) thì chạy thêm `npm run song:words -- <slug>` (hay `--all`): gửi bài và lời lên ElevenLabs một lần (khoảng 0,4 cent một bài, key `ELEVENLABS_API_KEY` trong `.env.song`), nhận giờ của TỪNG CHỮ, giữ ở `words.json`. Lời hiện dưới hình, chữ sáng theo giọng hát. Chưa chạy thì giờ chỉ là chia đều (`linesFrom: spread`) và lời không hiện.
+- Miệng đọc theo lời (`scripts/song/lips.mjs`, chạy trong `song:words`): giờ từng chữ cái (`words.json` `letters`) → âm theo tiếng của bài (`soundsOf`; chữ Hán phải có trong bảng `PINYIN`, chữ Hán của tiếng Nhật trong `KANJI`) → 50 hình một giây trong `score.json` `mouth` (`mouthFrom: words`). Nên có thêm `voice` (giọng đã tách khỏi nhạc: mở rộng theo độ to, nốt cuối ngân tới lúc dứt hơi): `<python có demucs> scripts/song/voice.py music/songs/<slug>/song.m4a music/songs/<slug>` (khoảng 1,5 phút một bài, chạy bằng CPU) rồi `npm run song:words -- <slug>`. Test: `app/test/song-lips.test.js`.
 - Đoạn chọn chưa hay: thêm vào `info.json` `"parts": {"chorus": [171.0, 222.5]}` (giây), rồi chạy lại `npm run song:add -- music/songs/<slug>/song.m4a --slug <slug>`.
 - Tạm cất một bài: `"off": true` trong `info.json`. Brain tự thấy bài mới sau tối đa 1 phút.
 - Lời bài hát không có tên khách: Nana nói tên trước khi hát, và tên hiện trên màn hình.

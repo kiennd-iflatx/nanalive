@@ -17,7 +17,7 @@ export function planShow({ info = {}, score: raw, show, guest = true, script: te
 /** Her face at t (pure): { eyes, brow, mouth, cheek } into out. m: a mouth reader (score.mouth), lead: seconds the mouth is ahead. */
 export function faceAt(P, t, lead, out, singMouth, M = {}) {
   const { score, part, eyes, acting, feel, opening } = P; score.mouth(t + lead, M);
-  const singing = t > part.t0 - 0.1 && t < part.t1 + 0.1; const near = score.phraseAt(t + lead) >= 0; let br = false;
+  const singing = t > part.t0 - 0.1 && t < part.t1 + 0.1; const near = M.on ?? score.phraseAt(t + lead) >= 0; let br = false;
   for (const b of score.breaths) { const d = t - b; if (d > 0.04 && d < 0.32) { br = true; break; } }
   out.mouth = singMouth(singing ? M.open : 0, M.shape, near && singing, br && singing);
   let e = 'open'; let edge = 9;
@@ -30,6 +30,6 @@ export function faceAt(P, t, lead, out, singMouth, M = {}) {
   out.brow = (e === 'closed' || e === 'down' || long) && feel < 0.75 ? 'yearn' : hi > 0.62 || e === 'smile' ? 'up' : P.firm && P.firm(t) ? 'firm' : hi > 0.5 && feel < 0.5 ? 'yearn' : 'rest';
   out.cheek = 'warm';
   const own = P.script && P.script.faceAt(t); // (the script's face: the eyes and brows at once, the mouth where no voice opens it)
-  if (own) { out.eyes = own.eyes; out.brow = own.brow; if (own.cheek) out.cheek = own.cheek; if (own.mouth && !(singing && M.open >= 0.07 && near)) out.mouth = own.mouth; }
+  if (own) { out.eyes = own.eyes; out.brow = own.brow; if (own.cheek) out.cheek = own.cheek; if (own.mouth && !(singing && near && (M.on || M.open >= 0.07))) out.mouth = own.mouth; }
   return out;
 }
