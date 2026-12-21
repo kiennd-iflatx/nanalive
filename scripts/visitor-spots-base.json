@@ -1,0 +1,83 @@
+{
+ "_doc": "Visitor spots (docs/VISITORS.md): the natural places a visitor stands or sits in Nana's home (the Zoo yard layout, stage metres, facing = the stage's heading: 0 looks +z). One visitor a spot (ids as the brain knows them: porch_steps_1..3, porch_bench_1..2, porch_rocker, garden_row_1..4, table_chair_1..4, jetty_1..3, campfire_1..8); a visitor never stands in a ring round Nana (the campfire at night is the only circle: ring seat `nana` is hers, stage spot nana_campfire, the others campfire_1..8). pose: stand | sit (a seat: item = the home's item whose seat height counts, or seatTop m) | floor (on the floor / an edge). ref: the spot is a stage spot of that name (its place and facing). near: Nana's own spots that belong to the place (a visitor takes a spot of the place she is at). night: only at night. Checked by app/test/visitors.test.js (walkable, apart).",
+ "gate": { "outside": [-0.4, 44.2], "inside": [-0.4, 39.6], "facing": 3.1416 },
+ "places": {
+  "porch": {
+   "at": [0, 1.6],
+   "near": ["porch", "porch_rocker", "porch_table", "porchStepsSeat", "steps", "doorOutside", "bench", "rocker"],
+   "spots": [
+    { "id": "porch_bench_1", "x": -3.15, "z": 1.1, "facing": 0, "pose": "sit", "item": "porchBench" },
+    { "id": "porch_bench_2", "x": -2.45, "z": 1.1, "facing": 0, "pose": "sit", "item": "porchBench" },
+    { "id": "porch_rocker", "ref": "porch_rocker", "pose": "sit" },
+    { "id": "porch_steps_1", "x": -0.85, "z": 2.25, "facing": 0, "pose": "floor" },
+    { "id": "porch_steps_2", "x": 0.85, "z": 2.25, "facing": 0, "pose": "floor" },
+    { "id": "porch_steps_3", "x": -1.75, "z": 2.25, "facing": 0, "pose": "floor" },
+    { "id": "porch_rail_l", "x": -2.9, "z": 2.0, "facing": 0.35, "pose": "stand" },
+    { "id": "porch_rail_r", "x": 3.2, "z": 2.0, "facing": -0.35, "pose": "stand" },
+    { "id": "porch_lawn_l", "x": -2.2, "z": 3.6, "facing": 3.1416, "pose": "stand" },
+    { "id": "porch_lawn_r", "x": 2.4, "z": 3.7, "facing": 3.1416, "pose": "stand" }
+   ]
+  },
+  "garden": {
+   "at": [12.6, -9.7],
+   "near": ["bedCarrot", "bedCabbage", "bedPumpkin", "bedBeet", "gardenGate", "bed_1", "bed_2", "bed_3", "bed_4"],
+   "spots": [
+    { "id": "garden_row_1", "x": 10.0, "z": -10.4, "facing": 3.1416, "pose": "stand" },
+    { "id": "garden_row_2", "x": 15.2, "z": -10.4, "facing": 3.1416, "pose": "stand" },
+    { "id": "garden_row_3", "x": 10.0, "z": -8.9, "facing": 0, "pose": "stand" },
+    { "id": "garden_row_4", "x": 15.2, "z": -8.9, "facing": 0, "pose": "stand" },
+    { "id": "garden_mid", "x": 12.6, "z": -9.6, "facing": 3.1416, "pose": "stand" },
+    { "id": "garden_path", "x": 12.6, "z": -12.9, "facing": -1.5708, "pose": "stand" },
+    { "id": "garden_west", "x": 7.4, "z": -12.9, "facing": 1.5708, "pose": "stand" },
+    { "id": "garden_gate", "x": 6.0, "z": -10.6, "facing": 1.5708, "pose": "stand" }
+   ]
+  },
+  "table": {
+   "at": [-3.0, -3.0],
+   "near": ["diningTable", "table", "diningTableS", "teaNorth", "breadTable", "workbench", "sewing"],
+   "spots": [
+    { "id": "table_chair_1", "ref": "diningTable", "pose": "sit" },
+    { "id": "table_chair_2", "ref": "diningTableS", "pose": "sit" },
+    { "id": "table_chair_3", "x": -4.35, "z": -3.0, "facing": 1.5708, "pose": "stand" },
+    { "id": "table_chair_4", "x": -1.65, "z": -3.0, "facing": -1.5708, "pose": "stand" }
+   ]
+  },
+  "jetty": {
+   "at": [27.5, 31.0],
+   "near": ["jetty", "jettyEnd", "pond", "boat"],
+   "spots": [
+    { "id": "jetty_1", "x": 29.35, "z": 32.6, "facing": 3.1416, "pose": "stand" },
+    { "id": "jetty_2", "x": 29.3, "z": 33.9, "facing": 1.5708, "pose": "floor" },
+    { "id": "jetty_3", "x": 29.0, "z": 35.2, "facing": 3.1416, "pose": "stand" },
+    { "id": "bank_a", "x": 24.9, "z": 26.5, "facing": 1.5708, "pose": "stand" },
+    { "id": "bank_b", "x": 24.9, "z": 28.6, "facing": 1.5708, "pose": "stand" },
+    { "id": "bank_c", "x": 24.9, "z": 30.6, "facing": 1.5708, "pose": "stand" }
+   ]
+  },
+  "campfire": {
+   "at": [11.0, 6.5],
+   "night": true,
+   "fire": [11.0, 6.5],
+   "near": [],
+   "ring": { "r": 1.75, "n": 9, "seatTop": 0.3, "nana": 0 },
+   "spots": []
+  },
+  "yard": {
+   "at": [-1.1, 8.2],
+   "wander": true,
+   "near": [],
+   "spots": [
+    { "id": "yard_coop", "ref": "coopGate", "pose": "stand", "look": "hens" },
+    { "id": "yard_pigs", "ref": "pigPen", "pose": "stand" },
+    { "id": "yard_swing", "x": 7.9, "z": 27.4, "facing": 1.2, "pose": "stand" },
+    { "id": "yard_pond", "ref": "pond", "pose": "stand" },
+    { "id": "yard_well", "ref": "wellFront", "pose": "stand" },
+    { "id": "yard_bees", "ref": "beehive", "pose": "stand" },
+    { "id": "yard_lamp", "x": -3.2, "z": 8.6, "facing": -0.6, "pose": "stand" },
+    { "id": "yard_stones", "ref": "stones", "pose": "stand" },
+    { "id": "yard_snowman", "x": 4.6, "z": 8.1, "facing": -1.9, "pose": "stand" },
+    { "id": "yard_orchard", "ref": "orchardBench", "pose": "stand" }
+   ]
+  }
+ }
+}

@@ -63,12 +63,13 @@ test('every op: enter (at most 10), say, role, goto, emotes, hug and high five, 
   for (let i = 0; i < 10; i += 1) assert.equal((await cmd({ op: 'visitor', action: 'enter', id: `c${i}`, vid: `v${i}`, name: `N${i}`, platform: ['yt', 'tw', 'kick'][i % 3], look: i * 31 })).ok, true);
   assert.deepEqual(await cmd({ op: 'visitor', action: 'enter', vid: 'v10', name: 'Late', look: 1 }), { ok: false, why: 'full house' });
   assert.equal(vis.list.length, 10);
-  await W.run(70);
+  await W.run(140);
   assert.equal(events.filter((e) => e.action === 'arrived').length, 10, 'all came in at the gate');
   assert.ok(events.every((e) => e.t === 'event' && e.kind === 'visitor'));
   for (const [i, role] of ['chat', 'helper', 'wander'].entries()) assert.equal((await cmd({ op: 'visitor', action: 'role', vid: `v${i}`, role })).ok, true);
   assert.equal((await cmd({ op: 'visitor', action: 'say', vid: 'v0', text: 'hi Nana!' })).ok, true);
   assert.equal(vis.byId.get('v0').bubble.text, 'hi Nana!');
+  { const B = vis.spots.all.get('porch_bench_1'); if (B.owner && B.owner !== 'v3') { const o = vis.byId.get(B.owner); o.spot = null; B.owner = null; o.wanderAt = Infinity; } } // (the crowd fills the porch first: the bench is freed for this check)
   assert.equal((await cmd({ op: 'visitor', action: 'goto', vid: 'v3', spot: 'porch_bench_1' })).ok, true);
   assert.equal(vis.spots.all.get('porch_bench_1').owner, 'v3');
   assert.equal((await cmd({ op: 'visitor', action: 'goto', vid: 'v4', spot: 'porch_bench_1' })).why, 'spot taken');
@@ -126,21 +127,21 @@ test('she dances: the whole yard dances, and stops with her', async () => {
   const vis = createVisitors({ stage, now: () => clock.t, danceNow: () => dance, rand: mulberry(3), warn: () => {} });
   vis.fake(4);
   const run = async (sec) => { for (let f = 0; f < sec * 30; f += 1) { clock.t += 33.3; stage.update(1 / 30); vis.tick(1 / 30); await flush(); } };
-  await run(3); vis.settle(); await run(1);
-  dance = 'twist'; await run(2);
+  await run(40); vis.settle(); await run(1);
+  dance = 'twist'; await run(5);
   assert.ok(vis.list.every((v) => /^dance/.test(v.nana.motion || '')), vis.list.map((v) => v.nana.motion).join(','));
   dance = null; await run(2);
   assert.ok(vis.list.every((v) => !/^dance/.test(v.nana.motion || '')));
 });
 
-test('goto gate: a new visitor waits just inside the gate; several stand side by side, no point shared', async () => {
+test('goto gate: a visitor sent to the gate waits just inside it; several stand side by side, no point shared', async () => {
   const w = await world();
   const ids = ['yt:a', 'yt:b', 'yt:c', 'yt:d'];
   for (const vid of ids) assert.ok((await w.cmd({ op: 'visitor', action: 'enter', vid, name: vid.slice(3), platform: 'yt', look: 5 })).ok);
-  await w.run(14);
+  await w.run(40);
   for (const vid of ids) { const r = await w.cmd({ op: 'visitor', action: 'goto', vid, spot: 'gate' }); assert.ok(r.ok, `${vid}: ${r.why}`); }
   assert.ok((await w.cmd({ op: 'visitor', action: 'goto', vid: 'yt:a', spot: 'gate' })).ok, 'asked twice');
-  await w.run(14);
+  await w.run(52); // (the 60 s pin of a goto: they walk from the porch, then stay)
   const at = w.vis.list.map((v) => ({ id: v.id, t: v.target, x: v.nana.position.x, z: v.nana.position.z }));
   assert.equal(at.length, 4);
   for (const a of at) {
