@@ -121,3 +121,5 @@
 - ĐÃ SỬA, đã lên live 09:52 (202a519): AI chọn việc lại (mọi schema 0 trường tùy chọn, báo động `/health` plan). "ra vườn đi / ra ao chơi / vào nhà đi" có hành động `go` (TEST: đủ; live: câu chỉ có nơi đến).
 - MỚI THẤY: việc do AI chọn hiện tên TIẾNG VIỆT ở dòng to của bảng góc trái ("Nana đang pha trà nghỉ tay"), sai luật tiếng Anh là dòng chính.
 - MỚI THẤY: brain khởi động lại thì bảng công thức cũ kẹt trên màn hình (Pumpkin soup vẫn hiện khi Nana đã pha trà, đi ra vườn). Cùng loại lỗi với bảng bình chọn kẹt 00:00.
+- Mưa không thấy qua cửa sổ khi ở trong nhà: SỬA (kính không ghi depth), đã xem hình trên TEST 10:14.
+- Tiếng bổ quả bí khó nghe: BỎ `knock`, cùng loại `water`, `splash`, `pond`. Bước chân trên gỗ "bụp bụp": bỏ tiếng trầm, đỉnh -18.7 → -32.4 dB. Đang ở TEST, chờ chủ nhân nghe.
