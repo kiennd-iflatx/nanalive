@@ -9,10 +9,11 @@
  */
 import { Vector3 } from 'three';
 import { div, useUnit } from './ui-kit.js';
+import { lensScale, textStep } from './lens-scale.js';
 
 /** "JP" -> the flag emoji (two regional indicators); anything else: nothing */
 export const flagEmoji = (code) => (/^[A-Z]{2}$/.test(code || '') ? String.fromCodePoint(...[...code].map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)) : '');
-const MAX_D = 26; const BUBBLE_D = 34;
+const MAX_D = 26; const BUBBLE_D = 34; const BUBBLE_K = 1.6;
 const FONT = "var(--font, Nunito, 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans CJK SC', sans-serif)";
 const POP = [{ transform: 'scale(.7) translateY(4px)', opacity: 0 }, { transform: 'none', opacity: 1 }];
 
@@ -36,7 +37,7 @@ export function createVisitorsUi({ root } = {}) {
       font: `800 calc(var(--u) * 0.78)/1.2 ${FONT}`, color: '#fff', background: 'rgba(58,40,26,.72)', textShadow: '0 1px 0 rgba(0,0,0,.35)' }, el);
     const flag = div(doc, 'flag', { display: 'none', alignItems: 'center', justifyContent: 'center', height: 'calc(var(--u) * 0.95)', font: `400 calc(var(--u) * 0.82)/1 "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`, textShadow: 'none' }, tag); // (the emoji flag: before the platform mark; nothing without one)
     const name = div(doc, 'name', {}, tag);
-    const t = { el, tag, flag, nameEl: name, flagCode: '', bubble, name: '', text: '', shown: false, hid: { at: -1e9, v: true } }; // (hid: nothing shown before its first look)
+    const t = { el, tag, flag, nameEl: name, flagCode: '', bubble, name: '', text: '', shown: false, z: 1, zb: 1, over: 0, hid: { at: -1e9, v: true } }; // (hid: nothing shown before its first look)
     tags.set(id, t); return t;
   }
   function place(id, obj, head, top, { name = '', flag = '', bubble = null, soft = false, camera, blocked, clock, w, h }) {
@@ -59,9 +60,12 @@ export function createVisitorsUi({ root } = {}) {
     }
     if (id === 'nana' && !text) { if (t.shown) { t.shown = false; t.el.style.display = 'none'; } return; }
     if (!t.shown) { t.shown = true; t.el.style.display = 'flex'; }
-    // nearer = a little bigger (the Zoo tags shrink as the camera pulls back), never past the plain size
-    const k = Math.max(0.72, Math.min(1, 9 / Math.max(1, d)));
-    t.el.style.transform = `translate(${Math.round((p.x * 0.5 + 0.5) * w)}px, ${Math.round((-p.y * 0.5 + 0.5) * h)}px) translate(-50%, -100%) scale(${k.toFixed(2)})`;
+    // nearer = bigger, with the head (lens-scale.js); a big one is laid out big, so its text stays sharp
+    const k = lensScale(camera, d); const z = textStep(k, t.z);
+    if (t.z !== z) { t.z = z; t.tag.style.zoom = z; }
+    const zb = Math.round(z * Math.min(1, BUBBLE_K / k) * 10) / 10; if (t.zb !== zb) { t.zb = zb; t.bubble.style.zoom = zb; } // (three lines of chat at the tag's largest size would hide the picture)
+    const over = 100 - Math.round(d * 2); if (t.over !== over) { t.over = over; t.el.style.zIndex = over; } // (the nearer head's tag in front)
+    t.el.style.transform = `translate(${Math.round((p.x * 0.5 + 0.5) * w)}px, ${Math.round((-p.y * 0.5 + 0.5) * h)}px) translate(-50%, -100%) scale(${(k / z).toFixed(3)})`;
     t.el.style.transformOrigin = '50% 100%';
   }
   return {

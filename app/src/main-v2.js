@@ -38,6 +38,7 @@ import { Ambience, holdLook } from '../game-copy/client/src/game/ambience.js';
 import './feelings.css';
 import { createBodyV2 } from './body-v2.js';
 import { createVisitors } from './visitors.js'; // (visitors: viewers who chat come in as blocky Zoo people, docs/VISITORS.md)
+import { lensScale } from './lens-scale.js';
 import { createVisitorsUi } from './visitors-ui.js';
 import { createCampfire } from './campfire.js';
 import VSPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
@@ -192,6 +193,11 @@ const visitorsUi = createVisitorsUi({ root: stageEl });
  * and the bubble's position is snapped to whole device pixels (a will-change layer at a half pixel is resampled: blur). */
 const headBone = stage.nana.model?.bones?.HeadTop_End || stage.nana.model?.bones?.Head;
 const _hv = new Vector3();
+window.__feelScale = (a) => { // (close-ups: the sticker grows with the head, up to 1.45: the drawing is 128 px)
+  if (!a?.g) return 1;
+  _hv.copy(a.g.position); _hv.y += 1.4 * (a.g.scale?.y || 1);
+  return lensScale(engine.camera, engine.camera.position.distanceTo(_hv), { min: 1, max: 1.45 });
+};
 function stickerFit() {
   const cam = engine.camera; const dpr = window.devicePixelRatio || 1;
   window.__feelSize = Math.round(1.5 * 128 / dpr);
