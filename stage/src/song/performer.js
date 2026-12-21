@@ -50,7 +50,7 @@ function tracks(cues, yaw0 = 0) {
     const big = Math.hypot(...keys[0].R.map((v, j) => v - (from.R || SOFT.R)[j]), ...(keys[0].L || SOFT.L).map((v, j) => v - (from.L || SOFT.L)[j]));
     const lead = c.t + keys[0].at * c.bs - c.in;
     if (big > 0.7 && lead > 0.5) put(c.in + lead * 0.28, mix(from, keys[0], -0.07));
-    arcs(from, keys[0], c.in + lead * 0.28, c.t + keys[0].at * c.bs, put, mix);
+    arcs(from, keys[0], c.in + lead * 0.28, c.t + keys[0].at * c.bs, put, mix, g.act ? 0.12 : 0.24);
     let last = keys[0]; let end = c.t; const go = c.go; const x0 = bx; const z0 = bz;
     keys.forEach((k, i) => {
       const t = c.t + k.at * c.bs; if (c.cut != null && i && t > c.cut - 0.05) return; const before = i ? keys[i - 1] : from; const gap = i ? (k.at - keys[i - 1].at) * c.bs : 9;
@@ -63,21 +63,21 @@ function tracks(cues, yaw0 = 0) {
     if (g.turn) { const T = c.flip ? -g.turn : g.turn; base += T; prev = { ...prev, yaw: (prev.yaw || 0) - T }; }
     // held, breathing (a moving hold), then, when nothing comes at once, down to the soft stance
     const free = nx ? nx.in : c.out + 2;
-    if (g.act) { const hold = Math.max(endT + 0.05, Math.min(free, c.out)); if (hold < free - 0.05 || hold > endT + 0.3) put(hold, { ...prev, hop: 0 }); if (free - hold > 0.7) { put(Math.min(free, hold + 0.8), SOFT); prev = SOFT; } } // (held as it is: a freeze, a seat; then up)
+    if (g.act) { const hold = Math.max(endT + 0.05, Math.min(free, c.out)); if (hold < free - 0.05 || hold > endT + 0.3) put(hold, { ...prev, hop: 0 }); if (free - hold > 0.7) { if (!nx) bx = bz = 0; put(nx ? Math.min(free, hold + 0.8) : hold + 1.5, SOFT); prev = SOFT; } } // (held as it is: a freeze, a seat; then up)
     else if (free - endT > 0.9) { const soft = mix(prev, SOFT, 0.09); const hold = Math.min(free, Math.max(endT + 0.6, c.out)); put(hold, { ...soft, hop: 0 }); prev = soft; if (free - hold > 1.6) { put(hold + 1.1, SOFT); prev = SOFT; } }
   });
-  if (cues.length) { const e = cues.at(-1).out; put(e + 1.4, SOFT); }
+  if (cues.length) { const e = cues.at(-1).out; bx = bz = 0; put(GESTURE[cues.at(-1).g].act ? e + 1.7 : e + 1.4, SOFT); } // (back on her place: the show ends where it stood)
   return K.map((l) => l.map(track));
 }
 // a hand going far (from down at her side to over her head) goes round, out to its side or its front, not through her shoulder
-function arcs(a, b, t0, t1, put, mix) {
+function arcs(a, b, t0, t1, put, mix, least = 0.24) {
   const mid = mix(a, b, 0.5); let bent = false;
   for (const [c, s] of [['L', 1], ['R', -1]]) {
     const p = a[c] || SOFT[c]; const q = b[c] || SOFT[c]; const u = [p[0] - s * SH, p[1] - SHY, p[2]]; const v = [q[0] - s * SH, q[1] - SHY, q[2]];
     const lu = Math.hypot(...u) || 1; const lv = Math.hypot(...v) || 1; const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv);
     if (cos < 0.25) { const m = [u[0] / lu + v[0] / lv + 0.35 * s, u[1] / lu + v[1] / lv, u[2] / lu + v[2] / lv + 0.75]; const lm = Math.hypot(...m) || 1; const R = Math.min(0.9, (lu + lv) / 2); mid[c] = [s * SH + (m[0] / lm) * R, SHY + (m[1] / lm) * R, (m[2] / lm) * R]; bent = true; }
   }
-  if (bent && t1 - t0 > 0.24) put(lerp(t0, t1, 0.5), mid);
+  if (bent && t1 - t0 > least) put(lerp(t0, t1, 0.5), mid);
 }
 
 const _x = new THREE.Vector3(); const _y = new THREE.Vector3(); const _z = new THREE.Vector3(); const _m = new THREE.Matrix4(); const _e = new THREE.Euler();

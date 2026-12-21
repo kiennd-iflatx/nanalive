@@ -19,7 +19,7 @@ export function createActs({ plan, perf, fx, nana, audience, yard = null, ground
   }
   for (const kind of ['cat', 'dog']) if (audience.pet(kind)) who[kind] = { pet: audience.pet(kind), x: 0, y: 0, z: 0, front: 0, h: 0.32, top: TOP[kind] };
   const where = () => {
-    for (const w of Object.values(who)) { if (w.pet) { const p = w.pet.object3d.position; w.x = p.x; w.y = p.y; w.z = p.z; w.front = w.pet.object3d.rotation.y; } else { const p = w.animal.g.position; const q = w.mate ? w.mate.g.position : p; w.x = (p.x + q.x) / 2; w.y = groundAt(p.x, p.z); w.z = (p.z + q.z) / 2; w.front = Math.atan2(Math.cos(w.animal.heading), -Math.sin(w.animal.heading)); } }
+    for (const w of Object.values(who)) { if (w.pet) { const o = w.pet.object3d; const there = w.pet.hold || !w.pet.songAt; const p = there ? o.position : w.pet.songAt; w.x = p.x; w.y = o.position.y; w.z = p.z; w.front = there ? o.rotation.y : Math.atan2(place.x - p.x, place.z - p.z); } /* (still on its way: where it will sit) */ else { const p = w.animal.g.position; const q = w.mate ? w.mate.g.position : p; w.x = (p.x + q.x) / 2; w.y = groundAt(p.x, p.z); w.z = (p.z + q.z) / 2; w.front = Math.atan2(Math.cos(w.animal.heading), -Math.sin(w.animal.heading)); } }
     return who;
   };
   const her = () => ({ x: nana.position.x, y: nana.position.y, z: nana.position.z });
@@ -28,7 +28,7 @@ export function createActs({ plan, perf, fx, nana, audience, yard = null, ground
     const w = o.on && who[o.on] ? where()[o.on] : null; const c = camera(); const p = w || (o.kind === 'mud' || o.kind === 'splash' || o.on === 'feet' ? { ...foot('L') } : her()); const b = perf.body(o.t);
     if (o.kind === 'splash') { const r = foot('R'); p.x = (p.x + r.x) / 2; p.z = (p.z + r.z) / 2; } else if (!w && o.on !== 'feet') { const s = Math.sin(place.front); const k = Math.cos(place.front); const z = b.z * 0.36 + (o.z || 0); const x = b.x * 0.36; p.x += x * k + z * s; p.z += -x * s + z * k; }
     const facing = Math.atan2(c.position.x - p.x, c.position.z - p.z); const marks = o.kind === 'puddle' || o.kind === 'shine';
-    const top = (w ? w.top : TOP.her) + (w ? 0 : b.y * 0.36); const list = o.on === 'sheep' && w && w.mate ? [w.animal.g.position, w.mate.g.position].map((q) => ({ x: q.x, y: w.y, z: q.z })) : [p];
+    const top = (w ? w.top : TOP.her) + (w ? 0 : (b.y - b.hop) * 0.36); const list = o.on === 'sheep' && w && w.mate ? [w.animal.g.position, w.mate.g.position].map((q) => ({ x: q.x, y: w.y, z: q.z })) : [p];
     if (marks) { const r = (o.size || 0.8) * 0.7; p.y = Math.max(...[[0, 0], [r, r], [r, -r], [-r, r], [-r, -r]].map(([u, w]) => markAt(p.x + u, p.z + w))); }
     for (const q of list) fx.word(o.kind, o, q, { top, front: marks ? place.front : facing, t });
   }
@@ -39,5 +39,5 @@ export function createActs({ plan, perf, fx, nana, audience, yard = null, ground
     const c = perf.cueAt(t); const g = c && GESTURE[c.g]; const want = g && g.prop && t > c.in + 0.15 && t < c.out - 0.02 ? g.prop : null; if (want !== held) { held = want; nana.hold(want, 'Right'); }
   }
   function end() { if (held) nana.hold(null, 'Right'); held = null; for (const [a, was] of heldAnimals) { a.wishHold = false; if (a.state === 'idle') a.timer = 1; void was; } heldAnimals.length = 0; }
-  return { tick, end, who: where };
+  return { tick, end, who: where, /** May the lens look at it now (a pet still on its way: not yet). */ ready: (k) => !who[k] || !who[k].pet || !!who[k].pet.hold };
 }

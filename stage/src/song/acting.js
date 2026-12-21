@@ -3,7 +3,7 @@
 // last line); the hit lands ON a beat; then the eyes and the mouth.
 // Where the song has a script (script.js) its acts are put first, on their words; this fills only what is left free between them.
 //   writeActing({ score, part, feel, seed, opening, script, set }) -> { cues: [{ g, flip, t (the hit), in, out, beat }], wow, eyes: [...], gaze: [...] }
-import { GESTURES, GESTURE } from '../nana/sing-clips.js';
+import { GESTURES, GESTURE, SOFT, mirrorKey } from '../nana/sing-clips.js';
 import { rng, weighted, clamp } from './score.js';
 
 export function writeActing({ score, part, feel, seed = 1, opening = null, script = null, set = null }) {
@@ -35,7 +35,7 @@ export function writeActing({ score, part, feel, seed = 1, opening = null, scrip
   const strong = own.length ? [] : score.downbeats.filter((b) => b > t0 + (t1 - t0) * 0.42 && b < t0 + (t1 - t0) * 0.78);
   const wowAt = strong.length ? strong.map((b) => ({ b, s: score.energy(b) + (score.phraseAt(b) < 0 ? 0.35 : 0) + (phr.some((p) => Math.abs(p.a - b) < 0.6) ? 0.25 : 0) + r() * 0.1 })).sort((x, y) => y.s - x.s)[0].b : script ? script.wow ?? -99 : t0 + (t1 - t0) * 0.6;
   // the opening's own gesture: already in it at the first picture
-  if (opening && opening.gesture && GESTURE[opening.gesture]) { const g = GESTURE[opening.gesture]; const c = { g: g.id, flip: !!opening.flip, t: t0 - 0.4 + (opening.at || 0), in: t0 - 1.6, bs: clamp(score.beatSec(t0), 0.4, 0.8), body: g.keys.at(-1).at, why: 'opening' }; c.out = c.t + (c.body + 1) * c.bs; cues.push(c); recent.unshift(g.id); }
+  if (opening && opening.gesture && GESTURE[opening.gesture] && !(own.length && own[0].in < t0 + 1)) { const g = GESTURE[opening.gesture]; const c = { g: g.id, flip: !!opening.flip, t: t0 - 0.4 + (opening.at || 0), in: t0 - 1.6, bs: clamp(score.beatSec(t0), 0.4, 0.8), body: g.keys.at(-1).at, why: 'opening' }; c.out = c.t + (c.body + 1) * c.bs; cues.push(c); recent.unshift(g.id); }
   let wowDone = !!script;
   const spinSec = 3.2;
   for (let k = 0; k < phr.length; k += 1) {
@@ -57,15 +57,20 @@ export function writeActing({ score, part, feel, seed = 1, opening = null, scrip
     // the voice rests: a small move of the body (a turn, a clap on the beat, the head down), never frozen
     if (next && next.a - p.b > 2.2 && !(wowAt > p.b - 1 && wowAt < next.a + 1)) { const g3 = choose((x) => x.gap && !x.wow, f); if (g3) place(g3, beatsAfter(p.b + 0.5), next.a, 'gap'); }
   }
-  if (own.length) { const all = [...cues, ...own].sort((a, b) => a.in - b.in); all.forEach((c, i) => { const n = all[i + 1]; if (n) c.out = Math.min(c.out, n.in); }); return { cues: all, wow: wowAt, phrases: phr, feel }; }
+  if (own.length) { const all = [...cues, ...own].sort((a, b) => a.in - b.in); all.forEach((c, i) => { const n = all[i + 1]; if (!n) return; c.out = Math.min(c.out, n.in); if (c.t + c.body * c.bs > n.in) c.cut = n.in; }); return { cues: all, wow: wowAt, phrases: phr, feel }; }
   return { cues, wow: wowAt, phrases: phr, feel };
+}
+/** The least time her hands need from one act to the next (s): the farther, the longer (a jerk is no comedy). */
+function wayIn(prev, a) {
+  const from = prev.flip ? mirrorKey(GESTURE[prev.g].keys.at(-1)) : GESTURE[prev.g].keys.at(-1); const to = a.flip ? mirrorKey(GESTURE[a.g].keys[0]) : GESTURE[a.g].keys[0];
+  const far = Math.max(...['L', 'R'].map((c) => Math.hypot(...(to[c] || SOFT[c]).map((v, i) => v - (from[c] || SOFT[c])[i])))); return clamp(0.3 * far, 0.18, 0.46);
 }
 /** The script's acts as cues: each on its word; the way in is as short as the words leave it, and an act whose time is over makes room for the next. */
 function scripted(acts, part, score) {
   const L = [];
   for (const a of acts) {
     const g = GESTURE[a.g]; const bs = g.unit || 0.55; const first = Math.min(0, g.keys[0].at) * bs; const body = g.keys.at(-1).at; while (L.length > 1 && L.at(-1).t > a.t + first - 0.2) L.pop(); const prev = L.at(-1); let start = a.t + first - (g.unit ? g.pre : clamp(g.pre * bs, 0.5, 0.9));
-    if (prev) { const least = a.t + first - 0.16; const end = prev.t + prev.body * prev.bs; start = Math.max(start, Math.min(end + 0.02, least)); if (start <= prev.in + 0.1) start = prev.in + 0.1; if (start > a.t + first - 0.06) continue; if (end > start) prev.cut = start; prev.out = Math.min(prev.out, start); prev.busy = Math.min(prev.busy, start); }
+    if (prev) { const least = Math.max(prev.t + 0.05, a.t + first - wayIn(prev, a)); const end = prev.t + prev.body * prev.bs; start = Math.max(start, Math.min(end + 0.02, least)); if (start <= prev.in + 0.1) start = prev.in + 0.1; if (start > a.t + first - 0.06) continue; if (end > start) prev.cut = start; prev.out = Math.min(prev.out, start); prev.busy = Math.min(prev.busy, start); }
     const sec = a.sec ?? body * bs + g.hold * bs; const c = { g: g.id, flip: a.flip, t: a.t, in: start, out: Math.max(a.t + body * bs + 0.1, a.t + sec), bs, body, why: 'script', go: a.go }; c.busy = c.out + 0.1; if (part.t1 - c.out < 1.2) c.out = part.t1 + 2; L.push(c);
   }
   const end = L.at(-1); if (end && !score.lines.some((l) => l.t0 > end.t)) end.out = end.busy = part.t1 + 2; // (the last word is hers: she stays as it left her)
