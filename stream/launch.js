@@ -328,6 +328,8 @@ async function runX11(login) {
       '-f', 'x11grab', '-framerate', String(cfg.fps), '-video_size', `${w}x${h}`, '-draw_mouse', '0', '-i', disp];
     if (audio) a.push('-thread_queue_size', '1024', '-f', 'pulse', '-i', `${cfg.sink}.monitor`); else a.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
     a.push('-map', '0:v', '-map', '1:a', '-map', '1:a',
+      // (owner 21/12 "màu không tươi": untagged and BT.601 by default, but every player reads HD as BT.709: greens came out dull, reds orange)
+      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-c:v', 'h264_nvenc', '-preset', cfg.preset, '-tune', 'hq', '-rc', 'cbr', '-b:v', `${k}k`, '-maxrate', `${k}k`, '-bufsize', `${2 * k}k`, '-g', String(cfg.fps * 2), '-bf', '2', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
       '-c:a:0', 'aac', '-b:a:0', '160k', '-c:a:1', 'libopus', '-b:a:1', '128k', '-ar', '48000', '-ac', '2', '-flags', '+global_header', '-flvflags', 'no_duration_filesize');
     const outs = [`[f=flv:select=\\'v:0,a:0\\']rtmp://127.0.0.1:${cfg.ports.rtmp}/${cfg.path}`, `[f=rtsp:rtsp_transport=tcp:select=\\'v:0,a:1\\']rtsp://127.0.0.1:${cfg.ports.rtsp}/${cfg.path}-web`];
