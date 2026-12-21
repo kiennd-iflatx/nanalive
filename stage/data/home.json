@@ -1020,7 +1020,7 @@
   },
   "armchair": {
    "x": 2.6,
-   "z": -2.75,
+   "z": -2.52,
    "facing": 0,
    "indoor": true,
    "item": "armchair",
@@ -1035,7 +1035,7 @@
   },
   "window": {
    "x": 3.9,
-   "z": -0.42,
+   "z": -0.55,
    "facing": 3.1416,
    "indoor": true,
    "item": "windowSeat",
@@ -1111,7 +1111,7 @@
   },
   "porch_rocker": {
    "x": 2.4,
-   "z": 1.0,
+   "z": 1.03,
    "facing": 0,
    "item": "rocker",
    "seat": true
