@@ -111,3 +111,10 @@
 - Đo (app/test/near-shots.test.js, layout live, 20 cặp chỗ × act, 3 thời điểm, mọi ứng viên MED/CLOSE/INSERT + cảnh thật giữ 40 s): TRƯỚC 788/2188 đạt (36,0 %); SAU 3946/3946 (100 %). Luật đầu "≤ 30 %" tính theo DIỆN TÍCH khung (theo chiều cao là không thể: đầu 0,74 m, cần ống 79° ở 1,5 m); chiều cao đầu lớn nhất 62 %.
 - Ảnh lab: /tmp/claude-1000/s/306458725973/scratchpad/nearshot/sheet.jpg (F1–F8 .jpg cùng thư mục).
 - Đã biết nhưng chưa sửa: (1) lab: ép INSERT ở bàn viết / quầy thái / câu cá ra khung đầu trọn (giống cảnh làm việc), câu cá ra MED: chưa dò đường lab (body.shown.act của lệnh lab), test node có cận tay; (2) không có cận tay khi may/đan ở bàn may và đọc ở bàn viết (đầu to ngay trên lòng: cận tay đầu ngoài khung thì ống kính sát cẳng tay) -> chỉ cảnh làm việc; đọc ở bàn viết: không cảnh gần (sách dưới mặt bàn, trước là tường); (3) viết ở bàn ăn: tay chìm trong mặt bàn (clip bàn thấp ở bàn cao, lỗi stage) -> không cảnh gần; (4) mèo nằm trước ống kính cảnh bàn viết (thú không là vật cản của sight); (5) vắt sữa bò chưa đo (test không có thú); (6) app/dist đã build bản mới: live lấy khi trang nạp lại.
+
+## 21/12 sáng: chủ nhân thử trên TEST (gom lại, chờ "làm")
+- MƯA KHÔNG THẤY HẠT: hạt mưa của game là LineSegments (ambience.js buildPrecip), WebGL luôn vẽ nét 1 px; live vẽ gấp đôi rồi thu nhỏ (ss=2) nên còn khoảng nửa px, gần như biến mất. Mưa của stage (weather.js, hạt có bề dày) đang bị tắt ở zoo-world.js:228. Tuyết đã sửa tương tự hôm 20/12 (LIVE_SNOW), mưa thì chưa. Live cũng bị.
+- VŨNG NƯỚC HÌNH VUÔNG: stage/src/home/weather.js:71 dựng vũng bằng BoxGeometry, màu xám đặc. Live cũng bị.
+- "mặc áo mưa ra vườn đi": chỉ mặc áo mưa, không ra vườn (luồng intent bỏ mất vế 2; chỉ TEST).
+- Khách mới vào: "body does not show visitor (unknown spot)": chỗ đứng 'gate' trang không biết (chỉ TEST).
+- AI CHỌN VIỆC LẠI HỎNG từ 19:37 ngày 20/12 (sau 91b2ff0): API trả 400 "Schema is too complex", mọi lượt 'next' rơi về code. Live và TEST đều bị. Test schema-union chỉ đếm union, không bắt được lỗi này.
