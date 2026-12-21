@@ -30,4 +30,6 @@ export function chooseShow({ seed = 1, feel = 0.5, hour = 18, weather = 'clear',
   const company = pick(DATA.company, 'company', () => true);
   return { seed, look: at, place: place.id, style: style.id, opening: opening.id, palette: palette.id, outfit: outfit.id, company: company.id };
 }
+/** What light and magic a song gets: by its mood, then (no mood that says it) by its themes; else the lively one. */
+export function effectsOf(info = {}) { const E = DATA.effects; return E.find((e) => e.moods.includes(info.mood)) || E.find((e) => (e.themes || []).some((t) => (info.themes || []).includes(t))) || E[0]; }
 export const byId = (list, id) => DATA[list].find((x) => x.id === id) || null;

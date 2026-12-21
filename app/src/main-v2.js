@@ -329,7 +329,7 @@ const incidents = createIncidents({ stage, yardLife: zw.yardLife, scene: engine.
 /* ── The song show (./song/show.js; off = never asked: nothing of it exists until op song) ── */
 const CLEAN = Q.get('clean') === '1'; // (a clip: only the picture; the lyrics with &lyrics=1)
 const song = createSong({
-  stage, body, ctl: () => ctl, scene: engine.scene, sun: engine.sun, camera: () => engine.camera, root: stageEl, visitors, sight: () => sightNow, emit: (ev) => link && link.send(ev), hour: hourNow, night01: () => lampDark(hourNow()), weather: () => weatherNow().kind,
+  stage, body, ctl: () => ctl, scene: engine.scene, sun: engine.sun, camera: () => engine.camera, root: stageEl, visitors, sight: () => sightNow, yard: zw.yardLife, pathTop: (x, z) => { const t = zw.rain ? zw.rain.topAt(x, z) : 0; return t > 0.01 && t < 0.075 ? t : 0; }, emit: (ev) => link && link.send(ev), hour: hourNow, night01: () => lampDark(hourNow()), weather: () => weatherNow().kind,
   offline: Q.get('offline') === '1', clean: CLEAN, lyrics: !CLEAN || Q.get('lyrics') === '1', hearts: Q.has('hearts') ? Number(Q.get('hearts')) || 0 : null,
   // (the background music fades out under her song and comes back where it was; the place's own sound goes down)
   duck: (on) => { songDuck = on; const a = audio; if (a) { if (on) { a._was = a._want ?? a.volume; fadeTo(a, 0, () => { if (songDuck) a.pause(); }, 1.5); } else { const v = a._was ?? 0.6; a.play().catch(() => {}); fadeTo(a, v, null, 3); } } if (Sound.duck) Sound.duck(on); },

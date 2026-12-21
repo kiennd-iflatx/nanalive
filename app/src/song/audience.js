@@ -51,13 +51,16 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
         // (beside her and a little behind, on the ground she stands on: never in the water, never between her and the lens; no such place: it stays where it is)
         for (const r of [1.45, 1.2, 1.75, 2.1]) { for (const g0 of [1.85, 2.2, 1.6, 2.5, -1.85, -2.2]) { const g = at.front + s * g0; const X = at.x + Math.sin(g) * r; const Z = at.z + Math.cos(g) * r; if (stage.nav && [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].some(([u, w]) => stage.nav.blocked(X + u, Z + w))) continue; if (Math.abs((stage.home?.heightAt ? stage.home.heightAt(X, Z) : 0) - y0) > 0.12) continue; if (S.pets.some((q) => Math.hypot(q.songAt.x - X, q.songAt.z - Z) < 0.9)) continue; x = X; z = Z; break; } if (x != null) break; }
         if (x == null) return;
-        if (Math.hypot(a.pos.x - x, a.pos.z - z) > 26 && !settle) return; S.pets.push(a); a.songAt = { x, z }; a.hold = false; const sit = () => { a.object3d.rotation.y = Math.atan2(at.x - a.pos.x, at.z - a.pos.z) - s * 0.5; a.rest(90); a.hold = true; a.concert = { beat: 0, lively: 0, clap: false }; };
+        if (Math.hypot(a.pos.x - x, a.pos.z - z) > 26 && !settle) return; S.pets.push(a); a.songAt = { x, z }; a.hold = false; a.decideAt = a.t + 5; /* (its own mind waits from now on: the pug went home between the call and the song) */ const sit = () => { a.object3d.rotation.y = Math.atan2(at.x - a.pos.x, at.z - a.pos.z) - s * 0.5; a.rest(90); a.hold = true; a.concert = { beat: 0, lively: 0, clap: false }; };
         if (settle) { a.pos.x = x; a.pos.z = z; a.object3d.position.set(x, a.object3d.position.y, z); sit(); } else { a.goTo(x, z); a.onArrive = sit; }
       });
       return S.list.length;
     },
     /** The chat lights up the crowd: v (its light stick for sec seconds), and one or two next to them a moment later: it runs on like a wave. */
     lift(v, sec, t) { if (!v.song) return; v.song.stick = Math.max(v.song.stick || 0, t + sec); const near = S.list.filter((q) => q !== v && q.song).sort((a, b) => Math.hypot(a.nana.position.x - v.nana.position.x, a.nana.position.z - v.nana.position.z) - Math.hypot(b.nana.position.x - v.nana.position.x, b.nana.position.z - v.nana.position.z)).slice(0, 2); near.forEach((q, i) => { q.song.stickFrom = Math.max(q.song.stickFrom || 0, 0) > t ? q.song.stickFrom : t + 0.35 + 0.3 * i; q.song.stick = Math.max(q.song.stick || 0, t + sec * 0.75); }); },
+    /** A pet's moment (the song's script): a step of bits.js ({ t, pose, face, look, c, osc, up, bump, still }) or a bit's name; it keeps it for its time, then listens again. */
+    cue(kind, step) { const a = S.pets.find((q) => q.kind === kind); if (!a || !a.concert || !a.hold) return false; a.concert.cue = step; return true; },
+    pet: (kind) => S.pets.find((q) => q.kind === kind) || null,
     guest(forId) { const v = S.list.find((x) => x.id === forId) || S.list.find((x) => x.song && x.song.slot.row === 0) || null; return v; },
     /** Each frame while she sings: beat (the song's beat count), lively 0..1, clap: the end. */
     tick(dt, { beat = 0, lively = 0.5, clap = false, singing = false, t = 0, all = false } = {}) {
@@ -72,6 +75,7 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
       });
       // (the pets have ideas of their own: one that got up goes back to its place; never a walk before the lens)
       for (const a of S.pets) a.decideAt = a.t + 5;
+      for (const a of S.pets) if (a.hold && a.songAt && Math.hypot(a.pos.x - a.songAt.x, a.pos.z - a.songAt.z) > 0.8) a.hold = false;
       for (const a of S.pets) if (a.songAt && !a.hold && a.state !== 'jump') { const d = Math.hypot(a.pos.x - a.songAt.x, a.pos.z - a.songAt.z); if (d < 0.5) { a.onArrive = null; a.rest(90); a.hold = true; a.concert ||= { beat, lively, clap }; } else if (a.state === 'rest' || (a.target && Math.hypot(a.target.x - a.songAt.x, a.target.z - a.songAt.z) > 0.6)) a.goTo(a.songAt.x, a.songAt.z); }
       for (const a of S.pets) if (a.hold && a.concert) { a.concert.beat = beat; a.concert.lively = singing ? lively : 0; a.concert.clap = clap; }
     },

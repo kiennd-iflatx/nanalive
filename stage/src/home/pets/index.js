@@ -74,7 +74,7 @@ class Actor {
       } else if (her && her.act === 'life_pour_honey' && nearHer < 1.7) { pose = 'eat'; face = 'neutral'; pet.add[C.jaw] += 0.22 * Math.max(0, Math.sin(a.t * 12)); pet.add[C.hpy] -= 0.012 * Math.max(0, Math.sin(a.t * 6)); this.lookOn = false; if (dog) pet.wag = 1; } else if (a.dancing) { pose = t % 0.9 < 0.45 ? 'crouch' : 'bow'; face = 'happy'; pet.add[C.hz] += 0.25 * Math.sin(a.t * 6); if (dog) pet.wag = 1; } else if (a.pos.y > 1.2 && !a.perch) { // up on a roof: low, the eyes round, looking down
         pose = 'crouch'; face = 'astonished'; pet.add[C.nx] += 0.25; pet.add[C.hx] += 0.15; this.lookOn = false; if (this.perkT > 0) { pet.add[C.nx] -= 0.5; pet.add[C.jaw] += 0.35; }
       } else if (a.concert) { // (she sings, app/src/song: the pug nods with all its heart, off the beat; the cat judges, and in the chorus its head goes along after all)
-        const m = a.concert; const b = m.beat * 2 * Math.PI; pose = 'sit'; this.lookOn = true; if (her) this.aim(her.x, her.y + 1.15, her.z);
+        const m = a.concert; const b = m.beat * 2 * Math.PI; pose = 'sit'; if (m.cue) { if (typeof m.cue === 'string') this.play(m.cue, true); else this.act(m.cue); if (this.bit) this.bit.cue = true; m.cue = null; } // (a moment of the song's script, app/src/song/audience.js cue(): given back when its time is over) this.lookOn = true; if (her) this.aim(her.x, her.y + 1.15, her.z);
         if (dog) { const o = Math.sin(b * 0.5 + 1.1 + 0.9 * Math.sin(b * 0.083)); face = m.clap ? 'pant' : 'happy'; pet.wag = 1; pet.add[C.hx] += (0.1 + 0.14 * m.lively) * o; pet.add[C.hz] += 0.16 * Math.sin(b * 0.25 + 0.4); pet.add[C.sq] += 0.025 * m.lively * Math.max(0, o); }
         else { const on = m.lively > 0.62; face = on ? 'neutral' : 'judge'; pet.add[C.hx] += on ? 0.07 * Math.max(0, Math.cos(b)) : -0.05; pet.add[C.tx] += 0.18 * Math.sin(b * 0.25); this.lookOn = on || Math.sin(b * 0.031) > -0.5; }
         free = !m.clap && m.lively < 0.6 && t > 6;
@@ -87,7 +87,7 @@ class Actor {
         if (this.perkT > 0) { pet.add[C.hx] -= 0.22; pet.add[C.hy] += 0.3 * Math.sin(a.t * 1.6); pet.wag = 1; }
       }
     }
-    this.nearHer = nearHer; this.idle = free;
+    this.nearHer = nearHer; this.idle = free; if (this.bit && this.bit.cue && !a.concert) this.endBit();
     if (this.bit && !(free || this.bit.forced) ) this.endBit();
     if (this.bit) { const r = this.playBit(dt, all, pose); pose = r.pose; face = r.face; } else {
       this.toyWant = 0; if (this.spin) this.unwind(dt);
@@ -108,7 +108,7 @@ class Actor {
   }
   lookFor(k, all) {
     const a = this.a; const other = this.kind === 'dog' ? all.cat : all.dog; this.lookOn = true;
-    if (k === 'her' && all.her) this.aim(all.her.x, all.her.y + 1.15, all.her.z); else if (k === 'other' && other) this.aim(other.a.pos.x, other.a.pos.y + 0.42, other.a.pos.z); else if (k === 'toy') { const z = 0.3 + this.toy.z; this.aim(a.pos.x + Math.sin(this.h) * z, a.pos.y + 0.02, a.pos.z + Math.cos(this.h) * z, true); } else if (k === 'away' || k === 'nothing') { const h = this.h + this.awayY; this.aim(a.pos.x + Math.sin(h) * 3, a.pos.y + (k === 'nothing' ? 1.3 : 0.75), a.pos.z + Math.cos(h) * 3, k === 'nothing'); } else if (k === 'out') this.aim(this.ox, this.oy, this.oz); else this.lookOn = false;
+    if (k === 'her' && all.her) this.aim(all.her.x, all.her.y + 1.15, all.her.z); else if (k === 'other' && other) this.aim(other.a.pos.x, other.a.pos.y + 0.42, other.a.pos.z); else if (k === 'toy') { const z = 0.3 + this.toy.z; this.aim(a.pos.x + Math.sin(this.h) * z, a.pos.y + 0.02, a.pos.z + Math.cos(this.h) * z, true); } else if (k === 'away' || k === 'nothing') { const h = this.h + this.awayY; this.aim(a.pos.x + Math.sin(h) * 3, a.pos.y + (k === 'nothing' ? 1.3 : 0.75), a.pos.z + Math.cos(h) * 3, k === 'nothing'); } else if (k === 'lens' && this.cam) this.aim(this.cam.x, this.cam.y, this.cam.z, true); else if (k === 'out') this.aim(this.ox, this.oy, this.oz); else this.lookOn = false;
   }
 
   /* ── the bits ── */
@@ -118,6 +118,8 @@ class Actor {
     let r = this.rand() * L.reduce((s, [, b]) => s + b.w, 0); for (const [n, b] of L) { r -= b.w; if (r <= 0) { this.play(n); return; } }
   }
   play(name, forced = false) { const b = BITS[this.kind][name]; if (!b) return false; this.bit = { name, b, i: -1, t: 0, forced }; this.lastBit = name; this.awayY = this.camSide() * (0.55 + this.rand() * 0.35); this.spin0 = this.spin; this.toy.z = 0; this.toy.v = 0; return true; }
+  /** One moment made by hand: a step as in bits.js. */
+  act(step) { this.bit = { name: 'cue', b: { steps: [step] }, i: -1, t: 0, forced: true }; this.awayY = this.camSide() * 0.7; this.spin0 = this.spin; }
   /** Which way it turns its face when it looks away: the camera's side (else the joke is seen from behind). */
   camSide() { const c = this.cam; if (!c) return this.rand() < 0.5 ? -1 : 1; const b = wrap(Math.atan2(c.x - this.a.pos.x, c.z - this.a.pos.z) - this.h); return b >= 0 ? 1 : -1; }
   endBit() { this.bit = null; this.toyWant = 0; }

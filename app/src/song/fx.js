@@ -3,7 +3,7 @@
  * lanterns that rise, a pool of light at her feet, the colour of the picture's edge. Everything is made when a show is prepared and taken out of the
  * scene (and freed) by dispose(): nothing is left behind (app/test/song-fx.test.js). No light is added to the scene (a new light would recompile
  * every material): her key light is the stage's own fill (show.js), the rest is drawn light.
- * Eight draw calls at most: ribbons, particles, butterflies, lanterns and their glow, light sticks, flowers, ground. Buffers are made once; nothing is made per frame.
+ * Nine draw calls at most: ribbons, particles, butterflies, lanterns and their glow, light sticks, flowers, marks on the ground (a song's script: puddle, boot prints, a shine), ground. Buffers are made once; nothing is made per frame.
  *   const fx = createSongFx({ scene, palette, night01 })   fx.tick(t, dt, { hands, light, camera, her, energy, beat })   fx.burst(kind, at, n)   fx.dispose()
  * After the Zoo's spirit wake (ride-trail.js: dense behind the hand, thinner and gone within the second, glints falling off it) and world-life's butterflies.
  */
@@ -14,9 +14,23 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const MAT = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false, fog: false };
 const RIB = 4; const SEG = 80; // ribbons: her left hand, her right hand, her two feet
 const CAP = 900; // particles
-export const KIND = { glint: 0, dot: 1, petal: 2, heart: 3, flame: 4, tear: 5, note: 6, clap: 7 };
+export const KIND = { glint: 0, dot: 1, petal: 2, heart: 3, flame: 4, tear: 5, note: 6, clap: 7, mud: 8, paper: 9, rain: 10, text: 20 }; // (text + n: the n-th word of the atlas)
+const ATLAS = { cols: 4, rows: 4, w: 256, h: 128 };
+const PLAIN = { ribbons: 1, motes: 1, petals: 1, rain: 0, fireflies: 0 };
+/** The words a script writes in the air (up to 16), white with a dark edge as the big words of the Shorts; no canvas (tests): nothing. */
+function wordAtlas(texts, font) {
+  const cv = texts.length && typeof document !== 'undefined' ? document.createElement('canvas') : null; if (cv) { cv.width = ATLAS.cols * ATLAS.w; cv.height = ATLAS.rows * ATLAS.h; } const g = cv && cv.getContext ? cv.getContext('2d') : null;
+  if (!g) { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  texts.slice(0, 16).forEach(({ text, color = '#ffffff', card }, i) => { const x = ((i % ATLAS.cols) + 0.5) * ATLAS.w; const y = (Math.floor(i / ATLAS.cols) + 0.5) * ATLAS.h;
+    if (card) { g.fillStyle = '#3a2418'; g.fillRect(x - 60, y - 60, 120, 120); g.fillStyle = '#fffaf0'; g.fillRect(x - 52, y - 52, 104, 104); g.font = `900 92px ${font}`; g.fillStyle = color; g.fillText(text, x, y + 6); return; }
+    let s = 92; g.font = `900 ${s}px ${font}`; const w = g.measureText(text).width; if (w > 216) { s = Math.floor((s * 216) / w); g.font = `900 ${s}px ${font}`; } g.lineWidth = s * 0.24; g.strokeStyle = '#2a1a12'; g.strokeText(text, x, y + 4); g.fillStyle = color; g.fillText(text, x, y + 4); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+}
 
-export function createSongFx({ scene, palette, night01 = 0 }) {
+/** set: what the song's mood gets (song-show.json effects); texts: the script's words [{ text, color, card }]. */
+export function createSongFx({ scene, palette, night01 = 0, set = PLAIN, texts = [], font = 'sans-serif' }) {
+  const day = 1 - 0.62 * night01; const atlas = wordAtlas(texts, font);
   const col = (h) => { const c = new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace); return c; }; // (the picture is drawn in the screen's own values: no conversion)
   const C = { a: col(palette.a), b: col(palette.b), c: col(palette.c) }; const P1 = col('#ffb3cf').lerp(C.a, 0.25); const P2 = col('#ffd7e4').lerp(C.b, 0.12); // (petals stay petals: pink, leaning to the palette)
   const root = new THREE.Group(); root.name = 'songFx'; scene.add(root);
@@ -46,7 +60,7 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
       const v = Math.hypot(p.x - h.lx, p.y - h.ly, p.z - h.lz) / Math.max(1e-3, dt); h.lx = p.x; h.ly = p.y; h.lz = p.z;
       const k = g * Math.min(1, Math.max(0, (v - 0.12) / 0.7)); // (light only from a hand that moves)
       push(h, p.x, p.y, p.z, t, k);
-      if (k > 0.2 && dt > 0) { h.carry += dt * (10 + 26 * k); while (h.carry > 1) { h.carry -= 1; spawn(KIND.glint, p.x + rnd(-0.04, 0.04), p.y + rnd(-0.04, 0.04), p.z + rnd(-0.04, 0.04), rnd(-0.12, 0.12), rnd(-0.05, 0.16), rnd(-0.12, 0.12), rnd(0.5, 1.1), rnd(0.025, 0.06), Math.random() < 0.5 ? C.c : C.a, -0.12, t); } }
+      if (k > 0.2 && dt > 0) { h.carry += dt * (10 + 26 * k); while (h.carry > 1) { h.carry -= 1; if (set.ribbons < 0.5) continue; spawn(KIND.glint, p.x + rnd(-0.04, 0.04), p.y + rnd(-0.04, 0.04), p.z + rnd(-0.04, 0.04), rnd(-0.12, 0.12), rnd(-0.05, 0.16), rnd(-0.12, 0.12), rnd(0.5, 1.1), rnd(0.025, 0.06), Math.random() < 0.5 ? C.c : C.a, -0.12, t); } }
       for (let i = 0; i < SEG; i += 1) {
         const j = Math.min(i, h.n - 1); const o = (r * SEG + i) * 6; const age = j < 0 ? 1 : Math.min(1, (t - h.t[j]) / life);
         const a = Math.max(0, j - 1); const b = Math.min(h.n - 1, j + 1); let tx = h.x[a] - h.x[b]; let ty = h.y[a] - h.y[b]; let tz = h.z[a] - h.z[b];
@@ -63,16 +77,19 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
   const pg = new THREE.InstancedBufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]); pg.instanceCount = CAP;
   const at = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage); pg.setAttribute(n, a); return a; };
   const pP = at('aP'); const pV = at('aV'); const pC = at('aC'); const pK = at('aK'); for (let i = 0; i < CAP; i += 1) pP.array[i * 4 + 3] = -1e4;
-  const pm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uT: T, uHead: HEAD },
+  const pm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uT: T, uHead: HEAD, uW: { value: atlas } },
     vertexShader: `${KEEP} attribute vec4 aP,aV,aC,aK; uniform float uT; varying vec2 vU; varying vec4 vC; varying float vK; varying float vT;
       void main(){ float t=uT-aP.w, L=aV.w, u=t/L; vU=position.xy; vK=aK.x; vT=t+aK.w;
         if(u<0.0||u>1.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
         float drag=1.6; vec3 p=aP.xyz+aV.xyz*(1.0-exp(-drag*t))/drag+vec3(0.0,aK.z*t*(aK.z<0.0?min(t,1.6):1.0),0.0);
         float sw=(aK.x>1.5&&aK.x<2.5)?0.16:(aK.x>0.5&&aK.x<1.5?0.10:0.03); p.x+=sin(t*1.7+aK.w)*sw*min(1.0,t); p.z+=cos(t*1.3+aK.w*1.7)*sw*min(1.0,t);
-        float pop=smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.62,1.0,u)); float tw=(aK.x<0.5)?(0.55+0.45*sin(t*17.0+aK.w*5.0)):1.0;
+        if(aK.x>7.5&&aK.x<8.5) p.y=max(p.y,aP.y-0.03);
+        float pop=aK.x>7.5?smoothstep(0.0,0.05,t)*(1.0-smoothstep(0.8,1.0,u)):smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.62,1.0,u)); float tw=(aK.x<0.5)?(0.55+0.45*sin(t*17.0+aK.w*5.0)):1.0;
         vec4 mv=viewMatrix*vec4(p,1.0); vC=vec4(aC.rgb,pop*tw*smoothstep(0.55,1.25,-mv.z)*keepOff(mv)); float s=aC.w*(aK.x<0.5?(0.6+0.4*tw):1.0); float r=aK.y*t+aK.w; vec2 q=vU; if(aK.x>1.5&&aK.x<2.5){ q=mat2(cos(r),-sin(r),sin(r),cos(r))*vec2(vU.x,vU.y*(0.35+0.65*abs(cos(t*2.1+aK.w)))); }
+        else if(aK.x>19.5){ float g=0.3*exp(-t*7.0)*cos(t*24.0); float a=0.09*sin(aK.w)+aK.y*sin(t*9.0)*exp(-t*1.2); q=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(vU.x*2.0,vU.y)*(1.0+g)*smoothstep(0.0,0.09,t); }
+        else if(aK.x>9.5) q=vec2(vU.x*0.07,vU.y); else if(aK.x>8.5){ q=mat2(cos(r),-sin(r),sin(r),cos(r))*vec2(vU.x*0.42,vU.y*(0.2+0.8*abs(cos(t*5.0+aK.w)))); } else if(aK.x>7.5) q=mat2(cos(r),-sin(r),sin(r),cos(r))*vU;
         mv.xy+=q*s; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; varying float vT;
+    fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; varying float vT; uniform sampler2D uW;
       float hrt(vec2 p){ p.y-=0.12; p.x=abs(p.x); p*=1.15; return length(p-vec2(0.0,0.0)-vec2(0.36,0.18))-0.42<0.0||(p.x+(-p.y)*0.0<0.72&&p.y<0.3&&(p.x-0.72)-(p.y)<-0.0&&p.x-p.y*0.86<0.78&&p.y>-0.78)?1.0:0.0; }
       void main(){ vec2 p=vU; float a=0.0,o=0.0; vec3 c=vC.rgb; float r=length(p);
         if(vK<0.5){ float s=max(0.0,1.0-pow(abs(p.x)+0.002,0.5)-pow(abs(p.y)+0.002,0.5)); float g=exp(-r*r*7.0)*(1.0-smoothstep(0.7,1.0,r)); a=min(1.0,s*3.2+g*0.75); c=mix(c,vec3(1.0),min(1.0,s*2.5)); o=a*0.3; }
@@ -82,6 +99,10 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
         else if(vK<4.5){ vec2 q=vec2(p.x*(1.5+0.6*p.y),p.y*0.86+0.12); float d=length(q); a=1.0-smoothstep(0.45,0.72,d); c=mix(vec3(1.0,0.95,0.6),c,smoothstep(0.05,0.55,d)); o=a*0.5; }
         else if(vK<5.5){ vec2 q=vec2(p.x*(1.4+0.9*max(0.0,p.y)),p.y); a=1.0-smoothstep(0.5,0.6,length(q)); c=mix(vec3(1.0),c,smoothstep(0.0,0.6,length(q-vec2(-0.12,0.1)))); o=a*0.8; }
         else if(vK<6.5){ float d=length((p-vec2(-0.25,-0.5))*vec2(1.0,1.35))-0.3; float st=max(abs(p.x-0.0)-0.055,abs(p.y-0.1)-0.62); float fl=max(abs(p.y-0.62+(p.x)*0.5)-0.1,abs(p.x-0.22)-0.24); a=1.0-smoothstep(0.0,0.05,min(d,min(st,fl))); o=a*0.9; }
+        else if(vK>19.5){ float i=floor(vK-19.9); vec2 q=(vec2(mod(i,4.0),3.0-floor(i/4.0))+p*0.496+0.5)/4.0; vec4 w=texture2D(uW,q); a=w.a; o=a; c=w.rgb/max(0.01,w.a); }
+        else if(vK>9.5){ a=(1.0-abs(p.x))*(1.0-smoothstep(0.55,1.0,abs(p.y)))*0.5; o=a*0.5; }
+        else if(vK>8.5){ a=1.0; o=1.0; c*=0.8+0.2*step(0.0,p.y); }
+        else if(vK>7.5){ a=step(max(abs(p.x),abs(p.y)),0.94); o=a; c*=p.y>0.35?1.25:(p.y<-0.5?0.72:1.0); }
         else { float an=atan(p.y,p.x); float ray=pow(abs(cos(an*4.0)),18.0)*smoothstep(0.3,0.5,r)*(1.0-smoothstep(0.75,1.0,r)); a=ray; o=a*0.4; }
         a*=vC.a; o*=vC.a; if(a<0.004) discard; gl_FragColor=vec4(c*a,o); }` });
   mesh(pg, pm, 24);
@@ -143,15 +164,48 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
     fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vK,vO; void main(){ float r=length(vU), a=atan(vU.y,vU.x); float p=0.52+0.4*abs(cos(a*2.5)); float R=p*(0.35+0.65*vO); float m=1.0-smoothstep(R-0.05,R+0.01,r); float g=pow(max(0.0,1.0-r),2.0)*0.3; vec3 c=mix(vC,vec3(1.0),0.55*(1.0-r/max(R,0.01)))*m; c=mix(c,vec3(1.0,0.82,0.3),1.0-smoothstep(0.13,0.18,r)); gl_FragColor=vec4((c+vC*g*(1.0-m))*vK,(m+g*0.1)*vK); }` });
   mesh(fg, flm, 5); const FC = [C.a, C.b, C.c, P1, P2];
 
+  /* ── marks on the ground, asked for by a song's script: a mud puddle, her boot prints, a freshly mopped shine ── */
+  const DN = 64; const dg = stickGeo(DN); const dA = new THREE.InstancedBufferAttribute(new Float32Array(DN * 4), 4).setUsage(THREE.DynamicDrawUsage); const dB = new THREE.InstancedBufferAttribute(new Float32Array(DN * 4), 4).setUsage(THREE.DynamicDrawUsage); dg.setAttribute('aD', dA); dg.setAttribute('aE', dB); for (let i = 0; i < DN; i += 1) dA.array[i * 4 + 3] = -1e4;
+  const dm = new THREE.ShaderMaterial({ ...MAT, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, uniforms: { uT: T, uDay: { value: day }, uK: { value: 1 } },
+    vertexShader: `attribute vec4 aD,aE; uniform float uT; varying vec2 vU; varying float vK,vA,vT; void main(){ float t=uT-aD.w; float life=aE.w; vT=t; vK=aE.z; vA=t<0.0||t>life?0.0:smoothstep(0.0,aE.z<0.5?0.5:0.07,t)*(1.0-smoothstep(life-1.0,life,t)); vU=position.xy; if(vA<=0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
+      float s=aE.x*(aE.z<0.5?(0.7+0.3*smoothstep(0.0,0.6,t)):1.0); float c=cos(aE.y),n=sin(aE.y); vec2 q=vec2(position.x,-position.y)*s; if(aE.z>0.5&&aE.z<1.5) q.x*=0.62; gl_Position=projectionMatrix*viewMatrix*vec4(aD.x+q.x*c+q.y*n,aD.y+0.012+0.002*aE.z,aD.z-q.x*n+q.y*c,1.0); }`,
+    fragmentShader: `varying vec2 vU; varying float vK,vA,vT; uniform float uDay,uK; void main(){ vec2 p=vec2(vU.x,-vU.y); float a=0.0; vec3 c=vec3(0.0); float an=atan(p.y,p.x), r=length(p);
+      if(vK<0.5){ float R=0.84+0.07*sin(an*3.0+1.0)+0.05*sin(an*5.0)+0.03*sin(an*8.0+2.0); a=1.0-smoothstep(R-0.02,R,r); c=mix(vec3(0.42,0.27,0.16),vec3(0.31,0.19,0.11),1.0-smoothstep(R-0.16,R-0.12,r)); float w=sin(r*19.0-vT*5.0)*exp(-r*1.5); c+=0.05*w; float g=step(length((p-vec2(-0.24,0.3))*vec2(1.0,2.6)),0.24)+step(length((p-vec2(0.16,0.46))*vec2(1.0,2.8)),0.12); c=mix(c,vec3(0.72,0.82,0.88),min(1.0,g)*0.7); a*=0.96; }
+      else if(vK<1.5){ vec2 q=abs(p-vec2(0.0,0.3))-vec2(0.52,0.42), h=abs(p-vec2(0.0,-0.66))-vec2(0.46,0.2); float d=min(length(max(q,0.0))-0.14,length(max(h,0.0))-0.1); a=1.0-smoothstep(-0.02,0.03,d); float t=step(0.5,fract(p.y*4.2)); c=mix(vec3(0.33,0.2,0.11),vec3(0.42,0.27,0.16),t); a*=0.93; }
+      else { vec2 q=abs(p); float d=max(q.x,q.y); a=(1.0-smoothstep(0.8,1.0,d)); vec2 k=p*4.0; float seam=max(step(0.95,fract(k.x)),step(0.95,fract(k.y))); float ck=mod(floor(k.x)+floor(k.y),2.0); c=mix(vec3(0.93,0.95,0.9),vec3(0.74,0.86,0.88),ck); c=mix(c,vec3(0.6,0.68,0.68),seam*0.5); float g=smoothstep(0.1,0.0,abs(fract((p.x+p.y)*0.5+vT*0.22)-0.5)-0.03); c=mix(c,vec3(1.0),g*0.75); a*=0.94*smoothstep(0.0,0.5,vT); }
+      a*=vA*uK; if(a<0.01) discard; gl_FragColor=vec4(c*uDay*a,a); }` });
+  const marks = mesh(dg, dm, 3); marks.visible = false; let markN = 0; let poolN = 0;
+  /** A mark: 'puddle' | 'print' | 'shine' at p, size (m, half), turned (rad), for life seconds. */
+  function mark(kind, p, size, turn, life, t) { const i = kind === 'shine' ? 0 : kind === 'puddle' ? 1 + (poolN++ % 3) : 4 + (markN++ % (DN - 4)); /* (drawn in this order: a print lies on the shine) */ dA.setXYZW(i, p.x, p.y, p.z, t); dB.setXYZW(i, size, turn, kind === 'puddle' ? 0 : kind === 'print' ? 1 : 2, life); dA.needsUpdate = dB.needsUpdate = true; marks.visible = true; }
+  const MUD = [col('#6a4226'), col('#7d5232'), col('#553319')].map((c) => c.multiplyScalar(day)); const DUST = col('#e9d6ac').multiplyScalar(day); const PAPER = ['#ff5d73', '#ffd23f', '#3fc1ff', '#7ed957', '#b78bff', '#ffffff'].map((h) => col(h).multiplyScalar(day)); const HAY = col('#f0cf5a').multiplyScalar(day); const LEAF = [col('#7bb63c'), col('#d99a34')].map((c) => c.multiplyScalar(day)); const WET = col('#bcd8ee'); const FIRE = col('#ffe58a'); const DOWNY = col('#fffaf0').multiplyScalar(day);
+  /** A word's effect (stage/src/song/script.js WORD_FX): o { kind, n, text, size, up, x, sec }; p: whom or what it comes from { x, y, z } (y: its ground), top: over whose head (m), front: which way it faces. */
+  function word(kind, o, p, { top = 1.3, front = 0, t = T.value } = {}) {
+    const n = o.n; const R = (r) => rnd(-r, r); const sx = Math.cos(front); const sz = -Math.sin(front); const side = o.x || 0;
+    const many = (k, f) => { for (let i = 0; i < k; i += 1) f(i, (i / k) * 6.283 + Math.random() * 0.4); };
+    if (kind === 'mud') many(n || 9, (i, a) => spawn(KIND.mud, p.x + R(0.05), p.y + 0.04, p.z + R(0.05), Math.cos(a) * rnd(0.5, 1.5), rnd(1.2, 2.6), Math.sin(a) * rnd(0.5, 1.5), rnd(0.7, 1.2), rnd(0.012, 0.032), MUD[i % 3], -5, t, R(6)));
+    else if (kind === 'splash') { many(n || 46, (i, a) => spawn(KIND.mud, p.x + Math.cos(a) * 0.2, p.y + 0.05, p.z + Math.sin(a) * 0.2, Math.cos(a) * rnd(0.8, 2.9), rnd(2, 5.2), Math.sin(a) * rnd(0.8, 2.9), rnd(0.9, 1.6), rnd(0.018, 0.06), MUD[i % 3], -5, t, R(6))); many(12, (i, a) => spawn(KIND.tear, p.x, p.y + 0.1, p.z, Math.cos(a) * 1.6, rnd(2, 4), Math.sin(a) * 1.6, 1, 0.03, WET, -5, t)); }
+    else if (kind === 'dust') many(n || 8, (i, a) => spawn(KIND.dot, p.x, p.y + 0.05, p.z, Math.cos(a) * 0.8, rnd(0.1, 0.5), Math.sin(a) * 0.8, rnd(0.5, 0.9), rnd(0.05, 0.1), DUST, 0.02, t));
+    else if (kind === 'puddle') mark('puddle', p, o.size || 0.5, front, o.sec || 9, t); else if (kind === 'shine') { mark('shine', p, o.size || 0.95, front, o.sec || 20, t); } else if (kind === 'dry') { for (let i = 0; i < DN; i += 1) dA.setW(i, -1e4); dA.needsUpdate = true; }
+    else if (kind === 'text') { const i = texts.findIndex((q) => q.text === String(o.text)); if (i >= 0) spawn(KIND.text + i, p.x + sx * side, p.y + top + (o.up || 0), p.z + sz * side, 0, 0.12, 0, o.sec || 1, o.size || 0.2, C.c, 0, t, o.shake || 0); }
+    else if (kind === 'notes') many(n || 6, (i) => spawn(KIND.note, p.x + sx * (side || (i % 2 ? 0.5 : -0.5)) + R(0.2), p.y + top - rnd(0, 0.5), p.z + sz * (side || (i % 2 ? 0.5 : -0.5)) + R(0.2), R(0.3), rnd(0.2, 0.6), R(0.3), rnd(1.2, 2), rnd(0.05, 0.08), i % 2 ? C.a : C.b, 0.15, t));
+    else if (kind === 'confetti') many(n || 70, (i, a) => spawn(KIND.paper, p.x + Math.cos(a) * rnd(0.3, 1.3), p.y + rnd(0.3, 1.1), p.z + Math.sin(a) * rnd(0.3, 1.3), Math.cos(a) * rnd(0.3, 1.3), rnd(2.2, 4.4), Math.sin(a) * rnd(0.3, 1.3), rnd(2, 3.4), rnd(0.02, 0.036), PAPER[i % 6], -0.8, t, R(5)));
+    else if (kind === 'zzz') { const z = texts.findIndex((q) => q.text === 'z'); if (z >= 0) for (let i = 0; i < 3; i += 1) spawn(KIND.text + z, p.x + sx * ((side || 0.5) + 0.12 * i), p.y + top - 0.1 + 0.16 * i, p.z + sz * ((side || 0.5) + 0.12 * i), 0.05, 0.2, 0, 1.8, 0.05 + 0.025 * i, C.c, 0.02, t + i * 0.35); }
+    else if (kind === 'drops') many(n || 8, (i, a) => spawn(KIND.tear, p.x + Math.cos(a) * 0.2, p.y + top - 0.15, p.z + Math.sin(a) * 0.2, Math.cos(a) * 0.9, rnd(0.8, 1.6), Math.sin(a) * 0.9, 0.9, 0.03, WET, -3, t));
+    else if (kind === 'hay') many(n || 12, (i, a) => spawn(KIND.paper, p.x + Math.cos(a) * 0.25, p.y + top - rnd(0, 0.15), p.z + Math.sin(a) * 0.25, Math.cos(a) * rnd(0.3, 0.8), rnd(0.6, 1.5), Math.sin(a) * rnd(0.3, 0.8), rnd(1.2, 1.9), rnd(0.02, 0.04), HAY, -1.4, t, R(4)));
+    else if (kind === 'leaves' || kind === 'feathers' || kind === 'petals') many(n || 16, (i, a) => spawn(KIND.petal, p.x + Math.cos(a) * rnd(0.3, 1.2), p.y + top + rnd(0, 0.7), p.z + Math.sin(a) * rnd(0.3, 1.2), R(0.3), 0, R(0.3), rnd(2.2, 3.6), rnd(0.035, 0.06), kind === 'leaves' ? LEAF[i % 2] : kind === 'feathers' ? DOWNY : P1, -0.5, t, R(2)));
+    else if (kind === 'fireflies') many(n || 14, (i, a) => spawn(KIND.dot, p.x + Math.cos(a) * rnd(0.6, 2), p.y + rnd(0.2, 1.5), p.z + Math.sin(a) * rnd(0.6, 2), R(0.2), R(0.1), R(0.2), rnd(3, 5), rnd(0.03, 0.05), FIRE, 0.02, t));
+    else if (kind === 'hearts') api.burst('hearts', { x: p.x, y: p.y + top * 0.55, z: p.z }, n || 10, t); else if (kind === 'sparkle') many(n || 14, (i, a) => spawn(KIND.glint, p.x + Math.cos(a) * rnd(0.2, 0.9), p.y + rnd(0.05, 0.5), p.z + Math.sin(a) * rnd(0.2, 0.9), 0, rnd(0.05, 0.2), 0, rnd(0.6, 1.4), rnd(0.05, 0.1), DOWNY, 0, t + rnd(0, 0.5)));
+  }
+
   /* ── the light at her feet, and a faint shaft of it down on her by night ── */
   const cg = new THREE.PlaneGeometry(1, 1); const fm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uC: { value: col(palette.key) }, uA: { value: C.a }, uK: { value: 0 }, uT: T }, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'varying vec2 vU; uniform vec3 uC,uA; uniform float uK; void main(){ float r=length(vU); float g=exp(-r*r*4.6)*(1.0-smoothstep(0.2,1.0,r)); vec3 c=mix(vec3(1.0,0.86,0.7),uC,0.35); gl_FragColor=vec4(c*g*uK,g*uK*0.35); }' });
   const pool = mesh(cg, fm, 4); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(5.6);
 
-  let motesAt = 0; let petalAt = 0;
+  let motesAt = 0; let petalAt = 0; let fireAt = 0; let rainAt = 0;
   const api = {
-    root, C, spawn, flush,
+    root, C, spawn, flush, word, mark,
     /** kind: 'stars' (glints flying out), 'petals', 'hearts', 'dots' round a point. */
     burst(kind, p, n, t = T.value) {
       for (let i = 0; i < n; i += 1) {
@@ -172,11 +226,13 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
     lantern(x, y, z, size = 1, t = T.value) { const i = lanternHead; lanternHead = (lanternHead + 1) % LN; lA.setXYZW(i, x, y, z, t); lB.setXY(i, size, Math.random() * 6.28); lA.needsUpdate = lB.needsUpdate = true; return i; },
     /** t: the song's time; her: { x, y, z, front }; hands: [left, right, left foot, right foot]; light: how much each leaves; o.warm 0..1 (the chat's hearts); o.k the show's own fade 0..1. */
     tick(t, dt, { her, hands, light, camera, energy = 0.5, beat = 0, k = 1, warm = 0, lively = 0.5, petals = true, fireflies = false }) {
-      T.value = t; if (her.head) HEAD.value.copy(her.head); ribbonStep(t, dt, hands, light, camera, 0.85 + 0.55 * warm, 0.085 + 0.03 * energy + 0.025 * warm); rm.uniforms.uG.value = k * (0.8 + 0.35 * warm);
+      T.value = t; if (her.head) HEAD.value.copy(her.head); ribbonStep(t, dt, hands, light, camera, 0.85 + 0.55 * warm, 0.085 + 0.03 * energy + 0.025 * warm); rm.uniforms.uG.value = k * (0.8 + 0.35 * warm) * set.ribbons; dm.uniforms.uK.value = k; /* (gone with the show's light, before the stage is cleared) */
       // the air round her: a few motes, petals drifting down in the light; never between the lens and her face (they are born beside and behind her)
       if (dt > 0) {
-        motesAt += dt * (2 + 5 * energy + 14 * warm) * k; while (motesAt > 1) { motesAt -= 1; const a = her.front + rnd(0.7, 5.58); const d = rnd(0.7, 2.7); spawn(fireflies || Math.random() < 0.6 ? KIND.dot : KIND.glint, her.x + Math.sin(a) * d, her.y + rnd(0.1, 1.9), her.z + Math.cos(a) * d, rnd(-0.1, 0.1), rnd(0.02, 0.2), rnd(-0.1, 0.1), rnd(2.5, 4.5), rnd(0.02, 0.045) * (1 + 0.4 * warm), Math.random() < 0.5 ? C.c : C.a, 0.03, t); }
-        if (petals) { petalAt += dt * (0.8 + 2.6 * lively * energy) * k; while (petalAt > 1) { petalAt -= 1; const a = her.front + rnd(0.6, 5.7); const d = rnd(0.9, 3.2); spawn(KIND.petal, her.x + Math.sin(a) * d, her.y + rnd(1.9, 2.8), her.z + Math.cos(a) * d, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2), rnd(4, 6), rnd(0.03, 0.05), Math.random() < 0.6 ? P1 : P2, -0.26, t, rnd(-2, 2)); } }
+        motesAt += dt * ((2 + 5 * energy) * set.motes + 14 * warm) * k; while (motesAt > 1) { motesAt -= 1; const a = her.front + rnd(0.7, 5.58); const d = rnd(0.7, 2.7); spawn(fireflies || Math.random() < 0.6 ? KIND.dot : KIND.glint, her.x + Math.sin(a) * d, her.y + rnd(0.1, 1.9), her.z + Math.cos(a) * d, rnd(-0.1, 0.1), rnd(0.02, 0.2), rnd(-0.1, 0.1), rnd(2.5, 4.5), rnd(0.02, 0.045) * (1 + 0.4 * warm), Math.random() < 0.5 ? C.c : C.a, 0.03, t); }
+        if (set.fireflies) { fireAt += dt * set.fireflies * k; while (fireAt > 1) { fireAt -= 1; const a = her.front + rnd(0.9, 5.38); const d = rnd(0.8, 2.6); spawn(KIND.dot, her.x + Math.sin(a) * d, her.y + rnd(0.2, 1.6), her.z + Math.cos(a) * d, rnd(-0.2, 0.2), rnd(-0.05, 0.1), rnd(-0.2, 0.2), rnd(3, 5), rnd(0.03, 0.05), FIRE, 0.02, t); } }
+        if (set.rain) { rainAt += dt * set.rain * k; while (rainAt > 1) { rainAt -= 1; const a = rnd(0, 6.283); const d = 0.5 + 2.6 * Math.sqrt(Math.random()); spawn(KIND.rain, her.x + Math.sin(a) * d, her.y + 3.1, her.z + Math.cos(a) * d, 0, -3, 0, 0.72, rnd(0.09, 0.15), WET, -2.2, t); } }
+        if (petals && set.petals) { petalAt += dt * (0.8 + 2.6 * lively * energy) * set.petals * k; while (petalAt > 1) { petalAt -= 1; const a = her.front + rnd(0.6, 5.7); const d = rnd(0.9, 3.2); spawn(KIND.petal, her.x + Math.sin(a) * d, her.y + rnd(1.9, 2.8), her.z + Math.cos(a) * d, rnd(-0.2, 0.2), 0, rnd(-0.2, 0.2), rnd(4, 6), rnd(0.03, 0.05), Math.random() < 0.6 ? P1 : P2, -0.26, t, rnd(-2, 2)); } }
         flyK += (flyWant - flyK) * Math.min(1, dt * 1.4);
       }
       flies.visible = flyK > 0.01; wm.uniforms.uK.value = flyK;
@@ -190,7 +246,7 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
       flush();
     },
     clear() { for (const h of hist) h.n = 0; pP.array.fill(0); for (let i = 0; i < CAP; i += 1) pP.array[i * 4 + 3] = -1e4; for (const a of ATTR) { a.clearUpdateRanges(); a.needsUpdate = true; } },
-    dispose() { scene.remove(root); for (const o of own) o.dispose(); gg.dispose(); },
+    dispose() { scene.remove(root); for (const o of own) o.dispose(); gg.dispose(); atlas.dispose(); },
   };
   return api;
 }

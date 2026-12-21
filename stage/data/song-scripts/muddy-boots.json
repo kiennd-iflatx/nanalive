@@ -1,0 +1,191 @@
+{
+  "song": "Muddy Boots", "of": "ce84db2dc393", "stamp": "mud", "bow": false,
+  "about": "A girl so proud of her muddy boots that nothing else matters: a morning where all goes wrong (1), a cat who will not have it (2), one puddle too many, a hush for the hens, the big stamp of all; then she mops the floor, is so pleased with it, and stamps on it.",
+  "lines": {
+    "0": [
+      {"at":0,"by":-2.3,"do":"proud","face":"smug","cam":{"move":"whole","sec":1.9}},
+      {"at":0,"do":"stomp_big","face":"happy","cam":{"move":"boots","by":-0.35}},
+      {"at":1,"do":"stomp_big","flip":true},
+      {"at":2,"do":"foot_out","face":"bright","cam":"whole"},
+      {"at":"hey","do":"jump_up","face":"happy","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":0.75,"size":0.2},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "1": [
+      {"at":0,"do":"stomp","cam":["whole_low","boots_front"],"face":"bright"},
+      {"at":1,"do":"stomp","flip":true},
+      {"at":2,"do":"foot_out","flip":true,"face":"happy","cam":{"move":"whole","by":-0.15}},
+      {"at":"hey","do":"jump_up","face":"happy","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":-0.75,"size":0.2},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "2": [
+      {"at":0,"do":"rub_eyes","face":"sleepy","faceSec":1,"cam":"still_face","fx":{"kind":"text","text":"6 AM","color":"#ffe14d","x":0.62,"up":-0.25,"size":0.13,"sec":1.1}},
+      {"at":"roosters","do":"cover_ears","sec":1,"face":"wince","cam":{"move":"whole","by":-0.12},"fx":[{"kind":"notes","n":9},{"kind":"text","text":"?!","color":"#ffe14d","x":0.6,"size":0.17,"by":0.3}],"cat":{"pose":"crouch","face":"cross","c":{"ex":0.9},"sec":1.6},"dog":{"pose":"sit","face":"astonished","c":{"ez":0.5},"sec":1.5}}],
+    "3": [
+      {"at":"pig","cam":{"move":"pig","by":-0.1},"pig":3,"fx":{"kind":"text","text":"BURP!","color":"#ffe14d","on":"pig","by":0.62,"size":0.2,"sec":1}},
+      {"at":"all","by":-0.1,"do":"drink","cam":"still","face":"worry"},
+      {"at":"tea","face":"shock","faceSec":0.75,"fx":"drops"}],
+    "4": [
+      {"at":"got","do":"scratch_hair","face":["look_l","look_r"],"faceSec":0.8,"cam":{"move":"still_face","by":-0.15}},
+      {"at":"stuck","fx":"hay"},
+      {"at":"hair","do":"scratch_hair","flip":true,"face":"wince","faceSec":0.5,"fx":{"kind":"hay","n":20}}],
+    "5": [
+      {"at":"one","do":"foot_out","sec":0.7,"face":"worry","cam":{"move":"boots_front","by":-0.15}},
+      {"at":"i","do":"look_for","face":"look_r","cam":{"move":"whole","by":-0.05},"fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.55,"up":-0.05,"size":0.2,"sec":1}},
+      {"at":"where","cam":{"move":"dog","by":-0.12},"dog":{"pose":"sit","face":"sideeye","look":"lens","still":true,"c":{"hx":0.12,"ez":-0.2},"sec":1.2},"fx":{"kind":"text","text":"...","color":"#ffe14d","on":"dog","size":0.13,"sec":1.1}},
+      {"at":"know","do":"shrug","face":"worry"}],
+    "6": [
+      {"at":0,"do":"cross_arms","face":"flat","cam":"still"},
+      {"at":"right","do":"cross_arms","flip":true,"face":"pout","faceSec":1.2},
+      {"at":"and","by":-0.1,"cam":["dog","cat"],"dog":{"pose":"lie","face":"sulky","look":"her","sec":1.4},"cat":{"pose":"sit","face":"sulky","look":"lens","sec":1.3}}],
+    "7": [
+      {"at":0,"face":"sly","cam":"still_face","faceSec":0.6},
+      {"at":"stomp","do":"stomp","cam":{"move":"whole","by":-0.12},"face":"bright"},
+      {"at":"stomp#2","do":"stomp","flip":true},
+      {"at":"stomp#3","do":"stomp_big","face":"happy","cam":{"move":"boots","by":-0.2}},
+      {"at":"out","do":"open_arms","cam":{"move":"whole_low","by":-0.05},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "8": [
+      {"at":0,"do":"stomp_big","face":"happy","cam":"whole_low"},
+      {"at":1,"do":"stomp_big","flip":true},
+      {"at":2,"do":"foot_out","face":"bright"},
+      {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":0.7,"size":0.2},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "9": [
+      {"at":"left","do":"stomp","flip":true,"cam":"boots"},
+      {"at":"right","do":"stomp"},
+      {"at":"muddy","do":"proud","face":"smug","cam":{"move":"whole","by":-0.05}},
+      {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":-0.7,"size":0.18},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "10": [
+      {"at":0,"do":"point_down","face":"wow","cam":"whole_wide","fx":{"kind":"puddle","z":0.5,"by":-0.25,"sec":7}},
+      {"at":"jump","face":"happy","faceSec":2},
+      {"at":"through","do":"jump_in","fx":"splash"},
+      {"at":"through","by":0.45,"cam":{"move":"dog","sec":1.1},"dog":{"pose":"sit","face":"closed","rate":3,"c":{"hx":-0.1},"look":"lens","sec":0.45},"fx":[{"kind":"mud","on":"dog","n":16,"by":0.02},{"kind":"drops","on":"dog","by":0.1}]},
+      {"at":"through","by":0.92,"dog":{"pose":"stand","face":"happy","osc":[["roll",0.13,5],["hz",0.4,5]],"look":"lens","sec":0.8}}],
+    "11": [
+      {"at":0,"do":"stomp","face":"happy"},
+      {"at":1,"do":"stomp","flip":true,"cam":{"move":"whole","by":-0.05}},
+      {"at":"you","do":"point_you","face":"wink","cam":{"move":"still","by":-0.05}},
+      {"at":"too","do":"come_on","face":"happy","go":[0,-0.9]}],
+    "12": [
+      {"at":"cat","cam":{"move":"cat","by":-0.35},"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"sec":0.62}},
+      {"at":"mad","by":-0.05,"cat":{"pose":"sit","face":"cross","look":"lens","bump":-1.4,"rate":2,"c":{"ex":0.7,"jaw":-0.3},"osc":[["ty",0.3,3]],"sec":1.4},"fx":{"kind":"text","text":"HMPH!","color":"#ffe14d","on":"cat","x":0.52,"up":0.1,"size":0.09,"sec":0.75}},
+      {"at":"cow","cam":{"move":"cow","by":-0.1},"cow":4},
+      {"at":"wont","by":0.12,"fx":{"kind":"text","text":"...","color":"#ffe14d","on":"cow","size":0.26,"sec":1}}],
+    "13": [
+      {"at":"ducks","by":0.02,"do":"flap","face":"happy","cam":{"move":"whole","by":-0.12},"dog":{"pose":"stand","face":"happy","osc":[["roll",0.17,1.85],["hz",0.25,1.85]],"sec":2.1}},
+      {"at":"think","fx":{"kind":"text","text":"QUACK","color":"#ffe14d","x":0.72,"size":0.17,"sec":0.8}},
+      {"at":"got","do":"flap","flip":true,"face":"bright","go":[-0.3,0]},
+      {"at":"groove","fx":{"kind":"text","text":"QUACK","color":"#ffe14d","x":-0.72,"size":0.19,"sec":0.8}}],
+    "14": [
+      {"at":"slipped","do":"slip","face":"shock","faceSec":1.45,"cam":{"move":"whole_wide","by":-0.12},"fx":[{"kind":"mud","on":"feet","n":12},{"kind":"mud","on":"feet","n":12,"by":0.4},{"kind":"text","text":"WHOA!","color":"#ffe14d","x":0.75,"size":0.2,"by":0.1}],"cat":{"pose":"crouch","face":"astonished","look":"her","sec":1.8},"dog":{"pose":"sit","face":"astonished","look":"her","sec":1.8}},
+      {"at":"gate","by":-0.1,"face":"frozen","faceSec":0.6}],
+    "15": [
+      {"at":"sheep","cam":{"move":"sheep","by":-0.12},"sheep":4},
+      {"at":"eight","by":-0.12,"fx":{"kind":"text","text":"8","card":true,"color":"#d23c4b","on":"sheep","size":0.27,"sec":1.6,"up":0.1}}],
+    "16": [
+      {"at":0,"do":"cross_arms","face":"flat","cam":"still"},
+      {"at":"sit","do":"sit_pout","sec":1.7,"face":"flat","faceSec":0.5,"cam":{"move":"sit_in","by":-0.22},"fx":{"kind":"dust","by":0.02,"n":12}},
+      {"at":"here","face":"pout","faceSec":1.2,"dog":{"pose":"sit","face":"puzzled","look":"her","c":{"hz":0.5},"rate":1.4,"sec":1.6}}],
+    "17": [
+      {"at":0,"face":"sly","faceSec":0.4},
+      {"at":"stomp","do":"stomp","face":"happy","cam":{"move":"whole_low","by":-0.24}},
+      {"at":"stomp#2","do":"stomp_big","flip":true,"cam":{"move":"boots","by":-0.12}},
+      {"at":"stomp#3","do":"stomp_big"},
+      {"at":"out","do":"open_arms","face":"happy","cam":{"move":"whole","by":-0.1},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "18": [
+      [
+        {"at":0,"do":"stomp_big","flip":true,"face":"happy","cam":"whole"},
+        {"at":1,"do":"stomp"},
+        {"at":2,"do":"proud","face":"smug","cam":{"move":"whole_low","by":-0.1}},
+        {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":0.75,"size":0.2},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+      [
+        {"at":0,"do":"march","face":"bright","cam":"boots_front"},
+        {"at":1,"do":"march","flip":true},
+        {"at":2,"do":"foot_out","flip":true,"face":"happy","cam":{"move":"whole_low","by":-0.1}},
+        {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":-0.75,"size":0.2},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}]],
+    "19": [
+      {"at":"left","do":"stomp","flip":true,"face":"bright","cam":"boots"},
+      {"at":"right","do":"stomp"},
+      {"at":"muddy","do":"foot_out","flip":true,"face":"happy","cam":{"move":"whole","by":-0.05}},
+      {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":-0.7,"size":0.18},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "20": [
+      {"at":0,"do":"proud","face":["sly","sly_r"],"faceSec":0.95,"cam":{"move":"still_face","by":-0.05}},
+      {"at":"jump","by":-0.1,"cam":"whole_wide"},
+      {"at":0,"fx":{"kind":"puddle","z":0.5,"by":-0.25,"sec":9,"size":0.56}},
+      {"at":"jump","face":"happy","faceSec":2},
+      {"at":"through","do":"jump_in","fx":"splash"},
+      {"at":"through","by":0.42,"cam":{"move":"cat","sec":1.25},"cat":{"pose":"crouch","face":"astonished","look":"lens","rate":3,"bump":-2,"c":{"ez":0.2},"sec":0.35},"fx":[{"kind":"mud","on":"cat","n":18},{"kind":"mud","on":"cat","n":10,"by":0.25}]},
+      {"at":"through","by":0.78,"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"rate":1.4,"sec":1.5}}],
+    "21": [
+      {"at":0,"do":"stomp_big","face":"happy"},
+      {"at":1,"do":"stomp_big","flip":true},
+      {"at":"you","do":"point_you","face":"wink","cam":{"move":"whole","by":-0.05},"fx":{"kind":"hearts","n":4}},
+      {"at":"come","by":0.1,"do":"come_on","face":"happy","dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.5}}],
+    "22": [
+      {"at":0,"fx":{"kind":"text","text":"shh...","color":"#ffe14d","x":0.72,"up":-0.5,"size":0.1,"sec":1.3},"do":"shh","sec":1.35,"face":"frozen","faceSec":0.6,"cam":{"move":"still_face","by":-0.12},"dog":{"pose":"crouch","face":"astonished","look":"her","still":true,"sec":1.7}},
+      {"at":"hens","face":["look_l","look_r"],"faceSec":0.9},
+      {"at":"tiptoe","by":-0.12,"do":"tiptoe","go":[0.35,-0.4],"face":"look_l","cam":{"move":"whole_wide","by":-0.2},"dog":{"pose":"crouch","face":"sideeye","look":"lens","osc":[["FLy",0.05,1],["FRy",-0.05,1]],"sec":1.5}},
+      {"at":"tiptoe#2","do":"tiptoe","flip":true,"go":[0.3,-0.3],"face":"look_r"}],
+    "23": [
+      {"at":0,"by":-0.95,"dog":{"pose":"sit","face":"pant","look":"lens","osc":[["jaw",0.2,4],["hpy",0.01,4]],"sec":1.5},"cam":{"move":"dog","sec":0.9},"fx":{"kind":"text","text":"ARF!","color":"#ffe14d","on":"dog","x":-0.5,"size":0.1,"sec":0.8,"by":0.15}},
+      {"at":0,"do":"shh","flip":true,"sec":1.3,"face":"flat","cam":{"move":"still","by":-0.05}},
+      {"at":"sleeping","by":-0.1,"cam":{"move":"dog","sec":0.85},"dog":{"pose":"sit","face":"closed","look":"lens","still":true,"rate":2.6,"c":{"ck":1.6,"tg":-0.5,"jaw":-0.1,"sq":0.03},"sec":2.2}},
+      {"at":"tiptoe","by":-0.12,"do":"tiptoe","flip":true,"go":[-0.35,-0.35],"face":"look_r","cam":{"move":"boots","k":1.3}},
+      {"at":"tiptoe#2","do":"tiptoe","go":[-0.3,-0.35],"face":"look_l"}],
+    "24": [
+      {"at":"one","do":"count_1","face":"sly","faceSec":1.1,"cam":{"move":"creep_in","by":-0.15},"fx":{"kind":"text","text":"1","color":"#ffe14d","x":-0.66,"up":-0.5,"size":0.2,"sec":0.9}},
+      {"at":"two","do":"count_2","flip":true,"face":"sly_r","faceSec":1,"fx":{"kind":"text","text":"2","color":"#ffe14d","x":0.66,"up":-0.5,"size":0.24,"sec":0.9}},
+      {"at":"one#2","by":-0.1,"cam":{"move":"cat","sec":0.75},"cat":{"pose":"crouch","face":"astonished","look":"lens","still":true,"c":{"ex":0.5},"sec":1.6}},
+      {"at":"one#2","do":"count_1","flip":true,"face":"sly","faceSec":0.5},
+      {"at":"two#2","by":-0.1,"cam":"whole_wide"},
+      {"at":"two#2","do":"count_2","face":"bright","faceSec":0.5,"fx":{"kind":"text","text":"2","color":"#ffe14d","x":-0.75,"size":0.26,"sec":0.5}},
+      {"at":"three","do":"jump_up","face":"happy","fx":[{"kind":"text","text":"3!","color":"#ffe14d","x":0.8,"size":0.34,"sec":1},"confetti"],"dog":{"pose":"stand","face":"happy","up":0.22,"bump":1.5,"look":"her","sec":0.7},"cat":{"pose":"splay","face":"astonished","up":0.2,"rate":2.4,"look":"her","sec":0.8}}],
+    "25": [
+      {"at":0,"do":"stomp_big","face":"happy","cam":"whole_wide","fx":"confetti","dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}},
+      {"at":1,"do":"stomp_big","flip":true,"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}},
+      {"at":2,"do":"march","face":"bright"},
+      {"at":3,"do":"march","flip":true},
+      {"at":"hey","fx":{"kind":"text","text":"HEY!","color":"#ffe14d","x":0.75,"size":0.22},"dog":{"pose":"stand","face":"happy","up":0.12,"bump":1.5,"look":"her","sec":0.7}}],
+    "26": [
+      {"at":"left","do":"stomp","flip":true,"cam":"boots_front"},
+      {"at":"right","do":"stomp"},
+      {"at":"muddy","do":"foot_out","face":"happy"},
+      {"at":"muddy","by":-0.1,"cam":{"move":"cat","sec":1.35},"cat":{"pose":"sit","face":"squint","look":null,"osc":[["hx",0.16,1.85],["hz",0.14,0.92]],"sec":0.78}},
+      {"at":"hey","by":-0.05,"cat":{"pose":"sit","face":"judge","look":"lens","rate":3,"still":true,"sec":1.5}}],
+    "27": [
+      {"at":"sky","by":-0.1,"do":"cover_head","face":"wow","cam":{"move":"whole_low","by":-0.3},"fx":{"kind":"leaves","n":26,"by":-0.1}},
+      {"at":"down","by":0.05,"do":"point_you","face":"love","cam":{"move":"still","by":-0.05}}],
+    "28": [
+      {"at":0,"do":"stomp_big","face":"happy","cam":"whole"},
+      {"at":1,"do":"stomp_big","flip":true},
+      {"at":"ill","face":"smug","cam":{"move":"still","by":-0.1}},
+      {"at":"stomp#3","by":0,"do":"stomp_big"},
+      {"at":"too","by":0.05,"do":"proud","face":"happy"}],
+    "29": [
+      {"at":0,"do":"stomp_big","sec":0.3,"face":"happy","cam":{"move":"boots","by":-0.3}},
+      {"at":1,"do":"stomp_big","flip":true,"sec":0.95,"face":"happy","faceSec":0.5},
+      {"at":1,"by":0.5,"face":"frozen","faceSec":1.3,"cam":{"move":"still_face","by":0}},
+      {"at":"aw","by":-0.36,"do":"step_back","go":[0,-1.1],"cam":{"move":"floor","by":0.05}},
+      {"at":"aw","by":0.05,"face":"sorry","faceSec":0.4},
+      {"at":"i","do":"hands_face","face":"frozen","faceSec":0.95,"cam":{"move":"still_face","by":-0.12}},
+      {"at":"mopped","by":0.1,"do":"wilt","face":"sorry","faceSec":9},
+      {"at":"mopped","by":0.12,"cam":{"move":"whole","by":0},"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"sec":9},"dog":{"pose":"sit","face":"sideeye","look":"away","still":true,"sec":9}}]
+  },
+  "gaps": {
+    "0": [
+      {"at":0.3,"do":"look_down","sec":0.5,"face":"bright","cam":"boots_front"},
+      {"at":0.62,"cam":{"move":"cat","sec":0.8},"cat":{"pose":"sit","face":"sideeye","look":"her","still":true,"sec":1.2}}],
+    "1": [
+      {"at":0.15,"do":"proud","face":"smug","cam":"whole"},
+      {"at":0.6,"do":"yawn","face":"yawn","faceSec":1,"cam":"still_face","dog":{"pose":"sit","face":"sleepy","c":{"jaw":0.45,"hx":-0.2},"sec":1.2}}],
+    "11": [
+      {"at":0.14,"do":"stomp","cam":{"move":"boots_up","sec":2.2},"face":"bright"},
+      {"at":0.27,"do":"stomp","flip":true},
+      {"at":0.4,"do":"march","face":"happy"},
+      {"at":0.52,"do":"march","flip":true},
+      {"at":0.66,"do":"proud","face":"smug","cam":"whole","sec":1.3}],
+    "21": [
+      {"at":0.12,"do":"march","face":"happy","cam":"whole_low"},
+      {"at":0.45,"do":"march","flip":true},
+      {"at":0.8,"face":"shock","faceSec":0.4}],
+    "28": [
+      {"at":0.06,"do":"mop","face":"happy","faceSec":1.3,"cam":"whole_wide","fx":[{"kind":"dry"},{"kind":"shine","by":0.02,"sec":26,"size":1}]},
+      {"at":0.4,"cam":{"move":"floor","sec":1.1},"fx":{"kind":"sparkle","n":22}},
+      {"at":0.67,"do":"phew","face":"love","faceSec":0.8,"cam":"whole","fx":{"kind":"sparkle","n":16}},
+      {"at":0.86,"by":0.05,"do":"proud","face":"smug","cat":{"pose":"sit","face":"happy","look":"her","c":{"hx":0.12},"sec":1}}]
+  }
+}
