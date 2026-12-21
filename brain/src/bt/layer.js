@@ -27,7 +27,7 @@ import { checkTrees } from './check.js';
 import { realMinUntil, phaseOf, phaseEnd, clockHourAt, hoursOfRealMin, getClockMode, LIVE_CLOCK } from './clock.js';
 import { chooseLine, LineMemory, SEASON_VI, partOf } from './lines.js';
 import { Talk, knowAsk } from './talk.js';
-import { Director, oddAsk } from './director.js';
+import { Director, oddAsk, stripOf } from './director.js';
 import { liveThings, thingAsk, goAsk } from './things.js';
 import { Wear, performAsk, onPerformAsk, promiseOf, PERFORM_LINES, danceName, itemName } from './perform.js'; // (owner 20/12: her wardrobe, dances, pets as skills)
 import { momentOf } from './moments.js';
@@ -143,6 +143,7 @@ const GROUPED = new Set(['thanks', 'compliment', 'bye', 'night', 'how', 'call', 
 const thingInHand = (act) => (act ? HAND_THINGS.find(([re]) => re.test(act))?.[1] || null : null);
 const inHours = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
 
+const STRIP_REQUEST_MS = 2500; // (strip) a request shows on the strip only after this long
 export class BtLayer {
   constructor(brain) {
     const cfg = brain.cfg;
@@ -540,8 +541,12 @@ export class BtLayer {
     if (!t || !this.b.safety.sayIsSafe(t)) return;
     const c = { op: 'activity', text: t, cam: normCam(cam), mood: ['calm', 'happy', 'emotional'].includes(mood) ? mood : 'calm' };
     if (this.cfg.i18n?.enabled !== false) { // (i18n: the info strip shows the job title in plain words, both languages; startJob gave it its English)
-      if (this.job?.title) { c.job = clip(this.job.title, 80); const je = this.job.titleEn || toEn(this.job.title); if (je) c.jobEn = clip(je, 100); } else { const e = enOf(t); if (e) c.en = clip(e, 100); }
+      const rq = this.stripRequest(); // (a viewer's request is running: the strip says what she does for them, not the job she left)
+      if (rq) { c.job = clip(rq.vi, 80); c.jobEn = clip(rq.en, 100); }
+      else if (this.job?.title) { c.job = clip(this.job.title, 80); const je = this.job.titleEn || toEn(this.job.title); if (je) c.jobEn = clip(je, 100); } else { const e = enOf(t); if (e) c.en = clip(e, 100); }
+      this.stripKey = rq ? rq.vi : null;
     }
+    this.lastCard = { cam: c.cam, mood: c.mood }; // (the strip changing with a request keeps the camera and the mood of the last card)
     this.cardUsed = false; this.cardMood = c.mood; // (a fresh card: the next act is the one it tells; nodes.js Act)
     const key = `${c.text}|${c.cam}|${c.mood}|${c.job || ''}`;
     if (key === this.lastActivity) return; // the same card again: nothing new for the page or the camera
@@ -549,6 +554,25 @@ export class BtLayer {
     this.lastActivity = key;
     this.b.queue.push(c);
     if (this.job) this.talk.card(t); // (interact: the board's lit step follows the job's cards)
+  }
+
+  // (strip) the viewer's request on screen: { vi, en } while its side tree has been running for STRIP_REQUEST_MS (a request
+  // of a second or two, a sticker, a wave, never flickers the strip); null otherwise (the job's own title shows). Only the
+  // items that carry a strip (item.strip = { vi, en }: a code or AI plan with its card, a dance, a song); English is never missing.
+  stripRequest() {
+    const item = this.sideInst.request && !this.stripOff ? this.side.request[0] : null;
+    const st = item?.strip;
+    if (!st?.vi || !st.en || this.asleep() || !item.startedAt || this.now() - item.startedAt < STRIP_REQUEST_MS) return null;
+    return st;
+  }
+
+  // (strip) once a loop: the request started (after STRIP_REQUEST_MS), ended, was refused / cancelled / interrupted: the strip follows
+  syncStrip() {
+    const rq = this.stripRequest();
+    if ((rq ? rq.vi : null) === (this.stripKey ?? null)) return;
+    const text = rq ? rq.vi : this.job?.title;
+    if (!text) { this.stripKey = rq ? rq.vi : null; return; }
+    this.activity(text, this.lastCard?.cam || null, this.lastCard?.mood || null);
   }
 
   music(tag) { this.b.queueMusicTag(tag, this.lastAct || '', this.now()); }
@@ -591,7 +615,7 @@ export class BtLayer {
   onHello() {
     this.lastActivity = null; // (the strip of the page is empty or an older brain's: the next card is sent whatever it was)
     this.talk.onHello(); // (the board as it stands, or a clear)
-    if (this.job?.title) { const t = this.job.title; this.activity(t, null, null); } // (what she is doing, at once)
+    if (this.job?.title) { const t = this.job.title; this.stripOff = true; this.activity(t, null, null); this.stripOff = false; } // (what she is doing, at once; a request in flight restarts below and shows again after STRIP_REQUEST_MS)
     this.live?.onHello(this.now());
     if (this.live?.visitorsOn()) this.live.visitors.onHello(); // (visitors: a reloaded page walks them in again)
     this.wear.onHello(); // (a page reload starts in her own clothes: what she wears is sent again)
@@ -992,7 +1016,7 @@ export class BtLayer {
       if (song) this.lastHumAt = now;
       // (owner 20/12) a dance is one of the page's 10 (by name, or one of hers): the dance op, the perform tree's PageOp
       const dname = dance && req.dance ? danceName(req.dance, en ? 'en' : 'vi') : '';
-      this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now, ...(dance ? { dance: req.dance || null } : {}) });
+      this.side.request.push({ tree: 'perform', act: req.act || 'life_dance', who, title: req.title, topic: req.topic, at: now, ...(dance ? { dance: req.dance || null } : {}), ...(show ? stripOf(`${song ? 'Hát' : 'Múa'} cho ${who}`, `${song ? 'Singing' : 'Dancing'} for ${who}`) : {}) });
       if (!this.canCut()) this.say(pickR('handsBusy', v, BT_LINES.handsBusy), { kind: 'reply', pri: 2 });
       else this.say(pickR(dname ? 'dance.named' : song ? 'songNow' : dance ? 'danceNow' : 'shortNow', { ...v, dance: dname }), { kind: 'reply', pri: 2 });
       this.journal(now, { kind: 'request', who, what: req.title, how: 'now' });
@@ -1126,6 +1150,7 @@ export class BtLayer {
     this.live.step(now);
     this.wear.step(now);
     this.runPromised(now);
+    this.syncStrip();
     this.intent.step(now); // (brain intent: calls too slow -> the old routes; later actions that are due)
     if (this.urgent && (this.asleep() || !this.raining())) this.urgent = null; // the moment passed
     if (this.wake && now >= this.wake.at) this.wakeUp(now);
@@ -1145,6 +1170,7 @@ export class BtLayer {
     if (!item) return FAILURE;
     if (!this.sideInst[k]) {
       this.sideInst[k] = this.instance(item.tree, { side: item });
+      if (k === 'request') item.startedAt = this.now();
       if (item.key) this.say(this.pickLine(item.key), { kind: 'event' });
       if (item.face) this.light({ op: 'face', name: item.face, sec: 6 });
     }
