@@ -154,7 +154,8 @@ export class SongShow {
     const w = L.b.state.weather || 'clear'; const wet = isRain(w) ? 'rain' : isSnow(w) ? 'snow' : 'clear'; const seed = 1 + Math.floor(L.rand() * 1e6); const hour = L.hour(); q.song = c.song; q.part = c.part; q.exact = c.exact;
     q.show = { ...chooseShow({ seed, feel: c.song.parts[c.part].feel, hour, weather: wet, last: this.history, themes: c.song.themes }), part: c.part }; q.sec = c.song.parts[c.part].sec; q.weather = wet; q.hour = Math.round(hour * 100) / 100;
     // the first note: not sooner than leadSec[0] from now (people hear of it), not later than leadSec[1] after the ask when that can be
-    const [lo, hi] = D.leadSec; const lead = q.src === 'self' ? D.selfLeadSec : Math.max(lo, Math.min(D.usualLeadSec, hi - (now - q.at) / 1000)); this.first = now + lead * 1000; const ws = D.writeSec; this.writeTo = now + Math.max(ws[0], Math.min(ws[1], lead - 40)) * 1000; this.w = null; this.prep = null;
+    const [lo, hi] = D.leadSec; const P = byId('places', q.show.place); const at = L.b.state; q.walk = Math.min(110, 6 + (Number.isFinite(at.x) && Number.isFinite(at.z) ? Math.hypot(P.x - at.x, P.z - at.z) * 1.45 : 30) / D.walkMps); // (the way there, about: the yard's paths are no straight lines)
+    const lead = Math.max(lo, Math.min(hi, Math.max(q.src === 'self' ? D.selfLeadSec : D.usualLeadSec, D.writeSec[0] + q.walk + 12))); this.first = now + lead * 1000; const ws = D.writeSec; this.writeTo = now + Math.max(ws[0], Math.min(ws[1], lead - q.walk - 12)) * 1000; this.w = null; this.prep = null;
     const tree = 'song-show'; L.addTree(tree, { version: '1.0.0', name: tree, desc: 'song show', root: { id: '1', name: 'SongShow', desc: '', args: {}, input: [], output: [], children: [] } }); this.entry = { tree, who: q.who || 'Nana', title: 'Viết và hát một bài', at: now, plan: true, song: true, strip: { vi: q.for ? `Viết bài hát tặng ${q.for}` : 'Viết một bài hát', en: q.for ? `Writing a song for ${q.for}` : 'Writing a song' } }; L.side.request.push(this.entry);
     this.hits = []; this.sparks = []; this.level = 0; this.givers.clear(); this.held = []; if (D.countdown) this.soon(now); this.go('writing', ws[1] + 45, now);
   }
@@ -169,7 +170,7 @@ export class SongShow {
       if (now - (W.note || 0) > 6500) { W.note = now; this.live.send({ op: 'sticker', kind: L.rand() < 0.75 ? 'happy' : 'puzzled' }); }
       if (now >= this.writeTo && (W.stage === 'write' || now - this.since > 45e3)) { const n = q.why || {}; const lang = q.lang !== 'en' ? q.lang : L.audience.current(now); const card = (D.singsFor[lang] || D.singsFor.vi); const night = inH(L.hour(), D.nightHours);
         this.prep = L.heavy('song', { action: 'prepare', url: `http://${L.cfg.host}:${L.cfg.port}/music/songs/${q.song.slug}`, title: q.song.title, show: q.show, leadMs: D.mouthLeadMs, volume: Math.round(D.volume * (night ? D.nightVolume : 1) * q.song.volume * 100) / 100, ...(q.for ? { for: q.for } : {}), ...(q.vid ? { forId: q.vid } : {}), ...(n.en ? { why: { en: n.en, sub: n.sub || '' } } : {}), sub: { ...(q.for ? { card: `${fill(card, { name: q.for })}${n.sub ? ` · ${n.sub}` : ''}` } : {}), hint: D.hintSub[lang] || D.hintSub.vi } });
-        this.go('going', D.walkMaxSec, now); if (this.first - now < 12e3) this.first = now + 25e3; if (D.countdown) this.soon(now); }
+        this.go('going', D.walkMaxSec, now); this.first = Math.max(this.first, now + (q.walk + 10) * 1000); if (D.countdown) this.soon(now); }
       return R;
     }
     if (this.st === 'going') { const d = L.doneOf(this.prep); if (!this.prep || (d && !d.ok)) { this.fail = d ? `page: ${d.why || 'no'}` : 'no page'; return R; } if (!d) return R; const need = (D.openingSec + 3.6) * 1000; if (this.first < now + need) { this.first = now + need; if (D.countdown) this.soon(now); } this.go('ready', (this.first - now) / 1000 + D.startMaxSec, now); this.spoke = false; return R; }
@@ -202,4 +203,3 @@ export class SongShow {
   health() { return { state: this.on() ? this.st : 'disabled', today: this.today.n, queue: this.queue.length, library: this.on() ? this.library().length : 0, level: this.level, ...this.stats, last: this.history[0] ? { song: this.history[0].song, part: this.history[0].part, style: this.history[0].style, at: this.history[0].at } : null }; }
 }
 const L_unfit = (me, text) => me.L.b.safety.hasBlocked(text) || !topicIsFit(text);
-void byId;

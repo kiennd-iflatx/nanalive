@@ -27,7 +27,7 @@ import { createSongUi } from './ui.js';
 import { createAudience } from './audience.js';
 import { lensScale } from '../lens-scale.js';
 
-export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 35, displayMs: 35, volume: 1, stickSec: 7, bigSec: 4.6 };
+export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 120000, walkSpeed: 1.6, waitMs: 60000, mouthLeadMs: 35, displayMs: 35, volume: 1, stickSec: 7, bigSec: 4.6 };
 const SPARK = { heart: 'heart', clap: 'clap', fire: 'flame', tear: 'tear' };
 const WARM = new Color(1, 0.93, 0.84); const HOT = new Color(1, 0.45, 0.15); const DEW = new Color(0.55, 0.8, 1); const V2 = new Vector3(); const UP = new Vector3(); const Q2 = new Quaternion(); const D = Math.PI / 180; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -64,7 +64,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
       const r0 = p.indoor ? 2.2 : aspect() < 1 ? 2.9 : 2.5; const side = (seed * 7) % 2 ? 1 : -1;
       const arrived = (ok, why) => { if (!alive()) return done(false, 'stopped'); if (!ok) { end('walk'); return done(false, why || 'walk'); } r.phase = 'ready'; r.at = now(); hold(true); setup(r); done(true); };
       if (offline || raw.now) { body.state.walk = null; nana.stopWalk(); nana.play('idle', { fade: 0 }).catch(() => {}); nana.position.set(p.x, groundAt(p.x, p.z), p.z); nana.heading = p.front; nana.atSpot = null; audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, settle: true, pets: r.show.company === 'pets', r0, side }); arrived(true); }
-      else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0, side }); body.run('place', { x: p.x, z: p.z, facing: p.front }, arrived); }
+      else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0, side }); body.run('place', { x: p.x, z: p.z, facing: p.front, speed: cfg.walkSpeed }, arrived); }
     } catch (e) { if (alive()) end('load'); done(false, e.message); }
   }
   // her body is the show's: no micro act, no idle loop, no act of its own (body-v2.js hold) until end()
@@ -223,7 +223,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
   }
   /** The one way out, whatever happened; runs once. */
   function end(why) {
-    const r = R; if (!r || r.over) return; r.over = true; R = null; const sang = r.phase === 'sing';
+    const r = R; if (!r || r.over) return; r.over = true; R = null; soon = null; const sang = r.phase === 'sing';
     const safe = (f) => { try { f(); } catch (e) { log(`end: ${e.message}`); } };
     safe(() => { const a = r.audio; if (a) { a.pause(); a.removeAttribute('src'); a.load?.(); } }); safe(() => { const c = ctl(); if (sang && c && c.scripted === 'song') c.script(null); });
     safe(() => { const F = nana.model.face; F.sing = null; F.refresh(); }); safe(() => { if (r.dressed) { wear(nana, null); for (const it of Object.values(r.worn || {})) if (it) wear(nana, it); } });
@@ -241,7 +241,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     ops: ['song'], run, pre: guarded(pre), tick: guarded(tick), end, audience, cfg, get running() { return R; }, get active() { return !!R; }, get singing() { return !!R && R.phase === 'sing'; },
     /** The info strip's line while she sings (main-v2.js): { en, vi } or null. */
     strip() {
-      if (soon) { const left = Math.ceil((soon.until - now()) / 1000); if (left < -20) soon = null; else { const t = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`; const T = DATA.text; const f = (o) => (soon.for ? o.soonFor : o.soon); const fill_ = (x) => x.replace('{t}', t).replace('{name}', soon.for); return { en: `🎤 ${fill_(f(T).en)}`, vi: fill_(soon.sub.soon || f(T).vi) }; } }
+      if (soon) { const left = Math.ceil((soon.until - now()) / 1000); if (left < -3) soon = null; else { const t = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`; const T = DATA.text; const f = (o) => (soon.for ? o.soonFor : o.soon); const fill_ = (x) => x.replace('{t}', t).replace('{name}', soon.for); return { en: `🎤 ${fill_(f(T).en)}`, vi: fill_(soon.sub.soon || f(T).vi) }; } }
       const r = R; if (!r || r.phase !== 'sing' || r.t < r.plan.part.t0 + 0.4) return null; const n = r.raw.for ? String(r.raw.for).slice(0, 20) : ''; const why = r.raw.why || {}; return { en: `🎤 ${r.info.title || 'a song'}${n ? ` · for ${n}` : ''}${why.en ? ` — ${why.en}` : ''}`, vi: n ? `Hát tặng ${n}${why.sub ? ` ${why.sub}` : ''}` : 'Nana đang hát' }; },
     state: () => (R ? { phase: R.phase, t: R.t == null ? null : Math.round(R.t * 100) / 100, show: R.show, shot: R.shot && R.shot.move, gesture: R.perf && R.t != null ? (R.perf.cueAt(R.t) || {}).g : null } : { phase: 'off' }),
   };

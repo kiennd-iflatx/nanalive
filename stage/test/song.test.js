@@ -65,6 +65,14 @@ test('the film: every style covers the part without a hole, cuts on the song, on
   for (const [n, f] of Object.entries(MOVES)) { const [a, b] = f(null, 1); assert.ok(a.size && b.size, n); }
 });
 
+test('her face is in the picture: her back is only passed in a move that comes round, a shot of her feet turns up to her within a second and a bit', () => {
+  for (const st of DATA.styles) for (let seed = 1; seed <= 6; seed += 1) for (const op of DATA.openings) {
+    const P = planShow({ info, score: S, show: show({ style: st.id, seed, opening: op.id }) }); const at = { x: 0, y: 0, z: 0, front: 0 }; const L = clearShots(P.shots, at, 16 / 9, () => null); let back = 0; let worst = 0;
+    for (const s of L) { if (s.move === 'guest') continue; for (let t = s.t0; t < s.t1; t += 0.1) { const f = shotAt(s, t, 16 / 9, {}); const a = Math.abs(((f.az % 360) + 540) % 360 - 180); back = a > 100 ? back + 0.1 : 0; worst = Math.max(worst, back); if (s.why === 'opening' && t > s.t0 + 1.3 && op.id === 'feet_beat') assert.ok(f.y + f.h / 2 > 1.1, `${op.id}: her face by 1.3 s`); } const e = shotAt(s, s.t1 - 0.05, 16 / 9, {}); assert.ok(Math.abs(((e.az % 360) + 540) % 360 - 180) < 85, `${st.id} ${s.move} ends on her back`); }
+    assert.ok(worst < 2.6, `${st.id} ${op.id}: her back for ${worst.toFixed(1)} s`);
+  }
+});
+
 test('the lens never goes where the place says no', () => {
   const P = planShow({ info, score: S, show: show({ style: 'circling' }) }); const at = { x: 0, y: 0, z: 0, front: 0 }; const wall = (p) => (p.x > 1.4 ? 'wall' : null); const L = clearShots(P.shots, at, 16 / 9, wall);
   for (const s of L) for (let u = 0; u <= 1; u += 0.125) { const t = s.t0 + (s.t1 - s.t0) * u; const o = lensOf(shotAt(s, t, 16 / 9, {}), at, t, 16 / 9, { pos: {}, target: {}, fov: 0 }); assert.ok(o.pos.x < 1.55, `${s.move} at ${o.pos.x.toFixed(2)}`); }

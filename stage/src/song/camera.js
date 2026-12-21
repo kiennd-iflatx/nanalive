@@ -11,7 +11,7 @@ const D = Math.PI / 180;
 // (a hat is whole in the picture, or the picture ends at her brows ('eyes'); nothing in between)
 /** h: metres of the scene from the bottom to the top of the picture; w: the least width that must be in it; y: the height looked at (m over her feet). */
 export const SIZES = {
-  eyes: { h: 0.47, w: 0.54, y: 1.0, fov: 24 }, face: { h: 1.06, w: 0.8, y: 1.07, fov: 26 }, close: { h: 1.3, w: 1.0, y: 1.0, fov: 28 }, chest: { h: 1.56, w: 1.26, y: 0.91, fov: 30 },
+  eyes: { h: 0.68, w: 0.6, y: 1.05, fov: 24 }, face: { h: 1.06, w: 0.8, y: 1.07, fov: 26 }, close: { h: 1.3, w: 1.0, y: 1.0, fov: 28 }, chest: { h: 1.56, w: 1.26, y: 0.91, fov: 30 },
   waist: { h: 1.8, w: 1.4, y: 0.85, fov: 33 }, full: { h: 2.3, w: 1.5, y: 0.73, fov: 36 }, wide: { h: 3.9, w: 2.5, y: 1.0, fov: 42 }, poem: { h: 5.8, w: 3.6, y: 1.75, fov: 44 }, hands: { h: 1.2, w: 1.0, y: 0.95, fov: 28 }, feet: { h: 0.95, w: 0.8, y: 0.3, fov: 32 },
 };
 const TALL = { poem: 0.72, wide: 0.64, full: 0.82, waist: 0.8, chest: 0.74, close: 0.8, face: 0.92, eyes: 1.12 }; // (a tall picture already holds much height: the wides come nearer)
@@ -52,7 +52,7 @@ export const MOVES = {
   dolly_out: (r, s) => [F('chest', -8 * s, 1), F('full', -18 * s, 3)],
   arc: (r, s) => [F('waist', -38 * s, 3), F('waist', 32 * s, 1)],
   arc_close: (r, s) => [F('chest', 44 * s, 0), F('close', 4 * s, 2)],
-  orbit: (r, s) => [F('full', -40 * s, -1), F('full', 230 * s, 7)],
+  orbit: (r, s) => [F('full', -24 * s, -1), F('full', 318 * s, 6)],
   crane_up: (r, s) => [F('waist', 14 * s, -8), F('wide', 26 * s, 19)],
   crane_down: (r, s) => [F('wide', -22 * s, 22), F('waist', -10 * s, 2)],
   truck: (r, s) => [F('waist', -14 * s, 1, { sx: -0.13 * s }), F('waist', 14 * s, 1, { sx: 0.1 * s })],
@@ -62,10 +62,10 @@ export const MOVES = {
   wide_slow: (r, s) => [F('wide', -30 * s, 6), F('wide', -14 * s, 4, { k: 0.9 })],
   hands: (r, s) => [F('hands', 26 * s, 6, { on: 'hands' }), F('hands', 12 * s, 3, { on: 'hands', k: 1.12 })],
   feet: (r, s) => [F('feet', 34 * s, 4, { on: 'feet' }), F('feet', 14 * s, 3, { on: 'feet' })],
-  behind: (r, s) => [F('waist', 164 * s, 7, { sx: 0.12 * s }), F('chest', 128 * s, 4, { sx: 0.1 * s })],
+  behind: (r, s) => [F('waist', 128 * s, 6, { sx: 0.08 * s }), F('chest', 30 * s, 2)],
   poem: (r, s) => [F('poem', 14 * s, -3), F('poem', 4 * s, -2, { k: 0.9 })],
   poem_side: (r, s) => [F('poem', 62 * s, 2, { k: 0.9 }), F('poem', 44 * s, 1, { k: 0.82 })],
-  poem_back: (r, s) => [F('wide', 156 * s, -4, { up: 0.5, k: 1.15 }), F('wide', 142 * s, -4, { up: 0.55, k: 1.28 })],
+  poem_round: (r, s) => [F('wide', 112 * s, -2, { up: 0.45, k: 1.2 }), F('wide', 26 * s, 3, { up: 0.3, k: 1.05 })],
   spy_long: (r, s) => [F('full', 36 * s, 5, { fov: 17, sx: 0.12 * s }), F('waist', 28 * s, 4, { fov: 16, sx: -0.04 * s, k: 1.15 })],
   spy_near: (r, s) => [F('chest', -48 * s, 4, { fov: 17, sx: -0.12 * s }), F('chest', -40 * s, 3, { fov: 17, sx: 0.02 * s })],
   pull_away: (r, s) => [F('chest', 6 * s, 2), F('wide', 14 * s, 12, { k: 1.1 })],
@@ -82,7 +82,7 @@ export function writeShots({ score, part, style, opening, acting, feel, seed = 1
   const op = opening && opening.cam ? { t0, t1: t0 + (opening.sec || 2.2), move: `open:${opening.id}`, side: opening.flip ? -1 : 1, a: { ...opening.cam[0] }, b: { ...opening.cam[1] }, ease: opening.ease || 'out', why: 'opening' } : null;
   const start = op ? score.nearestBeat(op.t1) : t0; if (op) { op.t1 = start; if (opening.flip) for (const f of [op.a, op.b]) { f.az = -f.az; if (f.sx) f.sx = -f.sx; } shots.push(op); }
   const pick = (list) => { const l = list.filter((m) => !recent.includes(m)); const m = r.pick(l.length ? l : list); recent.unshift(m); if (recent.length > 2) recent.pop(); return m; };
-  const make = (name, a0, a1, why) => { const [a, b] = MOVES[name](r, side); side = -side; return { t0: a0, t1: a1, move: name, side: -side, a, b, ease: 'inout', why }; };
+  const make = (name, a0, a1, why) => { const [a, b] = MOVES[name](r, side); side = -side; return { t0: a0, t1: a1, move: name, side: -side, a, b, ease: name === 'orbit' ? 'round' : 'inout', why }; };
   if (style.take) { // one unbroken take: the framings are places on its way, reached on phrase borders; the last is the first one again
     const times = cutTimes(start, t1, on, style.lo, style.hi); const way = []; let az = 0;
     if (op) { shots.pop(); way.push({ t: t0, f: op.a }, { t: start, f: op.b }); az = op.b.az; }
@@ -96,6 +96,8 @@ export function writeShots({ score, part, style, opening, acting, feel, seed = 1
     return [{ t0, t1, move: 'one_take', a: way[0].f, b: way.at(-1).f, way, ease: 'way', why: 'take', pan: guest ? panAt(score, part, wow) : null }];
   }
   const times = cutTimes(start, t1, on, style.lo, style.hi);
+  // (the wow is one long move: no cut inside its first 5 s)
+  { let i = 0; while (i < times.length - 2 && times[i + 1] <= wow + 0.3) i += 1; while (i < times.length - 3 && times[i + 1] < times[i] + 5) times.splice(i + 1, 1); }
   for (let i = 0; i < times.length - 1; i += 1) {
     const a0 = times[i]; const a1 = times[i + 1]; const mid = (a0 + a1) / 2; const f = clamp(feel + (score.energy(mid) - part.energy) * 0.8); const held = score.longAt(mid);
     const inWow = wow >= a0 - 0.6 && wow < a1 - 0.3; const last = i === times.length - 2;
@@ -120,7 +122,7 @@ const mixF = (a, b, u, aspect, o) => {
   o.d = Math.exp(lerp(Math.log(A.d), Math.log(B.d), u)); o.fov = lerp(A.fov, B.fov, u); o.y = lerp(A.y, B.y, u); o.az = lerp(a.az, b.az, u); o.el = lerp(a.el, b.el, u); o.h = lerp(A.h, B.h, u);
   o.sx = lerp(a.sx || 0, b.sx || 0, u) * (aspect < 1 ? 0.25 : 1); return o;
 };
-const ease = { inout: (u) => u * u * u * (u * (u * 6 - 15) + 10) * 0.55 + u * 0.45, out: (u) => 1 - (1 - u) ** 2.2, linear: (u) => u };
+const ease = { inout: (u) => u * u * u * (u * (u * 6 - 15) + 10) * 0.55 + u * 0.45, round: (u) => u * u * u * (u * (u * 6 - 15) + 10) * 0.85 + u * 0.15, out: (u) => 1 - (1 - u) ** 2.2, linear: (u) => u };
 // (0.45 of an even glide: a move is already on its way at the cut and still on it at the next: no dead start, no dead stop)
 const _o = {}; const _p = {};
 /** The framing numbers of a shot at t: { d, fov, y, az, el, sx, h, on }. */
@@ -178,8 +180,9 @@ export function clearShots(shots, at, aspect, bad, { ground = null, log = null, 
     }
     let best = null;
     if (s.move === 'orbit') { // (the big move keeps being one: as far round as the place lets it, over the heads if it must)
-      for (const sweep of [270, 215, 165, 125, 95]) for (const dir of [s.side || 1, -(s.side || 1)]) for (const [el, k] of [[2, 1], [13, 1], [21, 1], [13, 0.82], [24, 1.15]]) {
-        if (best) break; const from = -Math.min(62, sweep * 0.42); const q = { ...s, a: { ...s.a, az: from * dir, el: el - 3, k }, b: { ...s.b, az: (from + sweep) * dir, el, k } }; if (!fails(q, 14)) best = q;
+      // (all the way round and back to her face when there is the time for it (her back is only passed); else an arc before her)
+      for (const sweep of s.t1 - s.t0 > 4.6 ? [342, 130, 105, 85] : [130, 105, 85]) for (const dir of [s.side || 1, -(s.side || 1)]) for (const [el, k] of [[2, 1], [13, 1], [21, 1], [13, 0.82], [24, 1.15]]) {
+        if (best) break; const from = sweep > 300 ? -24 : -sweep / 2; const q = { ...s, a: { ...s.a, az: from * dir, el: el - 3, k }, b: { ...s.b, az: (from + sweep) * dir, el, k } }; if (!fails(q, 14)) best = q;
       }
       if (best) { if (log) log(`orbit ${Math.round(best.b.az - best.a.az)}°, el ${best.b.el}`); return best; }
     }

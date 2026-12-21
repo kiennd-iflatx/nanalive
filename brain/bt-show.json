@@ -3,7 +3,7 @@
   "sources": { "request": true, "self": true, "donate": false },
   "chatLights": true, "countdown": true,
   "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 35,
-  "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 80, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
+  "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 118, "walkMps": 1.05, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
   "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "chatFirstMaxSec": 25,
   "self": { "perDay": 3, "gapMin": 90, "chance": 0.12, "everySec": 60, "moments": [
     { "id": "sunset", "hours": [16.8, 18.3], "weather": "clear", "themes": ["home", "happy", "love", "calm"], "en": "because the sunset is so pretty", "vi": "vì hoàng hôn đẹp quá" },
