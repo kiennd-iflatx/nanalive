@@ -93,7 +93,7 @@ export function writeShots({ score, part, style, opening, acting, feel, seed = 1
       if (Math.abs(((to + 540) % 360) - 180) > 80) to = Math.round(to / 360) * 360 + 20 * side; az = to;
       const size = last ? 'close' : inWow ? 'full' : r.pick(f > 0.62 ? ['full', 'waist', 'wide', 'chest'] : ['close', 'chest', 'face', 'waist']); way.push({ t, f: F(size, last ? Math.round(az / 360) * 360 + (op ? op.a.az : 8) * 0.4 : az, r.in(-6, size === 'wide' ? 14 : 5)), why: inWow ? 'wow' : 'way' });
     });
-    return [{ t0, t1, move: 'one_take', a: way[0].f, b: way.at(-1).f, way, ease: 'way', why: 'take', pan: guest ? panAt(score, part, wow) : null }];
+    return [{ t0, t1, move: 'one_take', a: way[0].f, b: way.at(-1).f, way, ease: 'way', why: 'take', pan: null, pans: guest ? panTimes(score, part, wow) : [] }];
   }
   const times = cutTimes(start, t1, on, style.lo, style.hi);
   // (the wow is one long move: no cut inside its first 5 s)
@@ -113,9 +113,9 @@ export function writeShots({ score, part, style, opening, acting, feel, seed = 1
 }
 
 // one take: no cut to the one she sings for: the lens leaves her for them where the voice rests, and comes back
-function panAt(score, part, wow) {
-  const L = score.phrases.map((p, i) => ({ a: p[1], b: (score.phrases[i + 1] || [part.t1])[0] })).filter((g) => g.a > part.t0 + (part.t1 - part.t0) * 0.35 && g.b < part.t1 - 5 && Math.abs(g.a - wow) > 4.5); const g = L.sort((x, y) => (y.b - y.a) - (x.b - x.a))[0];
-  return g ? { t0: g.a - 0.4, t1: g.a + 2.7 } : null;
+function panTimes(score, part, wow) {
+  const L = score.phrases.map((p, i) => ({ a: p[1], b: (score.phrases[i + 1] || [part.t1])[0] })).filter((g) => g.a > part.t0 + (part.t1 - part.t0) * 0.35 && g.b < part.t1 - 5 && Math.abs(g.a - wow) > 4.5);
+  return L.sort((x, y) => (y.b - y.a) - (x.b - x.a)).slice(0, 7).map((g) => ({ t0: g.a - 0.4, t1: g.a + 2.7 }));
 }
 const mixF = (a, b, u, aspect, o) => {
   const A = framing(a, aspect); const B = framing(b, aspect);
@@ -175,7 +175,9 @@ export function clearShots(shots, at, aspect, bad, { ground = null, log = null, 
         for (const g of [(f) => ({ ...f, k: (f.k || 1) * 0.88 }), (f) => ({ ...f, el: Math.min(26, f.el + 8) }), (f) => ({ ...f, az: front(f.az) + (f.az - front(f.az)) * 0.7 }), (f) => ({ ...f, az: front(f.az) + (f.az - front(f.az)) * 0.7, k: (f.k || 1) * 0.92, el: Math.min(26, f.el + 5) }), (f) => ({ ...f, k: (f.k || 1) * 0.8, el: Math.min(24, f.el + 4) })]) { const c = { ...q, way: q.way.map((w, j) => (hit.has(j) ? { ...w, f: g(F0[j]) } : w)) }; const m = count(c); if (!best || m < best.m) best = { q: c, m }; }
         q = best.q; left = best.m;
       }
-      if (left && q.pan) { const c = { ...q, pan: null }; const m = count(c); if (m < left) { q = c; left = m; } }
+      // (the look at the one she sings for: at the first pause where the lens stands well for it: not at their feet, not over their head)
+      const panOk = (pan) => { const c = { ...q, pan }; for (let u = 0.3; u <= 0.71; u += 0.1) { const t = lerp(pan.t0, pan.t1, u); const f = shotAt(c, t, aspect, {}); lensOf(f, at, t, aspect, P, ground); if (bad(P.pos, P.target, { ...f, on: 'guest' })) return false; } return true; };
+      q.pan = at.guest ? (s.pans || []).find(panOk) || null : null;
       if (log) log(`take: ${left} of ${n + 1} still tight`); return q;
     }
     let best = null;

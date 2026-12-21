@@ -44,7 +44,7 @@ Một màn = đoạn × kiểu quay × chỗ × giờ × màu × đồ mặc × 
 - 6 kiểu quay: `one_take` (một cú máy không cắt), `beat_cut`, `intimate`, `circling`, `secret` (nhìn lén qua lá), `poem` (toàn cảnh).
 - 8 mở màn: `hand_light eyes_open spin_on back_turn butterfly feet_beat silhouette lantern`.
 - Chỗ hát: `porch meadow sunflowers campfire lawn grove jetty hill greens window` (`window` khi mưa hay tuyết).
-- Thêm một kiểu, mở màn, màu hay chỗ = thêm một dòng trong file đó. Chỗ mới: thêm cả các bụi cỏ quanh nó vào `stage/data/song-tufts.json` (để ống kính không chui vào cỏ).
+- Thêm một kiểu, mở màn, màu hay chỗ = thêm một dòng trong file đó. Chỗ mới: chạy thêm `node scripts/song/tufts.mjs` (đọc các bụi cỏ quanh chỗ đó, để ống kính không chui vào cỏ).
 
 ## Một màn diễn ra thế nào
 khách xin → (chưa nói về gì: Nana hỏi một lần, chờ tối đa 60 s) → viết bài ở bàn, bảng góc trái đếm ngược → đi tới chỗ hát, khách và chó mèo tới → lời mở đầu → hát → cảm ơn → quay lại việc đang làm.

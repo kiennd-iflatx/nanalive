@@ -291,8 +291,14 @@ def pick_parts(phrases, downs, beats, emean, vmean, dur, given, lo=45.0, hi=60.0
         out = {n: [s, min(dur, s + L)] for n, s in zip(('v1', 'v2', 'chorus'), st)}
     else:
         over = lambda a, b: max(0, min(a[1], b[1]) - max(a[0], b[0])) / min(a[1] - a[0], b[1] - b[0])
-        c = max(cand, key=lambda x: 1.6 * x[2] + 0.5 * x[3] + 0.25 * x[4]); taken = [c]
-        for _ in range(2): taken.append(max(cand, key=lambda x: 0.7 * x[3] + 0.4 * x[4] + 0.3 * x[2] - 2.2 * sum(over(x, t) for t in taken) - 0.002 * x[0]))
+        c = max(cand, key=lambda x: 1.6 * x[2] + 0.5 * x[3] + 0.25 * x[4])
+        # (the two verses chosen together: the first good one alone may leave no room for the other)
+        worth = lambda x: 0.7 * x[3] + 0.4 * x[4] + 0.3 * x[2] - 3.2 * over(x, c); C = sorted(cand, key=worth, reverse=True); C = C[:60] + C[60::max(1, len(C) // 160)]
+        W = [worth(x) for x in C]; taken = [c, C[0], C[0]]; best = -1e9
+        for i in range(len(C)):
+            for j in range(i + 1, len(C)):
+                q = W[i] + W[j] - 3.2 * over(C[i], C[j])
+                if q > best: best = q; taken = [c, C[i], C[j]]
         v = sorted(taken[1:], key=lambda x: x[0]); out = {'v1': v[0][:2], 'v2': v[1][:2], 'chorus': c[:2]}
     for n, r in given.items():
         if n in out and isinstance(r, list) and len(r) == 2 and r[1] > r[0]: out[n] = r
