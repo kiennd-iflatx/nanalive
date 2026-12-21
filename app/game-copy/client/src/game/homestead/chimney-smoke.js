@@ -30,7 +30,8 @@ void main() {
   gl_FragColor = vec4(uTone, vA * smoothstep(1.0, 0.45, d));
 }`;
 
-export function chimneySmoke(parent, at) {
+/** o (nana-live: the small steam over a pot): r0, r1 the puff's radius at the start and what it gains, rise, life (s), drift (the wind's), a (alpha), side (its spread). */
+export function chimneySmoke(parent, at, { r0 = 0.4, r1 = 1.5, rise = RISE, life = LIFE, drift = 1, a = 0.62, side = 1 } = {}) {
   const geo = new THREE.PlaneGeometry(2, 2, 1, 1), alpha = new Float32Array(PUFFS);
   geo.setAttribute('aA', new THREE.InstancedBufferAttribute(alpha, 1));
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTone: { value: new THREE.Color(0xeeeae2) } }, transparent: true, depthWrite: false });
@@ -44,11 +45,11 @@ export function chimneySmoke(parent, at) {
       const t = now / 1000, wind = 0.35 + 0.5 * (Ambience.wind || 0), dim = 1 - 0.45 * (Ambience.night || 0);
       mat.uniforms.uTone.value.copy(day).lerp(night, Ambience.night || 0);
       for (let i = 0; i < PUFFS; i++) {
-        const k = ((t / LIFE) + i / PUFFS) % 1, h = hash(i + Math.floor(t / LIFE + i / PUFFS) * 7);
-        const r = 0.4 + k * 1.5 + h * 0.12; // swells as it climbs
-        p.set(at.x + k * k * 1.5 * wind + Math.sin(k * 5 + i * 2) * 0.1 * k, at.y + k * RISE, at.z + (h - 0.5) * 0.25);
+        const k = ((t / life) + i / PUFFS) % 1, h = hash(i + Math.floor(t / life + i / PUFFS) * 7);
+        const r = r0 + k * r1 + h * 0.3 * r0; // swells as it climbs
+        p.set(at.x + k * k * 1.5 * wind * drift + Math.sin(k * 5 + i * 2) * 0.1 * k * side, at.y + k * rise, at.z + (h - 0.5) * 0.25 * side);
         s.set(r, r, r); m4.compose(p, q, s); mesh.setMatrixAt(i, m4);
-        alpha[i] = 0.62 * dim * Math.min(1, k * 7) * (1 - k) * (1 - k * 0.3);
+        alpha[i] = a * dim * Math.min(1, k * 7) * (1 - k) * (1 - k * 0.3);
       }
       mesh.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.aA.needsUpdate = true;
     },

@@ -251,6 +251,9 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   // the chimney's smoke: the game cabin's (chimney-smoke.js), over the new house's chimney; the stage's box puffs are off
   const hs = stage.data.house, nKids = stage.home.root.children.length, smoke = hs.chimney ? chimneySmoke(stage.home.root, { x: hs.chimney[0], y: hs.ridge + 1.1, z: hs.chimney[1] }) : null;
   const smokeMesh = smoke ? stage.home.root.children[nKids] : null; let smokeUntil = 0; // (smokes only while she cooks / bakes: the steam state, 8 s after it)
+  // the steam over the pot in the kitchen: the same soft round puffs, small (owner 21/12: it was square blocks); the stage's own group still says when
+  const pot = sscene.getObjectByName('steam'); if (pot) for (const b of pot.children) b.visible = false;
+  const potKids = pot ? pot.parent.children.length : 0; const potSteam = pot ? chimneySmoke(pot.parent, { x: pot.position.x, y: pot.position.y - 0.02, z: pot.position.z }, { r0: 0.05, r1: 0.13, rise: 0.62, life: 3.2, drift: 0, a: 0.5, side: 0.4 }) : null; const potMesh = pot ? pot.parent.children[potKids] : null; // (beside the old group, not in it: its blocks are moved every frame)
   sscene.traverse((o) => { if (/^(firefly|butterfly|smoke)$/.test(o.name)) stageSmall.push(o); });
   let release = null;
   const hold = (h) => { if (fixedHour == null) return; if (release) release(); release = holdLook('nana-test', dayTOfHour(h)); };
@@ -369,6 +372,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     // has its own soft fill on her)
     if (!lantern) lantern = engine.scene.children.find((o) => o.isPointLight && o.distance === 8 && o.color.getHex() === 0xffd9a0) || null;
     if (lantern) lantern.intensity = 0;
+    if (potSteam) { if (pot.visible) potSteam.update(now); else potMesh.visible = false; }
     if (smoke) { if (stage.states?.steam) smokeUntil = now + 8000; if (now < smokeUntil) smoke.update(now); else if (smokeMesh) smokeMesh.visible = false; }
     rainFall(dt);
     stage.tintPuddles(engine.scene.background);
