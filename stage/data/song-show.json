@@ -32,14 +32,14 @@
   ],
   "places": [
     { "id": "porch", "en": "before the porch", "vi": "trước hiên nhà", "x": 2.5, "z": 6.0, "front": 0, "crowd": 12 },
-    { "id": "meadow", "en": "in the meadow", "vi": "trên đồng cỏ", "x": -6.2, "z": -33, "front": 1.0, "crowd": 12 },
+    { "id": "meadow", "en": "in the meadow", "vi": "trên đồng cỏ", "x": -6.2, "z": -33, "front": 1.0, "crowd": 18 },
     { "id": "sunflowers", "en": "by the sunflowers", "vi": "bên vườn hướng dương", "x": -21, "z": 8.5, "front": 2.64, "crowd": 9 },
     { "id": "campfire", "en": "by the campfire", "vi": "bên bếp lửa", "x": 14.8, "z": 5.4, "front": -1.9, "crowd": 9, "looks": ["dusk", "moon"] },
-    { "id": "lawn", "en": "on the east lawn", "vi": "bãi cỏ phía đông", "x": 21.2, "z": 7.5, "front": -1.6, "crowd": 14 },
+    { "id": "lawn", "en": "on the east lawn", "vi": "bãi cỏ phía đông", "x": 21.2, "z": 7.5, "front": -1.6, "crowd": 18 },
     { "id": "grove", "en": "in the quiet corner by the hill", "vi": "góc yên bên đồi", "x": 34.2, "z": -23.5, "front": -0.7, "crowd": 10 },
     { "id": "jetty", "en": "on the jetty", "vi": "trên cầu ao", "x": 28.8, "z": 32.7, "front": 0.3, "crowd": 6, "looks": ["sunset", "dusk", "moon"] },
     { "id": "hill", "en": "up at the tree house", "vi": "trên đồi nhà cây", "x": 33.2, "z": 0.2, "front": -1.2, "crowd": 4, "looks": ["sunset", "dusk", "moon"] },
-    { "id": "greens", "en": "on the green by the playground", "vi": "bãi cỏ sân chơi", "x": -3.8, "z": 27.5, "front": 1.57, "crowd": 14 },
+    { "id": "greens", "en": "on the green by the playground", "vi": "bãi cỏ sân chơi", "x": -3.8, "z": 27.5, "front": 1.57, "crowd": 18 },
     { "id": "window", "en": "by the window, inside", "vi": "trong nhà, bên cửa sổ", "x": 3.5, "z": -1.7, "front": 3.3, "crowd": 3, "indoor": true, "rain": true }
   ],
   "outfits": [

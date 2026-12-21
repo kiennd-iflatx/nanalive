@@ -136,7 +136,7 @@
     "actSecDefault": 8,
     "musicMinGapMin": 8,
     "noteMaxChars": 120,
-    "cmdTimeoutSec": {
+    "cmdTimeoutSec": { "song": 125,
       "say": 8,
       "face": 5,
       "activity": 5,

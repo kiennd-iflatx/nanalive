@@ -23,6 +23,8 @@ export function serve(dist, songs, port) {
     const [base, rel] = p.startsWith('/songs/') ? [songs, p.slice(7)] : [dist, p === '/' ? 'index.html' : p.slice(1)];
     const f = path.normalize(path.join(base, rel));
     if (!f.startsWith(path.normalize(base)) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
+    const size = fs.statSync(f).size; const rg = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || ''); // (a song is started in its middle: the sound asks for a part)
+    if (rg) { const from = Number(rg[1]); const to = rg[2] ? Math.min(size - 1, Number(rg[2])) : size - 1; r.writeHead(206, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'content-range': `bytes ${from}-${to}/${size}`, 'accept-ranges': 'bytes', 'content-length': to - from + 1 }); fs.createReadStream(f, { start: from, end: to }).pipe(r); return; }
     r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'content-length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
   });
   return new Promise((ok, no) => { s.on('error', no); s.listen(port, '127.0.0.1', () => ok(s)); });
