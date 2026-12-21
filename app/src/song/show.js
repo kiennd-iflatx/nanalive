@@ -26,7 +26,7 @@ import { createSongFx, KIND } from './fx.js';
 import { createSongUi } from './ui.js';
 import { createAudience } from './audience.js';
 
-export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 60, volume: 1, stickSec: 7, bigSec: 4.6 };
+export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 35, volume: 1, stickSec: 7, bigSec: 4.6 };
 const SPARK = { heart: 'heart', clap: 'clap', fire: 'flame', tear: 'tear' };
 const WARM = new Color(1, 0.93, 0.84); const HOT = new Color(1, 0.45, 0.15); const DEW = new Color(0.55, 0.8, 1); const V2 = new Vector3(); const UP = new Vector3(); const Q2 = new Quaternion(); const D = Math.PI / 180; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 

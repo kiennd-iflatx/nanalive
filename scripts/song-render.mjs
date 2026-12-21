@@ -27,6 +27,7 @@ export async function render(o, { base, cdp = 24922, songs, log = console.log })
     if (o.verbose || o.plan) log(JSON.stringify(P));
     const from = Number(o.from) || 0; const card = o.card ? -3.6 : 0; const start = P.t0 + from + card; const sec = Math.min(Number(o.sec) || 999, P.t1 - start + (o.bow ? 4 : 0)); const n = Math.floor(sec * fps); const T = 'window.__nana.song.state().t';
     while ((await page.ev(T)) < start - ms / 1000) await page.ev(`__clock.step(${ms})`);
+    { const t = await page.ev(T); if (t < start) await page.ev(`__clock.step(${(start - t) * 1000})`); } // (the first picture is the song at `start` exactly, as the sound is)
     if (o.strip) {
       const k = Number(o.strip); const dir = fs.mkdtempSync(path.join(o.tmp || path.dirname(path.resolve(o.out || 'x')), 'strip-')); const pic = o.at ? String(o.at).split(',').map(Number) : Array.from({ length: k }, (_, i) => ((i + 0.5) * sec) / k); let t = 0; let i = 0;
       for (const p of pic) { while (t < p) { await page.ev(`__clock.step(${ms})`); t += ms / 1000; } fs.writeFileSync(path.join(dir, `${String(i++).padStart(3, '0')}.jpg`), await page.shot('jpeg', 88)); }
@@ -36,7 +37,7 @@ export async function render(o, { base, cdp = 24922, songs, log = console.log })
     const out = path.resolve(o.out || `${slug}-${P.show.part}-${P.show.style}-${W}x${H}.mp4`); const sp = JSON.parse(fs.readFileSync(path.join(songs, slug, 'score.json'), 'utf8')).parts[P.show.part];
     const ff = spawn(ffmpegBin(), ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-ss', String(Math.max(0, start)), '-t', String(sec), '-i', path.join(songs, slug, 'song.m4a'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(o.crf || 18), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-vf', 'scale=in_range=full:out_range=tv', '-af', `afade=t=in:d=${sp.fadeIn},afade=t=out:st=${Math.max(0, sec - sp.fadeOut)}:d=${sp.fadeOut}`, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now(); let lastT = start; let drift = 0;
-    for (let i = 0; i < n; i += 1) { await page.ev(`__clock.step(${ms})`); const b = await page.shot('jpeg', 95); if (!ff.stdin.write(b)) await new Promise((r) => { ff.stdin.once('drain', r); }); if (i % 150 === 0) { lastT = await page.ev(T); drift = Math.max(drift, Math.abs(lastT - (start + (i + 1) / fps))); if (o.verbose) log(`${i}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`); } }
+    for (let i = 0; i < n; i += 1) { if (i) await page.ev(`__clock.step(${ms})`); const b = await page.shot('jpeg', 95); if (!ff.stdin.write(b)) await new Promise((r) => { ff.stdin.once('drain', r); }); if (i % 150 === 0) { lastT = await page.ev(T); drift = Math.max(drift, Math.abs(lastT - (start + i / fps))); if (o.verbose) log(`${i}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`); } }
     ff.stdin.end(); await new Promise((ok, no) => { ff.on('close', (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())); });
     return { out, plan: P, frames: n, drift: Math.round(drift * 1000) / 1000, sec: (Date.now() - t0) / 1000 };
   } finally { await page.close(); }

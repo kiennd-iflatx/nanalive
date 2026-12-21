@@ -100,6 +100,39 @@ def beats_of(mono, M, f):
     return bpm, b, b[phase::4], env
 
 
+LEAD = 0.065  # s: the mouth starts to open this long before the voice (as singers do; the eye forgives early, never late)
+
+
+def fine_voice(y, f0=250, f1=3400):
+    """The voice band of the centre at 3 ms (short windows): where a phrase really begins and ends."""
+    m = y.mean(0) if y.ndim > 1 else y; s = (y[0] - y[1]) / 2 if y.ndim > 1 else 0 * m
+    g = lambda x: np.abs(librosa.stft(x, n_fft=512, hop_length=64, win_length=384)); F = librosa.fft_frequencies(sr=SR, n_fft=512); b = (F > f0) & (F < f1)
+    e = gaussian_filter1d(np.sqrt((np.clip(g(m)[b] - 1.2 * g(s)[b], 0, None) ** 2).sum(0)), 2.0)
+    return e, np.arange(len(e)) * 64 / SR
+
+
+def refine(phrases, e, t):
+    """Each phrase's ends moved to where the voice crosses 20 % of the way up (the start) and down (the end), looked for within 0.45 s."""
+    out = []
+    for i, (a, b) in enumerate(phrases):
+        lo_a = max(a - 0.45, phrases[i - 1][1] + 0.02 if i else 0); w = np.where((t > lo_a) & (t < a + 0.45))[0]
+        if len(w) > 20 and (i == 0 or a - phrases[i - 1][1] > 0.12):
+            base = np.percentile(e[w[: max(8, len(w) // 3)]], 40); top = e[w].max()
+            if top > 1.7 * base:
+                j = w[np.argmax(e[w])]; thr = base + 0.2 * (top - base)
+                while j > w[0] and e[j] > thr: j -= 1
+                a = float(t[j])
+        hi_b = min(b + 0.4, phrases[i + 1][0] - 0.02 if i + 1 < len(phrases) else t[-1]); w = np.where((t > max(a + 0.3, b - 0.4)) & (t < hi_b))[0]
+        if len(w) > 20:
+            base = np.percentile(e[w[-max(8, len(w) // 4):]], 40); top = np.percentile(e[w], 92)
+            if top > 1.7 * base:
+                j = w[-1]; thr = base + 0.25 * (top - base)
+                while j > w[0] and e[j] < thr: j -= 1
+                b = float(t[j])
+        out.append([a, max(b, a + 0.3)])
+    return out
+
+
 def score(path, lyrics=None, parts=None, model=None):
     y, _ = librosa.load(path, sr=SR, mono=False)
     mono = y.mean(0) if y.ndim > 1 else y
@@ -136,7 +169,7 @@ def score(path, lyrics=None, parts=None, model=None):
     for p in phrases:
         if merged and (p[1] - p[0] < 1.0 or merged[-1][1] - merged[-1][0] < 1.0) and p[0] - merged[-1][1] < 0.6 and p[1] - merged[-1][0] < 9: merged[-1][1] = p[1]
         else: merged.append(p[:])
-    phrases = [p for p in merged if p[1] - p[0] > 0.6]
+    phrases = refine([p for p in merged if p[1] - p[0] > 0.6], *fine_voice(y))
     breaths = [r3(max(0, p[0] - 0.35)) for i, p in enumerate(phrases) if i == 0 or p[0] - phrases[i - 1][1] > 0.12 or p[1] - p[0] > 2]
 
     # ---- the mouth: 25 a second. Opening = the voice's loudness against its own local level, shut at the syllables' onsets
@@ -154,10 +187,15 @@ def score(path, lyrics=None, parts=None, model=None):
         k = von[min(len(von) - 1, int(s * SR / HOP))]
         if k < 0.75 or s - last < 0.32: continue
         last = s; o *= 1 - min(0.6, 0.55 * k) * np.exp(-((mt - (s - 0.03)) / 0.045) ** 2)
-    g = np.interp(mt, T, gaussian_filter1d(voiced.astype(float), 1.5)); o *= np.clip(g * 1.6 - 0.3, 0, 1)
-    m = np.zeros(N)  # attack fast, release a little slower
-    for i in range(1, N): m[i] = m[i - 1] + (o[i] - m[i - 1]) * (0.75 if o[i] > m[i - 1] else 0.55)
-    m[m < 0.05] = 0
+    # the phrases carry it: shut outside them; it opens LEAD before the voice and is well open as the voice is there; it closes with the end of the note
+    env_, talk = np.zeros(N), np.zeros(N)
+    for i, (pa, pb) in enumerate(phrases):
+        sm = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1)); first = i == 0 or pa - phrases[i - 1][1] > 0.1
+        up = sm((mt - (pa - LEAD - 0.02)) / 0.15) if first else (mt >= pa).astype(float); down = 1 - sm((mt - (pb - 0.0)) / 0.14)
+        env_ = np.maximum(env_, up * down); w = (mt > pa - 0.1) & (mt < pa + 0.4)
+        if first and w.any(): talk = np.maximum(talk, np.clip(max(0.42, o[w].max() * 0.8), 0, 1) * up * (1 - sm((mt - pa - 0.18) / 0.25)))
+    o = np.maximum(o, talk) * env_
+    m = gaussian_filter1d(o, 0.65); m *= (env_ > 0.02); m[m < 0.05] = 0  # (smoothed to both sides alike: no delay)
     # the vowel, roughly: where the voice's middle band sits (o: dark, e: a high second formant, a: open)
     P = V ** 2; bd = lambda a, b: gaussian_filter1d(P[(f >= a) & (f < b)].sum(0), 3)
     lo, md, hi = bd(250, 650), bd(650, 1300), bd(1700, 3000)
