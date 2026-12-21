@@ -21,6 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvFile, profileName, PUSH_KEYS } from '../brain/src/config.js';
 import { buildPushJobs, nextTwitchWait } from './twitch.js';
+import { Push } from './push.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -134,6 +135,18 @@ function pushLoops() {
   for (const job of buildPushJobs({ rtspUrl: `rtsp://127.0.0.1:${cfg.ports.rtsp}/${cfg.path}`, twitchUrl: cfg.twitch, kickUrl: cfg.kick, fps: cfg.fps })) socialLoop(job);
 }
 
+// ── the push to YouTube in x11 mode (stream/push.js): its own ffmpeg, the finished path sent on as it is, opened again by itself ──
+let youtube = null;
+function youtubePush() {
+  if (cfg.mode === 'whip' || !cfg.rtmp) return;
+  const e = { ...env }; for (const k of ['RESIDENT_BRIDGE_KEY', 'CLAUDE_API_KEY', 'YT_API_KEY', ...PUSH_KEYS]) delete e[k];
+  youtube = new Push({ name: 'YouTube', ffmpeg: cfg.ffmpeg, srcUrl: `rtmp://127.0.0.1:${cfg.ports.rtmp}/${cfg.path}`, url: cfg.rtmp, env: e, kids, log, ready: async () => (await pathState()).ready });
+  const file = path.join(ROOT, 'logs', 'youtube-push.json'); // (read by the brain's /health)
+  const note = () => { try { fs.writeFileSync(file, JSON.stringify({ at: Date.now(), ...youtube.status() })); } catch { /* the next one */ } };
+  setInterval(note, 5000).unref(); youtube.run().catch((err) => log(`YouTube: the push loop ended: ${hideKey(err.message)}`));
+}
+const hideKey = (l) => redact(String(l).split(cfg.rtmp).join('<hidden>'));
+
 // ── the stand-by slate ───────────────────────────────────────────
 // While the camera is down (Chrome/ffmpeg restarting, ~30 s) a still picture (stream/slate.png, drawn by stream/make-slate.py) + silence
 // is pushed to the same MediaMTX path `nana` (and to the RTMP address when set), so viewers see the slate, not "stream not found".
@@ -145,7 +158,7 @@ const slates = new Map(); // 'mtx' | 'yt' -> child
 function slateOn() {
   if (stopping || !fs.existsSync(SLATE)) return;
   const targets = { mtx: `rtmp://127.0.0.1:${cfg.ports.rtmp}/${cfg.path}` };
-  if (cfg.rtmp) targets.yt = cfg.rtmp;
+  if (cfg.rtmp && cfg.mode === 'whip') targets.yt = cfg.rtmp; // (x11: the YouTube push reads this path, so it carries the slate too)
   for (const [name, url] of Object.entries(targets)) {
     if (slates.has(name)) continue;
     const [w, h] = cfg.size;
@@ -333,16 +346,14 @@ async function runX11(login) {
       '-c:v', 'h264_nvenc', '-preset', cfg.preset, '-tune', 'hq', '-rc', 'cbr', '-b:v', `${k}k`, '-maxrate', `${k}k`, '-bufsize', `${2 * k}k`, '-g', String(cfg.fps * 2), '-bf', '2', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
       '-c:a:0', 'aac', '-b:a:0', '160k', '-c:a:1', 'libopus', '-b:a:1', '128k', '-ar', '48000', '-ac', '2', '-flags', '+global_header', '-flvflags', 'no_duration_filesize');
     const outs = [`[f=flv:select=\\'v:0,a:0\\']rtmp://127.0.0.1:${cfg.ports.rtmp}/${cfg.path}`, `[f=rtsp:rtsp_transport=tcp:select=\\'v:0,a:1\\']rtsp://127.0.0.1:${cfg.ports.rtsp}/${cfg.path}-web`];
-    if (cfg.rtmp) outs.push(`[f=flv:onfail=ignore:select=\\'v:0,a:0\\']${cfg.rtmp}`);
     a.push('-f', 'tee', outs.join('|'));
-    slateOff('yt'); // one connection per YouTube key: the slate's push stops, then the camera's ffmpeg connects (MediaMTX: it just replaces the slate)
     const ff = spawnKid('ffmpeg', cfg.ffmpeg, a, { env: xenv, stdio: ['ignore', 'pipe', 'pipe'] });
     let st = {}; let buf = '';
     ff.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); const m = /^(\w+)=(.*)$/.exec(l); if (m) st[m[1]] = m[2].trim(); } });
     let errs = ''; ff.stderr.on('data', (d) => { for (const l of String(d).split('\n')) if (l.trim()) { errs = redact(l).slice(0, 200); log(`ffmpeg: ${errs}`); } });
     for (let i = 0; i < 40 && !(Number(st.frame) > 0) && !dead; i++) await sleep(250);
     slateOff(); // the camera's frames are on the path: the slate is done
-    log(cfg.rtmp ? 'ffmpeg started (NVENC): MediaMTX + the RTMP address' : 'ffmpeg started (NVENC): MediaMTX only (no NANA_RTMP_URL)');
+    log(`ffmpeg started (NVENC): MediaMTX (YouTube: ${youtube ? 'its own push' : 'off'})`);
 
     const t0 = Date.now(); let prev = { frame: 0, at: Date.now(), chrome: ticks(profile), ff: ticks(`-i\0${disp}\0`), enc: 0 }; let stuck = 0, dup0 = 0, bytes0 = (await pathState()).bytes;
     const hz = 100;
@@ -355,7 +366,7 @@ async function runX11(login) {
       const cpuC = ((c - prev.chrome) / hz / dt * 100).toFixed(0), cpuF = ((f - prev.ff) / hz / dt * 100).toFixed(0);
       const bytes1 = (await pathState()).bytes, kbit = Math.round((bytes1 - bytes0) * 8 / dt / 1000); bytes0 = bytes1;
       const enc = await run('nvidia-smi', ['--query-gpu=utilization.encoder,utilization.gpu', '--format=csv,noheader,nounits']);
-      log(`ffmpeg ${fps} fps (speed ${st.speed || '?'}, ${kbit} kbps out, dropped ${st.drop_frames || 0}, dup ${st.dup_frames || 0}) | NVENC/GPU % ${enc.replace(/\s/g, '')} | cpu % chrome ${cpuC} ffmpeg ${cpuF}`);
+      log(`ffmpeg ${fps} fps (speed ${st.speed || '?'}, ${kbit} kbps out, dropped ${st.drop_frames || 0}, dup ${st.dup_frames || 0}) | NVENC/GPU % ${enc.replace(/\s/g, '')} | cpu % chrome ${cpuC} ffmpeg ${cpuF}${youtube ? ` | YouTube ${youtube.up ? 'on' : 'NOT ON AIR'} (opened ${youtube.opens}x)` : ''}`);
       // a start-up clock race between the audio and the screen makes ffmpeg repeat frames (~28/s = a picture that moves 2 times a second): start over
       const dupNow = Number(st.dup_frames) || 0, dupRate = (dupNow - dup0) / dt; dup0 = dupNow;
       if (dupRate > 5) { log(`ffmpeg repeats ${dupRate.toFixed(0)} frames/s (clock race): restarting`); break; }
@@ -387,6 +398,7 @@ function stop() {
   if (stopping) return;
   stopping = true;
   log('stopping');
+  youtube?.stop();
   for (const k of kids) { try { k.kill('SIGTERM'); } catch { /* gone */ } }
   if (activeSink) spawnSync('pactl', ['unload-module', activeSink]);
   setTimeout(() => process.exit(0), 3500).unref();
@@ -397,5 +409,6 @@ startMediamtx();
 for (let i = 0; i < 50; i++) { try { await api('/v3/config/global/get'); break; } catch { await sleep(200); } }
 log(`mode ${cfg.mode}${PROFILE ? ` [profile ${PROFILE}: no platform push]` : ''}; media server up: WHEP http://<host>:${cfg.ports.whep}/${cfg.path}/whep  LL-HLS http://<host>:${cfg.ports.hls}/${cfg.path}/index.m3u8`);
 pushLoop();
+youtubePush();
 pushLoops();
 await cameraLoop();

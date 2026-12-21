@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { YouTubeChat, JsonObjectStream, msToPtMidnight, ptDay, hashUid } from '../src/youtube-chat.js';
+import { YouTubeChat, videoIdOf, JsonObjectStream, msToPtMidnight, ptDay, hashUid } from '../src/youtube-chat.js';
 import { makeSim } from '../src/scene/sim.js';
 import { testPageHandler } from '../src/server.js';
 
@@ -286,7 +286,7 @@ test('the pace (owner 21/12: "Hi" took 34 s): at once after a message, 3 s betwe
 
 test('the chat window (youtube.page): a line goes to her at once, the same line from the API is not said twice; while the window works the API only looks now and then; a line the window missed makes it start again; it fails: the API reads alone', async () => {
   let t = Date.UTC(2027, 0, 6, 9, 0); const got = []; const W = { up: true, onSince: 0, starts: 1, state: 'on', bad: [], ok() { return this.up; }, open() {}, close() {}, distrust(w) { this.bad.push(w); this.up = false; } };
-  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v', page: true } }, key: KEY, page: W, brain: { onEvent: (e) => got.push(e), now: () => t }, now: () => t, sleep: async (ms) => { t += ms; }, fetchImpl: async () => new Response('{"items":[]}') });
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v', page: true } }, key: KEY, page: W, brain: { onEvent: (e) => got.push(e), now: () => t }, now: () => t, sleep: async (ms) => { t += ms; }, fetchImpl: async () => new Response('{"items":[{"id":"v","liveStreamingDetails":{"activeLiveChatId":"c"}}]}') });
   r.running = true; r.videoId = 'v'; r.startedAt = t - 1000; W.onSince = t - 5000;
   const at = t - 900; const api = (id, ms, text) => ({ id, snippet: { type: 'textMessageEvent', publishedAt: new Date(ms).toISOString(), displayMessage: text }, authorDetails: { displayName: '@bin', channelId: 'UCbin' } });
   r.onPage({ id: 'x1', name: '@bin', text: 'hi Nana', usec: at * 1000 + 312, channelId: 'UCbin', owner: false, mod: false }); t += 1100; r.flush(false);
@@ -295,4 +295,72 @@ test('the chat window (youtube.page): a line goes to her at once, the same line 
   const a = t; await r.pace(10000); assert.ok((t - a) / 1000 >= 240); assert.equal(r.tier, 'page');
   W.up = true; r.onMessage(api('LCC.2', t - 60e3, 'did you see me?')); r.flush(true); assert.equal(got.length, 2, 'the API brings what the window missed'); assert.equal(W.bad.length, 1);
   const b = t; await r.pace(10000); assert.ok((t - b) / 1000 < 60, 'the API alone again'); assert.notEqual(r.tier, 'page');
+});
+
+// ---------- (owner 21/12) YouTube is the main live: a cut, a new session, the API away: never deaf ----------
+const A = 'aaaaaaaaaaA'; const B = 'bbbbbbbbbbB';
+/** a reader with a scripted world: V[id] = { chat, start, end } (none: private / deleted), up = the uploads list, net = false: the network is away */
+function world({ file = null, cfg = {} } = {}) {
+  const w = { t: Date.UTC(2027, 0, 6, 9, 0), V: { [A]: { chat: 'cA', start: '2027-01-06T01:00:00Z' } }, up: [], net: true, quota: false, got: [], logs: [], calls: 0 };
+  w.win = { up: true, opened: [], bad: [], starts: 0, state: 'on', id: null, ok() { return this.up && !!this.id; }, open(id) { this.id = id; this.opened.push(id); }, close() { this.id = null; }, distrust(x) { this.bad.push(x); } };
+  const fetchImpl = async (u) => {
+    w.calls += 1; if (!w.net) throw new TypeError('fetch failed'); u = new URL(u);
+    if (w.quota) return new Response(JSON.stringify({ error: { code: 403, message: 'quota', errors: [{ reason: 'quotaExceeded' }] } }), { status: 403 });
+    if (u.pathname.endsWith('/videos')) return Response.json({ items: u.searchParams.get('id').split(',').filter((id) => w.V[id]).map((id) => ({ id, liveStreamingDetails: { actualStartTime: w.V[id].start, ...(w.V[id].end ? { actualEndTime: w.V[id].end } : { activeLiveChatId: w.V[id].chat }) } })) });
+    if (u.pathname.endsWith('/playlistItems')) return Response.json({ items: w.up.map((id) => ({ contentDetails: { videoId: id } })) });
+    if (u.pathname.endsWith('/search')) return Response.json({ items: [] });
+    return new Response('[{"items":[]}]');
+  };
+  w.make = () => new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: A, channelId: CHANNEL, page: true, ...cfg } }, key: KEY, page: w.win, liveFile: file, brain: { onEvent: (e) => w.got.push(e), now: () => w.t }, now: () => w.t, sleep: async (ms) => { w.t += ms; await new Promise((r) => { setImmediate(r); }); }, fetchImpl, log: (x) => w.logs.push(x) });
+  /** run until cond or `sec` of the clock */
+  w.until = async (cond, sec) => { const end = w.t + sec * 1000; while (!cond() && w.t < end) await new Promise((r) => { setImmediate(r); }); return cond(); };
+  return w;
+}
+
+test('a new session: the live ends while its window is still open; the next one (public) is read within a minute and a half, and after a restart too', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yl-')), 'live.json'); const w = world({ file }); const r = w.make(); r.start();
+  assert.ok(await w.until(() => r.videoId === A, 60)); const t0 = w.t;
+  w.V[A].end = '2027-01-06T09:01:00Z'; w.V[B] = { chat: 'cB', start: '2027-01-06T09:02:00Z' }; w.up = [B, A];
+  assert.ok(await w.until(() => r.videoId === B, 300), w.logs.join('|')); assert.ok((w.t - t0) / 1000 <= 90, `${(w.t - t0) / 1000} s`);
+  assert.equal(r.liveChatId, 'cB'); assert.equal(w.win.id, B); await r.stop();
+  const again = w.make(); w.win.opened = []; again.start(); assert.equal(w.win.opened[0], B, 'the config still says A: the last one read wins'); await again.stop();
+  const other = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'cccccccccc1' } }, key: KEY, liveFile: file }); assert.equal(other.pinned, 'cccccccccc1', 'a new id in the config wins');
+});
+
+test('the old session hangs on YouTube without an end, the channel starts another: the newer one is read', async () => {
+  const w = world(); const r = w.make(); r.start(); await w.until(() => r.videoId === A, 60); await w.until(() => r.liveStart, 60);
+  w.V[B] = { chat: 'cB', start: '2027-01-06T09:02:00Z' }; w.up = [B, A];
+  assert.ok(await w.until(() => r.videoId === B, 400), w.logs.join('|')); await w.until(() => false, 600); assert.equal(r.videoId, B, 'and stays there'); await r.stop();
+});
+
+test('a planned live is not taken over the one on the air', async () => {
+  const w = world(); w.V[B] = { chat: 'cB' }; w.up = [B, A]; const r = w.make(); r.start(); await w.until(() => r.videoId, 60); await w.until(() => false, 900); assert.equal(r.videoId, A); await r.stop();
+});
+
+test('an unlisted new session: the owner gives the link (!!live), at once', async () => {
+  const w = world(); const r = w.make(); r.start(); await w.until(() => r.videoId === A, 60); w.V[A].end = 'x'; w.V[B] = { chat: 'cB', start: '2027-01-06T09:02:00Z' };
+  await w.until(() => !r.videoId, 120); await w.until(() => false, 120); assert.equal(r.videoId, null, 'on no list');
+  assert.equal(r.setLive('nonsense'), 'no video id in it'); assert.equal(r.setLive(`https://www.youtube.com/live/${B}?feature=share`), null); assert.equal(w.win.id, B);
+  assert.ok(await w.until(() => r.videoId === B, 30)); await r.stop();
+  for (const s of [`https://youtu.be/${B}`, `https://www.youtube.com/watch?v=${B}&t=3`, `https://studio.youtube.com/video/${B}/livestreaming`, B]) assert.equal(videoIdOf(s), B, s);
+});
+
+test('the API away or its quota used up at the start: the window is open all the same and she hears', async () => {
+  for (const bad of ['net', 'quota']) {
+    const w = world(); if (bad === 'net') w.net = false; else w.quota = true; const r = w.make(); r.start(); await w.until(() => false, 30);
+    assert.equal(w.win.id, A); assert.equal(r.health().connected, true);
+    r.onPage({ id: 'x', name: '@bin', text: 'hi Nana', usec: w.t * 1000, channelId: 'UCbin' }); w.t += 1100; r.flush(false); assert.equal(w.got.length, 1, bad); await r.stop();
+  }
+});
+
+test('the network was away: the window is opened afresh when it is back; one bad answer changes nothing', async () => {
+  const w = world(); const r = w.make(); r.start(); await w.until(() => r.videoId === A, 60);
+  w.net = false; await w.until(() => r.netFails >= 2, 400); assert.equal(r.videoId, A, 'still this live'); w.net = true; await w.until(() => w.win.bad.length, 200); assert.equal(w.win.bad.length, 1);
+  const v = w.V[A]; delete w.V[A]; await w.until(() => r.gone === 1, 120); w.V[A] = v; await w.until(() => r.gone === 0, 120); assert.equal(r.videoId, A); await r.stop();
+});
+
+test('no live for a whole day: the looking goes on (the units do not run out), and a day of reading stays far under the quota', async () => {
+  const w = world(); w.V[A].end = 'x'; const r = w.make(); r.start(); await w.until(() => false, 20 * 3600);
+  w.V[B] = { chat: 'cB', start: '2027-01-07T04:00:00Z' }; w.up = [B]; assert.ok(await w.until(() => r.videoId === B, 200), JSON.stringify(r.health())); await r.stop();
+  const w2 = world(); w2.t = Date.UTC(2027, 0, 6, 8, 1); const r2 = w2.make(); r2.start(); await w2.until(() => false, 23.8 * 3600); assert.ok(r2.q.used > 2000 && r2.q.used < 7000, `${r2.q.used} units`); await r2.stop();
 });

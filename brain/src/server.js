@@ -257,6 +257,8 @@ export function testPageHandler({ brain }) {
           if (!text) { res.writeHead(400); res.end(); return; }
           const sing = /^!!sing ([a-z0-9][a-z0-9-]{0,63})$/.exec(text); // (the owner's box on the TEST page: never a chat line, never on the live)
           if (sing && brain.cfg?.profile && brain.cfg.profile !== 'prod') { const err = brain.bt?.live?.show?.play(sing[1], brain.now()) ?? null; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: !err, err })); return; }
+          const live = /^!!live (\S{5,200})$/.exec(text); // (the owner's page: the link of a new YouTube session, for an unlisted one that no public list shows)
+          if (live) { const err = brain.youtube ? brain.youtube.setLive(live[1]) : 'no YouTube reader'; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: !err, err })); return; }
           const before = brain.feed.seq;
           brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, brain.now());
           const mine = brain.feed.items.find((x) => x.seq > before && x.kind === 'viewer' && x.text === text);
@@ -297,13 +299,16 @@ function startTestPage({ cfg, brain, log }) {
   return srv;
 }
 
+/** the YouTube push of the stream beside this brain (stream/push.js writes it every 5 s), null: none, or its note is old */
+function pushNote() { try { const n = JSON.parse(fs.readFileSync(new URL('../../logs/youtube-push.json', import.meta.url), 'utf8')); return Date.now() - n.at < 20e3 ? n : null; } catch { return null; } }
+
 export function startServer({ cfg, brain, log = () => {}, key = process.env.RESIDENT_BRIDGE_KEY, gameUrl = process.env.NANA_GAME_URL || cfg.game?.url }) {
   const musicDir = cfg.paths.music;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      res.end(JSON.stringify({ ok: true, link: !!brain.send, ...(brain.bt?.live?.show ? { show: brain.bt.live.show.health() } : {}), mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, visitors: brain.bt?.live?.visitorsOn() ? brain.bt.live.visitors.health() : { on: false }, plan: brain.bt?.director ? brain.bt.director.health() : null, i18n: brain.i18n ? brain.i18n.health() : null, intent: brain.bt?.intent ? brain.bt.intent.health() : { mode: 'off' }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
+      res.end(JSON.stringify({ ok: true, link: !!brain.send, ...(brain.bt?.live?.show ? { show: brain.bt.live.show.health() } : {}), mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? { ...brain.youtube.health(), push: pushNote() } : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, visitors: brain.bt?.live?.visitorsOn() ? brain.bt.live.visitors.health() : { on: false }, plan: brain.bt?.director ? brain.bt.director.health() : null, i18n: brain.i18n ? brain.i18n.health() : null, intent: brain.bt?.intent ? brain.bt.intent.health() : { mode: 'off' }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
       return;
     }
     if (url.pathname.startsWith('/music/') && (req.method === 'GET' || req.method === 'HEAD')) {

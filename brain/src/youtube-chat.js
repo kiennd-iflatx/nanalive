@@ -34,6 +34,9 @@ export const YT_DEFAULTS = {
   fastHours: null, fastGapSec: 3,
   // page: the chat window read as a viewer sees it (youtube-page.js), the API then only looks every backupSec and takes over when the window fails
   page: false, backupSec: 240,
+  // (owner 21/12: YouTube is the main live: a new session must never leave her deaf) statusSec: while the window is read, is the live still on (1 unit); newerSec:
+  // did the channel start another one (2 units); findFastSec for findFastMin minutes after a live ended, then findEverySec
+  statusSec: 45, newerSec: 180, findFastSec: 20, findFastMin: 10,
   hotMin: 5, watchedGapSec: 4, quietGapSec: 120, viewersSec: 75,
 };
 
@@ -43,6 +46,13 @@ const ptParts = (t) => Object.fromEntries(PT.formatToParts(new Date(t)).filter((
 export function ptDay(t) { const p = ptParts(t); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`; }
 /** ms from t to the next midnight Pacific (when the YouTube quota resets) */
 export function msToPtMidnight(t) { const p = ptParts(t); return 864e5 - (((p.hour * 60 + p.minute) * 60 + p.second) * 1000 + (t % 1000)); }
+
+/** the video id in a link or an id typed by the owner, or null */
+export function videoIdOf(s) {
+  const t = String(s || '').trim();
+  const m = /(?:youtu\.be\/|\/live\/|\/video\/|\/shorts\/|[?&]v=)([\w-]{11})(?![\w-])/.exec(t) || /^([\w-]{11})$/.exec(t);
+  return m ? m[1] : null;
+}
 
 /** A viewer's stable id from the author's channel id: short, not the channel id itself */
 export const hashUid = (id) => platformUid('yt', id);
@@ -78,7 +88,7 @@ const sleepReal = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 
 export class YouTubeChat {
   /** cfg: the brain's config (youtube, donate); brain: onEvent / now / feed; key: the API key (never logged) */
-  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal, quotaFile = null, page = null } = {}) {
+  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal, quotaFile = null, liveFile = null, page = null } = {}) {
     this.cfg = cfg; this.brain = brain; this.key = key || null;
     this.Y = { ...YT_DEFAULTS, ...(cfg.youtube || {}), costs: { ...YT_DEFAULTS.costs, ...(cfg.youtube?.costs || {}) } };
     this.fetch = fetchImpl; this.now = now; this.sleep = sleep;
@@ -90,6 +100,10 @@ export class YouTubeChat {
     this.day = null; this.q = { day: null, used: 0, chat: 0, find: 0, searches: 0 };
     // (what was used today outlives a restart: YouTube goes on counting)
     this.quotaFile = quotaFile; if (quotaFile) try { const q = JSON.parse(fs.readFileSync(quotaFile, 'utf8')); if (q.day === ptDay(this.now()) && Number.isFinite(q.used)) this.q = { ...this.q, ...q }; } catch { /* (none yet) */ }
+    // which live: the one read last (kept over a restart: the config's id may be an old session's), else the config's. A new id in the config wins.
+    this.liveFile = liveFile; this.pinned = this.Y.videoId || null;
+    if (liveFile) try { const v = JSON.parse(fs.readFileSync(liveFile, 'utf8')); if (v.cfg === (this.Y.videoId || null) && videoIdOf(v.videoId)) this.pinned = v.videoId; } catch { /* (none yet) */ }
+    this.lastStatusAt = -Infinity; this.lastNewerAt = -Infinity; this.gone = 0; this.netFails = 0; this.endedAt = null; this.liveStart = null;
     this.msgsToday = 0; this.donations = 0; this.dropped = 0; this.lastFindAt = -Infinity; this.lastSearchAt = -Infinity;
     this.minWaitMs = 0; this.startedAt = null; this.abort = null; this.loop = null;
     this.page = page; this.said = new Set(); this.lagMs = null; // (page: made at start(), or given by a test)
@@ -101,7 +115,7 @@ export class YouTubeChat {
 
   health() {
     this.quotaDay();
-    return { on: !!(this.Y.enabled && this.key), state: this.state, liveChatId: this.liveChatId || undefined, videoId: this.videoId || undefined, connected: this.connected,
+    return { on: !!(this.Y.enabled && this.key), state: this.state, liveChatId: this.liveChatId || undefined, videoId: this.videoId || undefined, connected: this.connected || !!this.page?.ok(),
       msgsToday: this.msgsToday, pace: this.tier || null, page: this.page ? { state: this.page.ok() ? 'on' : this.page.state, starts: this.page.starts } : null, lagMs: this.lagMs, from: this.from || null, viewers: this.viewers || 0, quotaUsedToday: this.q.used, quotaChat: this.q.chat, quotaFind: this.q.find, lastError: this.lastError };
   }
 
@@ -112,7 +126,8 @@ export class YouTubeChat {
     this.running = true; this.startedAt = this.now();
     if (this.Y.page && !this.page) this.page = new YouTubePage({ log: (s) => this.log(s), onMessage: (m) => this.onPage(m), pidFile: this.quotaFile ? path.join(path.dirname(this.quotaFile), 'youtube-page.pid') : null });
     if (this.page) { this.pageFlush = setInterval(() => this.flush(false), 300); this.pageFlush.unref?.(); }
-    this.log(`reading the live chat (${this.Y.videoId ? `video ${this.Y.videoId}` : `channel ${this.Y.channelId}`}, ${this.Y.mode})`);
+    this.log(`reading the live chat (${this.pinned ? `video ${this.pinned}` : `channel ${this.Y.channelId}`}, ${this.Y.mode})`);
+    if (this.pinned) this.page?.open(this.pinned); // (the window needs the id only: she hears even when the API is away or its quota is used up)
     this.loop = this.run().catch((e) => { this.lastError = e.message; this.log(`stopped: ${e.message}`); });
     return true;
   }
@@ -131,7 +146,9 @@ export class YouTubeChat {
     if (this.quotaFile) try { fs.writeFileSync(this.quotaFile, JSON.stringify(q)); } catch { /* (counted in memory only) */ }
   }
   chatBudget() { return Math.floor(this.Y.quotaPerDay * this.Y.chatShare); }
-  findBudget() { return this.Y.quotaPerDay - this.chatBudget(); }
+  /** no live is read: the chat uses nothing then, so the looking for it may take from the chat's share (6 of 10 at most: a live found late is still read) */
+  findBudget() { const own = this.Y.quotaPerDay - this.chatBudget(); return this.liveChatId ? own : Math.max(own, Math.floor(this.Y.quotaPerDay * 0.6) - this.q.chat); }
+  findGapMs() { return 1000 * (this.endedAt != null && this.now() - this.endedAt < this.Y.findFastMin * 60e3 ? Math.min(this.Y.findFastSec, this.Y.findEverySec) : this.Y.findEverySec); }
 
   // ---------------- the loop ----------------
 
@@ -146,12 +163,12 @@ export class YouTubeChat {
       if (this.pausedUntil > now) { this.state = 'paused'; this.connected = false; await this.wait(Math.min(this.pausedUntil - now, 60e3)); continue; }
       try {
         if (!this.liveChatId) {
-          if (now - this.lastFindAt < this.Y.findEverySec * 1000) { this.state = 'searching'; await this.wait(this.Y.findEverySec * 1000 - (now - this.lastFindAt)); continue; }
+          const gap = this.findGapMs();
+          if (now - this.lastFindAt < gap) { this.state = 'searching'; await this.wait(Math.min(gap - (now - this.lastFindAt), 5000)); continue; }
           this.state = 'searching';
           const found = await this.find();
           if (!found) continue;
-          this.liveChatId = found.liveChatId; this.videoId = found.videoId; this.pageToken = null;
-          this.log(`live found: video ${found.videoId}`); this.page?.open(found.videoId);
+          this.take(found);
         }
         const t0 = this.now();
         if (this.Y.mode === 'list') await this.readList(); else await this.readStream();
@@ -183,7 +200,46 @@ export class YouTubeChat {
     await this.wait(ms);
   }
 
-  endLive() { this.page?.close(); this.liveChatId = null; this.videoId = null; this.pageToken = null; this.connected = false; this.state = 'searching'; this.lastFindAt = this.now(); }
+  endLive() { this.page?.close(); this.liveChatId = null; this.videoId = null; this.pageToken = null; this.connected = false; this.state = 'searching'; this.viewers = 0; this.liveStart = null; this.endedAt = this.now(); this.lastFindAt = this.now(); }
+
+  /** this live from now on (kept on disk) */
+  take(found) {
+    this.liveChatId = found.liveChatId; this.videoId = found.videoId; this.pageToken = null; this.liveStart = found.start || null; this.endedAt = null; this.gone = 0; this.pin(found.videoId);
+    this.lastStatusAt = this.now(); this.lastNewerAt = this.now();
+    this.log(`live found: video ${found.videoId}`); this.page?.open(found.videoId);
+  }
+  pin(id) { this.pinned = id; if (this.liveFile) try { fs.writeFileSync(this.liveFile, JSON.stringify({ videoId: id, cfg: this.Y.videoId || null, at: this.now() })); } catch { /* (in memory only) */ } }
+
+  /** the owner's own word (his page: "!!live <link>"): an unlisted live is on no public list, the key alone cannot find it */
+  setLive(link) {
+    const id = videoIdOf(link); if (!id) return 'no video id in it'; if (!this.running) return 'the YouTube chat is off';
+    if (id === this.videoId) return null;
+    this.log(`the owner gave the live: video ${id}`); this.endLive(); this.pin(id); this.lastFindAt = -Infinity; this.pausedUntil = Math.min(this.pausedUntil, this.now()) || 0; this.page?.open(id); try { this.abort?.abort(); } catch { /* */ }
+    return null;
+  }
+
+  /** While the window is read (the API's own reading would tell by itself): is this live still on, did the channel start another one.
+   *  The window of an ended live stays open and silent: without this she is deaf until the next look of the API. -> false: not this live any more */
+  async checkLive() {
+    const now = this.now(); const id = this.videoId;
+    if (now - this.lastStatusAt >= this.Y.statusSec * 1000) {
+      this.lastStatusAt = now; let j = null;
+      try { j = await this.getJson('/youtube/v3/videos', { part: 'liveStreamingDetails', id }, this.Y.costs.videos, 'chat'); } catch (e) { if (e instanceof ApiError) { if (e.quota) throw e; } else this.netFails += 1; }
+      if (this.videoId !== id) return false; // (the owner gave another one meanwhile)
+      if (j) {
+        if (this.netFails >= 2) this.page?.distrust('the network was away'); // (its connection may be dead without a sign)
+        this.netFails = 0; const v = j.items?.[0]; const d = v?.liveStreamingDetails;
+        this.gone = v ? 0 : this.gone + 1; this.viewers = Number(d?.concurrentViewers) || 0; if (d?.actualStartTime) this.liveStart = Date.parse(d.actualStartTime) || this.liveStart;
+        if (d?.actualEndTime || this.gone >= 3) { this.log(d?.actualEndTime ? `the live ended at ${d.actualEndTime}: finding the next one` : 'the live cannot be seen any more (private or deleted): finding the next one'); this.endLive(); return false; }
+      }
+    }
+    if (this.Y.channelId && now - this.lastNewerAt >= this.Y.newerSec * 1000) {
+      this.lastNewerAt = now; let f = null; try { f = await this.fromUploads('chat'); } catch (e) { if (e instanceof ApiError && e.quota) throw e; }
+      if (this.videoId !== id) return false;
+      if (f && f.videoId !== id && f.start && this.liveStart && f.start > this.liveStart) { this.log(`the channel has a newer live: ${f.videoId}`); this.page?.close(); this.flush(true); this.take(f); return false; }
+    }
+    return true;
+  }
 
   /** space the reading calls so the day's chat budget lasts until midnight Pacific */
   async pace(callMs) {
@@ -191,7 +247,7 @@ export class YouTubeChat {
     const left = this.chatBudget() - this.quotaDay().chat;
     const msLeft = msToPtMidnight(this.now());
     if (left < cost) { this.state = 'budget'; this.connected = false; this.log('the day\'s chat budget is used: waiting for midnight Pacific'); await this.wait(msLeft + 1000); return; }
-    if (this.page?.ok()) { this.tier = 'page'; const end = this.now() + this.Y.backupSec * 1000; while (this.running && this.now() < end && this.page.ok()) await this.wait(1000); return; }
+    if (this.page?.ok()) { this.tier = 'page'; const end = this.now() + this.Y.backupSec * 1000; while (this.running && this.now() < end && this.page.ok()) { await this.wait(1000); if (!(await this.checkLive())) return; } return; }
     // fast while the budget stands above what a quiet rest of the day needs; else spread evenly over what is left
     const quiet = (msLeft / (this.Y.quietGapSec * 1000 + 10e3)) * cost;
     if (left - quiet <= cost) { this.tier = 'spread'; const ms = Math.max(this.minWaitMs, msLeft / Math.floor(left / cost) - callMs); if (ms > 0) await this.wait(ms); return; }
@@ -240,29 +296,38 @@ export class YouTubeChat {
 
   async getJson(path, params, cost, bucket) { const r = await this.get(path, params, cost, bucket); return r.json(); }
 
-  /** -> { liveChatId, videoId } or null */
+  /** the live among these videos: one on the air before one that is only planned, the newest first -> { liveChatId, videoId, start } or null */
+  async chatOf(ids, bucket = 'find') {
+    if (!ids.length) return null;
+    const j = await this.getJson('/youtube/v3/videos', { part: 'liveStreamingDetails', id: ids.join(','), maxResults: ids.length }, this.Y.costs.videos, bucket);
+    const live = (j.items || []).map((v) => ({ d: v.liveStreamingDetails || {}, id: v.id })).filter((v) => v.d.activeLiveChatId && !v.d.actualEndTime).map((v) => ({ liveChatId: v.d.activeLiveChatId, videoId: v.id, start: Date.parse(v.d.actualStartTime || '') || null }));
+    return live.sort((a, b) => (b.start || 0) - (a.start || 0))[0] || null;
+  }
+  /** the channel's uploads playlist (UC… -> UU…): a public live shows there */
+  async fromUploads(bucket) {
+    const p = await this.getJson('/youtube/v3/playlistItems', { part: 'contentDetails', playlistId: `UU${String(this.Y.channelId).slice(2)}`, maxResults: 5 }, this.Y.costs.playlistItems, bucket);
+    return this.chatOf((p.items || []).map((x) => x.contentDetails?.videoId).filter(Boolean), bucket);
+  }
+
+  /** -> { liveChatId, videoId, start } or null */
   async find() {
     const C = this.Y.costs; const now = this.now();
     this.lastFindAt = now;
     if (this.quotaDay().find + C.videos > this.findBudget()) { this.lastError = 'find budget used'; return null; }
-    const chatOf = async (ids) => {
-      if (!ids.length) return null;
-      const j = await this.getJson('/youtube/v3/videos', { part: 'liveStreamingDetails', id: ids.join(','), maxResults: ids.length }, C.videos, 'find');
-      for (const v of j.items || []) { const d = v.liveStreamingDetails || {}; if (d.activeLiveChatId && !d.actualEndTime) return { liveChatId: d.activeLiveChatId, videoId: v.id }; }
-      return null;
-    };
-    if (this.Y.videoId) return chatOf([this.Y.videoId]);
-    // the channel's uploads playlist (UC… -> UU…): a live broadcast shows there
-    const uploads = `UU${String(this.Y.channelId).slice(2)}`;
-    const p = await this.getJson('/youtube/v3/playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: 5 }, C.playlistItems, 'find');
-    const hit = await chatOf((p.items || []).map((x) => x.contentDetails?.videoId).filter(Boolean));
+    if (this.pinned) {
+      const hit = await this.chatOf([this.pinned]);
+      if (hit) return hit;
+      if (!this.Y.channelId) return null;
+    }
+    // (that one is over, or was never seen: the channel's own list, so a new session is found by itself)
+    const hit = await this.fromUploads('find');
     if (hit) return hit;
     // now and then: search.list eventType=live
     const q = this.quotaDay();
     if (now - this.lastSearchAt >= this.Y.searchEveryMin * 60e3 && q.searches < this.Y.searchPerDay && q.find + C.search <= this.findBudget()) {
       this.lastSearchAt = now; q.searches += 1;
       const s = await this.getJson('/youtube/v3/search', { part: 'id', channelId: this.Y.channelId, eventType: 'live', type: 'video', maxResults: 3 }, C.search, 'find');
-      return chatOf((s.items || []).map((x) => x.id?.videoId).filter(Boolean));
+      return this.chatOf((s.items || []).map((x) => x.id?.videoId).filter(Boolean));
     }
     return null;
   }

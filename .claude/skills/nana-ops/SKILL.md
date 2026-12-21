@@ -143,3 +143,7 @@ P=$(ss -ltnp | awk '/:3600 /' | grep -o 'pid=[0-9]*' | cut -d= -f2); kill $P
 ```
 Never print the env file. The game repo has its own rules (ZooOnline/CLAUDE.md): read them before editing there.
 After restarting 3600 the brain reconnects by itself; restart the stream so its Chrome reloads the camera page.
+
+## YouTube (the main live)
+`curl -s http://127.0.0.1:7788/health` → `youtube.push.up` (the picture goes out), `youtube.page.state` on, `youtube.videoId`. A new unlisted session: type `!!live <link>` in the
+chat box of :7790 (LIVE). A brain restart does not touch the picture; a `nana-stream` restart cuts YouTube for ~15 s (it ends a live after ~1 min without a picture). Details: docs/YOUTUBE-CHAT-NOP.md.

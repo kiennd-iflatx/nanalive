@@ -130,3 +130,14 @@ khoảng 10 s một lần, gần như liên tục.
 - `uid` mới được gửi kèm sự kiện. Trí nhớ theo người của brain vẫn theo tên hiển thị (đã tách hai người trùng tên bằng dấu
   ·xx). Muốn dùng `uid` sâu hơn thì là việc sau.
 - Super Chat vào `donate` còn phụ thuộc cờ tổng `donate.enabled` (đang tắt).
+
+
+## 21/12/2026 (evening): the main live must come back by itself
+- **Two readers.** `brain/src/youtube-page.js`: the public chat window in a small Chrome of its own (nobody signed in, Xvfb :97), ~1.5 s from typed to the brain. The
+  official API is the net: it looks every `backupSec`, brings what the window missed, reads alone when the window fails. `/health` youtube: `pace`, `page`, `lagMs`, `from`.
+- **A new session (new video id).** While the window is read, `checkLive()` asks every `statusSec` whether the live is still on and every `newerSec` whether the channel has a
+  newer one. A PUBLIC new live is found by itself (about a minute). An UNLISTED one is on no public list: on the owner's page (:7790, LIVE) type `!!live <link>`.
+  The live read last is kept in `brain/data/youtube-live.json` (a new `youtube.videoId` in the config wins over it).
+- **API away / quota used up:** the window is opened from the id alone, she still hears. The network was away: the window is opened afresh.
+- **The picture:** `stream/push.js`: YouTube has its own ffmpeg (`-c copy` of the finished path), opened again after 1, 2, 4, 8, 10, 10 … s; no byte for 10 s = killed and opened
+  again. Status: `logs/youtube-push.json`, `/health` youtube.push, and `YouTube on | NOT ON AIR` in stream.log.
