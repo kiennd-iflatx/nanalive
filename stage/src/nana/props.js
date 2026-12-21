@@ -42,7 +42,11 @@ export const PROPS = {
   book: { hooks: { corner: [0.27, 0.07, -0.02], page: [0.12, 0.07, 0.12], spine: [-0.27, 0.04, 0.18] }, rot: FRONT, at: [0, -0.24, 0.14], boxes: [[0.54, 0.08, 0.4, 'blue', 0, 0, 0.18], [0.5, 0.06, 0.37, 'paper', 0, 0.045, 0.18], [0.02, 0.07, 0.38, 'ink', 0, 0.05, 0.18]] },
   // (owner 21/12: the pen poked straight ahead) `upright`: whatever the hand's turn, the nib points down at the paper, 10 degrees off
   // the plumb line (model.js upright); it stands at the front of her fist, half over it
-  diary_pen: { rot: FRONT, upright: 78, at: [0, -0.29, 0.04], boxes: [[0.05, 0.05, 0.4, 'ink', 0, 0, -0.13], [0.054, 0.054, 0.04, 'yellow', 0, 0, 0.0], [0.04, 0.04, 0.07, 'metal', 0, 0, 0.1]] },
+  // the open notebook under the nib where she writes with no paper of a desk before her (the porch chair, the table, standing): not in a
+  // hand, model.js pad() lays it there
+  notebook: { rot: DOWN, at: [0, 0, 0], boxes: [[1.16, 0.05, 0.76, 'red', 0, 0, 0], [0.53, 0.05, 0.68, 'paper', -0.275, 0.045, 0], [0.53, 0.05, 0.68, 'paper', 0.275, 0.045, 0], [0.03, 0.03, 0.7, 'cream', 0, 0.05, 0],
+    ...[-0.22, -0.11, 0, 0.11, 0.22].map((z) => [0.4, 0.006, 0.02, 'metal', 0.275, 0.073, z]), ...[-0.22, -0.11].map((z) => [0.4, 0.006, 0.02, 'ink', -0.275, 0.073, z])] },
+  diary_pen: { rot: FRONT, upright: 78, at: [0, -0.28, 0.04], boxes: [[0.05, 0.05, 0.4, 'ink', 0, 0, -0.13], [0.054, 0.054, 0.04, 'yellow', 0, 0, 0.0], [0.04, 0.04, 0.07, 'metal', 0, 0, 0.1]] },
   needle: { scale: 1.5, rot: FRONT, at: GRIP, boxes: [[0.015, 0.015, 0.16, 'metal', 0, 0, 0.08], [0.012, 0.012, 0.4, 'red', 0.04, 0, 0.2, [0, 0.3, 0]]] },
   knitting: { scale: 1.5, hooks: { needle: [0.1, 0, 0.3] }, rot: FRONT, at: [0, -0.22, 0.12], boxes: [[0.02, 0.02, 0.5, 'woodDark', -0.1, 0, 0.2, [0, 0.4, 0]], [0.02, 0.02, 0.5, 'woodDark', 0.1, 0, 0.2, [0, -0.4, 0]], [0.36, 0.16, 0.06, 'yarn', 0, -0.12, 0.2], [0.18, 0.18, 0.18, 'yarn', 0.3, -0.3, 0.1]] },
   basket: { hooks: { handle: [0, 0.06, 0] }, rot: DOWN, at: [0, -0.16, 0.05], boxes: [[0.05, 0.36, 0.05, 'strawDark', 0, -0.12, -0.2], [0.05, 0.36, 0.05, 'strawDark', 0, -0.12, 0.2], [0.05, 0.05, 0.44, 'strawDark', 0, 0.06, 0],

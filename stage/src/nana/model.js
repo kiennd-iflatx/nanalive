@@ -246,6 +246,16 @@ export class PropRig {
     }
   }
 
+  /** The open notebook under the pen's nib, steady while the hand moves over it (body: her object). on: she writes and no paper lies there. */
+  pad(body, on, dt) {
+    let m = this.padMesh; const pen = this.cache.get('diary_pen:Right');
+    if (!m) { if (!on || !pen) return; m = this.padMesh = new THREE.Mesh(bake(PROPS.notebook.boxes, PROP_COLOURS), this.mat); m.name = 'nana:prop:notebook'; m.castShadow = true; m.visible = false; body.add(m); }
+    if (!on || !pen) { m.visible = false; return; }
+    pen.updateWorldMatrix(true, false); pen.localToWorld(_p.set(0, 0, 0.135 * SCALE)); body.worldToLocal(_p); _p.x += 0.1; _p.y -= 0.03;
+    if (!m.visible) { m.visible = true; m.position.copy(_p); } else m.position.lerp(_p, 1 - Math.exp(-dt * 0.8));
+    m.scale.setScalar(Math.max(0.001, this.shown.Right.name === 'diary_pen' ? this.shown.Right.s : 0));
+  }
+
   // each frame: the shrinking and growing; -> { hand: 0..1 } how far each changing hand is through its change
   update(dt) {
     let out = NOTHING; // (most frames: no hand changes, nothing made)

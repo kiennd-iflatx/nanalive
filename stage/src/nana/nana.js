@@ -72,7 +72,7 @@ function carryLayer(held) {
 const HAT_GRIP = new THREE.Vector3(0, -0.16, 0.06).multiplyScalar(SCALE);
 const _hm = new THREE.Matrix4(); const _hm2 = new THREE.Matrix4(); const _hq = new THREE.Quaternion(); const _hq2 = new THREE.Quaternion(); const _hq3 = new THREE.Quaternion();
 const NONE = Object.freeze({}); const HANDS = ['Right', 'Left']; // (an empty add / no hand changing: shared, nothing made per frame)
-const _lk = new THREE.Vector3(); const _lh = new THREE.Vector3(); const _want = { Right: null, Left: null };
+const _pad = new THREE.Vector3(); const _lk = new THREE.Vector3(); const _lh = new THREE.Vector3(); const _want = { Right: null, Left: null };
 const _hv = new THREE.Vector3(); const _hv2 = new THREE.Vector3(); const _hv3 = new THREE.Vector3(); const _hv4 = new THREE.Vector3();
 const _hs1 = new THREE.Vector3(1, 1, 1); const _hs2 = new THREE.Vector3();
 // one Z of the zZ (the big one of the face's pair), its middle at 0 (drawing units)
@@ -683,6 +683,7 @@ export class Nana {
     this.lockFeet(dt);
     this.ik.update(dt);
     this.model.props.upright(this.object3d);
+    this.stepPad(dt);
     this.stepHat(dt);
     this.syncAuto();
     // blink: every 2-5 s, 0.12 s
@@ -704,6 +705,12 @@ export class Nana {
         face.refresh();
       }
     }
+  }
+
+  // (owner 21/12: "thêm sổ khi viết cho thật") a notebook under her pen where no paper of a desk lies before her
+  stepPad(dt) {
+    const w = !this.walk && this.model.props.held.Right === 'diary_pen' && /write/.test(this.motion || '');
+    this.model.props.pad(this.object3d, w && !(this.ik.resolve('paper', _pad) && Math.hypot(_pad.x - this.position.x, _pad.z - this.position.z) < 0.9), dt);
   }
 
   // Asleep (stage-night): the zZ rise beside her head (one every 1.4 s, each up 0.3 m over 4.2 s, growing then
