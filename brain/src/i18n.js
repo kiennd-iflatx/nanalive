@@ -124,7 +124,7 @@ export const translator = () => (shared ||= new Translator());
 const built = new Map();
 export function pairEn(vi, enText) {
   const k = String(vi ?? '').trim(); const v = String(enText ?? '').trim();
-  if (k && v && !(k !== v && looksVi(v))) { built.delete(k); built.set(k, v); if (built.size > 1500) built.delete(built.keys().next().value); }
+  if (k && v && !(k !== v && looksVi(v, [], { sentence: true }))) { built.delete(k); built.set(k, v); if (built.size > 1500) built.delete(built.keys().next().value); }
   return vi;
 }
 /** a built pair (or its first letter in the other case: a job title inside a sentence) */
