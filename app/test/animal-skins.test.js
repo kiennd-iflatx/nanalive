@@ -46,12 +46,12 @@ const POSES = {
 
 test('the cat, the dog and a hen are one draw call each, every box where the model itself would have it', () => {
   const zoo = seeded(zooOf), plainZoo = seeded(zooOf);
-  const look = seeded(() => gameLooks(zoo));
+  const look = seeded(() => gameLooks(zoo, { look: 'old' }));
   // (the same models as the game makes them, box by box: the sums below are against these)
   const models = [], get = Registry.animals.get; let plain;
   try {
     Registry.animals.get = function (id) { const d = get.call(Registry.animals, id); return d && { ...d, model: (s) => { const m = d.model(s); m.g.traverse((o) => { if (o.isMesh) o.userData.noRigid = o.name = 'plain'; }); models.push(m); return m; } }; };
-    plain = seeded(() => gameLooks(plainZoo));
+    plain = seeded(() => gameLooks(plainZoo, { look: 'old' }));
   } finally { Registry.animals.get = get; }
   for (const kind of ['cat', 'dog', 'hen']) {
     const a = zoo.list.find((x) => x.kind === kind), b = plainZoo.list.find((x) => x.kind === kind);
@@ -66,7 +66,7 @@ test('the cat, the dog and a hen are one draw call each, every box where the mod
 });
 
 test('a part hidden is not drawn; the whole animal hidden: nothing', () => {
-  const zoo = seeded(zooOf); seeded(() => gameLooks(zoo)); const dog = zoo.dog; const all = corners(dog.object3d).length;
+  const zoo = seeded(zooOf); seeded(() => gameLooks(zoo, { look: 'old' })); const dog = zoo.dog; const all = corners(dog.object3d).length;
   let leg = null; dog.rig.traverse((o) => { if (o.isSkinnedMesh) leg = o.skeleton.bones.at(-1); }); leg.visible = false;
   assert.ok(corners(dog.object3d).length < all); dog.object3d.visible = false; assert.equal(corners(dog.object3d).length, 0);
 });

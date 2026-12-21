@@ -23,6 +23,9 @@ export function createPetShow({ stage, scene, Sound = null, cut = () => {}, seen
     onSound: (name, info) => { const s = brawlSound(name); if (!s || !Sound) return; if (info && Number.isFinite(info.x)) Sound.at(s, info.x, info.z); else Sound.play(s); },
   });
   Sound?.define?.('dog_pant', (d) => { const { noise } = Sound.voice; noise(d, { dur: 0.12, vol: 0.05, type: 'bandpass', freq: 1300, q: 1.2 }); noise(d, { at: 0.17, dur: 0.1, vol: 0.04, type: 'bandpass', freq: 1000, q: 1.2 }); });
+  // the pug's sneeze (stage home/pets/bits.js: one of its little comedies): a breath in, a wet puff
+  Sound?.define?.('pug_sneeze', (d) => { const { noise } = Sound.voice; noise(d, { dur: 0.1, vol: 0.09, type: 'bandpass', freq: 2600, q: 0.8 }); noise(d, { at: 0.05, dur: 0.16, vol: 0.05, type: 'lowpass', freq: 900, q: 0.7 }); });
+  Z.onSay = (kind, what, at) => { if (what === 'sneeze') Sound?.at?.('pug_sneeze', at.x, at.z); };
   const cat = { g: Z.cat.object3d }; const dog = { g: Z.dog.object3d };
   let cloud = null; let barkFor = null; let cutFor = null; let pinUntil = -1; let hidT = 0; let lastAt = null; let cut2For = null; let t = 0; let pantAt = 0; let until = -1;
   function update(dt) {
