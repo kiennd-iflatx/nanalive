@@ -290,6 +290,10 @@ export class Loop extends Node {
     const k = tree.owner.job && lay.realClock?.() ? num(lay.S.loopScale, 1) : 1; // (interaction-first: a job's loop on the 24-hour live day: bt.loopScale)
     const night = tree.owner.job && lay.realClock?.() && (() => { const h = lay.hour(); return h >= 1 && h < 5.5; })() ? num(lay.S.nightLoopScale, 1) : 1; // (lively-1: the slow small hours: longer jobs, fewer repeats)
     const st = tree.getState(this) || { until: now + k * night * num(tree.owner.job?.loopX, 1) * (num(this.args.minMin, 5) + (num(this.args.maxMin, 5) - num(this.args.minMin, 5)) * lay.rand()) * 60e3, child: false };
+    const job = tree.owner.job;
+    if (job && job === lay.job && job.until !== st.until) { // (owner 21/12: the job's end is on the real clock and on disk: a restart goes on to the same end)
+      if (job.again) st.until = job.until; else { job.until = st.until; lay.keepJob(job); }
+    }
     tree.owner.loopUntil = st.until;
     for (let guard = 0; guard < 50; guard += 1) {
       if (!st.child && (now >= st.until || lay.wrapUp(tree.owner))) { tree.owner.loopUntil = null; lay.prefetchNext(); return S; }

@@ -43,6 +43,9 @@ import { Intent } from './intent/index.js';
 const RUNNING = 'running';
 const SUCCESS = 'success';
 const FAILURE = 'failure';
+const JOB_MS = 10 * 60e3;           // a job's time on disk until its loop sets the real one
+const JOB_LEFT_MIN_MS = 45e3;       // less than this left after a restart: it is over
+const NIGHT_JOB = /^(wake|wake-night|bedtime|sleep)$/; // (by the clock alone: a restart at night finds them again)
 
 export const BT_DEFAULTS = {
   enabled: true,
@@ -227,6 +230,7 @@ export class BtLayer {
     this.lastAct = null;
     // jobs and decisions
     this.job = null;
+    this.jobSeen = false; // the job kept on disk was looked at (jobAgain)
     this.decision = { pending: null, ready: null };
     this.answering = null;
     this.history = new BtHistory(cfg.paths.data);
@@ -1191,6 +1195,7 @@ export class BtLayer {
     this.quickBack(now);
     this.seasonTalk();
     this.syncWorld();
+    if (!this.jobSeen) this.jobAgain(now); // (once, after a restart: the job she was in)
     if (!this.job && !this.decision.ready && !this.decision.pending) this.requestDecision(now);
     this.root.tick();
   }
@@ -1285,6 +1290,7 @@ export class BtLayer {
     this.worldJob(j, 'end', why);
     this.talk.jobEnd(j, why);
     this.job = null;
+    delete this.b.memory.meta.btJob;
     this.curAct = null;
     this.history.add({ at: j.startedAt, end: now, day: dayStamp(j.startedAt), gameDay: j.gameDay, id: j.id, tree: j.tree, title: j.title, topic: j.topic || null, requestedBy: j.requestedBy || null, project: j.projectDone || null, result: why, source: j.source });
     if (j.tree === 'music') this.lastMusicJobAt = now;
@@ -1293,6 +1299,38 @@ export class BtLayer {
     this.b.memory.save();
     this.log(`end "${j.title}" (${why}, ${Math.round((now - j.startedAt) / 6e4)} min)`);
     if (!this.decision.pending && !this.decision.ready) this.requestDecision(now);
+  }
+
+  // ---------- a job has its time on the real clock; a restart does not start it over (owner 21/12) ----------
+
+  /** The job on disk: what it is, since when, until when (its loop's end; before the loop: JOB_MS after its start). Her own jobs only:
+   *  a viewer's wish, an incident, a live job and the night's own jobs are not kept (they have their own moments). */
+  keepJob(j = this.job) {
+    if (!j) return;
+    const e = this.entry(j);
+    if (!e || e.live || e.urgent || j.source === 'live' || NIGHT_JOB.test(j.tree)) { delete this.b.memory.meta.btJob; return; }
+    this.b.memory.meta.btJob = { id: j.id, tree: j.tree, title: j.title, titleEn: j.titleEn || null, topic: j.topic || null, source: j.source, fallback: !!j.fallback, gameDay: j.gameDay, startedAt: j.startedAt, until: j.until || j.startedAt + JOB_MS, project: j.project || null };
+    this.b.memory.save();
+  }
+
+  /** The first step of a new brain: her job of before goes on for the minutes it has left; its time is over (or its hours): it is written down as done, so she does not choose it again at once. */
+  jobAgain(now) {
+    this.jobSeen = true;
+    const k = this.b.memory.meta.btJob;
+    if (!k || typeof k !== 'object') return;
+    delete this.b.memory.meta.btJob;
+    const e = this.jobs.find((x) => x.id === k.id);
+    if (!Number.isFinite(k.startedAt) || !Number.isFinite(k.until) || k.startedAt > now) { this.b.memory.save(); return; }
+    const left = k.until - now;
+    const h = this.hour(); const due = this.anchorDue(h, this.lateH());
+    if (e && left > JOB_LEFT_MIN_MS && !this.job && !this.decision.ready && !this.queue.length && !this.bedTime() && (!due || due.id === e.id) && (!Array.isArray(e.hours) || inHours(h, [e.hours[0], e.endAt ?? e.hours[1]]))) {
+      this.decision.ready = { entry: e, topic: k.topic, title: k.title, titleEn: k.titleEn, open: null, close: null, why: 'restart', source: k.source, fallback: k.fallback, project: k.project, again: { startedAt: k.startedAt, until: k.until } };
+      this.log(`restart: "${k.title}" goes on, ${Math.round(left / 6e4 * 10) / 10} min left`);
+      return;
+    }
+    this.history.add({ at: k.startedAt, end: Math.max(k.startedAt, Math.min(now, k.until)), day: dayStamp(k.startedAt), gameDay: k.gameDay, id: k.id, tree: k.tree, title: k.title, topic: k.topic, requestedBy: null, project: null, result: 'restart', source: k.source });
+    this.b.memory.save();
+    this.log(`restart: "${k.title}" is over (${left > JOB_LEFT_MIN_MS ? 'something else is due' : 'its time is up'}), next`);
   }
 
   // The decision node: a decision that is in starts the job (success); else one is asked for (failure meanwhile).
@@ -1551,8 +1589,10 @@ export class BtLayer {
     const job = { id: d.requestedBy ? `request-${e.tree}` : e.id, tree: e.tree, variant: e.variant || null, gameDay: this.gameDay, phase: phaseOf(this.hour()), fallback: !!d.fallback, title, titleEn, topic: d.topic || null, outdoor: !!e.outdoor, requestedBy: d.requestedBy || null, startedAt: now, source: d.source, wrap: false, rainHandled: !!e.rainGear, rainGear: !!e.rainGear, loopX: e.loopX || 1 };
     if (e.urgent) { job.rainHandled = true; if (this.urgent === e.id) this.urgent = null; } // it is the answer to the rain
     if (d.project && !job.requestedBy) { job.project = d.project; if (d.project.topic) job.topic = d.project.topic; }
+    if (d.again) { job.startedAt = d.again.startedAt; job.until = d.again.until; job.again = true; } // (after a restart: the same end)
     job.inst = this.instance(e.tree, { job });
     this.job = job;
+    this.keepJob(job);
     this.worldJob(job, 'start');
     this.talk.jobStart(job); // (interact: a dish she knows or a project's day on the board)
     if (d.open) this.ownLine(d.open, d.openEn);
