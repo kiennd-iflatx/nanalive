@@ -54,6 +54,15 @@ Never `pm2 save` while the dev stack is up (a reboot would bring it back). Deplo
 :7790 TEST → `npm run dev:down` → deploy the live once (`npm run build --prefix app && pm2 restart nana-app`, `pm2 restart nana-brain` /
 `nana-stream` as needed).
 
+## Two folders (since 21/12): LIVE = `main`, TEST = `dev`
+- LIVE runs from `/home/kiennd/Xhouse_proj/nana-live-main` (a git worktree on `main`; pm2 `nana-app`, `nana-brain`, `nana-stream`; its own
+  `app/dist`, `logs/`, `brain/data` = Nana's real memory). Never edit code there. `.env` there is a link to this folder's.
+- This folder is `dev`: work and the TEST stack (`npm run dev:up`). NEVER `pm2 start ecosystem.config.cjs` here: it would start the live on dev
+  code with an old memory (`brain/data` here is only the copy of 21/12 13:50).
+- Deploy, only after the owner says so and `main` has the code: in nana-live-main `git pull --ff-only`; new songs: copy them (music/ is not all in
+  git); `cd app && npx vite build`; `pm2 restart nana-brain nana-app nana-stream` (each only if its part changed); look at the picture, the
+  water, `/health` plan. Roll back: `git checkout --detach <old sha>`, build, restart. `pm2 save` only while the dev stack is down.
+
 ## Ports (LAN-visible ones are the only ones the owner should know)
 | Port | What | Scope |
 |---|---|---|
