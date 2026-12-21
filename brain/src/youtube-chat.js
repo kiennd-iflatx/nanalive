@@ -179,7 +179,8 @@ export class YouTubeChat {
     const quiet = (msLeft / (this.Y.quietGapSec * 1000 + 10e3)) * cost;
     if (left - quiet <= cost) { this.tier = 'spread'; const ms = Math.max(this.minWaitMs, msLeft / Math.floor(left / cost) - callMs); if (ms > 0) await this.wait(ms); return; }
     if (this.now() - (this.lastMsgAt ?? -Infinity) < this.Y.hotMin * 60e3) { this.tier = 'hot'; if (this.minWaitMs > 0) await this.wait(this.minWaitMs); return; }
-    const end = this.now() + this.Y.quietGapSec * 1000;
+    // (an empty room, or viewers YouTube does not count: never slower than an even spread of what is left, never past quietGapSec)
+    const end = this.now() + Math.min(this.Y.quietGapSec * 1000, Math.max(0, msLeft / Math.floor(left / cost) - callMs));
     for (;;) {
       await this.countViewers();
       if (this.viewers > 0) { this.tier = 'watched'; await this.wait(Math.max(this.minWaitMs, this.Y.watchedGapSec * 1000)); return; }

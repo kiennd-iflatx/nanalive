@@ -149,8 +149,8 @@ test('a cut connection: the next call resumes with the last nextPageToken: no du
   const streams = S.reqs.filter((x) => x.path === '/youtube/v3/liveChat/messages/stream').length;
   const videos = S.reqs.filter((x) => x.path === '/youtube/v3/videos').length;
   const h = R.r.health();
-  assert.equal(h.quotaUsedToday, streams * 5 + videos, JSON.stringify(h));
-  assert.equal(h.quotaChat, streams * 5); assert.equal(h.quotaFind, videos);
+  // (reading without a gap: at stop() one call may be paid for that the server never saw)
+  const cut = h.quotaChat - streams * 5; assert.ok(cut === 0 || cut === 5, JSON.stringify(h)); assert.equal(h.quotaFind, videos); assert.equal(h.quotaUsedToday, h.quotaChat + h.quotaFind);
   assert.equal(h.msgsToday, 14);
   assert.ok(!S.reqs.some((x) => x.url.includes(KEY)), 'the key is never in a URL');
 });
@@ -269,9 +269,9 @@ test('the pace (owner 21/12: "Hi" took 34 s): at once after a message, a short g
   let t = Date.UTC(2027, 0, 6, 11, 0); let watching = 0; let counts = 0; // (20 h to midnight Pacific)
   const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v' } }, key: KEY, now: () => t, sleep: async (ms) => { t += ms; }, fetchImpl: async () => { counts += 1; return new Response(JSON.stringify({ items: [{ liveStreamingDetails: watching ? { concurrentViewers: String(watching) } : {} }] })); } });
   r.running = true; r.videoId = 'v'; const gap = async () => { const a = t; await r.pace(10000); return (t - a) / 1000; };
-  assert.equal(await gap(), 120); assert.equal(r.tier, 'quiet');
+  let q = await gap(); assert.ok(q > 20 && q < 45, `${q}`); assert.equal(r.tier, 'quiet');
   t += 80e3; watching = 2; assert.equal(await gap(), 4); assert.equal(r.tier, 'watched');
   r.lastMsgAt = t; assert.equal(await gap(), 0); assert.equal(r.tier, 'hot'); t += 6 * 60e3; assert.equal(await gap(), 4);
-  watching = 0; t += 80e3; const a = t; setTimeout(() => {}, 0); assert.equal(await gap(), 120); assert.ok(t - a <= 121e3 && counts < 8);
+  watching = 0; t += 80e3; q = await gap(); assert.ok(q > 20 && q < 45 && counts < 8, `${q} ${counts}`); r.quotaDay().chat = 5000; q = await gap(); assert.ok(q > 60 && q <= 120, `${q}`);
   r.lastMsgAt = t; r.quotaDay().chat = r.chatBudget() - 1000; assert.ok(await gap() > 60); assert.equal(r.tier, 'spread');
 });
