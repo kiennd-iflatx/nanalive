@@ -24,6 +24,9 @@ const POP_OUT = 240; // ms
 const tagPx = a => (a === app.player || a.title ? 46 : 26); // a name tag's height over the point where its bottom stands: two lines with a title, else one
 const SIZE = () => (typeof window !== 'undefined' && window.__feelSize) || (viewport.w < 700 ? 72 : 84); // css px: big enough to read at game size (a person is ~100 px tall)
 
+// (nana-live: the live page grows a sticker with its head in close-ups: window.__feelScale(agent) → a factor)
+const sizeOf = a => { const k = typeof window !== 'undefined' && window.__feelScale ? window.__feelScale(a) : 1; return Math.round(SIZE() * k / 4) * 4; };
+
 let layer = null, stop = null, atlasReady = false;
 const live = new Map();         // agent → { el, t0, dur, out, slot }
 const free = [];
@@ -81,12 +84,14 @@ function place(a, size, out) {
 
 const _p = { x: 0, y: 0 };
 function update(dt, now) {
-  const size = SIZE(), placed = [];
+  const placed = [];
   const list = [...live.entries()].sort((a, b) => a[1].t0 - b[1].t0);
   for (const [a, e] of list) {
     const age = now - e.t0;
     if (age > e.dur + POP_OUT || !a.g || !a.g.parent) { drop(a, e); continue; }
     if (age > e.dur && !e.out) { e.out = true; e.el.classList.add('out'); }
+    const size = sizeOf(a);
+    if (e.size !== size) { e.size = size; e.el.firstChild.style.setProperty('--size', size + 'px'); }
     const at = place(a, size, _p);
     if (!at) { e.el.hidden = true; continue; }
     e.el.hidden = false;
@@ -125,7 +130,7 @@ export function feel(agent, name, ms = 2200) {
   el.className = 'feel in';
   const i = el.firstChild;
   i.style.setProperty('--col', slot.col); i.style.setProperty('--row', slot.row);
-  i.style.setProperty('--size', SIZE() + 'px');
+  e.size = sizeOf(agent); i.style.setProperty('--size', e.size + 'px');
   el.hidden = true;                      // shown by the first update, in place
   if (!stop) stop = onFrame('feelings', update);
   return true;
