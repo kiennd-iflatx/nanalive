@@ -10,7 +10,7 @@
 // Extra (named in the NOP): nana.setLook(name), nana.setHat(on), nana.object3d, nana.actor (act-map.js: brain acts).
 import * as THREE from 'three';
 import { buildModel, bake } from './model.js';
-import { Animator, headSpan } from './animator.js';
+import { Animator, headSpan, lastOn } from './animator.js';
 import { CLIPS } from './clips.js';
 import { faceName, FACES, ZZ, NOTE } from './faces.js';
 import { propName } from './props.js';
@@ -28,13 +28,16 @@ const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 const GAIT_RATE = [0.45, 1.35];
 const WALK_ACC = 1.1; const WALK_DEC = 0.9; const STOP_AT = 0.06;
 const NEAR_SWITCH = 0.9; const TURN_W = 2.6; const TURN_ACC = 7; const BIG_TURN = 1.0; const GLIDE = 0.25; // (BIG_TURN, follow-up 20/12: from 1.6 rad: a right-angle start walked an arc into the counter)
+const SPARSE = 0.055; // s: a longer step than any frame of the page (main-v2.js: at most 0.05)
 const WALKING = /^(ual_)?(walk|jog|turn|crouch_walk)/;
 const D2R = Math.PI / 180; const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _ea = new THREE.Euler(); const _eb = new THREE.Euler();
 const _fl = new THREE.Vector3(); const _fr = new THREE.Vector3(); const _ft = new THREE.Vector3();
 // the middle of a foot (ankle and toe), world
 function footPoint(model, side, out) {
-  model.bones[`${side}Foot`].getWorldPosition(out);
-  return out.add(model.bones[`${side}ToeBase`].getWorldPosition(_ft)).multiplyScalar(0.5);
+  const toe = side === 'Left' ? model.bones.LeftToeBase : model.bones.RightToeBase;
+  toe.getWorldPosition(_ft); // (works out its whole chain, the ankle with it)
+  if (out === _ft) return out; // (stepWalk's last step asks with this same vector: it has always got the toe, and her stops are tuned to it)
+  return out.setFromMatrixPosition(toe.parent.matrixWorld).add(_ft).multiplyScalar(0.5);
 }
 // Which foot stands on the ground, frame by frame: the lower one, but a foot still swinging forward (against her body)
 // does not take over until it is down on the ground or starts to go back (heel strike); -> the shift that keeps the
@@ -67,6 +70,8 @@ function carryLayer(held) {
 // the hat in a hand (stage-night): its rim at the fist (the hand's frame, metres)
 const HAT_GRIP = new THREE.Vector3(0, -0.16, 0.06).multiplyScalar(SCALE);
 const _hm = new THREE.Matrix4(); const _hm2 = new THREE.Matrix4(); const _hq = new THREE.Quaternion(); const _hq2 = new THREE.Quaternion(); const _hq3 = new THREE.Quaternion();
+const NONE = Object.freeze({}); const HANDS = ['Right', 'Left']; // (an empty add / no hand changing: shared, nothing made per frame)
+const _lk = new THREE.Vector3(); const _lh = new THREE.Vector3(); const _want = { Right: null, Left: null };
 const _hv = new THREE.Vector3(); const _hv2 = new THREE.Vector3(); const _hv3 = new THREE.Vector3(); const _hv4 = new THREE.Vector3();
 const _hs1 = new THREE.Vector3(1, 1, 1); const _hs2 = new THREE.Vector3();
 // one Z of the zZ (the big one of the face's pair), its middle at 0 (drawing units)
@@ -194,7 +199,7 @@ export class Nana {
   face(expr) { this.explicitFace = expr ? faceName(expr) : null; this.model.face.set(this.faceNow()); }
   faceNow() {
     if (this.explicitFace) return this.explicitFace;
-    const c = this.anim.base.filter((a) => a.to > 0).at(-1)?.clip;
+    const c = lastOn(this.anim.base)?.clip;
     return (c && c.face && FACES[c.face]) ? c.face : 'neutral';
   }
 
@@ -348,14 +353,14 @@ export class Nana {
   // what the playing motion shows by itself: its thing in hand, its face (unless set by hand)
   syncAuto() {
     if (!this.model) return;
-    const top = this.anim.base.filter((a) => a.to > 0).at(-1);
-    const lay = this.anim.layers.filter((a) => a.to > 0).at(-1);
-    const want = { Right: null, Left: null };
-    for (const a of [top, lay]) {
-      const p = a?.clip.prop;
+    const top = lastOn(this.anim.base);
+    const lay = lastOn(this.anim.layers);
+    const want = _want; want.Right = want.Left = null;
+    for (let i = 0; i < 2; i += 1) {
+      const a = i ? lay : top; const p = a?.clip.prop;
       if (p && !(a.clip.dropsProp != null && a.t >= a.clip.dropsProp)) want[p.hand || 'Right'] = p.name;
     }
-    for (const hand of ['Right', 'Left']) {
+    for (const hand of HANDS) {
       const e = this.explicitProps[hand];
       this.model.props.hold(e !== undefined ? e : want[hand], hand);
     }
@@ -411,7 +416,7 @@ export class Nana {
   // itself from when she gets there: standing in front of it her body is ahead of it by hipShift (forward), seated
   // hipShift is ~0, up again ahead again; a walk folds the shift into her place. On the bed the same.
   lockSeat() {
-    const k = this.anim.base.reduce((s, a) => s + (SEAT_MOVES.test(a.clip.name) ? a.w : 0), 0);
+    let k = 0; for (const a of this.anim.base) if (a.clip._seatMove ??= SEAT_MOVES.test(a.clip.name)) k += a.w;
     const hips = this.model.bones.Hips;
     if (k > 0.02 && !this.walk) {
       hips.position.add(this.hipShift);
@@ -625,11 +630,14 @@ export class Nana {
   // motions' weight). The foot on the ground: the lower one; it changes when the other comes down.
   lockFeet(dt) {
     // (turning on the spot: no lock, the turn steps round her middle; the walk's own steps carry her)
-    const k = this.anim.base.reduce((s, a) => s + (WALKING.test(a.clip.name) && a.clip.name !== 'turn' ? a.w : 0), 0);
+    let k = 0; if (this.walk) for (const a of this.anim.base) if (a.clip._walkStep ??= WALKING.test(a.clip.name) && a.clip.name !== 'turn') k += a.w;
     if (!this.walk || k < 0.02) { this.plant = null; return; }
-    this.object3d.updateMatrixWorld(true);
     if (!this.plant) this.plant = new Planter();
     const d = this.plant.step(footPoint(this.model, 'Left', _fl), footPoint(this.model, 'Right', _fr), this.position, this.heading, dt, this.walk.phase === 'face');
+    if (dt > SPARSE && this.walk.phase === 'go') { // (a small visitor posed a few times a second: a step is only a few poses, and the frame the feet change over gives no way: it goes at its walk's own speed, the foot taken up again from there)
+      d.x = Math.sin(this.heading) * this.walk.v * dt; d.z = Math.cos(this.heading) * this.walk.v * dt;
+      const F = this.plant.foot === 'Left' ? _fl : _fr; this.plant.at.x = F.x + d.x; this.plant.at.z = F.z + d.z;
+    }
     this.position.x += d.x; this.position.z += d.z; // (also while the steps fade in and out: the foot down stays down)
   }
 
@@ -645,10 +653,11 @@ export class Nana {
     // a thing in hand changes: the old one goes into her hand, the new one comes out of it, and the hand dips toward
     // her side meanwhile (as if putting one away and taking the other)
     const ch = this.model.props.update(dt);
-    const dip = {};
-    for (const [hand, p] of Object.entries(ch)) {
+    let dip = NONE;
+    for (const hand of HANDS) {
+      const p = ch[hand]; if (p === undefined) continue;
       const b = p < 1 ? Math.sin(Math.PI * p) : 0;
-      if (b > 0.001) { dip[`${hand}Arm`] = new THREE.Quaternion().setFromEuler(_ea.set(10 * b * D2R, 0, 0)); dip[`${hand}ForeArm`] = new THREE.Quaternion().setFromEuler(_ea.set(-24 * b * D2R, 0, 0)); }
+      if (b > 0.001) { if (dip === NONE) dip = {}; dip[`${hand}Arm`] = new THREE.Quaternion().setFromEuler(_ea.set(10 * b * D2R, 0, 0)); dip[`${hand}ForeArm`] = new THREE.Quaternion().setFromEuler(_ea.set(-24 * b * D2R, 0, 0)); }
     }
     this.anim.adds.dip = dip;
     this.anim.update(dt);
@@ -686,14 +695,14 @@ export class Nana {
     const asleep = /^sleep/.test(this.motion || '') && !this.walk;
     const face = this.model.face;
     if (face.asleep !== asleep) { face.asleep = asleep; face.refresh(); }
-    if (!this.zz) {
+    if (!asleep) { if (this.zz) this.zz.visible = false; this.sleepTalk = 0; return; }
+    if (!this.zz) { // (made when first asleep: a visitor never is)
       const g = new THREE.Group(); g.name = 'nana:zz';
       const Z = ZZ_BOXES.map(([w, h, d, c, , y, , r]) => [w, h, d, c, 0, y, 0, r]);
       for (let i = 0; i < 3; i += 1) { const m = new THREE.Mesh(bake(Z, this.model.face.colours), this.model.material); m.name = 'nana:zz'; m.castShadow = false; m.visible = false; g.add(m); }
       this.object3d.add(g); this.zz = g;
     }
-    this.zz.visible = asleep;
-    if (!asleep) { this.sleepTalk = 0; return; }
+    this.zz.visible = true;
     // talking in her sleep
     this.sleepTalkIn -= dt;
     if (this.sleepTalkIn <= 0 && this.sleepTalk <= 0) { this.sleepTalk = 1.6 + this.rand() * 0.8; this.sleepTalkIn = 40 + this.rand() * 40; this.beat('sleepTalk'); }
@@ -756,12 +765,12 @@ export class Nana {
   stepHum(dt) {
     const on = this.motion === 'hum' && !this.walk;
     const face = this.model.face;
-    if (!this.notes) {
+    if (!on) { if (this.notes?.visible) { this.notes.visible = false; if (!this.talking && face.talkFrame >= 0) { face.talkFrame = -1; face.refresh(); } } return; }
+    if (!this.notes) { // (made when she first hums)
       const g = new THREE.Group(); g.name = 'nana:notes';
       for (let i = 0; i < 3; i += 1) { const m = new THREE.Mesh(bake(NOTE, face.colours), this.model.material); m.name = 'nana:note'; m.castShadow = false; m.visible = false; g.add(m); }
       this.object3d.add(g); this.notes = g; this.humT = 0; this.humMouth = 0;
     }
-    if (!on) { if (this.notes.visible) { this.notes.visible = false; if (!this.talking && face.talkFrame >= 0) { face.talkFrame = -1; face.refresh(); } } return; }
     this.notes.visible = true;
     this.humT += dt;
     if (!this.talking) { this.humMouth -= dt; if (this.humMouth <= 0) { face.talkFrame = face.talkFrame >= 0 ? -1 : 0; this.humMouth = 0.35 + this.rand() * 0.35; face.refresh(); } }
@@ -813,37 +822,37 @@ export class Nana {
     const T = asleep ? 5.2 : 3.8; const A = asleep ? 1.8 : 1.1;
     this.breathT = (this.breathT + dt / T) % 1;
     const b = Math.sin(this.breathT * Math.PI * 2) * A * D2R;
-    this.anim.adds.breath = { Spine1: _qa.setFromEuler(_ea.set(-0.4 * b, 0, 0)).clone(), Spine2: _qb.setFromEuler(_eb.set(-b, 0, 0)).clone(), Neck: new THREE.Quaternion().setFromEuler(_ea.set(1.1 * b, 0, 0)) };
+    const B = this.breathQ ||= { Spine1: new THREE.Quaternion(), Spine2: new THREE.Quaternion(), Neck: new THREE.Quaternion() };
+    B.Spine1.setFromEuler(_ea.set(-0.4 * b, 0, 0)); B.Spine2.setFromEuler(_ea.set(-b, 0, 0)); B.Neck.setFromEuler(_ea.set(1.1 * b, 0, 0));
+    this.anim.adds.breath = B;
   }
 
   // head and eyes toward a point: the neck takes 40 %, the head 60 %, within ±70° sideways and ±35° up / down
   stepLook(dt) {
-    const want = { yaw: 0, pitch: 0 };
+    let wantYaw = 0; let wantPitch = 0;
     // reaching: the eyes go where the hand goes (unless told to look somewhere)
     let look = this.lookTarget;
     let fromHand = false;
-    if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) { look = this.ik.resolve(t, new THREE.Vector3()); fromHand = true; } }
+    if (!look) { const t = this.ik.target('Right') ?? this.ik.target('Left'); if (t != null) { look = this.ik.resolve(t, _lk); fromHand = true; } }
     this.stepGlance(dt, !!look);
     let glancing = false;
     if (!look && this.glance) { look = this.glance.at; glancing = true; }
     if (look) {
-      const head = new THREE.Vector3();
-      this.model.bones.Head.getWorldPosition(head);
-      const local = this.object3d.worldToLocal(look.clone());
-      const hl = this.object3d.worldToLocal(head.clone());
-      const d = local.sub(hl);
+      const hl = this.object3d.worldToLocal(this.model.bones.Head.getWorldPosition(_lh));
+      const d = this.object3d.worldToLocal(_lk.copy(look)).sub(hl);
       const yawMax = fromHand ? 0.5 : glancing ? this.glance.max : 1.22; // (following the hand: a glance, not a turn away from the camera)
-      want.yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -yawMax, yawMax);
+      wantYaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -yawMax, yawMax);
       // (following the hand: the head bows at most ~14°, the big head would hide the face; the eyes do the rest)
-      want.pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, fromHand ? 0.25 : 0.6);
+      wantPitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.6, fromHand ? 0.25 : 0.6);
     }
     const k = 1 - Math.exp(-dt * (glancing || this.look.glanced ? 3.2 : 6)); // (a glance turns the head slower: calm)
     this.look.glanced = glancing;
-    this.look.yaw += (want.yaw - this.look.yaw) * k;
-    this.look.pitch += (want.pitch - this.look.pitch) * k;
+    this.look.yaw += (wantYaw - this.look.yaw) * k;
+    this.look.pitch += (wantPitch - this.look.pitch) * k;
     const ex = this.anim.extra;
     if (Math.abs(this.look.yaw) + Math.abs(this.look.pitch) < 1e-4) { delete ex.Neck; delete ex.Head; return; }
-    ex.Neck = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.look.pitch * 0.4, this.look.yaw * 0.4, 0));
-    ex.Head = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.look.pitch * 0.6, this.look.yaw * 0.6, 0));
+    const L = this.lookQ ||= { Neck: new THREE.Quaternion(), Head: new THREE.Quaternion() };
+    ex.Neck = L.Neck.setFromEuler(_ea.set(this.look.pitch * 0.4, this.look.yaw * 0.4, 0));
+    ex.Head = L.Head.setFromEuler(_ea.set(this.look.pitch * 0.6, this.look.yaw * 0.6, 0));
   }
 }

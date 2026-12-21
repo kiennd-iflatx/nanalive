@@ -191,6 +191,7 @@ export class FaceRig {
 // what she holds or is about to hold, shown what is drawn now (and how big, 0..1); settle() finishes at once (sheets).
 const PROP_OUT = 0.22; const PROP_IN = 0.3;
 const easeProp = (u) => u * u * (3 - 2 * u);
+const NOTHING = Object.freeze({}); const HANDS = ['Right', 'Left'];
 export class PropRig {
   constructor(bones, mat) {
     this.bones = bones;
@@ -229,8 +230,8 @@ export class PropRig {
 
   // each frame: the shrinking and growing; -> { hand: 0..1 } how far each changing hand is through its change
   update(dt) {
-    const out = {};
-    for (const hand of ['Right', 'Left']) {
+    let out = NOTHING; // (most frames: no hand changes, nothing made)
+    for (const hand of HANDS) {
       const sh = this.shown[hand]; const want = this.held[hand];
       const win = PROP_OUT + PROP_IN;
       if (sh.name === want && (sh.s >= 1 || !want) && sh.t >= win) continue;
@@ -240,6 +241,7 @@ export class PropRig {
         if (!sh.name || sh.s <= 0) { if (sh.name) this.cache.get(`${sh.name}:${hand}`).visible = false; sh.name = want; sh.s = 0; }
       } else if (want) sh.s = Math.min(1, sh.s + dt / PROP_IN);
       if (sh.name) { const m = this.cache.get(`${sh.name}:${hand}`); m.visible = sh.s > 0.001; m.scale.setScalar(m.userData.full * Math.max(0.001, easeProp(sh.s))); }
+      if (out === NOTHING) out = {};
       out[hand] = Math.min(1, sh.t / win); // (the hand's dip runs its whole course, even when nothing new comes)
       if (sh.name === want && !want) sh.s = 0;
     }
