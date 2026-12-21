@@ -125,3 +125,6 @@
 - Tiếng bổ quả bí khó nghe: BỎ `knock`, cùng loại `water`, `splash`, `pond`. Bước chân trên gỗ "bụp bụp": bỏ tiếng trầm, đỉnh -18.7 → -32.4 dB. Đang ở TEST, chờ chủ nhân nghe.
 - ĐÃ SỬA (nhánh English-first 21/12, chưa deploy): dòng to luôn là tiếng Anh ở mọi chỗ (bảng kê docs/TEXT-LANGUAGES.md, test brain/test/english-first.test.js + app/test/english-first.test.js, `/health` i18n.missing); brain khởi động lại thì bảng công thức, bình chọn, học, tủ đồ, khách, chuyện bất ngờ cũ đều biến mất trong ~4 s (app/src/stale-sweep.js).
 - Bản sửa bình chọn kẹt 00:00 + mã điệu nhảy (5436935, 20/12 khuya) CHƯA TỪNG vào dev: lệnh nhảy bị trang từ chối vì `id` điệu đè lên id lệnh; đã đưa vào cùng nhánh này.
+- 12:3x đồ trong nhà nhấp nháy (ảnh chủ nhân: kệ len yarnShelf, ván trùng mặt với hông; rèm cắm xuyên nóc kệ): giao thợ quét TOÀN BỘ mặt trùng + test chặn tái phát.
+- Camera "giật nhẹ" khi Nana đi: do thời gian mỗi hình không đều (TEST p50 27 ms / p95 68, LIVE p95 87-115), không phải camera nhấp nhô (cảnh rộng 0 mm, FOLLOW 0,8 mm). Chờ sửa bộ canh camera, rồi khóa 30 hình/giây.
+- Trang tải lại giữa chừng: Nana làm tiếp việc tại chỗ đang đứng (đọc truyện giữa luống bí), không đi về chỗ. CHƯA SỬA (nhẹ).
