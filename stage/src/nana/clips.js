@@ -381,9 +381,9 @@ clip('think', 'nghĩ (tay chống cằm)', 'expr', 3.6, cycle(3.6, [
   merge(STAND, arm('R', [-102, 0, 40], [-22, 0, 0]), arm('L', [-46, 0, -30], [-60, 0, -20]), { Head: [-10, 8, 10], Hips: [0, 0, 3] })]), { loop: true, face: 'think' });
 clip('stretch', 'vươn vai', 'expr', 3.0, [[0, STAND], [1.0, merge(STAND, both({ LeftArm: [-170, 0, -6], LeftForeArm: [-4, 0, 0] }), { Spine: [-8, 0, 0], Head: [-14, 0, 0] }, both({ LeftFoot: [26, 0, 0] }))],
   [1.9, merge(STAND, both({ LeftArm: [-176, 0, 6], LeftForeArm: [0, 0, 0] }), { Spine: [-10, 0, 6], Head: [-16, 0, 0] }, both({ LeftFoot: [28, 0, 0] }))], [3.0, STAND]],
-{ root: [[0, [0, 0, 0]], [1.0, [0, 0.07, 0]], [1.9, [0, 0.08, 0]], [3.0, [0, 0, 0]]], face: 'happy', then: 'back' });
+{ root: [[0, [0, 0, 0]], [1.0, [0, 0.07, 0]], [1.9, [0, 0.08, 0]], [3.0, [0, 0, 0]]], face: 'happy', then: 'back', layerable: true, maskWhenLayered: ['Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'] }); // (owner 21/12: seated she stretches in her seat, she no longer gets up for it)
 clip('yawn', 'ngáp', 'expr', 2.6, [[0, STAND], [0.8, merge(STAND, arm('R', [-112, 0, 30], [-10, 0, 0]), arm('L', [-10, 0, 30], [-10, 0, 0]), { Head: [-14, 0, 0], Spine2: [-6, 0, 0] })],
-  [1.8, merge(STAND, arm('R', [-116, 0, 30], [-8, 0, 0]), arm('L', [-10, 0, 34], [-10, 0, 0]), { Head: [-16, 0, 4], Spine2: [-6, 0, 0] })], [2.6, STAND]], { face: 'sleepy', then: 'back' });
+  [1.8, merge(STAND, arm('R', [-116, 0, 30], [-8, 0, 0]), arm('L', [-10, 0, 34], [-10, 0, 0]), { Head: [-16, 0, 4], Spine2: [-6, 0, 0] })], [2.6, STAND]], { face: 'sleepy', then: 'back', layerable: true, maskWhenLayered: ['Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand'] }); // (seated: the hand to her mouth, in her seat)
 clip('look_around', 'nhìn quanh', 'expr', 4, [[0, STAND], [1, merge(STAND, { Head: [0, 46, 0], Spine2: [0, 14, 0] })], [2.2, merge(STAND, { Head: [-6, -46, 0], Spine2: [0, -14, 0] })], [3.2, merge(STAND, { Head: [-10, 0, 0] })], [4, STAND]], { then: 'back' });
 // (bugs 20/12 evening: the old keys crossed one arm high-out and the other low: half way, both arms stood straight out at the
 // shoulders for a third of every beat, a T-pose in a still frame (owner 12:28). Now the arms swing up in FRONT with the elbows
