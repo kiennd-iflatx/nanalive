@@ -93,10 +93,19 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
     const [w, h, cy] = fruit ? [1.9, 1.2, 2.2] : [3.4, 1.8, 3.6];
     const bl = [];
     const n = fruit ? 26 : 40;
+    const planes = [[], [], []]; // (every plane of the crown's boxes and of the blossoms so far, per axis)
+    for (const e of it.def.boxes) if (Array.isArray(e) && !e[7]) for (let a = 0; a < 3; a += 1) planes[a].push(e[4 + a] - e[a] / 2, e[4 + a] + e[a] / 2);
     for (let i = 0; i < n; i += 1) {
       const side = Math.floor(rand() * 5); const u = (rand() - 0.5) * w * 0.9; const v = (rand() - 0.5) * (side === 4 ? w : h) * 0.9;
       const o = 0.03;
       const p = side === 4 ? [u, cy + h / 2 + o, v] : side < 2 ? [(side ? 1 : -1) * (w / 2 + o), cy + v, u] : [u, cy + v, (side === 2 ? 1 : -1) * (w / 2 + o)];
+      // (no face of a blossom in the plane of another's or of the crown's: nudged apart; the z-fight test)
+      for (let t = 0; t < 40; t += 1) {
+        let moved = false;
+        for (let a = 0; a < 3; a += 1) for (const q of planes[a]) if (Math.abs(p[a] - 0.055 - q) < 0.008 || Math.abs(p[a] + 0.055 - q) < 0.008) { p[a] += 0.011; moved = true; }
+        if (!moved) break;
+      }
+      for (let a = 0; a < 3; a += 1) planes[a].push(p[a] - 0.055, p[a] + 0.055);
       bl.push(B(0.11, 0.11, 0.11, rand() < 0.6 ? 'blossomPink' : 'blossomWhite', ...p));
     }
     const bm = new THREE.Mesh(bake(bl, HOME_COLOURS, [0, 0, 0], 1), mat); bm.name = `blossom:${it.id}`; bm.castShadow = true; it.group.add(bm);
@@ -111,7 +120,7 @@ export function createSeason({ scene, built, data, rand = Math.random }) {
     }
     const brm = new THREE.Mesh(bake(br, HOME_COLOURS, [0, 0, 0], 1), mat); brm.name = `branches:${it.id}`; brm.castShadow = true; it.group.add(brm);
     // snow lying on the bare branches (winter, the ground under snow): a white strip on top of each (stage-polish)
-    const sn = br.map(([w, l, d, , x, y, z, rot]) => B(w * 1.15, l * 0.86, d * 0.9, 'snow', x, y + 0.04, z, rot));
+    const sn = br.map(([w, l, d, , x, y, z, rot]) => B(w + 0.024, l * 0.84, d + 0.024, 'snow', x, y, z, rot) /* (a coat 1.2 cm thick all round: no face in a bark face's plane) */);
     sn.push(...br.filter((_, k) => k % 2 === 0).map(([, l, , , x, y, z]) => B(0.1, 0.05, 0.1, 'snow', x * 2, y + (l / 2) * 0.9 + 0.02, z * 2)));
     const snm = new THREE.Mesh(bake(sn, HOME_COLOURS, [0, 0, 0], 1), branchSnow); snm.name = `branchSnow:${it.id}`; snm.visible = false; snm.receiveShadow = true; it.group.add(snm);
     branchSnows.push(snm);

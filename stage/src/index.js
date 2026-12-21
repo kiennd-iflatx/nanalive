@@ -225,7 +225,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     for (const [k, m] of Object.entries(cropMeshes)) if (k.startsWith(`${it.id}:`)) m.visible = false;
     if (!cropMeshes[key]) {
       const boxes = it.kind === 'flowerBed' ? flowerBedCrop(i) : vegBedCrop(it.def.crop || it.crop, i);
-      const m = new THREE.Mesh(bake(boxes, HOME_COLOURS, [0, 0, 0], 1), mat); m.castShadow = true; m.receiveShadow = true; m.name = `crop:${key}`;
+      const m = new THREE.Mesh(bake(boxes, HOME_COLOURS, [0, 0, 0], 1), mat); m.castShadow = true; m.receiveShadow = true; m.name = `crop:${key}`; m.userData.zTag = { state: `crop:${it.id}`, variant: i };
       it.group.add(m); cropMeshes[key] = m;
     }
     cropMeshes[key].visible = true;

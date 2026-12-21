@@ -71,13 +71,13 @@ function potRack() { // pots and pans hanging over the stove and the counter
 }
 function table({ w = 1.2, dd = 0.8 } = {}) {
   return { size: [w, dd], boxes: [B(w, 0.05, dd, 'wood', 0, 0.45), ...legs4(w - 0.06, dd - 0.06, 0.43),
-    B(0.3, 0.02, 0.3, 'fabricCream', 0, 0.485), B(0.12, 0.1, 0.12, 'white', 0.25, 0.52, 0.1), B(0.14, 0.12, 0.14, 'leaf', -0.3, 0.53, -0.1)] };
+    B(0.3, 0.02, 0.3, 'fabricCream', 0, 0.485), B(0.12, 0.1, 0.12, 'white', 0.4, 0.52, 0.1), B(0.14, 0.12, 0.14, 'leaf', -0.3, 0.53, -0.1)] };
 }
 function chair() { // a small wooden chair, seat 0.24 m (as her sit), back on the far side (-z)
   return { size: [0.4, 0.4], sit: [0, 0.24, 0.04], boxes: [B(0.4, 0.05, 0.38, 'plank', 0, 0.22), ...legs4(0.36, 0.34, 0.2, 'woodDark', 0.05),
     B(0.4, 0.5, 0.05, 'plank', 0, 0.47, -0.17), B(0.34, 0.06, 0.06, 'woodDark', 0, 0.66, -0.17)] };
 }
-function stool() { return { size: [0.36, 0.32], sit: [0, 0.24, 0], boxes: [B(0.36, 0.05, 0.32, 'plank', 0, 0.215), ...legs4(0.32, 0.28, 0.19, 'woodDark', 0.05)] }; }
+function stool() { return { size: [0.36, 0.32], sit: [0, 0.24, 0], boxes: [B(0.36, 0.05, 0.32, 'plank', 0, 0.215), ...legs4(0.31, 0.28, 0.19, 'woodDark', 0.05)] }; }
 function hangingLamp() {
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.7, 0.02, 'ironDark', 0, 2.35), B(0.34, 0.12, 0.34, 'copper', 0, 1.98), B(0.24, 0.1, 0.24, 'glow', 0, 1.88)],
     lights: [{ at: [0, 1.82, 0], colour: 'glow', power: 1.0, range: 5.5, kind: 'lamp' }] };
@@ -90,7 +90,7 @@ function workbench() {
     B(0.24, 0.1, 0.18, 'yarnBlue', 0.35, 0.58, 0.12)], hooks: { work: [0, 0.56, 0.05] } };
 }
 function toolRack() {
-  const tools = [-0.4, -0.15, 0.1, 0.35].map((x, i) => G([x, 1.2, 0.04], [B(0.04, 0.5, 0.03, 'woodDark', 0, -0.1), B(0.12, 0.1, 0.03, ['metal', 'iron', 'copper', 'metal'][i], 0, -0.38)]));
+  const tools = [-0.4, -0.15, 0.1, 0.35].map((x, i) => G([x, 1.2, 0.04], [B(0.04, 0.5, 0.03, 'woodDark', 0, -0.1), B(0.12, 0.1, 0.04, ['metal', 'iron', 'copper', 'metal'][i], 0, -0.38)]));
   return { size: [1.1, 0.12], boxes: [B(1.1, 0.5, 0.04, 'plank', 0, 1.15), ...tools] };
 }
 function sewingTable() {
@@ -101,13 +101,13 @@ function sewingTable() {
 function yarnShelf() {
   const balls = [];
   ['yarnPink', 'yarnBlue', 'yarnYellow', 'fabricRed', 'mint', 'purple'].forEach((c, i) => balls.push(B(0.16, 0.16, 0.16, c, -0.3 + (i % 3) * 0.3, i < 3 ? 0.64 : 1.04, 0.02)));
-  return { size: [1.0, 0.35], boxes: [B(1.0, 1.4, 0.04, 'wood', 0, 0.7, -0.16), ...[0.06, 0.55, 0.95, 1.36].map((y) => B(1.0, 0.04, 0.34, 'woodDark', 0, y)),
+  return { size: [1.0, 0.35], boxes: [B(0.92, 1.4, 0.04, 'wood', 0, 0.7, -0.16), ...[0.06, 0.55, 0.95, 1.36].map((y) => B(0.92, 0.04, 0.34, 'woodDark', 0, y)), // (between the side panels: their ends stop at the panels' inner faces, never in the panels' own plane)
     B(0.04, 1.4, 0.34, 'wood', -0.48, 0.7), B(0.04, 1.4, 0.34, 'wood', 0.48, 0.7), ...balls,
     B(0.4, 0.1, 0.24, 'fabric', 0, 0.12), B(0.4, 0.1, 0.24, 'fabricRed', 0, 0.22)] };
 }
 
 // ---------- the sitting corner, the desk, the bed ----------
-function rug({ w = 2.0, dd = 1.5 } = {}) { return { size: [w, dd], walk: true, boxes: [B(w, 0.02, dd, 'fabricRed', 0, 0.035), B(w - 0.2, 0.022, dd - 0.2, 'fabricCream', 0, 0.037), B(w - 0.5, 0.024, dd - 0.5, 'fabricRed', 0, 0.038)] }; } // (map-zoo: on the floor's top (0.025), not in it: the rug flickered with the boards)
+function rug({ w = 2.0, dd = 1.5 } = {}) { return { size: [w, dd], walk: true, boxes: [B(w, 0.02, dd, 'fabricRed', 0, 0.035), B(w - 0.2, 0.025, dd - 0.2, 'fabricCream', 0, 0.0375), B(w - 0.5, 0.03, dd - 0.5, 'fabricRed', 0, 0.04)] }; } // (map-zoo: on the floor's top (0.025), not in it: the rug flickered with the boards)
 function armchair() {
   return { size: [0.8, 0.75], sit: [0, 0.28, 0.05], boxes: [B(0.8, 0.22, 0.72, 'fabric', 0, 0.13), B(0.6, 0.06, 0.6, 'fabricCream', 0, 0.25, 0.05),
     B(0.8, 0.6, 0.16, 'fabric', 0, 0.5, -0.3), B(0.14, 0.24, 0.66, 'blueDark', -0.36, 0.34), B(0.14, 0.24, 0.66, 'blueDark', 0.36, 0.34),
@@ -121,8 +121,8 @@ function sideTable() { return { size: [0.4, 0.4], boxes: [B(0.4, 0.04, 0.4, 'woo
 function bookshelf() {
   const books = [];
   [0.3, 0.75, 1.2].forEach((y, r) => { for (let i = 0; i < 9; i += 1) books.push(B(0.08, 0.26 + ((i * 7 + r * 3) % 5) * 0.02, 0.22, ['red', 'blue', 'green', 'yellow', 'cream', 'purple', 'orange', 'teal', 'redDark'][(i + r * 4) % 9], -0.45 + i * 0.11, y + 0.15, 0.02)); });
-  return { size: [1.1, 0.36], boxes: [B(1.1, 1.66, 0.036, 'woodDark', 0, 0.83, -0.16), B(0.05, 1.66, 0.36, 'wood', -0.53, 0.83), B(0.05, 1.66, 0.36, 'wood', 0.53, 0.83),
-    ...[0.05, 0.28, 0.73, 1.18, 1.64].map((y) => B(1.1, 0.04, 0.36, 'wood', 0, y)), ...books, B(0.14, 0.14, 0.14, 'leaf', 0.35, 1.73)], hooks: { book: [0, 0.85, 0.18] } };
+  return { size: [1.1, 0.36], boxes: [B(0.96, 1.62, 0.036, 'woodDark', 0, 0.83, -0.15), B(0.05, 1.66, 0.36, 'wood', -0.53, 0.83), B(0.05, 1.66, 0.36, 'wood', 0.53, 0.83),
+    ...[0.05, 0.28, 0.73, 1.18, 1.64].map((y) => B(1.0, 0.04, 0.36, 'wood', 0, y)), ...books, B(0.14, 0.14, 0.14, 'leaf', 0.35, 1.73)], hooks: { book: [0, 0.85, 0.18] } };
 }
 function windowSeat() { // a cushioned bench under the big front window (she sits on it facing out: the camera outside sees her)
   return { size: [1.5, 0.5], sit: [0, 0.36, 0.02], boxes: [B(1.5, 0.28, 0.5, 'wood'), B(1.44, 0.08, 0.44, 'fabricRed', 0, 0.32), B(0.3, 0.24, 0.12, 'fabricCream', -0.5, 0.45, -0.16, [0.2, 0, 0]),
@@ -130,7 +130,7 @@ function windowSeat() { // a cushioned bench under the big front window (she sit
 }
 function pottedPlant() { return { size: [0.36, 0.36], boxes: [B(0.3, 0.28, 0.3, 'brick', 0, 0.14), B(0.34, 0.04, 0.34, 'roofDark', 0, 0.29), B(0.36, 0.3, 0.36, 'leaf', 0, 0.48), B(0.24, 0.22, 0.24, 'leafLight', 0.05, 0.64, 0.02), B(0.2, 0.2, 0.2, 'leafDark', -0.07, 0.6, -0.06)] }; }
 function desk() { // under the back window, her chair on the room side: she looks out of the window (the camera outside sees her face)
-  return { size: [1.2, 0.6], boxes: [B(1.2, 0.05, 0.6, 'wood', 0, 0.45), B(0.05, 0.43, 0.56, 'woodDark', -0.57, 0.215), B(0.4, 0.43, 0.56, 'woodDark', 0.4, 0.215),
+  return { size: [1.2, 0.6], boxes: [B(1.2, 0.05, 0.6, 'wood', 0, 0.45), B(0.05, 0.43, 0.56, 'woodDark', -0.55, 0.215), B(0.38, 0.43, 0.56, 'woodDark', 0.39, 0.215),
     B(0.3, 0.02, 0.22, 'paper', -0.1, 0.485, 0.14), B(0.2, 0.04, 0.28, 'blue', -0.35, 0.49, -0.1), B(0.04, 0.1, 0.04, 'ink', 0.12, 0.52, -0.12)],
   hooks: { paper: [-0.1, 0.49, 0.14], deskLeft: [-0.3, 0.49, 0.18] } }; // (20/12: the paper and the hands' marks at the front, where her hands reach from the chair: clips.js sit_write)
 }
@@ -141,8 +141,8 @@ function deskLamp() {
 function bed() { // head against the wall (-z), 1.7 m long: she lies with her head on the pillow
   // (stage-night: the blanket is the stage's own, it moves: folded back, pulled up over her, made by day; edgeSit: the
   // mattress's top where she sits on its edge, the spot's seat height)
-  return { size: [1.0, 1.8], boxes: [B(1.0, 0.22, 1.8, 'woodDark', 0, 0.11), B(0.96, 0.12, 1.72, 'white', 0, 0.28), B(1.0, 0.7, 0.08, 'wood', 0, 0.35, -0.88),
-    B(1.0, 0.36, 0.08, 'wood', 0, 0.18, 0.88), B(0.6, 0.12, 0.34, 'white', 0, 0.4, -0.62)],
+  return { size: [1.0, 1.8], boxes: [B(1.0, 0.22, 1.8, 'woodDark', 0, 0.11), B(0.96, 0.12, 1.72, 'white', 0, 0.28), B(0.98, 0.7, 0.08, 'wood', 0, 0.35, -0.88),
+    B(0.98, 0.36, 0.08, 'wood', 0, 0.18, 0.88), B(0.6, 0.12, 0.34, 'white', 0, 0.4, -0.62)],
   lie: [0, 0.4, -0.15], edgeSit: 0.35, blanket: { x0: -0.47, x1: 0.47, foot: 0.86, base: 0.34 } };
 }
 // stage-night: wide enough for her lamp and her cap (the cap's rim on hook hat: its visor over the front edge)
@@ -188,10 +188,10 @@ function fruitTree({ fruit = 'apple' } = {}) {
   return { size: [0.5, 0.5], boxes: [B(0.34, 1.5, 0.34, 'trunk', 0, 0.75), B(1.9, 1.2, 1.9, 'leaf', 0, 2.2), B(1.3, 0.6, 1.3, 'leafLight', 0.1, 2.95, -0.1), B(1.4, 0.8, 1.4, 'leafDark', -0.3, 1.9, 0.3), ...fruits],
     hooks: { fruit: [0.5, 1.75, 0.6], fruitHigh: [0.3, 1.95, 0.7] } };
 }
-function bigTree() { return { size: [0.7, 0.7], boxes: [B(0.6, 2.6, 0.6, 'trunk', 0, 1.3), B(0.3, 0.2, 1.6, 'trunk', 0, 2.5, 0.6), B(3.4, 1.8, 3.4, 'leaf', 0, 3.6), B(2.4, 1.0, 2.4, 'leafLight', 0.3, 4.6), B(2.6, 1.2, 2.6, 'leafDark', -0.6, 3.2, -0.4)] }; }
+function bigTree() { return { size: [0.7, 0.7], boxes: [B(0.6, 2.6, 0.6, 'trunk', 0, 1.3), B(0.3, 0.2, 1.6, 'trunk', 0, 2.5, 0.6), B(3.4, 1.8, 3.4, 'leaf', 0, 3.6), B(2.4, 1.0, 2.4, 'leafLight', 0.3, 4.6), B(2.6, 1.2, 2.6, 'leafDark', -0.6, 3.2, -0.3)] }; }
 function swing() { return { size: [0.7, 0.4], sit: [0, 0.4, 0], boxes: [B(0.02, 2.0, 0.02, 'strawDark', -0.3, 1.45), B(0.02, 2.0, 0.02, 'strawDark', 0.3, 1.45), B(0.7, 0.06, 0.34, 'plank', 0, 0.42)] }; }
 function well() {
-  return { size: [1.3, 1.3], boxes: [B(1.3, 0.6, 1.3, 'stone', 0, 0.3), B(1.0, 0.04, 1.0, 'water', 0, 0.55), B(1.36, 0.08, 1.36, 'stoneLight', 0, 0.62), B(0.1, 1.5, 0.1, 'woodDark', -0.6, 1.2), B(0.1, 1.5, 0.1, 'woodDark', 0.6, 1.2),
+  return { size: [1.3, 1.3], boxes: [B(1.3, 0.6, 1.3, 'stone', 0, 0.3), B(1.0, 0.04, 1.0, 'water', 0, 0.55), B(1.36, 0.08, 1.36, 'stoneLight', 0, 0.62), B(0.1, 1.5, 0.1, 'woodDark', -0.58, 1.2), B(0.1, 1.5, 0.1, 'woodDark', 0.58, 1.2),
     B(1.2, 0.12, 0.12, 'log', 0, 1.3), B(0.06, 0.3, 0.06, 'iron', 0.66, 1.3, 0.15),
     B(0.26, 0.24, 0.26, 'wood', 0.2, 0.9), B(0.02, 0.4, 0.02, 'strawDark', 0.2, 1.1)],
     roof: [B(1.5, 0.08, 1.0, 'roof', 0, 2.0, 0.25, [0.5, 0, 0]), B(1.5, 0.08, 1.0, 'roof', 0, 2.0, -0.25, [-0.5, 0, 0])], hooks: { crank: [0.66, 1.3, 0.25], bucket: [0.2, 0.95, 0] } };
@@ -228,20 +228,20 @@ function laundryLine() { // the line between its posts (4 m along z); clothes on
   return { size: [0.01, 0.01], walk: true, boxes: [B(0.02, 0.02, 4.0, 'white', 0, 1.42)], parts: { laundry: [[], clothes], wheat: [[], [], [], sheaves, []] }, hooks: { lineA: [0, 1.4, -1.6], lineB: [0, 1.4, 1.6], line: [0, 1.4, 0] } };
 }
 function pond({ w = 5, dd = 3.4 } = {}) {
-  return { size: [w - 0.6, dd - 0.6], boxes: [B(w, 0.04, dd, 'water', 0, -0.0), B(w - 1.0, 0.045, dd - 1.0, 'waterDark', 0, 0.0),
+  return { size: [w - 0.6, dd - 0.6], boxes: [B(w, 0.04, dd, 'water', 0, -0.0), B(w - 1.0, 0.05, dd - 1.0, 'waterDark', 0, 0.0),
     ...[[-w / 2, 0], [w / 2, 0], [0, -dd / 2], [0, dd / 2]].map(([x, z], i) => B(i < 2 ? 0.3 : w, 0.12, i < 2 ? dd : 0.3, 'stone', x, 0.06, z)),
     B(0.5, 0.06, 0.5, 'leaf', -1.2, 0.03, 0.6), B(0.4, 0.06, 0.4, 'leafLight', 1.0, 0.03, -0.7), B(0.08, 0.08, 0.08, 'rose', -1.2, 0.08, 0.6)] };
 }
-function plankBridge() { return { size: [0.01, 0.01], walk: true, pass: [4.2, 0.9], floors: [[3.2, 0.9, 0.18]], boxes: [...[-1.4, -0.7, 0, 0.7, 1.4].map((x) => B(0.6, 0.06, 0.9, 'plank', x, 0.14 + (1.4 - Math.abs(x)) * 0.04)), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, 0.45), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, -0.45)] }; }
+function plankBridge() { return { size: [0.01, 0.01], walk: true, pass: [4.2, 0.9], floors: [[3.2, 0.9, 0.18]], boxes: [...[-1.4, -0.7, 0, 0.7, 1.4].map((x) => B(0.62, 0.06, 0.9, 'plank', x, 0.15 + (1.4 - Math.abs(x)) * 0.04)), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, 0.45), B(3.4, 0.06, 0.06, 'woodDark', 0, 0.5, -0.45)] }; }
 // a honey frame: a wooden frame with golden comb (standing on its edge, its face toward +z, base at y = 0)
 const honeyFrame = (x, z, rot = 0, lean = 0, y = 0) => G([x, y, z], [B(0.42, 0.03, 0.04, 'woodDark', 0, 0.015), B(0.42, 0.03, 0.04, 'woodDark', 0, 0.3), B(0.03, 0.3, 0.04, 'woodDark', -0.2, 0.15), B(0.03, 0.3, 0.04, 'woodDark', 0.2, 0.15),
-  B(0.37, 0.26, 0.025, 'comb2', 0, 0.155), ...[-0.1, 0.08].map((cx) => B(0.12, 0.08, 0.03, 'honey', cx, 0.13 + (cx > 0 ? 0.06 : 0), 0))], [lean, rot, 0]);
+  B(0.37, 0.26, 0.025, 'comb2', 0, 0.155), ...[-0.1, 0.08].map((cx) => B(0.12, 0.08, 0.04, 'honey', cx, 0.13 + (cx > 0 ? 0.06 : 0), 0))], [lean, rot, 0]);
 // a jar: the honey's height of amber, pale glass above it, a red cloth lid
 const jar = (x, y, z, fill = 1) => [...(fill > 0 ? [B(0.1, 0.12 * fill, 0.1, 'honey', x, y + 0.06 * fill, z)] : []), ...(fill < 1 ? [B(0.1, 0.12 * (1 - fill), 0.1, 'glassJar', x, y + 0.12 * fill + 0.06 * (1 - fill), z)] : []), B(0.112, 0.025, 0.112, 'fabricRed', x, y + 0.132, z), B(0.07, 0.02, 0.07, 'glassJar', x, y + 0.125, z)];
 // honey (mật ong, P5): 0 the hive closed, 1 a frame of comb out (leaning on the hive's left side), 2 the frame on a crate
 // beside it and a jar being filled, 3 the frames back in (the jars are on the kitchen counter: honeyJars)
 function beehive() { return { size: [0.6, 0.6], boxes: [B(0.5, 0.2, 0.5, 'woodDark', 0, 0.1), B(0.5, 0.24, 0.5, 'honey', 0, 0.32), B(0.5, 0.24, 0.5, 'yellow', 0, 0.56), B(0.6, 0.06, 0.6, 'white', 0, 0.71), B(0.14, 0.04, 0.02, 'ironDark', 0, 0.25, 0.26)],
-  parts: { honey: [[], [honeyFrame(-0.33, 0.12, Math.PI / 2, 0.28), B(0.62, 0.04, 0.62, 'white', -0.02, 0.76, 0.06, [0, 0, 0.35])],
+  parts: { honey: [[], [honeyFrame(-0.33, 0.12, Math.PI / 2, 0.28), B(0.62, 0.04, 0.62, 'white', -0.02, 0.76, 0.08, [0, 0, 0.35])],
     [B(0.4, 0.26, 0.3, 'plank', -0.62, 0.13, 0.32), honeyFrame(-0.68, 0.26, 0, -0.5, 0.26), ...jar(-0.5, 0.26, 0.4, 0.5)],
     []] },
   hooks: { frame: [-0.33, 0.3, 0.12] } };
@@ -256,7 +256,7 @@ function snowman() {
   const mid = [B(0.42, 0.36, 0.42, 'snow', 0, 0.68), B(0.34, 0.4, 0.34, 'snow', 0, 0.7), ...[0.62, 0.74].map((y) => B(0.04, 0.04, 0.03, 'ink', 0, y, 0.21))];
   const head = [B(0.3, 0.26, 0.28, 'snow', 0, 1.0), B(0.24, 0.3, 0.24, 'snow', 0, 1.01), B(0.04, 0.04, 0.03, 'ink', -0.06, 1.05, 0.145), B(0.04, 0.04, 0.03, 'ink', 0.06, 1.05, 0.145),
     B(0.04, 0.04, 0.14, 'orange', 0, 1.0, 0.2), ...[-0.06, -0.02, 0.02, 0.06].map((x, i) => B(0.025, 0.025, 0.02, 'ink', x, 0.95 - (i === 1 || i === 2 ? 0.015 : 0), 0.145)),
-    B(0.38, 0.06, 0.36, 'red', 0, 0.86), B(0.08, 0.2, 0.05, 'red', 0.1, 0.76, 0.17), B(0.32, 0.03, 0.32, 'ironDark', 0, 1.15), B(0.2, 0.12, 0.2, 'ironDark', 0, 1.22),
+    B(0.38, 0.06, 0.36, 'red', 0, 0.86), B(0.08, 0.2, 0.05, 'red', 0.1, 0.74, 0.2), B(0.32, 0.03, 0.32, 'ironDark', 0, 1.15), B(0.2, 0.12, 0.2, 'ironDark', 0, 1.22),
     B(0.36, 0.025, 0.025, 'woodDark', 0.32, 0.78, 0, [0, 0, 0.5]), B(0.36, 0.025, 0.025, 'woodDark', -0.32, 0.78, 0, [0, 0, -0.5]), B(0.1, 0.02, 0.02, 'woodDark', 0.47, 0.88, 0, [0, 0, 1.1])];
   // (a thing in the way only while it stands: toggle, stage.setState('snowman') sets it)
   return { size: [0.6, 0.6], toggle: { snowman: (i) => i > 0 }, boxes: [], parts: { snowman: [[], base, [...base, ...mid], [...base, ...mid, ...head]] }, hooks: { snow: [0, 0.5, 0.3] } };
@@ -269,8 +269,8 @@ function knitting() {
   const needles = (z) => [B(0.012, 0.012, 0.3, 'metal', -0.06, y + 0.025, z, [0, 0.5, 0]), B(0.012, 0.012, 0.3, 'metal', -0.02, y + 0.03, z, [0, -0.4, 0])];
   const scarf = (len) => { // flat on the desk up to its front edge (z +0.12), then down over it
     const flat = Math.min(len, 0.2); const drop = Math.max(0, len - flat); const out = [];
-    for (let k = 0; k * 0.05 < flat - 1e-6; k += 1) out.push(B(0.14, 0.015, 0.05, k % 3 === 2 ? 'fabricCream' : 'red', -0.04, y + 0.008, -0.08 + k * 0.05 + 0.025));
-    for (let k = 0; k * 0.05 < drop - 1e-6; k += 1) out.push(B(0.14, 0.05, 0.015, (k + 4) % 3 === 2 ? 'fabricCream' : 'red', -0.04, y - 0.02 - k * 0.05, 0.128));
+    for (let k = 0; k * 0.05 < flat - 1e-6; k += 1) out.push(B(0.13, 0.015, 0.05, k % 3 === 2 ? 'fabricCream' : 'red', -0.04, y + 0.008, -0.08 + k * 0.05 + 0.025));
+    for (let k = 0; k * 0.05 < drop - 1e-6; k += 1) out.push(B(0.13, 0.05, 0.015, (k + 4) % 3 === 2 ? 'fabricCream' : 'red', -0.04, y - 0.02 - k * 0.05, 0.128));
     return out;
   };
   const steps = [0, 0.15, 0.3, 0.45, 0.6].map((len) => [...yarn, ...needles(len > 0 ? 0.0 : -0.05), ...scarf(len)]);

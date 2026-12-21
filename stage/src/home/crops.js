@@ -25,7 +25,7 @@ function plant(crop, s, x, z, y0) {
     if (crop === 'carrot' || crop === 'beet') out.push(B(0.07, 0.05, 0.07, c, x, y0 + 0.02, z)); // the shoulder of the root
     else if (crop === 'pumpkin') out.push(B(0.2, 0.15, 0.2, c, x - 0.06, y0 + 0.075, z + 0.08), B(0.03, 0.05, 0.03, 'trunk', x - 0.06, y0 + 0.17, z + 0.08));
     else if (crop === 'cabbage' || crop === 'lettuce') out.push(B(0.16, 0.14, 0.16, c, x, y0 + 0.1, z));
-    else out.push(B(0.06, 0.06, 0.06, c, x + 0.05, y0 + 0.3, z + 0.05), B(0.06, 0.06, 0.06, c, x - 0.05, y0 + 0.4, z - 0.03), B(0.05, 0.05, 0.05, c, x, y0 + 0.22, z - 0.06));
+    else out.push(B(0.06, 0.06, 0.06, c, x + 0.05, y0 + 0.3, z + 0.05), B(0.06, 0.06, 0.06, c, x - 0.05, y0 + 0.4, z - 0.035), B(0.05, 0.05, 0.05, c, x, y0 + 0.22, z - 0.06));
   }
   return out;
 }
