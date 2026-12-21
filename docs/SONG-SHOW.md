@@ -52,13 +52,26 @@ Mỗi BÀI (các bản A, B dùng chung) có thể có một kịch bản viết
 | `do`, `flip`, `sec`, `go` | động tác (`ACTS` hay `GESTURES` trong `sing-clips.js`), làm bên kia, giữ bao lâu, đi thêm `[x, z]` |
 | `face`, `faceSec` | mặt (`SING_FACE` trong `sing-face.js`); miệng vẫn theo giọng hát |
 | `dog`, `cat` | tên một trò trong `bits.js`, hay một dáng `{pose, face, look: "lens"/"her"/"other", c, osc, up, bump, still, sec}` |
-| `cow`, `sheep`, `pig`, `duck` | con vật thật trong sân đứng yên cho máy quay (kèm `cam` cùng tên) |
+| `cow`, `sheep`, `pig` | con vật thật trong sân đứng yên cho máy quay (kèm `cam` cùng tên) |
+| `duck`, `chicken` | vịt, gà thật tới đứng cạnh Nana đúng bấy nhiêu giây (`duck: 40`), hiện và biến trong một nhúm lông, nhún theo nhịp, nhảy lên ở mỗi lần gọi; hết màn về chỗ cũ. Cú máy của gà cũng là `duck` |
 | `cam` | cú máy trong `camera.js` `MOVES`, hay `{move, side, sec, by, k}`; vẫn qua `clearShots` |
 | `fx` | hiệu ứng theo chữ (`WORD_FX` trong `script.js`); chữ to: `{kind: "text", text, on, x, up, size, sec}` |
 
+- **Đồ vật của câu chuyện** đi kèm một hiệu ứng: `{"kind": "sparkle", "thing": "pot"}`; gọi lại thì nó vẫn ở đó, nên nhắc lại ở vài dòng (đoạn `v2`, `chorus` bắt đầu giữa bài). Có: `pot` (nồi canh, `as: "empty"`: hết canh), `bread` (ổ bánh trên thùng gỗ, `as: "gone"`: còn vụn), `hat` (mũ rơm trên đầu bò, `on: "cow"`), `crumbs` (vụn bánh trên miệng Nana), `boot` (ủng đỏ của gà). `off: true`: cất. Gối tự hiện khi làm `hug_pillow`. `turn: 150` trên hiệu ứng `on: "duck"`: con vật quay lưng. Thêm một món = một dòng trong `THINGS` (`acts.js`).
+- Tiếng Trung, Nhật: mỗi chữ là một "word"; dùng số thứ tự. Bản A và B đếm chữ như nhau.
 - `do`, `face`, `cam` có thể là danh sách: seed chọn. Tên lạ thì bỏ, ghi log `[song] script, left out: …`. `stamp: "mud"` hay `"dust"`: mỗi cú giậm văng bùn hay bụi. `bow: false`: hết bài không tung cánh hoa.
 - Động tác dậm chân: chân chạm đất đúng đầu chữ (test đo trên xương, lệch dưới 0,08 giây).
-- Kiểm: `cd stage && node --test test/song-script.test.js`. Đã có: Muddy Boots.
+- Kiểm: `cd stage && node --test test/song-script.test.js`: mọi chữ có trong cả hai bản, dòng nào cũng có việc riêng, điệp khúc lặp lại không trùng hình, hai bài chung dưới 15 % động tác, không giật khớp.
+
+| Bài (đủ 7) | Chuyện | Kết | Động tác riêng |
+|---|---|---|---|
+| Muddy Boots | khoe ủng bùn cả buổi sáng | vừa lau nhà xong lại dậm | `stomp` |
+| アヒルの行進 | vịt xếp hàng, đi đầu là mèo, đi lạc về đúng nhà mình | bụng réo: quên bữa sáng | `waddle`, `salute` |
+| 咕噜咕噜汤 | cả nhà quanh nồi canh, rửa bát thì chạy | nồi trống trơn | `stir` |
+| La vache a mon chapeau | tìm mũ khắp nơi, bò đang đội | thôi, bò đội đẹp hơn | `hands_face` |
+| 누가 먹었어? | thám tử tìm kẻ ăn bánh, ai cũng chối | vụn bánh ở miệng Nana | `wag_no`, `point_you` |
+| Ò Ó O, Dậy Đi Thôi | làm gà trống gọi cả nhà, gối thắng | năm phút nữa nha | `crow`, `hug_pillow` |
+| ¡Pío, pío, a bailar! | gà mang ủng đỏ, nghe đàn là chân tự nhảy | xin lại ủng, gà quay lưng | `clap`, `hop`, `hip_sway` |
 
 ## Hiệu ứng theo tâm trạng
 `song-show.json` → `effects`: `lively` (như cũ), `tender`, `dreamy`, `sad`, chọn theo `mood` trong `info.json` (không có mood thì theo chủ đề). Bộ `sad`: không xoay, không sao, không bướm, không cánh hoa; mưa mỏng, vài đom đóm, một đèn ấm, máy quay chậm. Thử: `npm run song:render -- <slug> --mood sad …`.

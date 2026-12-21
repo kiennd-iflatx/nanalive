@@ -1,0 +1,153 @@
+{
+  "song": "アヒルの行進", "of": "caf03282470a", "stamp": "dust", "bow": false,
+  "about": "Before breakfast the ducks line up behind Sergeant Nana, but the one at the head is the cat, who leads nobody anywhere. Over the puddle, through the field, and they arrive: at their own house. Who is lost? Everybody! The end: her belly remembers what the march was before.",
+  "lines": {
+    "0": [
+      {"at":0,"do":"waddle","face":"bright","cam":"whole_wide","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":0.8}},
+      {"at":4,"do":"waddle","face":"happy"},
+      {"at":6,"do":"waddle","flip":true},
+      {"at":7,"do":"salute","face":"bright","cam":{"move":"hero_low","by":-0.05},"dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7},"fx":{"kind":"text","text":"いち、に!","color":"#ffe14d","x":-0.8,"size":0.2}}],
+    "1": [
+      {"at":0,"do":"salute","face":"cross","cam":"still","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":-0.62,"up":-0.2}},
+      {"at":4,"do":"waddle","flip":true,"cam":{"move":"boots_front","by":-0.1}},
+      {"at":6,"do":"waddle"},
+      {"at":7,"cam":{"move":"cat","by":-0.15},"cat":{"pose":"lie","face":"sleepy","look":null,"sec":2.4},"fx":{"kind":"text","text":"…","color":"#ffe14d","on":"cat","size":0.14,"sec":1.1}}],
+    "2": [
+      {"at":0,"do":"belly","face":"worry","cam":"creep_in","fx":{"kind":"text","text":"ぐ〜","color":"#ffe14d","x":0.6,"up":-0.45,"size":0.15}},
+      {"at":5,"do":"fist","face":"bright","cam":{"move":"whole","by":-0.08}}],
+    "3": [
+      {"at":0,"cam":{"move":"duck","k":1.22,"sec":1.6},"duck":40},
+      {"at":3,"do":"gather","face":"happy"},
+      {"at":5,"cam":"truck","duck":40,"dog":{"pose":"stand","face":"happy","look":"lens","still":true,"sec":2}}],
+    "4": [
+      {"at":0,"do":"point_far","face":"bright","cam":"whole_low"},
+      {"at":3,"face":"look_r","faceSec":1.2,"cam":{"move":"still_face","by":-0.05},"fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"up":-0.1,"size":0.18}}],
+    "5": [
+      {"at":0,"do":"shrug","face":"worry"},
+      {"at":3,"cam":{"move":"cat","by":-0.25},"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"sec":3,"c":{"hx":-0.12}},"fx":[{"kind":"text","text":"隊長","color":"#ffe14d","on":"cat","x":0.42,"up":-0.02,"size":0.15,"sec":1.7},{"kind":"sparkle","on":"cat","n":14}]}],
+    "6": [
+      {"at":0,"do":"half_turn","face":"look_l","cam":"whole","fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"size":0.2}},
+      {"at":6,"do":"look_for","flip":true,"face":"worry","cam":{"move":"truck","by":-0.1}}],
+    "7": [
+      {"at":0,"cam":{"move":"duck","k":1.22,"by":-0.12},"fx":{"kind":"feathers","on":"duck","turn":150,"n":4}},
+      {"at":3,"cam":{"move":"dog","by":-0.05},"dog":{"pose":"sit","face":"sideeye","look":"away","still":true,"c":{"hx":-0.15},"sec":1.8},"fx":{"kind":"text","text":"…","color":"#ffe14d","on":"dog","x":-0.3,"size":0.12}},
+      {"at":6,"do":"proud","face":"pout","faceSec":1.3,"cam":{"move":"still","by":-0.05},"fx":{"kind":"feathers","on":"duck","turn":0,"n":3}}],
+    "8": [
+      {"at":0,"do":"half_turn","flip":true,"face":"happy","cam":"hero_low","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":0.75}},
+      {"at":4,"do":"waddle","cam":{"move":"profile","by":-0.05}},
+      {"at":6,"do":"waddle","flip":true},
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.1},"duck":40},
+      {"at":9,"do":"waddle","duck":40}],
+    "9": [
+      {"at":0,"do":"look_left","flip":true,"face":"sly_r","cam":"whole"},
+      {"at":5,"do":"look_left","face":"sly"},
+      {"at":11,"do":"count_3","face":"happy","cam":{"move":"whole_low","by":-0.15},"dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7},"duck":40,"fx":{"kind":"text","text":"はい!","color":"#ffe14d","x":0.8,"size":0.22}}],
+    "10": [
+      {"at":0,"do":"salute","flip":true,"face":"bright","cam":"arc_close","duck":40},
+      {"at":4,"do":"waddle","cam":{"move":"boots","by":-0.1}},
+      {"at":6,"do":"waddle","flip":true},
+      {"at":7,"cam":{"move":"dog","by":-0.1},"dog":{"pose":"stand","face":"squint","osc":[["roll",0.16,2.2],["hz",0.2,2.2]],"sec":1.4},"fx":{"kind":"text","text":"いち、に!","color":"#ffe14d","on":"dog","x":0.4,"size":0.12}}],
+    "11": [
+      {"at":0,"do":"half_turn","flip":true,"face":"look_r","cam":"dolly_out","fx":{"kind":"text","text":"?","color":"#ffe14d","x":-0.6,"size":0.2}},
+      {"at":8,"do":"wave_high","face":"happy","cam":{"move":"whole_wide","by":-0.1},"duck":40,"fx":{"kind":"notes","n":8},"dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7}}],
+    "12": [
+      {"at":0,"do":"point_down","face":"wow","cam":"whole_wide","fx":{"kind":"puddle","z":0.36,"size":0.36,"by":-0.2,"sec":6}},
+      {"at":4,"do":"jump_up","go":[0,1.7],"face":"happy","faceSec":1.4,"fx":{"kind":"text","text":"ぴょん!","color":"#ffe14d","x":0.75,"size":0.18}},
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.02},"duck":40,"fx":[{"kind":"splash","on":"duck","n":26},{"kind":"drops","on":"duck","by":0.15}]}],
+    "13": [
+      {"at":0,"do":"heart","flip":true,"go":[0,-1.7],"face":"bright","cam":"truck","fx":{"kind":"leaves","n":14}},
+      {"at":4,"do":"waddle","fx":{"kind":"leaves","n":12}},
+      {"at":6,"do":"waddle","flip":true}],
+    "14": [
+      {"at":0,"do":"point_far","flip":true,"face":"bright","cam":"behind"},
+      {"at":3,"do":"jump_up","face":"happy","cam":{"move":"crane_up","by":-0.1},"duck":40,"fx":{"kind":"text","text":"ついた!","color":"#ffe14d","x":0.85,"size":0.18}}],
+    "15": [
+      {"at":0,"face":"frozen","faceSec":1.1,"cam":"still_face"},
+      {"at":2,"do":"half_turn","flip":true,"face":"shock","cam":{"move":"reveal","by":-0.05},"fx":{"kind":"text","text":"家!?","color":"#ffe14d","x":0.75,"size":0.2}},
+      {"at":6,"face":"flat","cat":{"pose":"sleep","face":"closed","look":null,"sec":3}}],
+    "16": [
+      {"at":0,"do":"look_for","face":"sorry","cam":"still","fx":{"kind":"text","text":"?","color":"#ffe14d","x":-0.55,"up":-0.1,"size":0.17}},
+      {"at":3,"cam":{"move":"cat","by":-0.1},"cat":{"pose":"lick","face":"closed","look":null,"osc":[["hx",0.11,2.3]],"sec":3}},
+      {"at":6,"flip":true,"face":"worry","cam":{"move":"whole","by":-0.1}}],
+    "17": [
+      {"at":0,"cam":{"move":"cat","by":-0.12},"cat":{"pose":"lie","face":"sideeye","look":"away","sec":2.2},"fx":{"kind":"text","text":"プイッ","color":"#ffe14d","on":"cat","x":0.42,"size":0.11}},
+      {"at":3,"do":"proud","flip":true,"face":"pout","cam":{"move":"whole_wide","by":-0.08},"dog":{"pose":"lie","face":"sideeye","look":"away","sec":2},"fx":{"kind":"feathers","on":"duck","turn":180,"n":5}},
+      {"at":7,"fx":{"kind":"dust","on":"duck","turn":0,"n":3}}],
+    "18": [
+      {"at":0,"do":"jump_up","face":"happy","cam":"whole_low","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":-0.8}},
+      {"at":4,"do":"waddle","flip":true,"cam":{"move":"boots","by":-0.08}},
+      {"at":6,"do":"waddle"},
+      {"at":7,"do":"waddle","flip":true,"cam":{"move":"whole_wide","by":-0.1},"duck":40},
+      {"at":9,"do":"salute","face":"bright","dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7}}],
+    "19": [
+      {"at":0,"do":"look_left","flip":true,"face":"look_r","cam":"arc"},
+      {"at":5,"do":"look_left","face":"look_l","fx":{"kind":"feathers","on":"duck","turn":90,"n":3}},
+      {"at":11,"do":"count_3","flip":true,"face":"shock","cam":{"move":"still","by":-0.1},"fx":[{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"up":-0.2,"size":0.2},{"kind":"dust","on":"duck","turn":0,"n":3}]}],
+    "20": [
+      {"at":0,"do":"salute","face":"happy","cam":"low_push","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":0.8}},
+      {"at":4,"do":"waddle"},
+      {"at":6,"do":"waddle","flip":true},
+      {"at":7,"cam":{"move":"cat","by":-0.1},"cat":{"pose":"sit","face":"closed","osc":[["hz",0.13,2.2]],"sec":1.8},"fx":{"kind":"text","text":"…","color":"#ffe14d","on":"cat","x":0.4,"size":0.14}}],
+    "21": [
+      {"at":0,"do":"look_for","flip":true,"face":"look_l","cam":"truck"},
+      {"at":8,"do":"wave_high","flip":true,"face":"love","cam":{"move":"dolly_out","by":-0.1},"duck":40,"fx":{"kind":"hearts","n":7}}],
+    "22": [
+      {"at":0,"do":"point_far","face":"bright","cam":"whole","fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"size":0.18}},
+      {"at":7,"cam":{"move":"cat","by":-0.15},"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"sec":1.8},"fx":{"kind":"text","text":"ネコ!","color":"#ffe14d","on":"cat","x":0.42,"up":0.02,"size":0.14}}],
+    "23": [
+      {"at":0,"do":"cheek","flip":true,"face":"look_r","cam":"still"},
+      {"at":6,"face":"happy","cam":{"move":"whole_wide","by":-0.15},"duck":40,"dog":{"pose":"stand","face":"happy","up":0.2,"bump":1.5,"look":"her","sec":0.7},"fx":{"kind":"text","text":"ぜんいん!","color":"#ffe14d","x":0.85,"size":0.23}}],
+    "24": [
+      {"at":0,"do":"me","face":"smug","cam":"creep_in","fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"up":-0.35,"size":0.17}},
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.12},"duck":40,"fx":{"kind":"text","text":"ネコ!","color":"#ffe14d","on":"duck","size":0.16}},
+      {"at":9,"do":"wilt","sec":0.7,"face":"pout","cam":{"move":"still","by":-0.05},"cat":{"pose":"sit","face":"happy","look":"lens","sec":1.5}}],
+    "25": [
+      {"at":0,"do":"wave_high","face":"worry","cam":"truck"},
+      {"at":6,"flip":true,"face":"happy","cam":{"move":"crane_down","by":-0.15},"duck":40,"cat":{"pose":"splay","face":"astonished","up":0.2,"rate":2.4,"sec":0.8},"dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7},"fx":{"kind":"text","text":"ぜんいん!","color":"#ffe14d","x":-0.85,"size":0.25}}],
+    "26": [
+      {"at":0,"do":"salute","flip":true,"face":"happy","cam":"whole_wide","duck":40,"fx":["confetti",{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.22,"x":0.85}]},
+      {"at":4,"do":"waddle","dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.4}},
+      {"at":6,"do":"waddle","flip":true},
+      {"at":7,"do":"waddle","duck":40},
+      {"at":9,"do":"waddle","flip":true,"cam":{"move":"boots_front","by":-0.4,"sec":1}}],
+    "27": [
+      {"at":0,"do":"look_left","face":"sly","cam":"low_push"},
+      {"at":5,"do":"look_left","flip":true,"face":"sly_r"},
+      {"at":11,"do":"count_3","face":"bright","cam":{"move":"dog","by":-0.12},"dog":{"pose":"stand","face":"happy","up":0.2,"bump":1.5,"look":"lens","sec":0.8},"fx":{"kind":"text","text":"はい!","color":"#ffe14d","on":"dog","x":0.4,"size":0.15}}],
+    "28": [
+      {"at":0,"do":"salute","flip":true,"face":"happy","cam":"orbit","duck":40},
+      {"at":4,"do":"waddle","flip":true},
+      {"at":6,"do":"waddle"},
+      {"at":7,"do":"waddle","flip":true,"duck":40,"dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7}},
+      {"at":9,"do":"waddle"}],
+    "29": [
+      {"at":0,"do":"look_for","face":"happy","cam":"whole"},
+      {"at":8,"do":"wave_high","face":"love","cam":{"move":"whole_wide","by":-0.1},"duck":40,"cat":{"pose":"sit","face":"happy","look":"her","sec":2},"fx":[{"kind":"hearts","n":8},{"kind":"notes","n":6}]}],
+    "30": [
+      {"at":0,"do":"flap","face":"happy","faceSec":1.2,"cam":"whole","fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.12,"x":0.7}},
+      {"at":4,"do":"scratch_hair","face":"frozen","faceSec":1.5,"cam":{"move":"still_face","by":-0.08},"fx":{"kind":"text","text":"あれ?","color":"#ffe14d","x":0.6,"up":-0.3,"size":0.13}},
+      {"at":6,"by":-0.15,"do":"belly","face":"worry","cam":"still","fx":{"kind":"text","text":"ぐぅぅ〜","color":"#ffe14d","x":0.62,"up":-0.6,"size":0.17,"sec":1.3}},
+      {"at":10,"do":"hands_face","face":"shock","faceSec":0.9,"cam":{"move":"creep_in","by":-0.1}},
+      {"at":13,"face":"frozen","faceSec":9,"cam":{"move":"whole_wide","by":0},"cat":{"pose":"sit","face":"judge","look":"lens","still":true,"sec":9},"dog":{"pose":"flop","face":"sulky","look":"her","sec":9},"fx":{"kind":"feathers","on":"duck","turn":-60,"n":6}}]
+  },
+  "gaps": {
+    "0": [
+      {"at":0.35,"do":"salute","face":"sly","cam":"truck"}],
+    "1": [
+      {"at":0.06,"do":"point_far","flip":true,"face":"bright","cam":"crane_down"},
+      {"at":0.2,"face":"happy"},
+      {"at":0.32,"cam":{"move":"duck","k":1.22,"sec":1.6},"duck":40},
+      {"at":0.52,"do":"fist","flip":true,"face":"cross","cam":"whole","fx":{"kind":"text","text":"整列!","color":"#ffe14d","x":0.75,"size":0.2}},
+      {"at":0.66,"do":"salute","face":"bright"},
+      {"at":0.78,"cam":{"move":"cat","sec":1.5},"cat":{"pose":"stretch","face":"closed","c":{"jaw":0.5},"look":null,"sec":1.5}}],
+    "11": [
+      {"at":0.12,"do":"waddle","face":"happy","cam":"whole_wide","duck":40},
+      {"at":0.25,"do":"waddle","flip":true},
+      {"at":0.38,"do":"waddle","cam":"boots"},
+      {"at":0.51,"do":"waddle","flip":true},
+      {"at":0.68,"do":"salute","face":"bright","cam":"hero_low","dog":{"pose":"stand","face":"happy","up":0.13,"bump":1.5,"look":"her","sec":0.7}}],
+    "21": [
+      {"at":0.2,"do":"salute","face":"sly","cam":"arc"},
+      {"at":0.7,"do":"salute","flip":true,"face":"bright"}]
+  }
+}
