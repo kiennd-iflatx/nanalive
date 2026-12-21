@@ -128,3 +128,5 @@
 - 12:3x đồ trong nhà nhấp nháy (ảnh chủ nhân: kệ len yarnShelf, ván trùng mặt với hông; rèm cắm xuyên nóc kệ): giao thợ quét TOÀN BỘ mặt trùng + test chặn tái phát.
 - Camera "giật nhẹ" khi Nana đi: do thời gian mỗi hình không đều (TEST p50 27 ms / p95 68, LIVE p95 87-115), không phải camera nhấp nhô (cảnh rộng 0 mm, FOLLOW 0,8 mm). Chờ sửa bộ canh camera, rồi khóa 30 hình/giây.
 - Trang tải lại giữa chừng: Nana làm tiếp việc tại chỗ đang đứng (đọc truyện giữa luống bí), không đi về chỗ. CHƯA SỬA (nhẹ).
+- Đồ nhấp nháy (59 chỗ), Nana lọt vào quả bí khi tải lại trang / làm vườn: ĐÃ SỬA, đang ở TEST.
+- Khách: lâu lâu có khách lấn vào người Nana khoảng nửa giây; đôi khi ôm không tới (test visitors.test.js đỏ 2/6 lần chạy); 300 khách có lần 1 người đứng trong vật cản. SỬA TRƯỚC KHI BẬT KHÁCH trên LIVE.
