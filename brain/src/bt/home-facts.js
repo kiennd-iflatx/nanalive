@@ -5,8 +5,8 @@ import { PLACES, ANIMALS } from './places.js';
 
 // the pets of the stage (stage/src/home/animals.js): not in ANIMALS (those are the Zoo yard's farm animals)
 export const PETS = {
-  cat: 'mèo cam, hay ngủ trên giường Nana, ban đêm khi Nana ngủ thì mèo trả lời chat giúp',
-  dog: 'chó nâu vàng (giống shiba), nằm ở hiên, vẫy đuôi khi Nana lại gần hay cho gà ăn, hay đi dạo quanh sân',
+  cat: 'mèo cam trắng mặt tịt, mắt tròn xoe (giống exotic), chảnh, hay giật mình, hay phán xét, hay ngủ trên giường Nana, ban đêm khi Nana ngủ thì mèo trả lời chat giúp',
+  dog: 'chó pug màu kem, mặt đen, mắt lồi, đuôi xoắn, ngố, đi lạch bạch, ngủ ngáy, lúc nào cũng đói, nằm ở hiên, vẫy đuôi khi Nana lại gần hay cho gà ăn, hay đi dạo quanh sân',
 };
 
 const short = (what) => String(what).split(/[:;,(]/)[0].trim();
@@ -14,7 +14,7 @@ const short = (what) => String(what).split(/[:;,(]/)[0].trim();
 /** All the animals, one line each: "bò 1 (đồng cỏ phía tây), …" */
 export function animalsLine() {
   const farm = Object.values(ANIMALS).map((a) => `${a.name} ${a.n}`).join(', ');
-  return `mèo cam 1, chó 1, ${farm}`;
+  return `mèo cam 1, chó pug 1, ${farm}`;
 }
 
 /** The short home summary put in the model's fixed prompt (cached): who lives there and the places. */
@@ -23,7 +23,7 @@ export function homeSummary() {
   const places = Object.entries(PLACES).filter(([k]) => !MINOR.has(k)).map(([k]) => (PLACE_KEYS[k] || k).split(',')[0]);
   return [
     'Nana lives in her own house + big yard (kitchen, bed, bookshelf, porch), not a cabin, not "in a game". True facts, never deny them:',
-    `Animals: mèo cam (ngủ trên giường Nana), chó nâu vàng kiểu shiba (nằm hiên), ${ANIMALS.hen.n} gà, bò, 2 cừu, 2 heo, 2 vịt ao, thỏ, 2 capybara.`,
+    `Animals: mèo cam trắng mặt tịt (ngủ trên giường Nana, chảnh), chó pug màu kem (nằm hiên, ngố, ham ăn), ${ANIMALS.hen.n} gà, bò, 2 cừu, 2 heo, 2 vịt ao, thỏ, 2 capybara.`,
     `Places: ${places.join('; ')}; hiên có ghế bập bênh, chuồng gà/thỏ/heo, vườn táo, đồng cỏ.`,
   ].join('\n');
 }
@@ -71,11 +71,11 @@ export function petsAnswer(plainText, who = '', lang = 'vi') {
   const w = who ? ` ${who}` : '';
   if (lang === 'en') {
     const wc = who ? `, ${who}` : '';
-    if (/ cho | cun | dog | shiba /.test(p)) return `Yes${wc}! There's a golden-brown dog lying on the porch, wagging his tail all day. And an orange cat and a flock of hens too~`;
-    if (/ meo | cat | kitten /.test(p)) return `Yes${wc}, a little orange cat who sleeps on my bed, and at night when I sleep the cat watches the chat for me~`;
-    return `At my place there's an orange cat, a golden-brown dog, ${ANIMALS.hen.n} hens, and a cow, sheep, pigs, ducks, rabbits and capybaras too${wc}~`;
+    if (/ cho | cun | dog | shiba | pug /.test(p)) return `Yes${wc}! There's a goofy little pug lying on the porch, snoring or wagging his curly tail all day. And an orange cat and a flock of hens too~`;
+    if (/ meo | cat | kitten /.test(p)) return `Yes${wc}, an orange cat with a flat, always shocked face who sleeps on my bed, and at night when I sleep the cat watches the chat for me~`;
+    return `At my place there's an orange cat, a hungry little pug, ${ANIMALS.hen.n} hens, and a cow, sheep, pigs, ducks, rabbits and capybaras too${wc}~`;
   }
-  if (/ cho | cun | dog | shiba /.test(p)) return `Có chứ${w}, nhà Nana có bé chó nâu vàng nằm ở hiên, vẫy đuôi hoài à. Còn có mèo cam với đàn gà nữa nè~`;
-  if (/ meo | cat | kitten /.test(p)) return `Có nè${w}, bé mèo cam hay ngủ trên giường Nana, đêm Nana ngủ thì mèo trực chat giùm á~`;
-  return `Nhà Nana có bé mèo cam, bé chó nâu vàng, ${ANIMALS.hen.n} bạn gà, rồi bò, cừu, heo, vịt, thỏ với capybara nữa${w} nè~`;
+  if (/ cho | cun | dog | shiba | pug /.test(p)) return `Có chứ${w}, nhà Nana có bé chó pug mặt đen nằm ở hiên, ngáy khò khò, vẫy cái đuôi xoắn hoài à. Còn có mèo cam với đàn gà nữa nè~`;
+  if (/ meo | cat | kitten /.test(p)) return `Có nè${w}, bé mèo cam mặt tịt hay ngủ trên giường Nana, đêm Nana ngủ thì mèo trực chat giùm á~`;
+  return `Nhà Nana có bé mèo cam, bé chó pug, ${ANIMALS.hen.n} bạn gà, rồi bò, cừu, heo, vịt, thỏ với capybara nữa${w} nè~`;
 }

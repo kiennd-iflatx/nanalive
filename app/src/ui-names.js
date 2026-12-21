@@ -30,8 +30,8 @@ export function checkNames(raw) {
 export function animalIds({ stageAnimals = null, yardList = [] } = {}) {
   const out = [];
   if (stageAnimals) {
-    if (stageAnimals.cat) out.push({ id: 'cat', obj: stageAnimals.cat.object3d });
-    if (stageAnimals.dog) out.push({ id: 'dog', obj: stageAnimals.dog.object3d });
+    if (stageAnimals.cat) out.push({ id: 'cat', obj: stageAnimals.cat.object3d, top: stageAnimals.cat.tagTop });
+    if (stageAnimals.dog) out.push({ id: 'dog', obj: stageAnimals.dog.object3d, top: stageAnimals.dog.tagTop });
     (stageAnimals.hens || []).forEach((h, i) => out.push({ id: `hen${i + 1}`, obj: h.object3d }));
   }
   const n = {};

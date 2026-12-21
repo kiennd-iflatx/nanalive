@@ -5,6 +5,8 @@
 //             licks its fur now and then; shelters on the porch in the rain
 //   dog:      lies on the porch (its place), wags its tail when Nana is near or feeds the hens, goes for a walk round
 //             the yard now and then, comes to her when called (stage.event('call_dog')) or when she pets it
+// What is SEEN of the cat and the dog is not these boxes: ./pets (the exotic shorthair and the pug) is drawn on them, from their state
+// (app/src/zoo-world.js gameLooks); here are only their place, state and rules.
 //   const zoo = createAnimals({ pen, yard, nav, rand, coopDoor, porchSpot, heightAt });   zoo.update(dt, ctx)
 //   ctx: { hour, rain, nana: { x, z, heading, walking, sitting, lying, indoor } }
 import * as THREE from 'three';

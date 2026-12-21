@@ -35,6 +35,7 @@ import { mergeAnimalParts } from '../game-copy/client/src/game/part-merge.js';
 import { rigidSkin } from '../game-copy/client/src/game/rigid-skin.js';
 import gameData from '@shared/game-data';
 import { createStage } from '../../stage/src/index.js';
+import { createPets } from '../../stage/src/home/pets/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
 import { updateFpvSky } from '../game-copy/client/src/game/fpv-sky.js';
 import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smoke.js';
@@ -59,12 +60,18 @@ let catPerkUntil = 0;
 Object.assign(gameData.sky.snow, { minPx: LIVE_SNOW.minPx, maxPx: LIVE_SNOW.maxPx, colour: LIVE_SNOW.colour, screen: { low: LIVE_SNOW.screen, medium: LIVE_SNOW.screen, high: LIVE_SNOW.screen } });
 gameData.sky.rain.screen = { low: 0, medium: 0, high: 0 };
 
-export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; }
-export function gameLooks(zoo) {
-  const links = [];
+/** The cat and the dog drawn as the owner's pictures (21/12: the exotic shorthair and the pug, stage/src/home/pets); ?pets=old: the game's
+ *  own cat and dog, as before. The one place that says so. */
+export const PETS_LOOK = typeof location !== 'undefined' && /[?&]pets=old\b/.test(location.search || '') ? 'old' : 'new';
+let livePets = null;
+export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; livePets?.perk(sec); }
+/** opts: { look: 'new' | 'old', her: () => ({ x, y, z, act }), hour: () => h } (for the new pets) -> (dt, camera) => void, with .pets */
+export function gameLooks(zoo, { look = PETS_LOOK, ...opts } = {}) {
+  const links = []; const pets = look === 'old' ? null : createPets(zoo, opts); livePets = pets;
   const ID = { hen: 'chicken', cat: 'cat', dog: 'dog' };
   const box = new THREE.Box3();
   for (const a of zoo.list) {
+    if (pets && a.kind !== 'hen') continue;
     const def = Registry.animals.get(ID[a.kind]);
     if (!def) continue;
     box.setFromObject(a.rig); const want = Math.max(0.2, box.max.y - box.min.y);
@@ -80,7 +87,8 @@ export function gameLooks(zoo) {
     mergeAnimalParts(m); rigidSkin(m);
     links.push({ a, m, head0: m.head ? m.head.rotation.z : 0, t: Math.random() * 6 });
   }
-  return (dt) => {
+  const run = (dt, camera = null) => {
+    pets?.update(dt, camera);
     for (const L of links) {
       const { a, m } = L; L.t += dt;
       if (m.head && a.head) { m.head.rotation.z = L.head0 - a.head.rotation.x; m.head.rotation.y = a.head.rotation.y; }
@@ -92,6 +100,8 @@ export function gameLooks(zoo) {
       if (m.wings && a.kind === 'hen') { const f = a.walking || a.state === 'run' ? Math.sin(L.t * 14) * 0.12 : 0; for (const w of [].concat(m.wings)) if (w && w.rotation) w.rotation.x = f; }
     }
   };
+  run.pets = pets;
+  return run;
 }
 
 // the ground's snow (owner 20/12: "làm đéo đẹp đừng có làm"; the blocky cells of ./zoo-snow.js are gone): every up-facing face of the
@@ -220,7 +230,11 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
       m.customProgramCacheKey = () => 'fpvHorizonSnow'; m.needsUpdate = true;
     });
   }
-  const animalsLook = stage.animals ? gameLooks(stage.animals) : () => {};
+  const herNow = { x: 0, y: 0, z: 0, act: '' }; // (what the pets need to know of her)
+  // (the yard's paths lie 2.5-4 cm over the ground the walk goes by: as much as a paw is high) what the rain's height map (one
+  // read, a few seconds in) says is there: low enough to step on, the paws stand on it
+  const pathTop = (x, z) => { const t = rain ? rain.topAt(x, z) : 0; return t > 0.01 && t < 0.075 ? t : 0; };
+  const animalsLook = stage.animals ? gameLooks(stage.animals, { hour, lift: pathTop, said: (kind, what, at) => stage.animals.onSay?.(kind, what, at), her: () => { const p = stage.nana.position; herNow.x = p.x; herNow.y = p.y; herNow.z = p.z; herNow.act = stage.nana.actor?.current || ''; return herNow; } }) : () => {};
 
   // the stage's states the Zoo yard shows: the washing on the Zoo line, the eggs in the Zoo coop's nest
   const show = (part, on) => { const o = yard.parts && yard.parts[part]; if (o) o.visible = !!on; };
@@ -299,7 +313,7 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   function startRain() {
     const holds = (o, q) => { for (let p = q; p; p = p.parent) if (p === o) return true; return false; };
     const keep = engine.scene.children.filter((o) => o === sscene || holds(o, world.staticRoot));
-    const hide = [...engine.scene.children.filter((o) => !keep.includes(o)), stageFall, stage.nana.object3d, ...(stage.animals ? stage.animals.list.map((a) => a.rig) : [])];
+    const hide = [...engine.scene.children.filter((o) => !keep.includes(o)), stageFall, stage.nana.object3d, ...(stage.animals ? stage.animals.list.map((a) => a.object3d) : [])];
     const roofs = [stage.home.roof, stage.home.porchRoof].filter(Boolean).map((o) => [o, o.visible]); // (cut away for this lens perhaps: they still keep the rain out)
     for (const [o] of roofs) o.visible = true;
     const b = stage.data.bounds, area = { x0: b.x0 - 1, z0: b.z0 - 1, x1: b.x1 + 1, z1: b.z1 + 1 };
@@ -360,12 +374,12 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     stage.tintPuddles(engine.scene.background);
     runFrameHooks(now);
     updateFx(dt);
-    animalsLook(dt);
+    animalsLook(dt, engine.camera);
     yardLife.update(dt, engine.camera, !!Ambience.phase);
     const nt = Math.min(1, Math.max(0, Ambience.night || 0)); snowNightU.value = nt;
     for (const m of roofSnow) { m.color.setRGB(0.86 + 0.1 * nt, 0.89 + 0.09 * nt, 0.93 + 0.06 * nt); m.emissive.setRGB(0.02 + 0.08 * nt, 0.025 + 0.09 * nt, 0.035 + 0.105 * nt); }
     snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
     updateFpvSky(dt, engine.camera, engine); snowFar(); farSnowU.value = snowU.value;
   }
-  return { engine, world, stage, yard, yardLife, update, get rain() { return rain; }, setFarmHigh: (on) => { farmHighOn = !!on; } };
+  return { engine, world, stage, yard, yardLife, update, pets: animalsLook.pets || null, get rain() { return rain; }, setFarmHigh: (on) => { farmHighOn = !!on; } };
 }
