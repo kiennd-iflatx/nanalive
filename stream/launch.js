@@ -32,6 +32,9 @@ const env = process.env;
 // set), its own MediaMTX (NANA_PORT_OFFSET, NANA_MTX_CONFIG), path NANA_MTX_PATH (nana-dev), display, audio sink, Chrome profile prefix.
 const PROFILE = profileName(env);
 if (PROFILE) for (const k of PUSH_KEYS) delete env[k];
+// (owner 21/12: after a reboot nothing goes out by itself) stream/platforms.json says which platforms are pushed; false or no file = off.
+const ON = (() => { try { return JSON.parse(fs.readFileSync(path.join(HERE, 'platforms.json'), 'utf8')); } catch { return {}; } })();
+for (const [name, k] of [['youtube', 'NANA_RTMP_URL'], ['twitch', 'NANA_TWITCH_URL'], ['kick', 'NANA_KICK_URL']]) if (ON[name] !== true) delete env[k];
 const OFF = Number(env.NANA_PORT_OFFSET) || 0;
 const IS_APP = env.NANA_PAGE === 'app' || /:7792$/.test(env.NANA_PAGE_URL || ''); // Nana Live's own page (app/): no game, no login
 const cfg = {
