@@ -132,3 +132,23 @@ test('she dances: the whole yard dances, and stops with her', async () => {
   dance = null; await run(2);
   assert.ok(vis.list.every((v) => !/^dance/.test(v.nana.motion || '')));
 });
+
+test('goto gate: a new visitor waits just inside the gate; several stand side by side, no point shared', async () => {
+  const w = await world();
+  const ids = ['yt:a', 'yt:b', 'yt:c', 'yt:d'];
+  for (const vid of ids) assert.ok((await w.cmd({ op: 'visitor', action: 'enter', vid, name: vid.slice(3), platform: 'yt', look: 5 })).ok);
+  await w.run(14);
+  for (const vid of ids) { const r = await w.cmd({ op: 'visitor', action: 'goto', vid, spot: 'gate' }); assert.ok(r.ok, `${vid}: ${r.why}`); }
+  assert.ok((await w.cmd({ op: 'visitor', action: 'goto', vid: 'yt:a', spot: 'gate' })).ok, 'asked twice');
+  await w.run(14);
+  const at = w.vis.list.map((v) => ({ id: v.id, t: v.target, x: v.nana.position.x, z: v.nana.position.z }));
+  assert.equal(at.length, 4);
+  for (const a of at) {
+    assert.ok(!w.stage.nav.blocked(a.t.x, a.t.z), `${a.id} waits in a solid`);
+    assert.ok(a.z < 42 && Math.hypot(a.x - SPOTS.gate.inside[0], a.z - SPOTS.gate.inside[1]) < 2.2, `${a.id} at ${a.x.toFixed(1)},${a.z.toFixed(1)}`);
+    for (const b of at) if (a !== b) {
+      assert.ok(Math.hypot(a.t.x - b.t.x, a.t.z - b.t.z) >= 0.7, `${a.id} and ${b.id} share a point`);
+      assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= VIS.sepM - 0.05, `${a.id} and ${b.id} overlap`);
+    }
+  }
+});

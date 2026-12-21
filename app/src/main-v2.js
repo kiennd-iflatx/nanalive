@@ -633,6 +633,7 @@ window.__nana = {
   lensNear: (r = 0.3) => !!(sightNow && sightNow.near(camera.position, r)),
 };
 window.__nana.world = world;
+window.__nana.rain = () => zw.rain; // (QA: the live's rain, its sim and the height of things under the sky)
 window.__nana.perform = perform;
 window.__nana.visitors = visitors; // (QA / dev: __nana.visitors.fake(5); ?fake=N spawns N fake visitors a few seconds in)
 window.__nana.campfire = campfire;

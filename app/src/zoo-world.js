@@ -39,8 +39,10 @@ import { chimneySmoke } from '../game-copy/client/src/game/homestead/chimney-smo
 import { buildZooYard } from './zoo-yard.js';
 import { stripIndoor } from './indoor-strip.js';
 import { startYardAnimals } from './zoo-animals.js';
-import { zooHome, YARD } from './zoo-layout.js';
+import { zooHome, YARD, yardSolids } from './zoo-layout.js';
 import { installYardSight } from './yard-sight.js';
+import { LIVE_SNOW, LIVE_RAIN } from './live-look.js';
+import { createLiveRain, bakeTops } from './live-rain.js';
 
 const viPacks = import.meta.glob('../game-copy/shared/i18n/vi/*.json', { eager: true, import: 'default' });
 registerPack('vi', Object.fromEntries(Object.entries(viPacks).map(([f, v]) => [f.split('/').pop().replace(/\.json$/, ''), v])));
@@ -50,10 +52,10 @@ setPersonAI(PersonAI);
 /** The stage's cat, dog and hens in the game's models (species.js cat, dog, chicken); stage-life moves them. */
 // (night cat) the cat lifts its head and flicks its tail for a few seconds when it answers a viewer (pet_say)
 let catPerkUntil = 0;
-/** The live's snowfall (video look only; the game's own numbers are the 2.4-3.6 px / 150-220 flakes of rules.json sky.snow):
- *  px: flake size at 1440p-ish by day; screen: flakes per screen by day; night*K: how the night scales that back (as it looked before). */
-export const LIVE_SNOW = { minPx: 6, maxPx: 10, screen: 900, dayOpacityK: 1.12, colour: '#f8fbff', nightSizeK: 0.55, nightCountK: 0.2 };
+// the live's falling weather (its numbers: ./live-look.js): the game's flakes bigger and more; the game's rain off (1 px lines, invisible
+// in the video: owner 21/12), ./live-rain.js draws it
 Object.assign(gameData.sky.snow, { minPx: LIVE_SNOW.minPx, maxPx: LIVE_SNOW.maxPx, colour: LIVE_SNOW.colour, screen: { low: LIVE_SNOW.screen, medium: LIVE_SNOW.screen, high: LIVE_SNOW.screen } });
+gameData.sky.rain.screen = { low: 0, medium: 0, high: 0 };
 
 export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; }
 function gameLooks(zoo) {
@@ -286,6 +288,31 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     if (liftK < 0.003) return;
     engine.hemi.intensity *= 1 + (NIGHT_LIFT.hemi - 1) * liftK; engine.sun.intensity *= 1 + (NIGHT_LIFT.moon - 1) * liftK;
   }
+  // the live's rain (./live-rain.js). What the sky sees at every place (roofs, crowns, the bridge, the ground) is read once from
+  // above, a few seconds in (the season's decor stands by then) or when the rain starts, whichever is first
+  let rain = null, rainWait = 5, stormK = 0;
+  function startRain() {
+    const holds = (o, q) => { for (let p = q; p; p = p.parent) if (p === o) return true; return false; };
+    const keep = engine.scene.children.filter((o) => o === sscene || holds(o, world.staticRoot));
+    const hide = [...engine.scene.children.filter((o) => !keep.includes(o)), stageFall, stage.nana.object3d, ...(stage.animals ? stage.animals.list.map((a) => a.rig) : [])];
+    const roofs = [stage.home.roof, stage.home.porchRoof].filter(Boolean).map((o) => [o, o.visible]); // (cut away for this lens perhaps: they still keep the rain out)
+    for (const [o] of roofs) o.visible = true;
+    const b = stage.data.bounds, area = { x0: b.x0 - 1, z0: b.z0 - 1, x1: b.x1 + 1, z1: b.z1 + 1 };
+    const topAt = bakeTops(engine.renderer, engine.scene, area, hide);
+    for (const [o, v] of roofs) o.visible = v;
+    const waters = yardSolids(undefined, false).filter((s) => s.water).map((s) => { const [x1, z1, x2, z2] = s.rect, a = YARD.toStage(x1, z1), c = YARD.toStage(x2, z2); return [Math.min(a.x, c.x), Math.min(a.z, c.z), Math.max(a.x, c.x), Math.max(a.z, c.z)]; });
+    rain = createLiveRain({ cfg: LIVE_RAIN, house: stage.data.house, porch: stage.data.house.porch, topAt, waters });
+    rain.topAt = topAt;
+    engine.scene.add(rain.group);
+  }
+  function rainFall(dt) {
+    if (!engine.renderer.isWebGLRenderer) return;
+    const k = stage.weather.rain;
+    if (!rain) { rainWait -= dt; if (k < 0.01 && rainWait > 0) return; startRain(); }
+    stormK += ((Ambience.storm && Ambience.weather === 'rain' ? 1 : 0) - stormK) * (1 - Math.exp(-dt / 3));
+    const c = stage.cut;
+    rain.update(dt, { camera: engine.camera, k, storm: stormK, wind: stage.weather.wind, night: Math.min(1, Math.max(0, Ambience.night || 0)), cut: !!(c && (c.roof || (c.hidden && c.hidden.length))) }); // (cut: the roof or a wall is taken away for this lens: it sees the room)
+  }
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
@@ -324,6 +351,8 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     if (!lantern) lantern = engine.scene.children.find((o) => o.isPointLight && o.distance === 8 && o.color.getHex() === 0xffd9a0) || null;
     if (lantern) lantern.intensity = 0;
     if (smoke) { if (stage.states?.steam) smokeUntil = now + 8000; if (now < smokeUntil) smoke.update(now); else if (smokeMesh) smokeMesh.visible = false; }
+    rainFall(dt);
+    stage.tintPuddles(engine.scene.background);
     runFrameHooks(now);
     updateFx(dt);
     animalsLook(dt);
@@ -333,5 +362,5 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
     snowU.value = Math.min(1, Math.max(0, stage.weather.cover * 1.6));
     updateFpvSky(dt, engine.camera, engine); snowFar(); farSnowU.value = snowU.value;
   }
-  return { engine, world, stage, yard, yardLife, update, setFarmHigh: (on) => { farmHighOn = !!on; } };
+  return { engine, world, stage, yard, yardLife, update, get rain() { return rain; }, setFarmHigh: (on) => { farmHighOn = !!on; } };
 }

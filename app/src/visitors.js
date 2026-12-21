@@ -208,6 +208,22 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     return null;
   }
 
+  /** A free waiting point just inside the gate (goto 'gate'): five side by side across the path, then a row behind, facing the
+   *  house; never the point (or the place) of another visitor. */
+  const GATE_GAP = 0.75;
+  function gatePoint(v) {
+    const G = S.gate.inside;
+    for (let k = 0; k < 20; k += 1) {
+      const col = k % 5; const side = (col % 2 ? 1 : -1) * Math.ceil(col / 2); // (the middle first, then out to both sides)
+      const x = +(G.x + side * GATE_GAP).toFixed(2); const z = +(G.z - Math.floor(k / 5) * GATE_GAP).toFixed(2);
+      if (!free(x, z)) continue;
+      const near = (p) => p && p.x != null && Math.hypot(p.x - x, p.z - z) < GATE_GAP - 0.05;
+      if (list.some((o) => o !== v && o.phase !== 'gone' && (o.target ? near(o.target) : near(o.nana.position)))) continue;
+      return { x, z, facing: G.facing };
+    }
+    return null;
+  }
+
   /* ── moving a visitor ── */
   function standUp(v) {
     const k = poseOf(v.nana.motion);
@@ -527,6 +543,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   }
   function gotoSpot(v, name) {
     if (name === 'near_nana') { releaseSpot(v); const q = besideNana(1.6, 1.0); if (!q) return { ok: false, why: 'no room' }; v.role = v.role || 'chat'; goTo(v, q); v.pinUntil = now() + 60000; return { ok: true }; }
+    if (name === 'gate') { releaseSpot(v); const q = gatePoint(v); if (!q) return { ok: false, why: 'no room' }; goTo(v, q); v.pinUntil = now() + 60000; return { ok: true }; }
     const s = S.all.get(name) || S.all.get(String(name).replace(/^v:/, ''));
     if (!s) return { ok: false, why: 'unknown spot' };
     if (s.owner && s.owner !== v.id) return { ok: false, why: 'spot taken' };
