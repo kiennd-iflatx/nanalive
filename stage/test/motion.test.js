@@ -27,6 +27,17 @@ test('walking: the standing foot does not slide (≤ 1 cm a step on average); on
   }
 });
 
+test('a walk replaced during its closing step, going straight on: she moves (owner 21/12: she walked on the spot for 45 s on the live)', async () => {
+  for (const after of [1, 4, 9]) {
+    const n = fresh(); let k = -1; let gone = false; let done = false;
+    await record(n, 12, () => {
+      if (k < 0) { k = 0; n.walkTo({ x: 0, z: 1.6 }); return; }
+      if (!gone && n.walk?.close) { k += 1; if (k >= after) { gone = true; assert.equal(n.plant.hold, true); n.walkTo({ x: 0.1, z: 3.4 }).then((ok) => { done = ok; }); assert.equal(n.walk.phase, 'go', 'no turn first'); } }
+    });
+    assert.ok(gone, 'the closing step was met'); assert.ok(done, `${after} frames in: arrived (z ${n.position.z.toFixed(2)})`); assert.ok(Math.abs(n.position.z - 3.4) < 0.01);
+  }
+});
+
 test('45 walks (0.3–6 m, straight / 60° / 150°, three speeds, a turn to face at the end): all arrive, few steps slide', async () => {
   let over = 0; let steps = 0; let worst = 0;
   for (const sp of [0.4, 0.6, 1.0]) for (const d of [0.3, 0.8, 1.5, 3, 6]) for (const ang of [0, 60, 150]) {

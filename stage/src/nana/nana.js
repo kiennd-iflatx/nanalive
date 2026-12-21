@@ -467,7 +467,9 @@ export class Nana {
     return p;
   }
 
-  stopWalk() { if (this.walk) { if (this.walk.layer) this.dropCarry(); this.walk.resolve(false); this.walk = null; } this.anim.adds.close = {}; }
+  // (owner 21/12, live: "đi tại chỗ" for 45 s) the closing step holds the standing foot (plant.hold); a walk replaced in that half second and
+  // going straight on (no turn, which would drop the plant) kept the hold for ever: her legs walked, her body stayed. Let go here.
+  stopWalk() { if (this.plant) this.plant.hold = false; if (this.walk) { if (this.walk.layer) this.dropCarry(); this.walk.resolve(false); this.walk = null; } this.anim.adds.close = {}; }
   dropCarry() { if (this.anim.layers.some((l) => l.to > 0 && l.clip.name === this.walk?.layer)) this.anim.layer(null, { fade: 0.35 }); }
 
   angleTo(g) { return wrap(Math.atan2(g.x - this.position.x, g.z - this.position.z) - this.heading); }
