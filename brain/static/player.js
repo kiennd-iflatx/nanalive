@@ -32,7 +32,15 @@
   root.NanaPlayer = P;
   if (typeof document === 'undefined' || root.NANA_PLAYER_AUTO === false) return;
 
-  var LINES = ['Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha 🕯️', 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè 📡', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé 🔥', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha ☕', 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây 🐈', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn ✨'];
+  // (owner 21/12: English is the big line everywhere, Vietnamese the small one)
+  var LINES = [
+    ["The power is out at Nana's house… she is looking for a candle, hang on 🕯️", 'Nhà Nana đang mất điện một chút… Nana đi tìm nến, chờ xíu nha'],
+    ["The wind shook Nana's antenna, the picture is coming back 📡", 'Gió to làm rung ăng-ten nhà Nana rồi, sắp có hình lại nè'],
+    ['Nana is lighting the stove again, just a moment 🔥', 'Nana đang nhóm lại bếp, đợi Nana một lát nhé'],
+    ['Nana is making hot tea while the lights come back ☕', 'Nana pha tách trà nóng trong lúc chờ nhà sáng lại nha'],
+    ["The neighbour's cat bit through the cable, Nana is fixing it 🐈", 'Mèo nhà bên làm đứt dây điện rồi, Nana nối lại liền đây'],
+    ['Hold on, Nana is dusting the screen to make it brighter ✨', 'Chờ Nana xíu, Nana đang quét bụi cho màn hình sáng hơn'],
+  ];
   P.start = function (o) {
     var v = o.video, off = o.off, msg = o.msg, box = o.box, tap = o.tap;
     var name = o.path || 'nana'; // (dev stack: nana-dev, always through the brain's relay: o.proxy)
@@ -40,9 +48,10 @@
     var host = o.hlsBase ? location.protocol + '//' + location.host + o.hlsBase // (the live page's TEST mode: /dev/hls, the dev MediaMTX through this port)
       : proxy ? location.protocol + '//' + location.host + '/hls' : location.protocol + '//' + location.hostname + ':8888';
     var src = host + '/' + name + '/index.m3u8';
+    function say(l) { msg.textContent = l[0]; var b = document.createElement('div'); b.style.cssText = 'font-size:.62em;font-weight:600;opacity:.8;margin-top:.4em'; b.textContent = l[1]; msg.appendChild(b); }
     var li = Math.floor(Math.random() * LINES.length);
-    msg.textContent = LINES[li];
-    setInterval(function () { li = (li + 1) % LINES.length; msg.textContent = LINES[li]; }, 8000);
+    say(LINES[li]);
+    setInterval(function () { li = (li + 1) % LINES.length; say(LINES[li]); }, 8000);
     var hls = null, recovered = false, mode = null, failed = {}, fails = 0, reloads = 0, timer = 0, last = -1, lastAt = Date.now(), goodSince = 0, frame = null;
     function show(on) { off.classList.toggle('hide', !on); }
     function env() {
