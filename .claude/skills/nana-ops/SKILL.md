@@ -96,6 +96,15 @@ QA over CDP: `__nana.camq()` = the picture's own measures (lens inside a thing, 
 near 60 %, hands seen, face in frame, back angle), `__nana.cutlog`, `__nana.director.director.stats()`.
 `?clock=game` is the only clock (the game day); the body state carries `hour`, `night`, `weather` for the brain. Debug: `/?stream=1&hud=1`; `window.__nana.state()` over CDP :9322.
 
+## After EVERY brain deploy (the AI plan broke silently twice: 20/12 10:52 and 20/12 19:37 -> 21/12)
+Adding skills / fields to a schema can make the API refuse it (400); Nana then looks normal but the code picks her jobs.
+Wait for 1-2 job changes (~5 min), then all three must hold, else roll back:
+```bash
+grep -E 'plan refused|ERROR' logs/brain.log | tail -3                 # nothing newer than the restart
+grep -E '\[bt\] start' logs/brain.log | tail -8                        # some jobs marked (ai)
+curl -s http://127.0.0.1:7788/health                                   # ok, link
+```
+
 ## Restart the brain
 ```bash
 cd /home/kiennd/Xhouse_proj/nana-live
