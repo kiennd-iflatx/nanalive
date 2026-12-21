@@ -209,6 +209,15 @@ test('spam bots never come in; a rude name is "Guest"; rude words never show as 
   assert.ok(!sim.cmds().some((c) => /fuck/.test(JSON.stringify(c))), 'the rude name never sent');
 });
 
+test('a YouTube handle loses its @ over the head; a link or an address is still "Guest"', async () => {
+  const { sim, vis } = mk();
+  await sim.start(); await sim.advance(3000);
+  sim.chat('@namilina6888', 'chào Nana');
+  sim.chat('me@mail.com', 'hello Nana');
+  await sim.advance(1000);
+  assert.deepEqual(enters(vis()).map((c) => c.name).sort(), ['Guest', 'namilina6888']);
+});
+
 test('the diary names today\'s visitors (capped), the record of the most at once, the prompt and the plan know them', async () => {
   const { sim, L, V } = mk();
   await sim.start(); await sim.advance(3000);

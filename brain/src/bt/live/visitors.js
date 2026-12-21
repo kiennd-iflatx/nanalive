@@ -107,7 +107,7 @@ export class Visitors {
   /** a name fit to show over a head: else "Guest" (a rude name, private data, a link, nothing) */
   nameOf(ev) {
     if (ev.badName) return 'Guest';
-    const s = String(ev.from || '').replace(/\s+/g, ' ').trim();
+    const s = String(ev.from || '').replace(/\s+/g, ' ').trim().replace(/^@/, ''); // (YouTube gives the handle: "@name")
     const sf = this.L.b.safety;
     if (!s || /^(bạn|ai đó)$/i.test(s) || /\d{6,}|@|https?:|www\./i.test(s) || sf.hasBlocked(s) || !sf.sayIsSafe(s) || sf.hasPersonalData(s)) return 'Guest';
     return clip(s, 20);
