@@ -114,7 +114,8 @@ export class Say extends Node {
     const kind = this.args.kind || (this.args.reply ? 'reply' : 'own');
     // (brain-lines) a line not said in the last 2 hours, not opening like the last one (none left: she stays quiet)
     const text = list.length ? (lay.pickLine ? lay.pickLine(list, { fill: (x) => lay.fill(x, tree.owner), kind }) : lay.fill(list[Math.floor(lay.rand() * list.length)], tree.owner)) : null;
-    if (text) lay.say(text, { kind });
+    // (i18n) a plan's line brings its English; a line for a viewer (a side tree's) is in their language
+    if (text) lay.say(text, { kind, en: this.args.en ? lay.fill(this.args.en, tree.owner) : null, langWho: tree.owner.side?.who || (tree.owner.visitor?.who ?? null) });
     return S;
   }
 

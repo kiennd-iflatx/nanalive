@@ -149,7 +149,7 @@ test('flow: later atMin -> queued, done when due (checked again); cancel removes
   assert.equal(I.later.length, 1);
   assert.equal(ops(sim, t0, 'dance').length, 0);
   await sim.advance(150000);
-  assert.ok(ops(sim, t0, 'dance').some((c) => c.id === 'chicken'), JSON.stringify(ops(sim, t0, 'dance')));
+  assert.ok(ops(sim, t0, 'dance').some((c) => c.dance === 'chicken'), JSON.stringify(ops(sim, t0, 'dance')));
   assert.equal(I.stats.laterRun, 1);
   await line(sim, 'Mai', '3 phút nữa hát nha', 5000);
   assert.equal(I.later.length, 1);

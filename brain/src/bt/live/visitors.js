@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { plain } from '../replies.js';
 import { guessLang, clip } from '../../util.js';
+import { pairEn } from '../../i18n.js';
 import { classify, fillLine } from '../../scene/attention.js';
 
 export const VISITOR_DEFAULTS = {
@@ -222,7 +223,7 @@ export class Visitors {
     const asleep = this.L.asleep();
     let v = this.byKey(key);
     const bare = /^\s*!/.test(text); // (a bare "!hug" says nothing of their language: the audience's, vi or en)
-    const lang0 = bare ? (this.L.audience?.current?.(now) === 'en' ? 'en' : 'vi') : guessLang(text) === 'en' ? 'en' : 'vi';
+    const lang0 = bare ? (this.L.viewerLang?.(ev.from) || (this.L.audience?.current?.(now) === 'en' ? 'en' : 'vi')) : (this.L.viewerLang?.(ev.from) || guessLang(text)) === 'en' ? 'en' : 'vi';
     if (cmd === 'leave') {
       if (v) { this.sayLine('bye', v); this.leave(v, now, 'asked'); return true; }
       const gi = this.gate.findIndex((g) => g.key === key);
@@ -314,7 +315,7 @@ export class Visitors {
     const strings = list.map((x) => (l === 'en' ? x.en : x.vi)).filter(Boolean);
     const text = this.L.pickLine(strings, { fill: (s) => fillLine(s, { who: v?.name || '', ...vars }), kind: 'reply' });
     if (!text) return false;
-    return this.L.say(text, { kind: 'reply', pri, lang: l, who: v ? v.from : null, again: false });
+    return this.L.say(text, { kind: 'reply', pri, lang: l === 'en' ? 'en' : null, langWho: v?.from || null, who: v ? v.from : null, again: false });
   }
 
   catGreet(v, now) {
@@ -389,6 +390,7 @@ export class Visitors {
     const L = this.L; const v = this.present.get(d.id);
     if (!v || L.asleep() || L.crisis() || L.side.request.length >= 2) return false;
     const vi = d.kind === 'holdhands' ? `Nắm tay dắt ${v.name} dạo sân` : `Cõng ${v.name} một vòng`;
+    pairEn(vi, d.kind === 'holdhands' ? `Walking ${v.name} round the yard, hand in hand` : `A piggyback ride for ${v.name}`);
     const item = { tree: 'duo', who: v.from, title: vi, topic: null, at: now, sec: d.sec, duo: { kind: d.kind, id: d.id, sec: d.sec }, vars: { duoText: vi } };
     L.side.request.push(item);
     this.duo = { ...d, item, startedAt: now };

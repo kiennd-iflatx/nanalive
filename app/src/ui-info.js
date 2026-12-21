@@ -34,7 +34,8 @@ export function infoLines({ hour = 0, phase = 'morning', weather = 'clear', nigh
     time: clockText(hour), phase: T.phase[phase] ? tx(T.phase[phase]).vi : '', phaseIcon: PHASE_ICON[phase] || 'sun',
     weather: tx(T.weather[weather] || T.weather.clear).vi, weatherIcon: wKey,
     phaseEn: PHASE_EN[phase] || '', weatherEn: WEATHER_EN[weather] || WEATHER_EN.clear,
-    doing: clipWords(doing, 48), doingEn: clipWords(doingEn, 84), music: clip(music, 44), // (the job lines wrap to two lines in the strip)
+    doing: clipWords(doing, 48), doingEn: clipWords(doingEn, 84) || (doing ? T.home.en : ''), // (owner 21/12: the title in Vietnamese is never the big line)
+    music: clip(music, 44), // (the job lines wrap to two lines in the strip)
   };
 }
 
@@ -57,9 +58,9 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
       const L = infoLines(data);
       set('clock', `${L.time}|${L.phase}|${L.phaseIcon}|${L.weather}|${L.weatherIcon}`, (r) => {
         const a = ico(L.phaseIcon); if (a) r.append(a);
-        const t = text(L.time); t.style.fontSize = '125%'; t.style.fontVariantNumeric = 'tabular-nums'; r.append(t, text(`· ${L.phaseEn || L.phase}`)); // (the big line is English, the small row under it the audience's language)
+        const t = text(L.time); t.style.fontSize = '125%'; t.style.fontVariantNumeric = 'tabular-nums'; r.append(t, text(`· ${L.phaseEn}`)); // (the big line is English, the small row under it the audience's language)
         const b = ico(L.weatherIcon); if (b) r.append(b);
-        r.append(text(L.weatherEn || L.weather));
+        r.append(text(L.weatherEn));
       });
       set('clockEn', `${L.phase}|${L.weather}|${L.phaseEn}`, (r) => { if (L.phaseEn && L.phase !== L.phaseEn) r.append(text(`${L.phase} · ${L.weather}`)); });
       rows.doing.style.display = L.doing ? 'flex' : 'none';
@@ -68,7 +69,7 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
         r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0'; r.style.whiteSpace = 'normal';
         // (a long job title wraps onto a second line at a word, never cut mid-word; two lines at most)
         const wrap = (sp) => { Object.assign(sp.style, { whiteSpace: 'normal', overflowWrap: 'normal', wordBreak: 'normal', textOverflow: 'clip', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2', lineHeight: '1.2', maxWidth: '100%' }); return sp; };
-        r.append(wrap(text(`🌿 ${L.doingEn || L.doing}`))); // (English big when the brain sent it, else today's: the Vietnamese title)
+        r.append(wrap(text(`🌿 ${L.doingEn}`)));
         if (L.doingEn && L.doingEn !== L.doing) { const e = wrap(text(L.doing)); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; r.append(e); }
       });
       rows.music.style.display = L.music ? 'flex' : 'none';

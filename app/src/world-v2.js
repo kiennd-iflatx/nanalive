@@ -11,6 +11,7 @@
  *   world.ops.includes(op) && world.run(raw, done)     world.page (the diary page, or null without a root)
  */
 import { PROJECT_STEPS, applyProjectStep } from '../../stage/src/index.js';
+import { T, tx, setPair } from './ui-kit.js';
 
 export const WORLD_OPS = ['world', 'diary'];
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -73,20 +74,22 @@ function makePage(root) {
   });
   const head = doc.createElement('div');
   Object.assign(head.style, { fontSize: '80%', opacity: '0.7', marginBottom: '0.3em' });
-  head.textContent = 'Nhật ký của Nana';
+  setPair(head, tx(T.diary).vi, T.diary.en, { enSize: '85%' });
   const body = doc.createElement('div');
   el.append(head, body);
   root.append(el);
   let timer = 0;
   return {
     el,
-    show(text, ms) {
-      body.textContent = text;
+    show(text, ms, en = '') { // (owner 21/12) the English big, the Vietnamese small under it
+      setPair(head, tx(T.diary).vi, T.diary.en, { enSize: '85%' });
+      setPair(body, text, en, { enSize: '82%' });
       clearTimeout(timer);
       el.style.transition = 'opacity 1.6s ease'; el.style.opacity = '0.86';
       timer = setTimeout(() => { el.style.transition = 'opacity 3s ease'; el.style.opacity = '0'; }, ms);
     },
     get text() { return body.textContent; },
+    hide() { clearTimeout(timer); el.style.transition = 'opacity .8s ease'; el.style.opacity = '0'; },
   };
 }
 
@@ -114,7 +117,7 @@ export function createWorldV2({ stage, root = null, fixedSeason = null, page = n
         const t = checkDiary(raw);
         if (!t) return done(false, 'bad text');
         seen.diary = t;
-        if (diaryPage) diaryPage.show(t, diaryMs(t));
+        if (diaryPage) diaryPage.show(t, diaryMs(t), typeof raw.en === 'string' ? raw.en.replace(/\s+/g, ' ').trim().slice(0, 200) : '');
         return done(true);
       }
       return done(false, 'unknown op');

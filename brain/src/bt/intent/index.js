@@ -10,7 +10,7 @@
 // (no model), then a canned line. Switch: config intent.mode off | on (off on the live until the owner's test).
 import path from 'node:path';
 import { appendJsonl, clip, guessLang, hourStamp } from '../../util.js';
-import { hasVi, en as toEn } from '../../i18n.js';
+import { hasVi, en as toEn, pairEn } from '../../i18n.js';
 import { plain } from '../replies.js';
 import { onPerformAsk, ASKS } from '../perform.js';
 import { THING_INFO } from '../things.js';
@@ -170,6 +170,7 @@ export class Intent {
     this.stats.fixes += v.fixes.length; this.stats.drops += v.drops.length;
     if (!v.actions.length) this.stats.chat += 1;
     const lang = this.langOf(rec, v.lang);
+    if (/^[a-z]{2}$/.test(v.lang || '')) L.setViewerLang(who, v.lang); // (it read the line: every later line to them is in it)
     let say = this.cleanSay(v.askBack && !v.actions.length ? v.askBack : v.say, rec, lang);
     const results = [];
     for (const a of v.actions) results.push(this.run(a, rec, now, { asked: true }));
@@ -208,7 +209,7 @@ export class Intent {
   /** the viewer's language: the model's when it gave one (it reads "doi non khac plz" as Vietnamese, the code's guess says en) */
   langOf(rec, modelLang) {
     const m = /^[a-z]{2}$/.test(modelLang || '') ? modelLang : null;
-    return m || guessLang(rec.ev.text || '') || 'vi';
+    return m || this.L.langOf(rec) || 'vi';
   }
 
   /** the model's line, filtered: safety, length, no links, the viewer's language (an English viewer never gets Vietnamese),
@@ -229,7 +230,7 @@ export class Intent {
 
   bankLine(key, rec, vars = {}) {
     const L = this.L; const vi = L.pickLine(key, { vars: { who: rec.ev.from, ...vars }, kind: 'reply' });
-    const en = guessLang(rec.ev.text || '') === 'en' ? toEn(vi) : null; // (an English viewer: its English, i18n/intent.en.json)
+    const en = L.langOf(rec) === 'en' ? toEn(vi) : null; // (an English viewer: its English, i18n/intent.en.json)
     return { text: en || vi, opts: { kind: 'reply', pri: 2, who: rec.ev.from, ...(en ? { lang: 'en' } : {}) } };
   }
 
@@ -284,7 +285,9 @@ export class Intent {
   /** an action through its route (the words go to the capture) -> what the route returned */
   exec(a, rec, now) {
     const L = this.L; const live = L.live; const who = rec.ev.from; const x = a.args;
-    const lang = guessLang(rec.ev.text || '') === 'en' ? 'en' : 'vi';
+    const lang = L.langOf(rec) === 'en' ? 'en' : 'vi';
+    if (x.dish && x.dish_en) pairEn(x.dish, x.dish_en); // (the English the model gave with a Vietnamese dish / topic)
+    if (x.topic && x.topic_en) pairEn(x.topic, x.topic_en);
     switch (a.intent) {
       case 'wear': {
         const m = /^(other|off)_(hat|neck|outfit)$/.exec(x.item);
@@ -309,7 +312,7 @@ export class Intent {
       case 'go': return L.director.onPlace(rec, x.place, now);
       case 'story': return live?.on?.('schedule') ? live.schedule.request(who, now) : false;
       case 'study': return live?.on?.('study') ? live.study.request(who, now) : false;
-      case 'poll': return live?.on?.('polls') ? live.polls.create(who, rec.ev.text || '', x.options || null, now) : false;
+      case 'poll': return live?.on?.('polls') ? live.polls.create(who, rec.ev.text || '', x.options || null, now, x.options_en || null) : false;
       case 'pick': return live?.on?.('picks') ? live.picks.play(x.pick, who, lang, now) : false;
       case 'name_animal': return live?.on?.('names') ? live.names.propose(who, x.animal, x.name, now) : false;
       case 'visitor': {

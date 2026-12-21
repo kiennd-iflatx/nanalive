@@ -123,3 +123,5 @@
 - MỚI THẤY: brain khởi động lại thì bảng công thức cũ kẹt trên màn hình (Pumpkin soup vẫn hiện khi Nana đã pha trà, đi ra vườn). Cùng loại lỗi với bảng bình chọn kẹt 00:00.
 - Mưa không thấy qua cửa sổ khi ở trong nhà: SỬA (kính không ghi depth), đã xem hình trên TEST 10:14.
 - Tiếng bổ quả bí khó nghe: BỎ `knock`, cùng loại `water`, `splash`, `pond`. Bước chân trên gỗ "bụp bụp": bỏ tiếng trầm, đỉnh -18.7 → -32.4 dB. Đang ở TEST, chờ chủ nhân nghe.
+- ĐÃ SỬA (nhánh English-first 21/12, chưa deploy): dòng to luôn là tiếng Anh ở mọi chỗ (bảng kê docs/TEXT-LANGUAGES.md, test brain/test/english-first.test.js + app/test/english-first.test.js, `/health` i18n.missing); brain khởi động lại thì bảng công thức, bình chọn, học, tủ đồ, khách, chuyện bất ngờ cũ đều biến mất trong ~4 s (app/src/stale-sweep.js).
+- Bản sửa bình chọn kẹt 00:00 + mã điệu nhảy (5436935, 20/12 khuya) CHƯA TỪNG vào dev: lệnh nhảy bị trang từ chối vì `id` điệu đè lên id lệnh; đã đưa vào cùng nhánh này.

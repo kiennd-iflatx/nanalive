@@ -50,6 +50,7 @@ test('study with Nana: at the real Vietnam time of the data (09:00), 2 rounds fo
   const { sim, L } = mk();
   await sim.start();
   Object.assign(L.live.data.study, { times: ['09:00'], focusMin: 1, breakMin: 0.5, rounds: 2 });
+  await sim.advance(1000); // (the hello's own 'off': a stale panel goes)
   const t0 = sim.now();
   await sim.advance(14 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'focus'));
   const tFocus = sim.now();
@@ -76,6 +77,7 @@ test('study on request ("học cùng Nana"): an answer at once, the session when
   const { sim, L } = mk();
   await sim.start();
   Object.assign(L.live.data.study, { times: [], focusMin: 0.5, breakMin: 0.3, rounds: 2 });
+  await sim.advance(1000); // (the hello's own 'off': a stale panel goes)
   const t0 = sim.now();
   sim.chat('Bin', 'học cùng Nana đi');
   await sim.advance(12e3);
@@ -86,7 +88,7 @@ test('study on request ("học cùng Nana"): an answer at once, the session when
   await sim.advance(15 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'off'));
   assert.deepEqual(sim.cmds(t0).filter((c) => c.op === 'study').map((c) => c.phase), ['focus', 'break', 'focus', 'off']);
   const t1 = sim.now();
-  sim.chat('Bin', 'study with me please');
+  sim.chat('Bin', 'học cùng Nana nữa đi');
   await sim.advance(12e3);
   assert.ok(says(sim, t1).some((t) => matches(t, 'study.later')), 'cooldown');
   const off = mk({ study: false }); await off.sim.start();
@@ -309,4 +311,31 @@ test('poll votes (live 20/12: "A đi" and "Singing a song" counted nothing): par
   const want = { 'A đi': 0, 'chọn B nha': 1, 'b!!': 1, 'I vote A': 0, 'option 2 pls': 1, 'Singing a song': 0, 'dance music please': 1, 'A nhé': 0, 'vote A please': 0, 'A!!': 0, 'tôi chọn số 1': 0, 'hát một bài đi': 0, 'A đi chơi không': -1, 'hôm nay trời đẹp ghê': -1, 'a': 0, '3': -1 };
   const got = Object.fromEntries(Object.keys(want).map((t) => [t, P.parseVote(t)]));
   assert.deepEqual(got, want);
+});
+
+// (owner live test 20/12: a brain restart left the page's poll panel at 00:00; "A" typed after it counted nothing)
+test('polls: a page that connects while no poll runs is told {off:true} (a stale panel vanishes); with a poll it gets the poll as it stands', async () => {
+  const { sim, L } = mk();
+  await sim.start();
+  const t0 = sim.now();
+  sim.send({ t: 'hello', who: 'nana' });
+  await sim.advance(2000);
+  assert.ok(sim.cmds(t0).some((c) => c.op === 'poll' && c.off), 'a clear after the hello');
+  L.live.polls.start({ question: 'Trà gừng hay trà hoa cúc?', options: [{ label: 'trà gừng' }, { label: 'trà hoa cúc' }], onWin: () => true }, sim.now());
+  const t1 = sim.now();
+  sim.send({ t: 'hello', who: 'nana' });
+  await sim.advance(2000);
+  const got = sim.cmds(t1).filter((c) => c.op === 'poll');
+  assert.ok(got.length && !got.at(-1).off && got.at(-1).options.length === 2, 'the poll again');
+});
+
+test('polls: with no poll running a lone "A" is not a vote (parseVote -1, onVote false) and is answered as plain chat, never silently eaten as a vote', async () => {
+  const { sim, L } = mk();
+  await sim.start();
+  assert.equal(L.live.polls.parseVote('A'), -1);
+  assert.equal(L.live.polls.onVote('Bin', 'A', sim.now()), false);
+  const t0 = sim.now();
+  sim.chat('Bin', 'A');
+  await sim.advance(20e3);
+  assert.ok(!sim.cmds(t0).some((c) => c.op === 'poll' && !c.off), 'no poll started by a stray vote');
 });

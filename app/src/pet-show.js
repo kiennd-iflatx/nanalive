@@ -1,5 +1,5 @@
 // The pets' show on the page (owner 20/12): the cat-and-dog squabble drawn with the game's Cà khịa dust cloud (game-copy
-// brawl-fx: the Tom & Jerry cloud, limbs, stars and pop words "BỐP!", its synth bops from ca-khia/sounds.js), the camera cut to
+// brawl-fx: the Tom & Jerry cloud, limbs, stars and pop words, its synth bops from ca-khia/sounds.js), the camera cut to
 // it as it starts, and the dog's panting while it lies flat after a ride. The animals' moves are the stage's (stage animals.js
 // startFight / dogRide); this file only draws, sounds and cuts.
 //   const show = createPetShow({ stage, scene, Sound, cut })   show.update(dt) once a frame (after stage.update)
@@ -10,7 +10,7 @@ import { Group } from 'three';
 
 /** The cloud for two small pets (the game's is sized for its beasts): words in it, smaller, the limbs shorter. */
 export const PET_CLOUD = { minR: 0.6, perMember: 0.12, maxR: 0.9, limbLen: [0.3, 0.5] };
-export const POP_WORDS = ['BỐP!', 'POW!', 'BỤP!', 'BAM!'];
+export const POP_WORDS = ['BOP!', 'POW!', 'BONK!', 'BAM!']; // (owner 21/12: big words on the picture are English)
 
 export function createPetShow({ stage, scene, Sound = null, cut = () => {}, seen = null }) {
   const Z = stage.animals;

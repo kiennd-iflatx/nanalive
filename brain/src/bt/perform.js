@@ -170,14 +170,13 @@ export class Wear {
     const set = this.current(now);
     const k = JSON.stringify(set);
     if (k === this.sent) return false;
-    if (this.sent === null && SLOTS.every((x) => !set[x])) { this.sent = k; return false; } // (a fresh page is in her own clothes)
     this.sent = k;
     for (const s of SLOTS) this.L.light({ op: 'wear', item: set[s], slot: s });
     this.sends += 1;
     this.L.log(`wear ${k}`);
     return true;
   }
-  onHello() { this.sent = null; this.step(this.L.now()); }
+  onHello() { this.sent = null; this.step(this.L.now()); } // (always all three slots: a page of the brain before a restart may still have a raincoat on)
 }
 
 /** the skills list's part for the model (skills.js): short */
@@ -198,7 +197,7 @@ export function performSkills(wearing = null) {
 export function onPerformAsk(L, rec, pa, now) {
   pa = { ...pa };
   const who = rec.ev.from; const text = rec.ev.text || '';
-  const en = guessLang(text) === 'en';
+  const en = (L.langOf ? L.langOf(rec) : guessLang(text)) === 'en';
   const say = (key, vars = {}) => {
     const k = en && L.lines(`${key}.en`).length ? `${key}.en` : key;
     return L.say(L.pickLine(k, { vars: { who, ...vars }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
@@ -238,7 +237,7 @@ export function onPerformAsk(L, rec, pa, now) {
     if (worn[ITEMS.get(item).slot] === item) { say('wear.already', { item: itemName(item, lang) }); D.sticker('smug', now); return true; }
     const line = L.pickLine(en && L.lines('wear.go.en').length ? 'wear.go.en' : 'wear.go', { vars: { who, item: itemName(item, lang) }, kind: 'reply' });
     // on camera: sparkles, a spin, the puff hides the change, confetti, a cheer (her job pauses, goes on after)
-    const ok = run({ can: true, say: line, card: `Nana thay đồ cho ${who}`, steps: [{ fx: 'sparkles', sec: 3 }, { dance: 'twirl', sec: 4 }, { wear: item }, { fx: 'confetti', sec: 4 }, { act: 'life_cheer', sec: 3, face: 'happy' }, { sticker: 'smug' }] }, 'wear');
+    const ok = run({ can: true, say: line, card: `Nana thay đồ cho ${who}`, cardEn: `Nana dresses up for ${who}`, steps: [{ fx: 'sparkles', sec: 3 }, { dance: 'twirl', sec: 4 }, { wear: item }, { fx: 'confetti', sec: 4 }, { act: 'life_cheer', sec: 3, face: 'happy' }, { sticker: 'smug' }] }, 'wear');
     if (!ok) { L.say(line, { kind: 'reply', pri: 2, who }); L.wear.choose({ item, who }, now); } // (busy: changed where she stands)
     return true;
   }
@@ -253,7 +252,7 @@ export function onPerformAsk(L, rec, pa, now) {
     // (live check 20/12: she hugged air on the porch, the dog was out in the yard) the pet is called to her side first (the
     // page's pet_call: it trots over the walk grid wherever it is), she waits for it, then the hug
     const steps = [{ call: pa.animal }, { act: 'life_hug_pet', sec: 8, face: 'love' }, { sticker: 'loving' }];
-    if (!run({ can: true, say: line, card: `Nana vuốt ${A.vi} cho ${who}`, steps }, 'pet')) L.say(line, { kind: 'reply', pri: 2, who });
+    if (!run({ can: true, say: line, card: `Nana vuốt ${A.vi} cho ${who}`, cardEn: `Nana pets the ${pa.animal} for ${who}`, steps }, 'pet')) L.say(line, { kind: 'reply', pri: 2, who });
     return true;
   }
   if (pa.kind === 'farm') {

@@ -48,7 +48,7 @@ export function toMs(v) {
   return n < 4e10 ? n * 1000 : n;
 }
 
-// ---- two languages (owner 20/12): fixed words in ui-text.json ({vi, en}); the English line is smaller, under the Vietnamese ----
+// ---- two languages (owner 20/12): fixed words in ui-text.json ({vi, en}); the English line is the big one, the other small under it ----
 import TEXT from './ui-text.json' with { type: 'json' };
 export const T = TEXT;
 /** ?lang=vi | en shows one language; anything else (default) both. */
@@ -66,18 +66,20 @@ export const tx = (entry, vars = {}) => {
   return { vi: fill(entry[SUB] ?? entry.vi), en: fill(entry.en) };
 };
 /** The lines to show for a bilingual pair under the mode: [{ text, en:boolean }]: the BIG line is English (en:false), the small one
- *  (en:true: "the second line", smaller) is the audience language `sub`; no English -> the other one alone, big (today's way). */
-export function pair(sub, en) {
-  const v = clip(sub, 400), e = clip(en, 400);
-  if (MODE === 'vi' || !e) return v ? [{ text: v, en: false }] : [];
+ *  (en:true: "the second line", smaller) is the audience language `sub`. (owner 21/12) No English: `big` (the panel's own fixed English
+ *  words: "Step 3", "Recipe") stands in the big line; without one the text shows in the small line only. The other language is never big. */
+export function pair(sub, en, big = '') {
+  const v = clip(sub, 400), e = clip(en, 400) || clip(big, 400);
+  if (MODE === 'vi') return v ? [{ text: v, en: false }] : [];
+  if (!e) return v ? [{ text: v, en: true }] : [];
   if (MODE === 'en' || !v) return [{ text: e, en: false }];
   return v !== e ? [{ text: e, en: false }, { text: v, en: true }] : [{ text: e, en: false }];
 }
-/** Writes a pair into an element: the Vietnamese line, the English one under it, smaller and softer. */
-export function setPair(el, vi, en, { enSize = '80%', enColor = null } = {}) {
+/** Writes a pair into an element: the English line, the audience's language under it, smaller and softer (big: what stands in when the English is missing). */
+export function setPair(el, vi, en, { enSize = '80%', enColor = null, big = '' } = {}) {
   const doc = el.ownerDocument;
   el.textContent = '';
-  for (const l of pair(vi, en)) {
+  for (const l of pair(vi, en, big)) {
     const d = doc.createElement('div'); d.textContent = l.text;
     if (l.en) { d.style.fontSize = enSize; d.style.fontWeight = '700'; d.style.opacity = '0.82'; if (enColor) d.style.color = enColor; }
     el.append(d);

@@ -4,7 +4,7 @@
 // last one counts). The page is told by `poll` {question, options, endsAt, votes} (every change, ≥ 2 s apart) and
 // {off:true}. Also used by the animal names (several names for one animal). No model call.
 import { plain } from '../replies.js';
-import { en as toEn } from '../../i18n.js';
+import { enOf as toEn, pairEn } from '../../i18n.js';
 import { topicIsFit } from '../../scene/planner.js';
 // (interaction-first §6, owner 20/12) the polls at the centre: the winner done AT ONCE (a poll starts only when her job can
 // give way), more kinds (a story, where to go, which animal first, stars or a book), the pace follows the chat (busy: one
@@ -99,7 +99,8 @@ export class Polls {
     this.live.send({ op: 'poll', question: a.question, options: a.options.map((o) => o.label), endsAt: a.endsAt, votes: Object.fromEntries(this.counts()), ...(qEn ? { questionEn: qEn } : {}), ...(oEn.some(Boolean) ? { optionsEn: oEn } : {}) });
   }
 
-  onHello(now) { if (this.active) this.push(now, true); }
+  // (live 20/12: the brain restarted mid-poll, the page kept a dead panel at 00:00) a page that connects hears the poll as it stands, or a clear
+  onHello(now) { if (this.active) this.push(now, true); else this.live.send({ op: 'poll', off: true }); }
 
   // a question of the data that fits now (hour of the game, its job can run now), or null
   pickItem(now) {
@@ -169,7 +170,8 @@ export class Polls {
     return this.create(who, text, null, now);
   }
   /** (brain intent) a viewer's poll: the options given (2-4), else read from the line / their last lines -> true (answered) */
-  create(who, text, given, now) {
+  create(who, text, given, now, givenEn = null) {
+    if (given && givenEn?.length === given.length) given.forEach((o, i) => pairEn(o, givenEn[i])); // (the model's English of a viewer's Vietnamese options)
     const C = { durationMin: 1.5, queueMax: 3, ...(this.S.create || {}) };
     const L = this.L;
     const say = (key, vars = {}) => L.say(L.pickLine(key, { vars: { who, ...vars }, kind: 'reply' }), { kind: 'reply', pri: 3, who });
@@ -199,10 +201,12 @@ export class Polls {
   startViewer({ who, opts, exam }, now) {
     const L = this.L; const C = { durationMin: 1.5, ...(this.S.create || {}) };
     const joined = opts.length === 2 ? `${opts[0]} hay ${opts[1]}` : `${opts.slice(0, -1).join(', ')} hay ${opts[opts.length - 1]}`;
-    const joinedEn = opts.length === 2 ? `${opts[0]} or ${opts[1]}` : `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}`;
+    // (owner 21/12) a viewer's Vietnamese option with no English: "option B" in the big line, the words small (the page does the same)
+    const oEn = opts.map((o, i) => toEn(o) || `option ${LETTERS[i].toUpperCase()}`);
+    const joinedEn = opts.length === 2 ? `${oEn[0]} or ${oEn[1]}` : `${oEn.slice(0, -1).join(', ')} or ${oEn[oEn.length - 1]}`;
     const q = (exam ? 'Cả chat chọn giùm {who} đáp án nè: {opts}?' : 'Cả chat chọn giùm {who}: {opts}?').replace('{who}', who).replace('{opts}', joined);
     const qEn = (exam ? 'Chat, help {who} pick an answer: {opts}?' : 'Chat, help {who} choose: {opts}?').replace('{who}', who).replace('{opts}', joinedEn);
-    return this.start({ question: q, questionEn: qEn, options: opts.map((label) => ({ label })), durationMin: C.durationMin, source: 'viewer', forWho: who, onWin: () => true }, now);
+    return this.start({ question: q, questionEn: qEn, options: opts.map((label, i) => ({ label, labelEn: oEn[i] })), durationMin: C.durationMin, source: 'viewer', forWho: who, onWin: () => true }, now);
   }
 
   // "bình chọn đi" -> true when it was an ask
@@ -233,6 +237,9 @@ export class Polls {
     const voters = [...a.votes].filter(([, v]) => v === wi).map(([w]) => w);
     const names = voters.length > 3 ? [...voters.slice(0, 2), `${voters.length - 2} bạn nữa`] : voters;
     const key = a.source === 'viewer' ? (best > 0 ? 'poll.viewer.result' : 'poll.viewer.none') : best > 0 ? (names.length ? 'poll.resultWho' : 'poll.result') : 'poll.none';
+    const more = voters.length > 3 ? voters.length - 2 : 0;
+    if (win.labelEn) pairEn(win.label, win.labelEn);
+    if (more) pairEn(nameList(names), `${names.slice(0, -1).join(', ')} and ${more} more`);
     L.say(L.pickLine(key, { vars: { label: win.label, who: nameList(names), for: a.forWho || '' }, kind: 'event' }), { kind: 'event', again: true });
     L.journal(now, { kind: 'poll_end', q: a.question, winner: win.label, votes: best, voters: a.votes.size, who: [...a.votes.keys()].slice(0, 12) }); // (who: the diary thanks the voters by name)
     try { a.onWin?.(win, best); } catch (err) { L.log(`poll winner error: ${err.message}`); }

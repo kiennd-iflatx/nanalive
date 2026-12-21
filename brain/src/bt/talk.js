@@ -15,7 +15,7 @@ import { Knowledge, slugify } from '../scene/knowledge.js';
 import { topicIsFit } from '../scene/planner.js';
 import { normalize, clip, dayStamp } from '../util.js';
 import { BRAIN_DIR } from '../config.js';
-import { en } from '../i18n.js';
+import { en, enOf, pairEn } from '../i18n.js';
 
 export const TALK_DEFAULTS = {
   crowdPeople: 4,        // people who wrote in the last crowdWindowSec from which the chat is "crowded"
@@ -167,7 +167,7 @@ export class Talk {
     let g;
     if (kind === 'all') { g = [...this.groups.values()].flat().sort((a, b) => a.at - b.at).filter((x, i, l) => l.findIndex((y) => y.who === x.who) === i); this.groups.clear(); }
     else { g = this.groups.get(kind) || []; this.groups.delete(kind); }
-    const names = g.map((x) => x.who);
+    const names = g.map((x) => x.who); this.lastGroup = names; // (whose language the line is in)
     const text = this.L.pickLine(`group.${kind}`, { vars: { names: joinNames(names) }, kind: 'reply' });
     this.L.journal(now, { kind: 'chat_group', what: kind, who: names });
     if (!text) return null;
@@ -196,20 +196,20 @@ export class Talk {
     const L = this.L; const who = rec.ev.from; const j = L.job;
     L.heard(now);
     if (ask.blocked || (ask.topic && !topicIsFit(ask.topic))) {
-      L.say(L.pickLine('learnNo', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 3 });
+      L.say(L.pickLine('learnNo', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 3, langWho: who });
       L.journal(now, { kind: 'know_no', who });
       return;
     }
     // "ghi công thức đi" with no dish named: the one on the stove
     const cooking = j && BOARD_OF_TREE[j.tree] && j.topic ? j.topic : null;
     const topic = ask.topic || (ask.kind === 'recipes' ? cooking : null);
-    if (!topic) { L.say(L.pickLine('learnWhat', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 3 }); return; }
+    if (!topic) { L.say(L.pickLine('learnWhat', { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 3, langWho: who }); return; }
     const k = this.find(ask.kind, topic) || (ask.kind === 'garden' ? null : this.find('recipes', topic));
     if (k) {
-      this.stats.knowHits += 1;
+      this.stats.knowHits += 1; Talk.pairOf(k);
       const sum = clip(k.summary || (k.steps || []).map((s) => s.text).join(', '), 90);
       const key = ask.kind === 'recipes' ? 'knowRecipe' : 'knowHave';
-      L.say(L.pickLine(key, { vars: { who, title: lowerFirst(k.title), summary: lowerFirst(sum.replace(/\.$/, '')) }, kind: 'reply' }), { kind: 'reply', pri: 3 });
+      L.say(L.pickLine(key, { vars: { who, title: lowerFirst(k.title), summary: lowerFirst(sum.replace(/\.$/, '')) }, kind: 'reply' }), { kind: 'reply', pri: 3, langWho: who });
       if ((k.steps || []).length && ask.kind !== 'facts') {
         const same = cooking && this.know.find('recipes', cooking)?.slug === this.know.find(ask.kind, topic)?.slug;
         if (same && this.board && this.board.job === j) { this.board.data = { ...this.board.data, forName: clip(who, 24) }; this.send(this.board.data); }
@@ -223,7 +223,7 @@ export class Talk {
     if (it) { if (!it.who.includes(who)) it.who.push(who); } else list.push({ kind: ask.kind, topic, who: [who], at: now, tries: 0 });
     this.meta.learn = list.slice(-12);
     L.b.memory.save();
-    L.say(L.pickLine('learnLater', { vars: { who, topic }, kind: 'reply' }), { kind: 'reply', pri: 3 });
+    L.say(L.pickLine('learnLater', { vars: { who, topic }, kind: 'reply' }), { kind: 'reply', pri: 3, langWho: who });
     L.journal(now, { kind: 'know_later', who, topic, what: ask.kind });
   }
 
@@ -254,17 +254,17 @@ export class Talk {
         it.tries = (it.tries || 0) + 1;
         if (d?.fit === false || it.tries >= this.S.learnTries) {
           this.drop(it);
-          L.say(L.pickLine(d?.fit === false ? 'learnNo' : 'learnFail', { vars: { who: joinNames(it.who), topic: it.topic }, kind: 'reply' }), { kind: 'reply', pri: 2 });
+          L.say(L.pickLine(d?.fit === false ? 'learnNo' : 'learnFail', { vars: { who: joinNames(it.who), topic: it.topic }, kind: 'reply' }), { kind: 'reply', pri: 2, langWho: it.who });
         }
         b.memory.save();
         L.journal(this.now(), { kind: 'learn_fail', topic: it.topic, why: res?.error || (d?.fit === false ? 'unfit' : 'empty') });
         return;
       }
-      const k = this.know.put(it.kind, it.topic, d, this.now());
+      const k = this.know.put(it.kind, it.topic, d, this.now()); Talk.pairOf(k, it.topic);
       this.drop(it);
       this.stats.learned += 1;
       const sum = clip(k.summary || k.steps.map((s) => s.text).join(', '), 80);
-      L.say(L.pickLine('learnDone', { vars: { who: joinNames(it.who), topic: it.topic, title: lowerFirst(k.title), summary: lowerFirst(sum.replace(/\.$/, '')) }, kind: 'reply' }), { kind: 'reply', pri: 2 });
+      L.say(L.pickLine('learnDone', { vars: { who: joinNames(it.who), topic: it.topic, title: lowerFirst(k.title), summary: lowerFirst(sum.replace(/\.$/, '')) }, kind: 'reply' }), { kind: 'reply', pri: 2, langWho: it.who });
       if (k.steps.length && it.kind !== 'facts' && !(L.job && BOARD_OF_TREE[L.job.tree] && this.board?.job === L.job)) {
         this.showBoard(k, { genre: it.kind === 'garden' ? 'garden' : it.kind === 'crafts' ? 'pattern' : 'recipe', forName: joinNames(it.who), keepSec: this.S.askedBoardSec });
       }
@@ -276,23 +276,34 @@ export class Talk {
   }
   drop(it) { this.meta.learn = this.learnList().filter((x) => x !== it); }
 
+  /** the English of what she tells of an entry (its title, its summary as the lines cut it), for the lines' {title} {summary} */
+  static pairOf(k, topic = null) {
+    if (k.titleEn) { pairEn(k.title, k.titleEn); if (topic) pairEn(topic, lowerFirst(k.titleEn)); }
+    const sumEn = k.summaryEn || (k.steps?.length && k.steps.every((s) => s.en) ? k.steps.map((s) => lowerFirst(s.en.replace(/\.$/, ''))).join(', ') : null);
+    if (!sumEn) return;
+    for (const n of [80, 90]) pairEn(clip(k.summary || (k.steps || []).map((s) => s.text).join(', '), n).replace(/\.$/, ''), clip(sumEn, 110).replace(/\.$/, ''));
+  }
+
+  /** the page (re)connected: what the board shows now, or a clear (a board of the brain before a restart stayed: owner 21/12) */
+  onHello() { this.send(this.board ? this.board.data : { show: false }); }
+
   // ---------- the board (op board) ----------
   static boardOf(k, { genre = 'recipe', forName = null, current = 0, done = false } = {}) {
     // (i18n) the English beside each text (the page shows it under the Vietnamese): the entry's own (titleEn, ingredientsEn[i],
     // steps[i].en: the seed data, a learned entry that brought them), else the data dictionary (brain/i18n: projects, dishes),
     // else none (that line stays Vietnamese only)
-    const steps = (k.steps || []).map((s) => ({ text: clip(s.text, 80), en: clip(s.en || en(s.text) || '', 110) })).filter((s) => s.text).slice(0, 8);
+    const steps = (k.steps || []).map((s) => ({ text: clip(s.text, 80), en: clip(s.en || enOf(s.text) || '', 110) })).filter((s) => s.text).slice(0, 8);
     const ingEn = Array.isArray(k.ingredientsEn) ? k.ingredientsEn : [];
     const materials = (k.ingredients || []).map((x, i) => {
       const m = splitQty(x); if (!m.name) return m;
       const own = typeof ingEn[i] === 'string' && ingEn[i].trim() ? clip(ingEn[i], 50) : '';
       if (own) return { ...m, nameEn: own, qtyEn: '' }; // (the whole English line, its amount inside)
-      const nameEn = en(m.name) || en(String(x)) || '';
+      const nameEn = enOf(m.name) || enOf(String(x)) || '';
       const qtyEn = m.qty && nameEn ? (/^[\d.,/]+\s*(g|kg|ml|l)?$/i.test(m.qty) ? m.qty : en(m.qty) || '') : '';
       return nameEn ? { ...m, nameEn: clip(nameEn, 50), qtyEn: clip(qtyEn, 24) } : m;
     }).filter((x) => x.name).slice(0, 8);
     const title = clip(k.title, 40);
-    const titleEn = clip(k.titleEn || en(k.title) || '', 60);
+    const titleEn = clip(k.titleEn || enOf(k.title) || '', 60);
     const forNameEn = forName ? clip(en(forName) || String(forName).replace(/ với /g, ' and '), 30) : null;
     return { show: true, genre, title, titleEn, forName: forName ? clip(forName, 24) : null, forNameEn, materials, steps, current: Math.max(0, Math.min(steps.length, current)), done: !!done };
   }

@@ -77,11 +77,11 @@ export function buildRegistry(d) {
   add('dance', 'a dance', { dance: { values: [...d.dances.map((x) => x.id), 'any'] } },
     (st) => (st.calm ? 'calm after a sad line, no dancing now' : st.danceAgoMin != null && st.danceAgoMin < st.danceGapMin ? `danced ${Math.round(st.danceAgoMin)} min ago (≤ 1 per ${st.danceGapMin} min)` : null));
   add('sing', 'hum a little song', {}, (st) => (st.calm ? 'calm' : st.songAgoMin != null && st.songAgoMin < st.danceGapMin ? 'sang a moment ago' : null));
-  add('job', 'a longer job, done next', { job: { values: d.jobs.map((j) => j.id) }, topic: { text: true, desc: 'optional' } },
+  add('job', 'a longer job, done next', { job: { values: d.jobs.map((j) => j.id) }, topic: { text: true, desc: 'optional' }, topic_en: { text: true, desc: 'the topic in English' } },
     (st, args) => jobWhy(d.jobs.find((j) => j.id === args?.job), st), { valueWhy: (st, v) => jobWhy(d.jobs.find((j) => j.id === v), st), conflict: 'job' });
-  add('cook', 'cook or bake a dish (next)', { dish: { text: true, desc: `known: ${d.recipes.join(', ') || '-'}; others she looks up` } },
+  add('cook', 'cook or bake a dish (next)', { dish: { text: true, desc: `known: ${d.recipes.join(', ') || '-'}; others she looks up` }, dish_en: { text: true, desc: 'the dish in English' } },
     (st) => (st.bedTime ? 'bedtime' : null), { conflict: 'job' });
-  add('know', 'tell what she knows: a recipe (board), growing, making, nature; unknown: she looks it up', { kind: { values: ['recipes', 'garden', 'crafts', 'facts'] }, topic: { text: true, desc: `garden known: ${d.garden.join(', ') || '-'}` } });
+  add('know', 'tell what she knows: a recipe (board), growing, making, nature; unknown: she looks it up', { kind: { values: ['recipes', 'garden', 'crafts', 'facts'] }, topic: { text: true, desc: `garden known: ${d.garden.join(', ') || '-'}` }, topic_en: { text: true, desc: 'the topic in English' } });
   add('pet', 'cuddle or play with the cat / dog', { animal: { values: ['cat', 'dog'] }, how: { values: ['pet', 'play'] } }, (st) => (st.asleep ? 'asleep' : null));
   add('farm', 'job: milk the cow, feed sheep/pigs/ducks/rabbits, bathe the capybara; pat: pat it', { animal: { values: d.farm }, how: { values: ['job', 'pat'] } },
     (st) => (st.animalsAsleep ? 'night: the animals are asleep' : null));
@@ -92,7 +92,7 @@ export function buildRegistry(d) {
     { valueWhy: goWhy });
   add('story', 'a funny story', {}, (st) => (st.bedTime ? 'bedtime' : null));
   add('study', 'study session with viewers ("học cùng Nana")', {}, (st) => (st.bedTime || st.hour >= 21 ? 'late' : null));
-  add('poll', 'a 1-min chat poll', { options: { list: true, desc: '2-4 short labels, | between' } }, (st) => (st.pollOn ? 'a poll is running' : null));
+  add('poll', 'a 1-min chat poll', { options: { list: true, desc: '2-4 short labels, | between' }, options_en: { list: true, desc: 'the same labels in English, same order' } }, (st) => (st.pollOn ? 'a poll is running' : null));
   add('pick', 'a fun pick acted out', { pick: { values: d.picks.map((p) => p.id) } });
   add('name_animal', 'name a farm animal', { animal: { values: d.nameable }, name: { text: true, desc: '' } });
   add('visitor', 'a touch with a viewer visiting her yard', { cmd: { values: d.visitorCmds }, target: { text: true, desc: 'a name in visitors; omit = the viewer' } },

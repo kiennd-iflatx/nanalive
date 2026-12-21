@@ -52,7 +52,9 @@ import { startSound } from './sound-v2.js';
 import { mountLiveUi } from './ui-live.js'; // the overlays (info strip, study, poll, name tags, holiday decor): ui-live.js
 import { pixelIcon } from '../game-copy/client/src/ui/icons.js';
 import { animalIds } from './ui-names.js';
-import { langMode, setLangMode, setSubLang, subLang, setPair, T, tx } from './ui-kit.js'; // (i18n) both languages: the English line under the Vietnamese
+import { langMode, setLangMode, setSubLang, setPair } from './ui-kit.js'; // (i18n) both languages: English big, the audience's language small under it
+import { subtitleLines } from './subtitle.js';
+import { createStaleSweep } from './stale-sweep.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
@@ -110,13 +112,6 @@ const sightWrap = () => (sightNow = stageSight(stage)); // (director/live-v2.js:
 const subEl = document.getElementById('sub');
 let subTimer = 0, talkingUntil = 0;
 setLangMode(langMode(Q)); // ?lang=vi | en: one language only
-/** A line answering a viewer (the brain marks it `reply: true`, with the viewer's `lang`): that viewer's language only, no small English line
- *  (owner 20/12). English -> the English text; any other language -> the line as sent. Unmarked (her own lines): both, as before. */
-function replyLines(raw, text, en) {
-  if (!raw || raw.reply !== true) return { text, en };
-  if (raw.lang === 'en' && en) return { text: en, en: '' };
-  return { text, en: '' };
-}
 function subtitle(text, talk = true, en = '', plain = false) {
   if (plain) subEl.textContent = '', subEl.append(Object.assign(document.createElement('div'), { textContent: text }));
   else setPair(subEl, text, en, { enSize: '80%' }); // (i18n) her line, the English one smaller and softer under it
@@ -274,10 +269,7 @@ function petSay(raw, done) {
   const cat = stage.animals && stage.animals.cat;
   const text = String(raw.text || '').slice(0, 200);
   if (!cat || !text) return done(false, 'no cat');
-  const catName = tx(T.cat), enText = String(raw.en || '').slice(0, 300);
-  const subText = typeof raw.sub === 'string' && raw.sub ? raw.sub.slice(0, 200) : (subLang() === 'vi' || !enText ? text : '');
-  if (raw.reply === true || typeof raw.lang === 'string') { const r = replyLines({ ...raw, reply: true }, (subText ? `🐱 ${catName.vi}: ${subText}` : ''), enText ? `🐱 ${catName.en}: ${enText}` : ''); subtitle(r.text, false, '', true); } else
-  subtitle((subText ? `🐱 ${catName.vi}: ${subText}` : ''), false, enText ? `🐱 ${catName.en}: ${enText}` : '');
+  const l = subtitleLines({ ...raw, op: 'pet_say' }, text); subtitle(l.text, false, l.en, l.plain);
   perkCat(5);
   feel(animalAgent(cat), /^[a-z]+$/.test(raw.feeling || '') ? raw.feeling : 'happy', 3200);
   const p = cat.object3d.position;
@@ -360,17 +352,35 @@ function uiTick(dt, now) {
   const cur = ctl.director.current, h = hourNow();
   uiAnimals ||= animalIds({ stageAnimals: stage.animals, yardList: zw.yard.animals });
   if (now - stackAt > 250) { stackAt = now; stackLeft(); }
-  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.job ? seen.jobEn : '', music: music.title,
+  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.jobEn, music: music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
   visitorsUi.tick({ visitors: visitors.list, nana: stage.nana, nanaBubble: visitors.nanaBubble, camera: engine.camera, blocked: tagBlocked });
 }
 const limiter = makeLimiter();
 const seen = { activity: '', job: '', jobEn: '' };
+/* A brain that (re)connects says what is really running; 4 s later whatever the page still holds of the one before goes (./stale-sweep.js) */
+const INCIDENT_END = { hens: 'hens_escape', ducks: 'duck_parade', cow: 'cow_kick', cat: 'cat_roof', dog: 'dog_butterfly', fish: 'fish_catch' };
+const quiet = () => {};
+const sweep = createStaleSweep({
+  now: () => performance.now(), log: (m) => console.info(`[sweep] ${m}`),
+  items: [
+    { name: 'strip', is: (c) => c.op === 'activity', shown: () => !!(seen.job || seen.activity), clear: () => { Object.assign(seen, { activity: '', job: '', jobEn: '' }); body.state.activity = ''; } },
+    { name: 'board', is: (c) => c.op === 'board', shown: () => !!board.seen.board, clear: () => board.run({ op: 'board', show: false }, quiet) },
+    { name: 'study', is: (c) => c.op === 'study', shown: () => !!(liveUi.study && liveUi.study.active), clear: () => liveUi.run({ op: 'study', phase: 'off' }, quiet) },
+    { name: 'poll', is: (c) => c.op === 'poll', shown: () => !!(liveUi.poll && liveUi.poll.active), clear: () => liveUi.run({ op: 'poll', off: true }, quiet) },
+    { name: 'names', is: (c) => c.op === 'names', shown: () => !!(liveUi.names && liveUi.names.any), clear: () => liveUi.names.clear() },
+    { name: 'diary', is: (c) => c.op === 'diary', shown: () => !!world.seen.diary, clear: () => { world.seen.diary = null; world.page?.hide(); } },
+    { name: 'visitors', is: (c) => c.op === 'visitor' && String(c.vid ?? ''), shown: () => visitors.list.length > 0, clear: (keep) => { for (const v of [...visitors.list]) if (!keep.has(v.id) && v.phase !== 'leave') visitors.run({ op: 'visitor', action: 'leave', vid: v.id }, quiet); } },
+    // (a running surprise ends; the snowman stays: the brain says it again from its memory, and it melts with the snow)
+    { name: 'incidents', is: (c) => c.op === 'incident' && c.kind !== 'snowman', shown: () => { const s = incidents.state(); return Object.keys(INCIDENT_END).some((k) => s[k]); }, clear: () => { const s = incidents.state(); for (const [k, kind] of Object.entries(INCIDENT_END)) if (s[k]) incidents.run({ op: 'incident', kind, phase: 'end' }, quiet); } },
+  ],
+});
 function onCmd(raw) {
   if (!raw || raw.t !== 'cmd') return;
   const done = (ok, why) => link && link.send({ t: 'event', kind: 'done', id: raw.id ?? null, ok: !!ok, ...(ok || !why ? {} : { err: why }) });
   if (raw.id == null) return done(false, 'no id');
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
+  if (raw.id === 'srv-body') sweep.gone(); else sweep.note(raw); // (server.js: the brain left)
   if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
   if (visitors.ops.includes(raw.op)) return visitors.run(raw, done); // (visitors: ./visitors.js checks them)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
@@ -395,7 +405,7 @@ function onCmd(raw) {
   switch (raw.op) {
     case 'activity':
       seen.activity = a.text; body.state.activity = a.text;
-      seen.job = typeof raw.job === 'string' ? raw.job.slice(0, 80) : ''; seen.jobEn = typeof raw.jobEn === 'string' ? raw.jobEn.slice(0, 100) : ''; // (i18n) the info strip shows the job title in plain words
+      seen.job = typeof raw.job === 'string' ? raw.job.slice(0, 80) : ''; seen.jobEn = String((seen.job ? raw.jobEn : raw.en) || '').slice(0, 100); // (i18n; no job: the card with its English) the info strip shows the job title in plain words
       if (a.mood) body.state.mood = a.mood;
       if (ctl && (a.cam || a.mood)) ctl.hint({ mood: studying ? 'study' : a.mood || 'calm', cam: a.cam || null });
       return done(true);
@@ -404,10 +414,8 @@ function onCmd(raw) {
     case 'presence': return done(true);
     case 'say': {
       // (owner 20/12) the big line is English (raw.en), the small one the audience's language (raw.sub when the brain sent it, else the Vietnamese text);
-      // a reply to a viewer: only their language. No English sent -> today's: the Vietnamese line, big.
-      const en = typeof raw.en === 'string' ? raw.en.slice(0, 300) : '';
-      const sub = typeof raw.sub === 'string' && raw.sub ? raw.sub.slice(0, 300) : (subLang() === 'vi' || !en ? a.text : ''); // (another language with no `sub` yet: only the English)
-      if (raw.reply === true) { const r = replyLines(raw, sub, en); subtitle(r.text, true, '', true); } else subtitle(sub, true, en);
+      // a reply to a viewer: only their language. No English sent: the small line alone (subtitle.js)
+      const l = subtitleLines(raw, a.text); subtitle(l.text, true, l.en, l.plain);
       if (raw.to != null && visitors.onSay(raw) && ctl) ctl.hint({ focus: String(raw.to) }); // (to a visitor: she turns to them, "@name …" over her head, the camera's guest)
       return body.run('say', a, done);
     }
@@ -418,7 +426,7 @@ function onCmd(raw) {
 }
 link = connectLink({
   onCmd,
-  onOpen: () => { link.send({ t: 'event', kind: 'hello', v: 1 }); link.send({ t: 'state', ...body.snapshot(), ...body.describe() }); },
+  onOpen: () => { sweep.hello(); link.send({ t: 'event', kind: 'hello', v: 1 }); link.send({ t: 'state', ...body.snapshot(), ...body.describe() }); },
 });
 
 /* ── The director and the film look ── */
@@ -527,6 +535,7 @@ function frame(now) {
   reactTick();
   petShow.update(dt); // (owner 20/12: the cat-and-dog squabble's dust cloud, the dog's panting)
   uiTick(dt, now);
+  sweep.tick();
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   perform.tick(dt);

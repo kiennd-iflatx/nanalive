@@ -8,6 +8,8 @@
 import { CARD, div, useUnit, clip, mmss, toMs, T, tx, setPair } from './ui-kit.js';
 
 export const POLL_OPS = ['poll'];
+/** (live 20/12: a brain restart left a panel at 00:00 for ever) the panel hides itself this long after endsAt when no end / result came */
+export const POLL_GRACE_MS = 6000;
 
 /** -> { ok:true, off:true } | { ok:true, question, options:[{text, votes, pct}], endsAt|null, total } | { ok:false, why } */
 export function checkPoll(raw) {
@@ -42,13 +44,13 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
   const footVotes = div(doc, 'ui-poll-votes', { fontSize: 'calc(var(--u) * 0.85)', lineHeight: '1.15' }, foot);
   const footLeft = div(doc, 'ui-poll-left', { fontSize: 'calc(var(--u) * 1.5)', lineHeight: '1', fontVariantNumeric: 'tabular-nums', color: '#6b3a17', whiteSpace: 'nowrap' }, foot);
   function draw() {
-    setPair(q, `🗳️ ${cur.question}`, cur.questionEn ? `🗳️ ${cur.questionEn}` : '', { enSize: '78%' });
+    setPair(q, `🗳️ ${cur.question}`, cur.questionEn ? `🗳️ ${cur.questionEn}` : '', { enSize: '78%', big: `🗳️ ${T.poll.ask.en}` });
     list.textContent = '';
     cur.options.forEach((o, i) => {
       const r = div(doc, 'ui-poll-opt', { position: 'relative', minHeight: 'calc(var(--u) * 2.7)', marginBottom: 'calc(var(--u) * 0.4)', background: '#eadbbd', borderRadius: 'calc(var(--u) * 0.55)', overflow: 'hidden' }, list);
       div(doc, '', { position: 'absolute', left: '0', top: '0', bottom: '0', width: `${o.pct}%`, background: ['#f2b232', '#8cbf55', '#ef9277'][i], transition: 'width .6s ease' }, r);
       const t = div(doc, '', { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'calc(var(--u) * 0.5)', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.55)', minHeight: 'calc(var(--u) * 2.7)', boxSizing: 'border-box' }, r);
-      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en && o.en !== o.text ? `${'ABC'[i]}. ${o.en}` : '', { enSize: '72%' });
+      const a = doc.createElement('span'); setPair(a, `${'ABC'[i]}. ${o.text}`, o.en ? `${'ABC'[i]}. ${o.en}` : '', { enSize: '72%', big: tx(T.poll.option, { x: 'ABC'[i] }).en });
       Object.assign(a.style, { fontSize: 'calc(var(--u) * 1.05)', lineHeight: '1.12', minWidth: '0', overflowWrap: 'anywhere' });
       const b = doc.createElement('span'); b.textContent = `${o.votes}`; Object.assign(b.style, { fontVariantNumeric: 'tabular-nums', fontSize: 'calc(var(--u) * 1.6)', fontWeight: '900', color: '#4a2c10', flex: 'none' });
       t.append(a, b);
@@ -64,6 +66,7 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
   }
   return {
     el,
+    get active() { return !!cur; },
     run(raw) {
       const c = checkPoll(raw);
       if (!c.ok) return c;
@@ -71,7 +74,10 @@ export function createPollPanel({ root, now = () => Date.now() } = {}) {
       cur = c; draw(); el.style.opacity = '1';
       return c;
     },
-    tick() { paintFoot(); },
+    tick() {
+      if (cur && cur.endsAt && now() > cur.endsAt + POLL_GRACE_MS) { cur = null; el.style.opacity = '0'; return; }
+      paintFoot();
+    },
     hide() { cur = null; el.style.opacity = '0'; },
   };
 }

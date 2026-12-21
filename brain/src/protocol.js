@@ -178,11 +178,11 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
     case 'act': c.name = String(fields.name); c.sec = fields.sec; if (fields.beat) c.beat = String(fields.beat).slice(0, 16); break;
     case 'goto': c.spot = String(fields.spot); break;
     case 'face': c.name = String(fields.name); if (fields.sec != null) c.sec = fields.sec; break;
-    case 'activity': c.text = String(fields.text); if (fields.job) c.job = String(fields.job).slice(0, 80); if (fields.jobEn) c.jobEn = String(fields.jobEn).slice(0, 100); if (fields.cam) c.cam = String(fields.cam); if (fields.mood) c.mood = String(fields.mood); break;
+    case 'activity': c.text = String(fields.text); if (fields.job) c.job = String(fields.job).slice(0, 80); if (fields.jobEn) c.jobEn = String(fields.jobEn).slice(0, 100); if (fields.en) c.en = String(fields.en).slice(0, 100); if (fields.cam) c.cam = String(fields.cam); if (fields.mood) c.mood = String(fields.mood); break;
     case 'music': c.url = fields.url ?? null; c.title = fields.title ?? null; c.volume = fields.volume ?? null; if (fields.fade != null) c.fade = fields.fade; break;
     case 'body': c.on = !!fields.on; break;
     case 'chatEcho': c.name = String(fields.name); c.text = String(fields.text); break;
-    case 'diary': c.text = String(fields.text); break;
+    case 'diary': c.text = String(fields.text); if (fields.en) c.en = String(fields.en).slice(0, 200); break;
     case 'world':
       if (fields.season) c.season = String(fields.season);
       if (fields.project) c.project = { id: String(fields.project.id), day: fields.project.day, step: String(fields.project.step) };
@@ -214,7 +214,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       break;
     case 'fx': c.kind = FX_KINDS.includes(fields.kind) ? fields.kind : 'hearts'; c.sec = Math.max(1, Math.min(10, num(fields.sec) ?? 3)); break;
     case 'dance':
-      { const id = String(fields.id || '').replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (id && id !== 'random') c.id = id; } // (none: the page picks one of hers)
+      { const id = String(fields.id || '').replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (id && id !== 'random') c.dance = id; } // (none: the page picks one of hers; NOT c.id: that is the command's own id, done answers it)
       c.sec = Math.max(3, Math.min(15, num(fields.sec) ?? 12));
       if (Array.isArray(fields.with)) { const w = fields.with.filter((x) => PETS.includes(x)); if (w.length) c.with = w; }
       break;

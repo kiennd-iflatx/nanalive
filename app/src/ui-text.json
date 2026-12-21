@@ -20,13 +20,24 @@
  },
  "poll": {
   "votes": {"vi": "{n} phiếu", "en": "{n} votes", "ja": "{n}票", "ko": "{n}표", "zh": "{n}票", "ru": "{n} голосов", "es": "{n} votos"},
-  "left": {"vi": "còn {t}", "en": "{t} left", "ja": "残り{t}", "ko": "{t} 남음", "zh": "还剩{t}", "ru": "осталось {t}", "es": "quedan {t}"}
+  "left": {"vi": "còn {t}", "en": "{t} left", "ja": "残り{t}", "ko": "{t} 남음", "zh": "还剩{t}", "ru": "осталось {t}", "es": "quedan {t}"},
+  "ask": {"vi": "Bình chọn", "en": "Chat, you choose!", "ja": "みんなで選ぼう！", "ko": "골라 주세요!", "zh": "大家来选！", "ru": "Выбирайте!", "es": "¡Elige en el chat!"},
+  "option": {"vi": "Lựa chọn {x}", "en": "Option {x}", "ja": "選択肢{x}", "ko": "선택 {x}", "zh": "选项{x}", "ru": "Вариант {x}", "es": "Opción {x}"}
  },
+ "home": {"vi": "Ở nhà với Nana", "en": "At home with Nana", "ja": "ナナとおうちで", "ko": "나나와 집에서", "zh": "在家和娜娜一起", "ru": "Дома с Наной", "es": "En casa con Nana"},
+ "talk": {"vi": "Nana đang nói…", "en": "Nana is talking…", "ja": "ナナが話しています…", "ko": "나나가 이야기 중…", "zh": "娜娜在说话…", "ru": "Нана говорит…", "es": "Nana está hablando…"},
+ "diary": {"vi": "Nhật ký của Nana", "en": "Nana's diary", "ja": "ナナの日記", "ko": "나나의 일기", "zh": "娜娜的日记", "ru": "Дневник Наны", "es": "Diario de Nana"},
  "cat": {"vi": "Mèo", "en": "Cat", "ja": "ねこ", "ko": "고양이", "zh": "猫咪", "ru": "Кот", "es": "Gato"},
  "board": {
   "ingredients": {"vi": "Nguyên liệu:", "en": "Ingredients:", "ja": "材料:", "ko": "재료:", "zh": "材料:", "ru": "Ингредиенты:", "es": "Ingredientes:"},
   "materials": {"vi": "Vật liệu:", "en": "Materials:", "ja": "素材:", "ko": "재료:", "zh": "材料:", "ru": "Материалы:", "es": "Materiales:"},
   "progress": {"vi": "Tiến độ: {a}/{b}", "en": "Progress: {a}/{b}", "ja": "進行: {a}/{b}", "ko": "진행: {a}/{b}", "zh": "进度: {a}/{b}", "ru": "Прогресс: {a}/{b}", "es": "Progreso: {a}/{b}"},
-  "for": {"vi": "Cho {name}", "en": "For {name}", "ja": "{name}さんへ", "ko": "{name}님께", "zh": "给{name}", "ru": "Для {name}", "es": "Para {name}"}
+  "for": {"vi": "Cho {name}", "en": "For {name}", "ja": "{name}さんへ", "ko": "{name}님께", "zh": "给{name}", "ru": "Для {name}", "es": "Para {name}"},
+  "recipe": {"vi": "Công thức", "en": "Recipe", "ja": "レシピ", "ko": "레시피", "zh": "食谱", "ru": "Рецепт", "es": "Receta"},
+  "garden": {"vi": "Sổ vườn", "en": "Garden notes", "ja": "庭のノート", "ko": "정원 노트", "zh": "园艺笔记", "ru": "Садовый дневник", "es": "Notas del jardín"},
+  "blueprint": {"vi": "Bản vẽ", "en": "Building plan", "ja": "設計図", "ko": "설계도", "zh": "图纸", "ru": "Чертёж", "es": "Plano"},
+  "pattern": {"vi": "Mẫu may đan", "en": "Craft pattern", "ja": "手芸の型紙", "ko": "만들기 도안", "zh": "手工图样", "ru": "Выкройка", "es": "Patrón"},
+  "step": {"vi": "Bước {n}", "en": "Step {n}", "ja": "手順{n}", "ko": "{n}단계", "zh": "第{n}步", "ru": "Шаг {n}", "es": "Paso {n}"},
+  "item": {"vi": "Một món", "en": "One more thing", "ja": "もう一つ", "ko": "하나 더", "zh": "还有一样", "ru": "Ещё кое-что", "es": "Una cosa más"}
  }
 }
