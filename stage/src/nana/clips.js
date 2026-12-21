@@ -381,9 +381,9 @@ clip('think', 'nghĩ (tay chống cằm)', 'expr', 3.6, cycle(3.6, [
   merge(STAND, arm('R', [-102, 0, 40], [-22, 0, 0]), arm('L', [-46, 0, -30], [-60, 0, -20]), { Head: [-10, 8, 10], Hips: [0, 0, 3] })]), { loop: true, face: 'think' });
 clip('stretch', 'vươn vai', 'expr', 3.0, [[0, STAND], [1.0, merge(STAND, both({ LeftArm: [-170, 0, -6], LeftForeArm: [-4, 0, 0] }), { Spine: [-8, 0, 0], Head: [-14, 0, 0] }, both({ LeftFoot: [26, 0, 0] }))],
   [1.9, merge(STAND, both({ LeftArm: [-176, 0, 6], LeftForeArm: [0, 0, 0] }), { Spine: [-10, 0, 6], Head: [-16, 0, 0] }, both({ LeftFoot: [28, 0, 0] }))], [3.0, STAND]],
-{ root: [[0, [0, 0, 0]], [1.0, [0, 0.07, 0]], [1.9, [0, 0.08, 0]], [3.0, [0, 0, 0]]], face: 'happy', then: 'back', layerable: true, maskWhenLayered: ['Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'] }); // (owner 21/12: seated she stretches in her seat, she no longer gets up for it)
+{ root: [[0, [0, 0, 0]], [1.0, [0, 0.07, 0]], [1.9, [0, 0.08, 0]], [3.0, [0, 0, 0]]], face: 'happy', then: 'back' });
 clip('yawn', 'ngáp', 'expr', 2.6, [[0, STAND], [0.8, merge(STAND, arm('R', [-112, 0, 30], [-10, 0, 0]), arm('L', [-10, 0, 30], [-10, 0, 0]), { Head: [-14, 0, 0], Spine2: [-6, 0, 0] })],
-  [1.8, merge(STAND, arm('R', [-116, 0, 30], [-8, 0, 0]), arm('L', [-10, 0, 34], [-10, 0, 0]), { Head: [-16, 0, 4], Spine2: [-6, 0, 0] })], [2.6, STAND]], { face: 'sleepy', then: 'back', layerable: true, maskWhenLayered: ['Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand'] }); // (seated: the hand to her mouth, in her seat)
+  [1.8, merge(STAND, arm('R', [-116, 0, 30], [-8, 0, 0]), arm('L', [-10, 0, 34], [-10, 0, 0]), { Head: [-16, 0, 4], Spine2: [-6, 0, 0] })], [2.6, STAND]], { face: 'sleepy', then: 'back' });
 clip('look_around', 'nhìn quanh', 'expr', 4, [[0, STAND], [1, merge(STAND, { Head: [0, 46, 0], Spine2: [0, 14, 0] })], [2.2, merge(STAND, { Head: [-6, -46, 0], Spine2: [0, -14, 0] })], [3.2, merge(STAND, { Head: [-10, 0, 0] })], [4, STAND]], { then: 'back' });
 // (bugs 20/12 evening: the old keys crossed one arm high-out and the other low: half way, both arms stood straight out at the
 // shoulders for a third of every beat, a T-pose in a still frame (owner 12:28). Now the arms swing up in FRONT with the elbows
@@ -602,4 +602,10 @@ void HOLD_LOW;
 
 C.push(...DANCE_CLIPS); // (donations: the dances, one clip each: dances.js)
 export const CLIPS = Object.fromEntries(C.map((c) => [c.name, { then: c.loop ? 'hold' : c.then || 'back', ...c }]));
+// (owner 21/12: "đứng ngáp, đọc sách, làm đi làm lại") what she can do IN her seat: seated, only these bones move (act-map.js act());
+// a standing motion that is not here gets her up. A new act for a seated job: add its clip here (stage/test/seated-acts.test.js).
+const UP_HEAD = ['Spine2', 'Neck', 'Head']; const UP_ARMS = ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
+export const SEATED = { yawn: [...UP_HEAD, 'RightArm', 'RightForeArm', 'RightHand'], stretch: [...UP_HEAD, ...UP_ARMS], look_around: UP_HEAD, hum: [...UP_HEAD, ...UP_ARMS], sulk: [...UP_HEAD, ...UP_ARMS],
+  fold: [...UP_HEAD, ...UP_ARMS], peel: [...UP_HEAD, ...UP_ARMS], season_taste: [...UP_HEAD, ...UP_ARMS], pour_honey: [...UP_HEAD, ...UP_ARMS] };
+for (const [n, mask] of Object.entries(SEATED)) Object.assign(CLIPS[n], { layerable: true, maskWhenLayered: mask });
 export const CLIP_NAMES = Object.keys(CLIPS);

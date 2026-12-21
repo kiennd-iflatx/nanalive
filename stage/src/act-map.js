@@ -214,6 +214,11 @@ export function checkMap() {
 //   actor.react('yes' | 'no' | 'wave' | 'point')  a small head / arm motion over what she is doing
 //   actor.cancel()                               the rest of the act's way in is dropped (a walk elsewhere takes over)
 //   actor.current   the act now running
+/** Would this act be done IN her seat now (she sits, its motion is marked in SEATED: clips.js)? The body asks it too: no getting up for it. */
+export function seatedAct(name, nana) {
+  const e = actEntry(name);
+  return !!(e && CLIPS[e.clip]?.layerable && pose(nana.motion) === 'sit' && pose(e.clip) === 'stand' && !nana.walk && !nana.bed);
+}
 export function createActor(nana, { rand = Math.random } = {}) {
   let run = null; // { name, entry, clip, nextSprinkle }
   const pick = (list) => list[Math.floor(rand() * list.length) % list.length];
@@ -227,6 +232,7 @@ export function createActor(nana, { rand = Math.random } = {}) {
     if (nana.blocked && nana.blocked(x, z)) return Promise.resolve(true);
     return nana.walkTo({ x, z, facing: h }, { speed: 0.35 });
   };
+  let seatLayer = null; // a looping hand motion over her seat (SEATED, clips.js)
   const actor = {
     get current() { return run?.name || null; },
 
@@ -242,7 +248,8 @@ export function createActor(nana, { rand = Math.random } = {}) {
       }
       const alts = (entry.alt || []).filter((c) => CLIPS[c]);
       const lib = nana.useLibrary !== false;
-      let clip = preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);
+      const inSeat = seatedAct(name, nana); // (over her seat: the hand-made clip with its mask, no variant that would get her up)
+      let clip = inSeat ? entry.clip : preferClip(variant && alts.length && rand() < 0.35 ? pick(alts) : entry.clip, lib);
       if (!CLIPS[clip]) clip = 'idle'; // (a library clip that did not load: the hand-made rest)
       // thing in hand: the brain's hold first, then the entry's, then the clip's own
       const prop = hold !== undefined ? (hold == null ? null : HOLD_MAP[hold] || hold) : entry.prop;
@@ -254,13 +261,17 @@ export function createActor(nana, { rand = Math.random } = {}) {
       // left hand through fishing and reading, the chopping's vegetable through cooking and tea)
       else if (nana.explicitProps.Left) { nana.explicitProps.Left = undefined; nana.syncAuto(); }
       nana.face(entry.face || MOOD_FACE[mood] || null);
-      nana.layer(entry.layer || null);
+      nana.layer(entry.layer || null); seatLayer = null;
       run = { name, entry, clip, nextSprinkle: entry.sprinkle ? between(entry.sprinkle.everySec) : Infinity };
       const now = nana.motion;
       if (now === clip) return Promise.resolve(true);
       const target = CLIPS[clip];
       // sitting and the act is a standing hand motion (a wave): only the arms move, she stays seated
-      if (pose(now) === 'sit' && pose(clip) === 'stand' && target.layerable) return nana.layer(clip, { once: true });
+      if (pose(now) === 'sit' && pose(clip) === 'stand' && target.layerable) {
+        if (!entry.face && target.face) nana.face(target.face); // (her face is the seat's clip's else: a yawn with wide eyes)
+        if (!target.loop) return nana.layer(clip, { once: true });
+        seatLayer = clip; nana.layer(clip); return Promise.resolve(true); // (humming, folding…: on until the next act, or until she gets up)
+      }
       // a one-shot act (wave, cheer…) comes back to rest in its own pose, not to an older act's loop
       if (!target.loop) nana.anim.lastLoop = preferClip(REST_LOOP[pose(clip)], lib);
       // the way into the act's pose: get up first, lie down first, sit down first (not again if already there)
@@ -292,7 +303,7 @@ export function createActor(nana, { rand = Math.random } = {}) {
 
     // (fix-routes) the body walks her somewhere else: what is left of this act's way in (getting up out of bed, a
     // turn to the window, the act's own clip at the end) must not play over the walk and stop it
-    cancel() { run = null; },
+    cancel() { run = null; if (seatLayer) { seatLayer = null; nana.layer(null); } },
 
     react(kind) {
       const c = REACTIONS[kind] || (CLIPS[kind] ? kind : null);
