@@ -130,3 +130,4 @@
 - Trang tải lại giữa chừng: Nana làm tiếp việc tại chỗ đang đứng (đọc truyện giữa luống bí), không đi về chỗ. CHƯA SỬA (nhẹ).
 - Đồ nhấp nháy (59 chỗ), Nana lọt vào quả bí khi tải lại trang / làm vườn: ĐÃ SỬA, đang ở TEST.
 - Khách: lâu lâu có khách lấn vào người Nana khoảng nửa giây; đôi khi ôm không tới (test visitors.test.js đỏ 2/6 lần chạy); 300 khách có lần 1 người đứng trong vật cản. SỬA TRƯỚC KHI BẬT KHÁCH trên LIVE.
+- (đệ tử tự thấy, CHỜ chủ nhân nói "làm") 100 khách: dồn cục ở cầu, lối đá băng suối gần như không ai đi; trong nhà có lúc đầu khách che gần 1/4 hình cạnh Nana.
