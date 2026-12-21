@@ -17,7 +17,8 @@ export function readScore(s) {
   for (let i = pv.length - 2; i >= 0; i -= 1) pv[i] += (pv[i + 1] - pv[i]) * 0.4;
   const at = (arr, f, t) => { const x = clamp(t * f, 0, arr.length - 1); const i = Math.floor(x); return lerp(+arr[i], +arr[Math.min(arr.length - 1, i + 1)], x - i); };
   return {
-    raw: s, dur: s.dur, bpm: s.bpm, beats, downbeats: s.downbeats || beats.filter((_, i) => i % 4 === 0), phrases: s.phrases || [], long: s.long || [], accents: s.accents || [], breaths: s.breaths || [], lines: s.lines || [], sections: s.sections || [], parts: s.parts,
+    // (words only shared out over the song, nobody heard them: they ran ahead of the singing, owner 21/12: not shown)
+    raw: s, dur: s.dur, bpm: s.bpm, beats, downbeats: s.downbeats || beats.filter((_, i) => i % 4 === 0), phrases: s.phrases || [], long: s.long || [], accents: s.accents || [], breaths: s.breaths || [], lines: s.linesFrom === 'spread' ? [] : s.lines || [], sections: s.sections || [], parts: s.parts,
     /** The beat's count at t, with its fraction. */
     beat(t) { const i = clamp(bs(beats, t), 0, beats.length - 2); return i + (t - beats[i]) / (beats[i + 1] - beats[i] || 0.5); },
     beatSec(t) { const i = clamp(bs(beats, t), 0, beats.length - 2); return beats[i + 1] - beats[i]; },
