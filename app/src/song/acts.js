@@ -12,7 +12,7 @@ import { KIND } from './fx.js';
 
 const TALL = { cow: 0.75, sheep: 0.6, pig: 0.45, duck: 0.25, chicken: 0.3 }; const TOP = { cow: 1.45, sheep: 1.15, pig: 0.95, duck: 0.65, chicken: 0.65, cat: 0.62, dog: 0.68, her: 1.62 };
 /* The birds come to her (no lens for one far away in its pond): beside her for as long as the cue says (`duck: 30`), there and gone in a puff of feathers, on the beat, a jump on their word; [x, z] m from her, scale. */
-const BESIDE = { duck: { k: 1.08, at: [[0.72, 0.28], [-0.72, 0.28]] }, chicken: { k: 1.12, at: [[0.8, 0.26]] } };
+const BESIDE = { duck: { k: 1.08, at: [[0.72, 0.28], [-0.72, 0.28]] }, chicken: { k: 1.12, at: [[0.7, 0.42]] } };
 /* The things (metres, but the hat: the cow's own units; the crumbs: her face's). An effect brings one: { kind: 'sparkle', thing: 'pot' }; again: it stays; `as`: how it is now (pot: 'empty', bread: 'gone'); off: true. */
 const PAINT = { iron: 0x4a4650, ironDark: 0x35323b, broth: 0xc9782e, carrot: 0xd9682a, leek: 0x6f9c48, spud: 0xd2b264, log: 0x6b4426, fire: 0xf08a2c, core: 0xffc95a, straw: 0xcfa954, strawDark: 0xa9823a, red: 0xc23b3b, wood: 0x9a6a3a, woodDark: 0x74502c, crust: 0xb8722f, crumb: 0xe0ab5c, cloth: 0xc9d3dc, blue: 0x5f86c4 };
 const wall = (w, h, t, c, y) => [[w, h, t, c, 0, y, w / 2 - t / 2], [w, h, t, c, 0, y, -w / 2 + t / 2], [t, h, w - 2 * t, c, w / 2 - t / 2, y, 0], [t, h, w - 2 * t, c, -w / 2 + t / 2, y, 0]];

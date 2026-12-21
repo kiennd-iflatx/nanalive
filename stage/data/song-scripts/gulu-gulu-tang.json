@@ -110,8 +110,8 @@
       {"at":0,"by":-0.4,"fx":{"kind":"dust","thing":"pot","as":"empty","z":0.62,"n":3}},
       {"at":0,"do":"stir","face":"sleepy","cam":"whole"},
       {"at":2,"do":"look_down","face":"shock","faceSec":1.4,"cam":{"move":"floor","by":-0.1,"k":1.05},"fx":{"kind":"text","text":"咦?","color":"#ffb14a","x":0.55,"up":-0.75,"size":0.15}},
-      {"at":3,"do":"hands_face","face":"shock","faceSec":9,"cam":{"move":"dog","by":-0.1,"sec":1.5},"dog":{"pose":"side","face":"squint","look":"lens","osc":[["HLy",0.02,2]],"sec":9},"cat":{"pose":"lick","face":"closed","look":null,"osc":[["hx",0.11,2.3],["tg",0.8,2.3]],"sec":9},"fx":{"kind":"text","text":"嗝~","color":"#ffb14a","on":"dog","x":0.4,"size":0.17,"sec":1.6}},
-      {"at":4,"by":0.75,"cam":{"move":"whole_wide","by":0}}]
+      {"at":3,"by":-0.7,"cam":{"move":"dog","by":0,"sec":0.75},"dog":{"pose":"side","face":"squint","look":"lens","osc":[["HLy",0.02,2]],"sec":9},"cat":{"pose":"lick","face":"closed","look":null,"osc":[["hx",0.11,2.3],["tg",0.8,2.3]],"sec":9},"fx":{"kind":"text","text":"嗝~","color":"#ffb14a","on":"dog","x":0.4,"size":0.17,"sec":1}},
+      {"at":3,"by":0.05,"do":"hands_face","face":"shock","faceSec":9,"cam":{"move":"whole","by":0}}]
   },
   "gaps": {
     "0": [

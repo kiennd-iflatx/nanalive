@@ -16,7 +16,7 @@
       {"at":0,"do":"belly","face":"worry","cam":"creep_in","fx":{"kind":"text","text":"ぐ〜","color":"#ffe14d","x":0.6,"up":-0.45,"size":0.15}},
       {"at":5,"do":"fist","face":"bright","cam":{"move":"whole","by":-0.08}}],
     "3": [
-      {"at":0,"cam":{"move":"duck","sec":1.6},"duck":40},
+      {"at":0,"cam":{"move":"duck","k":1.22,"sec":1.6},"duck":40},
       {"at":3,"do":"gather","face":"happy"},
       {"at":5,"cam":"truck","duck":40,"dog":{"pose":"stand","face":"happy","look":"lens","still":true,"sec":2}}],
     "4": [
@@ -29,14 +29,14 @@
       {"at":0,"do":"half_turn","face":"look_l","cam":"whole","fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"size":0.2}},
       {"at":6,"do":"look_for","flip":true,"face":"worry","cam":{"move":"truck","by":-0.1}}],
     "7": [
-      {"at":0,"cam":{"move":"duck","by":-0.12},"fx":{"kind":"feathers","on":"duck","turn":150,"n":4}},
+      {"at":0,"cam":{"move":"duck","k":1.22,"by":-0.12},"fx":{"kind":"feathers","on":"duck","turn":150,"n":4}},
       {"at":3,"cam":{"move":"dog","by":-0.05},"dog":{"pose":"sit","face":"sideeye","look":"away","still":true,"c":{"hx":-0.15},"sec":1.8},"fx":{"kind":"text","text":"…","color":"#ffe14d","on":"dog","x":-0.3,"size":0.12}},
       {"at":6,"do":"proud","face":"pout","faceSec":1.3,"cam":{"move":"still","by":-0.05},"fx":{"kind":"feathers","on":"duck","turn":0,"n":3}}],
     "8": [
       {"at":0,"do":"half_turn","flip":true,"face":"happy","cam":"hero_low","duck":40,"fx":{"kind":"text","text":"ガー!","color":"#ffe14d","size":0.18,"x":0.75}},
       {"at":4,"do":"waddle","cam":{"move":"profile","by":-0.05}},
       {"at":6,"do":"waddle","flip":true},
-      {"at":7,"cam":{"move":"duck","by":-0.1},"duck":40},
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.1},"duck":40},
       {"at":9,"do":"waddle","duck":40}],
     "9": [
       {"at":0,"do":"look_left","flip":true,"face":"sly_r","cam":"whole"},
@@ -53,7 +53,7 @@
     "12": [
       {"at":0,"do":"point_down","face":"wow","cam":"whole_wide","fx":{"kind":"puddle","z":0.36,"size":0.36,"by":-0.2,"sec":6}},
       {"at":4,"do":"jump_up","go":[0,1.7],"face":"happy","faceSec":1.4,"fx":{"kind":"text","text":"ぴょん!","color":"#ffe14d","x":0.75,"size":0.18}},
-      {"at":7,"cam":{"move":"duck","by":-0.02},"duck":40,"fx":[{"kind":"splash","on":"duck","n":26},{"kind":"drops","on":"duck","by":0.15}]}],
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.02},"duck":40,"fx":[{"kind":"splash","on":"duck","n":26},{"kind":"drops","on":"duck","by":0.15}]}],
     "13": [
       {"at":0,"do":"heart","flip":true,"go":[0,-1.7],"face":"bright","cam":"truck","fx":{"kind":"leaves","n":14}},
       {"at":4,"do":"waddle","fx":{"kind":"leaves","n":12}},
@@ -99,7 +99,7 @@
       {"at":6,"face":"happy","cam":{"move":"whole_wide","by":-0.15},"duck":40,"dog":{"pose":"stand","face":"happy","up":0.2,"bump":1.5,"look":"her","sec":0.7},"fx":{"kind":"text","text":"ぜんいん!","color":"#ffe14d","x":0.85,"size":0.23}}],
     "24": [
       {"at":0,"do":"me","face":"smug","cam":"creep_in","fx":{"kind":"text","text":"?","color":"#ffe14d","x":0.6,"up":-0.35,"size":0.17}},
-      {"at":7,"cam":{"move":"duck","by":-0.12},"duck":40,"fx":{"kind":"text","text":"ネコ!","color":"#ffe14d","on":"duck","size":0.16}},
+      {"at":7,"cam":{"move":"duck","k":1.22,"by":-0.12},"duck":40,"fx":{"kind":"text","text":"ネコ!","color":"#ffe14d","on":"duck","size":0.16}},
       {"at":9,"do":"wilt","sec":0.7,"face":"pout","cam":{"move":"still","by":-0.05},"cat":{"pose":"sit","face":"happy","look":"lens","sec":1.5}}],
     "25": [
       {"at":0,"do":"wave_high","face":"worry","cam":"truck"},
@@ -136,7 +136,7 @@
     "1": [
       {"at":0.06,"do":"point_far","flip":true,"face":"bright","cam":"crane_down"},
       {"at":0.2,"face":"happy"},
-      {"at":0.32,"cam":{"move":"duck","sec":1.6},"duck":40},
+      {"at":0.32,"cam":{"move":"duck","k":1.22,"sec":1.6},"duck":40},
       {"at":0.52,"do":"fist","flip":true,"face":"cross","cam":"whole","fx":{"kind":"text","text":"整列!","color":"#ffe14d","x":0.75,"size":0.2}},
       {"at":0.66,"do":"salute","face":"bright"},
       {"at":0.78,"cam":{"move":"cat","sec":1.5},"cat":{"pose":"stretch","face":"closed","c":{"jaw":0.5},"look":null,"sec":1.5}}],
