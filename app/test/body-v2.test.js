@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createStage } from '../../stage/src/index.js';
-import { ACT_MAP, POSTURE_MAP } from '../../stage/src/act-map.js';
+import { ACT_MAP, POSTURE_MAP, pose } from '../../stage/src/act-map.js';
 import { createBodyV2 } from '../src/body-v2.js';
 
 const read = (u) => JSON.parse(fs.readFileSync(new URL(u, import.meta.url), 'utf8'));
@@ -231,4 +231,15 @@ test('no standing through furniture, the seats\' heights, the toys\' acts', asyn
     assert.ok(Math.abs((stage.spots[n].y + 0.24) - Math.max(0.24, sit)) < 0.03, `${n}: seat top`);
   }
   for (const a of ['life_swing', 'life_carousel', 'life_seesaw', 'life_rock_chair', 'sit_window', 'life_telescope', 'life_treehouse']) { assert.ok(actEntry(a), a); assert.ok(stage.spots[ACT_SPOT[a]], `${a} -> spot ${ACT_SPOT[a]}`); }
+});
+
+test('(owner 21/12) in her chair the small acts are done seated, through the body too: she does not get up and sit down again', async () => {
+  const { stage, step, cmd } = await rig(); const n = stage.nana; const wait = async (sec) => { for (let i = 0; i < sec * 10; i += 1) { step(0.1); await new Promise((r) => setImmediate(r)); } };
+  let there = false; cmd('goto', { spot: 'rocker' }).then(() => { there = true; }); for (let i = 0; i < 90 && !there; i += 1) await wait(1);
+  await cmd('act', { name: 'life_read', sec: 20 }); await wait(6); assert.equal(pose(n.motion), 'sit', 'reading in the chair');
+  for (const name of ['life_yawn', 'home_stretch', 'home_look', 'life_hum', 'life_sulk', 'life_fold', 'life_peel', 'life_taste', 'life_pour_honey']) {
+    await cmd('act', { name, sec: 6 });
+    for (let i = 0; i < 25; i += 1) { await wait(0.1); assert.equal(pose(n.motion), 'sit', `${name}: ${n.motion}`); assert.ok(!n.walk, name); }
+    await cmd('act', { name: 'life_read', sec: 20 }); await wait(1); assert.equal(pose(n.motion), 'sit', `${name}, then reading`);
+  }
 });

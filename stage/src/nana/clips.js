@@ -602,4 +602,10 @@ void HOLD_LOW;
 
 C.push(...DANCE_CLIPS); // (donations: the dances, one clip each: dances.js)
 export const CLIPS = Object.fromEntries(C.map((c) => [c.name, { then: c.loop ? 'hold' : c.then || 'back', ...c }]));
+// (owner 21/12: "đứng ngáp, đọc sách, làm đi làm lại") what she can do IN her seat: seated, only these bones move (act-map.js act());
+// a standing motion that is not here gets her up. A new act for a seated job: add its clip here (stage/test/seated-acts.test.js).
+const UP_HEAD = ['Spine2', 'Neck', 'Head']; const UP_ARMS = ['LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
+export const SEATED = { yawn: [...UP_HEAD, 'RightArm', 'RightForeArm', 'RightHand'], stretch: [...UP_HEAD, ...UP_ARMS], look_around: UP_HEAD, hum: [...UP_HEAD, ...UP_ARMS], sulk: [...UP_HEAD, ...UP_ARMS],
+  fold: [...UP_HEAD, ...UP_ARMS], peel: [...UP_HEAD, ...UP_ARMS], season_taste: [...UP_HEAD, ...UP_ARMS], pour_honey: [...UP_HEAD, ...UP_ARMS] };
+for (const [n, mask] of Object.entries(SEATED)) Object.assign(CLIPS[n], { layerable: true, maskWhenLayered: mask });
 export const CLIP_NAMES = Object.keys(CLIPS);

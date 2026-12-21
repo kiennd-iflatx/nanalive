@@ -388,7 +388,7 @@ export function createIncidents({ stage, yardLife, scene, ctl, Sound, feel, agen
     }
     if (D.phase === 'chase') { // zooming after it, a step behind
       const b = flyAt(D.C, D.t - 0.45);
-      dog.points = [{ x: b.x, z: b.z }]; dog.state = 'run'; dog.runK = 2.7; dog.hold = false; dog.wag = 2; dog.decideAt = dog.t + 1e6; dog.lying = false;
+      dog.points = [{ x: b.x, z: b.z }]; dog.state = 'run'; dog.runK = 2.7; dog.hold = false; dog.wag = 2; dog.decideAt = dog.t + 1e6; dog.lying = false; dog.chase = D.fly ? f.position : null; // (its eyes on it)
       if ((D.bark -= dt) <= 0) { D.bark = 2.5 + Math.random() * 2; sound('dog'); }
     }
     if (D.knock) { // the pot over, a puff of soil
@@ -410,7 +410,7 @@ export function createIncidents({ stage, yardLife, scene, ctl, Sound, feel, agen
   }
   function dogEnd(now = false) {
     const D = S.dog; if (!D) return;
-    const dog = D.dog;
+    const dog = D.dog; dog.chase = null;
     if (!now) {
       D.phase = 'home'; D.endAt = D.t; if (D.fly) D.flyAway = { t: 0, from: D.fly.position.clone() };
       dog.runK = null; dog.decideAt = dog.t; stage.event('pet_dog');

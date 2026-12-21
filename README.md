@@ -10,7 +10,7 @@ jobs and viewer rules: `docs/NANA-SCRIPT.md`.
 ## Parts
 | Folder | What | Who |
 |---|---|---|
-| `stage/` | **The stage**: Nana (rig, clips, faces, held props, walking, IK) and her home (layout data, named spots, camera spots per spot, time of day, weather, seasons, night, animals). A library: `createStage(...)`. Labs: `character-lab.html`, `home-lab.html` | outside dev (brief `docs/NANA-V2-DEV.md`) and Claude Duet; NOPs `docs/STAGE-*-NOP.md`, `NANA-*-NOP.md` |
+| `stage/` | **The stage**: Nana (rig, clips, faces, held props, walking, IK) and her home (layout data, named spots, camera spots per spot, time of day, weather, seasons, night, animals; the pug and the exotic shorthair are `src/home/pets/`). A library: `createStage(...)`. Labs: `character-lab.html`, `home-lab.html`, `pets-lab.html` | outside dev (brief `docs/NANA-V2-DEV.md`) and Claude Duet; NOPs `docs/STAGE-*-NOP.md`, `NANA-*-NOP.md` |
 | `director/` | The film camera: shots, cut rules, framing (`core.js`, `shots.js`, `frame.js`, `scripts.js`: camera per activity, cuts on the music's bars, `bpmOf`), `live-v2.js` for the v2 page, the film look (`film/`) | main session |
 | `app/` | The live page the stream films: stage + director + body runtime (`body-v2.js`) + brain link + subtitles + world/diary (`world-v2.js`) + the place's sound (`sound-v2.js`). `main-v2.js` = v2 (`?stage=v2`), `main.js` = the old v1 world. `server.js` = page server 127.0.0.1:7792 and the brain relay | main session; Duet for sound, world, polish |
 | `brain/` | Nana's mind: behaviour trees (`src/bt/`, `trees/`, Behavior3 format) playing the acting with no AI, AI only at decision points; viewer protocol, mood, memory, safety, cost meter; the owner's page :7790 | main session; Duet for requests, content, script |

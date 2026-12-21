@@ -462,38 +462,59 @@
                     ]
                   },
                   {
-                    "id": "41",
-                    "name": "Sequence",
-                    "desc": "Ngẩng lên nghĩ, nhìn xa",
+                    "id": "76",
+                    "name": "AlwaysSuccess",
+                    "desc": "",
                     "args": {},
                     "input": [],
                     "output": [],
                     "children": [
                       {
-                        "id": "42",
-                        "name": "Activity",
-                        "desc": "",
-                        "args": {
-                          "text": "Ngẩng lên ngáp một cái",
-                          "cam": "OTS",
-                          "mood": "calm"
-                        },
+                        "id": "41",
+                        "name": "Sequence",
+                        "desc": "Ngẩng lên nghĩ, nhìn xa",
+                        "args": {},
                         "input": [],
                         "output": [],
-                        "children": []
-                      },
-                      {
-                        "id": "43",
-                        "name": "Act",
-                        "desc": "",
-                        "args": {
-                          "name": "life_yawn",
-                          "sec": 6,
-                          "secMax": 7.5
-                        },
-                        "input": [],
-                        "output": [],
-                        "children": []
+                        "children": [
+                          {
+                            "id": "75",
+                            "name": "Chance",
+                            "desc": "",
+                            "args": {
+                              "p": 0.3
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "42",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Ngẩng lên ngáp một cái",
+                              "cam": "OTS",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "43",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_yawn",
+                              "sec": 6,
+                              "secMax": 7.5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
                       }
                     ]
                   },
@@ -677,75 +698,117 @@
                     ]
                   },
                   {
-                    "id": "51",
-                    "name": "Sequence",
-                    "desc": "Vươn vai",
+                    "id": "78",
+                    "name": "AlwaysSuccess",
+                    "desc": "",
                     "args": {},
                     "input": [],
                     "output": [],
                     "children": [
                       {
-                        "id": "52",
-                        "name": "Activity",
-                        "desc": "",
-                        "args": {
-                          "text": "Vươn vai",
-                          "cam": "MED",
-                          "mood": "calm"
-                        },
+                        "id": "51",
+                        "name": "Sequence",
+                        "desc": "Vươn vai",
+                        "args": {},
                         "input": [],
                         "output": [],
-                        "children": []
-                      },
-                      {
-                        "id": "53",
-                        "name": "Act",
-                        "desc": "",
-                        "args": {
-                          "name": "home_stretch",
-                          "sec": 5,
-                          "secMax": 6.5
-                        },
-                        "input": [],
-                        "output": [],
-                        "children": []
+                        "children": [
+                          {
+                            "id": "77",
+                            "name": "Chance",
+                            "desc": "",
+                            "args": {
+                              "p": 0.3
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "52",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Vươn vai",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "53",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "home_stretch",
+                              "sec": 5,
+                              "secMax": 6.5
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
                       }
                     ]
                   },
                   {
-                    "id": "54",
-                    "name": "Sequence",
-                    "desc": "Gật gù buồn ngủ",
+                    "id": "80",
+                    "name": "AlwaysSuccess",
+                    "desc": "",
                     "args": {},
                     "input": [],
                     "output": [],
                     "children": [
                       {
-                        "id": "55",
-                        "name": "Activity",
-                        "desc": "",
-                        "args": {
-                          "text": "Gật gù buồn ngủ",
-                          "cam": "MED",
-                          "mood": "calm"
-                        },
+                        "id": "54",
+                        "name": "Sequence",
+                        "desc": "Gật gù buồn ngủ",
+                        "args": {},
                         "input": [],
                         "output": [],
-                        "children": []
-                      },
-                      {
-                        "id": "56",
-                        "name": "Act",
-                        "desc": "",
-                        "args": {
-                          "name": "life_yawn",
-                          "sec": 5,
-                          "secMax": 6.5,
-                          "face": "sleepy"
-                        },
-                        "input": [],
-                        "output": [],
-                        "children": []
+                        "children": [
+                          {
+                            "id": "79",
+                            "name": "Chance",
+                            "desc": "",
+                            "args": {
+                              "p": 0.3
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "55",
+                            "name": "Activity",
+                            "desc": "",
+                            "args": {
+                              "text": "Gật gù buồn ngủ",
+                              "cam": "MED",
+                              "mood": "calm"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          },
+                          {
+                            "id": "56",
+                            "name": "Act",
+                            "desc": "",
+                            "args": {
+                              "name": "life_yawn",
+                              "sec": 5,
+                              "secMax": 6.5,
+                              "face": "sleepy"
+                            },
+                            "input": [],
+                            "output": [],
+                            "children": []
+                          }
+                        ]
                       }
                     ]
                   },

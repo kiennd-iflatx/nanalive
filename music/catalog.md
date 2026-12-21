@@ -59,8 +59,6 @@ Suno: tải 19–20/12 từ suno.com/me. Cột Scenes/E do đệ tử chấm the
 | golden-courtyard-b.m4a | Golden Courtyard | suno-golden-courtyard | Suno (của chủ nhân) | day sunset chill | 1 | -13.6 | 3:27 |  | sân vàng |
 | green-hills-rising-a.m4a | Green Hills Rising | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:28 |  | Celtic có cao trào |
 | green-hills-rising-b.m4a | Green Hills Rising | suno-green-hills-rising | Suno (của chủ nhân) | morning day | 3 | -13.0 | 4:27 |  | Celtic có cao trào |
-| guqin-night-rain-a.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.9 | 4:51 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
-| guqin-night-rain-b.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.8 | 4:25 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
 | harp-and-flute-pastorale-a.m4a | Harp and Flute Pastorale | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.4 | 3:20 |  | sáo + harp |
 | harp-and-flute-pastorale-b.m4a | Harp and Flute Pastorale | suno-harp-and-flute-pastorale | Suno (của chủ nhân) | morning day garden | 2 | -13.7 | 3:18 |  | sáo + harp |
 | hum-while-cooking-a.m4a | Hum While Cooking | suno-hum-while-cooking | Suno (của chủ nhân) | kitchen day | 2 | -13.7 | 2:04 |  | có ngân |
@@ -136,8 +134,6 @@ Suno: tải 19–20/12 từ suno.com/me. Cột Scenes/E do đệ tử chấm the
 | sunrise-kalimba-steps-a.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.9 | 3:05 |  | kalimba vui sáng |
 | sunrise-kalimba-steps-b.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.4 | 2:50 |  | kalimba vui sáng |
 | sunrise-kalimba-steps-c.m4a | Sunrise Kalimba Steps | suno-sunrise-kalimba-steps | Suno (của chủ nhân) | morning day | 2 | -13.8 | 3:05 |  | kalimba vui sáng |
-| tea-by-the-stream-a.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -13.8 | 5:20 |  | guqin, suối nền |
-| tea-by-the-stream-b.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -14.1 | 5:02 |  | guqin, suối nền |
 | teapot-polka-a.m4a | Teapot Polka | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.6 | 2:37 |  | polka bếp vui |
 | teapot-polka-b.m4a | Teapot Polka | suno-teapot-polka | Suno (của chủ nhân) | kitchen day | 3 | -14.1 | 2:34 |  | polka bếp vui |
 | temple-mist-hum-a.m4a | Temple Mist Hum | suno-temple-mist-hum | Suno (của chủ nhân) | night evening chill | 1 | -13.9 | 4:44 |  | Nhật, có ngân |
@@ -294,3 +290,9 @@ Lyrics (chung): `[Intro: instrumental, solo grand piano]` / `[Verse: solo violin
 | Snow on the Rose Garden | neoclassical new age, emotional solo violin lead with long phrases, soft felt piano, gentle string ensemble, celesta sparkles, Nordic winter feel, slow 62 BPM, quiet and wistful then warm, mostly instrumental |
 | Twilight Orchard Hymn | neoclassical new age, solo violin and low whistle duet over gentle grand piano, soft string ensemble, Nordic folk hymn feel, slow 60 BPM, solemn then hopeful, cinematic gentle swell, mostly instrumental |
 | Garden at First Light | neoclassical new age, emotional solo violin lead, bright gentle grand piano, light string ensemble, soft tin whistle, Celtic folk feel, 70 BPM, hopeful dawn, gentle swell, mostly instrumental |
+
+## Không phát nữa (chủ nhân 21/12: tiếng rẹt rẹt của dây đàn guqin). Muốn phát lại thì đưa dòng lên bảng trên
+> | guqin-night-rain-a.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.9 | 4:51 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+> | guqin-night-rain-b.m4a | Guqin Night Rain | suno-guqin-night-rain | Suno (của chủ nhân) | rain | 1 | -13.8 | 4:25 |  | CÓ TIẾNG MƯA trong nhạc: chỉ khi mưa |
+> | tea-by-the-stream-a.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -13.8 | 5:20 |  | guqin, suối nền |
+> | tea-by-the-stream-b.m4a | Tea by the Stream | suno-tea-by-the-stream | Suno (của chủ nhân) | study chill day | 1 | -14.1 | 5:02 |  | guqin, suối nền |

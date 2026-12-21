@@ -1,6 +1,6 @@
 // The viewer's country flag on the visitor's name tag (brain: !flag vn; the enter op carries flag:'VN'): the op is checked (an old brain
 // sends none, a wrong code is dropped), the fake crowd of the dev page has flags for about half, the tag draws the emoji BEFORE the
-// platform mark, nothing without one, and a second enter updates it.
+// name, nothing without one, and a second enter updates it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera } from 'three';
@@ -24,7 +24,7 @@ function fakeDoc() {
 }
 const walk = (e, f) => { f(e); for (const c of e.children || []) walk(c, f); };
 
-test('the name tag: flag (the emoji) first, then the platform mark, then the name; nothing for a viewer without one; a change updates it', () => {
+test('the name tag: flag (the emoji) first, then the name (no platform icon: owner 21/12); nothing for a viewer without one; a change updates it', () => {
   const doc = fakeDoc(); const root = doc.createElement('div'); root.clientWidth = 1280; root.clientHeight = 720;
   const ui = createVisitorsUi({ root });
   const cam = new PerspectiveCamera(50, 16 / 9, 0.1, 100); cam.position.set(0, 1.5, 6); cam.lookAt(0, 1.5, 0); cam.updateMatrixWorld(true);
@@ -34,9 +34,9 @@ test('the name tag: flag (the emoji) first, then the platform mark, then the nam
   const tags = []; walk(ui.el, (e) => { if (e.children && e.children.some((c) => c.textContent === 'a' || c.textContent === 'b')) tags.push(e); });
   assert.equal(tags.length, 2, 'two name tags');
   const tagA = tags.find((t) => t.children.some((c) => c.textContent === 'a')); const tagB = tags.find((t) => t.children.some((c) => c.textContent === 'b'));
-  assert.equal(tagA.children.length, 3, 'flag, mark, name');
+  assert.equal(tagA.children.length, 2, 'flag, name');
   assert.equal(tagA.children[0].textContent, '🇯🇵'); assert.equal(tagA.children[0].style.display, 'inline-flex');
-  assert.equal(tagA.children[1].textContent, '▶'); assert.equal(tagA.children[2].textContent, 'a');
+  assert.equal(tagA.children[1].textContent, 'a');
   assert.equal(tagB.children[0].style.display, 'none', 'no flag: nothing shown, no space');
   a.flag = 'BR'; b.flag = 'VN'; ui.tick({ visitors: [a, b], camera: cam });
   assert.equal(tagA.children[0].textContent, '🇧🇷'); assert.equal(tagB.children[0].textContent, '🇻🇳'); assert.equal(tagB.children[0].style.display, 'inline-flex');

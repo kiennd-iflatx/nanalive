@@ -11,7 +11,7 @@
  * (the brain's vocabulary: a spot is reported by the name the brain knows it by).
  */
 import { seatReach } from '../../stage/src/nana/nana.js';
-import { pose, actEntry, ACT_SPOT } from '../../stage/src/act-map.js';
+import { pose, actEntry, ACT_SPOT, seatedAct } from '../../stage/src/act-map.js';
 
 /** Her body round her hips (m): never inside a piece of furniture, a wall's solid or a yard solid while she stands (owner 20/12). */
 export const BODY_R = 0.2;
@@ -542,6 +542,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     S.step = null; S.micro = null;
     const isPosture = R().postures.includes(name);
     const hold = () => { S.hold = { until: now() + sec * 1000, act: isPosture ? null : name, posture: isPosture ? name : null }; show(S.hold.act, S.hold.posture); };
+    if (seatedAct(name, nana)) { play(name); hold(); return { ok: true }; } // (owner 21/12: a yawn, a hum, a look round in her chair: she does not get up for it)
     const ride = actEntry(name)?.ride;
     if (ride && toys && toys.has(ride)) { startRide(ride, name, sec); play(name); hold(); return { ok: true }; }
     if (k === 'sit' || k === 'floor' || k === 'lie') {

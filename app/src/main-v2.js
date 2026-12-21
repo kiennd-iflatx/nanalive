@@ -672,6 +672,7 @@ function camq() {
 window.__nana = {
   ready: true, v: 2, engine, body, stage, nana: stage.nana, film, toys: zw.yard.toys, yardLife: zw.yardLife,
   get director() { return ctl; },
+  pets: zw.pets, // (QA: the cat's and the dog's new bodies: .play('dog', 'sneeze'), .cat, .dog)
   get petShowRoot() { return petShow.root || null; }, // (QA: the squabble cloud's group, hidden while out of the lens's sight)
   cutlog, beat: () => beatNow(), shape: () => readNow().nana, read: readNow, dissolve,
   state: () => ({ ...body.snapshot(), shot: ctl.director.current && ctl.director.current.type, link: link.up(), music: music.title, talking: performance.now() < talkingUntil }),
