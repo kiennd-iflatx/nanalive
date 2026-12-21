@@ -143,6 +143,7 @@
       "music": 8,
       "body": 5,
       "goto": 60,
+      "gotoMax": 300,
       "act": 15
     }
   },
