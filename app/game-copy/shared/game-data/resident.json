@@ -15,7 +15,7 @@
     "actSec": { "min": 0.5, "max": 60, "dflt": 6 },
     "faceSec": { "min": 0.5, "max": 600 },
     "micro": { "gapSec": [0.4, 1.4], "actSec": [2, 5], "turnChance": 0.4, "acts": ["home_look", "home_stretch", "life_yawn"] },
-    "spawnSpots": ["porch", "bedPumpkin", "bench", "lamp"],
+    "spawnSpots": ["porch"],
     "acts": ["home_look", "home_water", "home_stretch", "home_tea", "home_sleep", "home_pick", "home_stir", "home_crank", "home_ring", "life_wave", "life_yawn", "life_cheer", "life_clap", "life_read", "life_sweep", "life_sit_porch", "life_dance", "life_cook", "life_write", "life_hug_pet", "life_feed_hens", "life_water", "life_stir", "life_balloon", "life_sulk", "life_shock", "life_cover_face"],
     "postures": ["sit_chair", "sleep", "dance"],
     "sitPostures": ["sit_chair"],
@@ -27,7 +27,7 @@
     "thingKinds": ["swing", "seesaw", "rocker", "bench", "well", "telescope", "carousel", "treehouse", "hutch", "coop", "windmill", "jetty", "beehive", "scarecrow", "laundry", "lamp", "bridge", "birdhouse", "sunflowers", "shed"],
     "loop": [
       { "spot": "porch", "act": "home_look", "sec": [5, 9] },
-      { "spot": "bedPumpkin", "near": [0, 2.6], "act": "home_water", "sec": [6, 10] },
+      { "spot": "bedPumpkin", "act": "home_water", "sec": [6, 10] },
       { "spot": "coop", "near": [0.6, -0.6], "act": "home_look", "sec": [4, 8] },
       { "spot": "bench", "posture": "sit_chair", "sec": [8, 14] },
       { "spot": "lamp", "act": "life_yawn", "sec": [3, 6] }

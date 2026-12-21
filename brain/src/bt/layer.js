@@ -176,6 +176,9 @@ export class BtLayer {
     this.live = new Live(this);   // (live content: study, names, polls, schedule, holidays, returning viewers; src/bt/live/, bt-live.json)
     this.urgent = null;          // a job the code starts at once (laundry-rain: rain while the washing is out)
     this.seasonTalkDay = null;   // the game day her morning season line was decided ({ day, want })
+    this.placeAsked = null; // the last place a goto asked for (a reloaded page puts her at its own start: the job's step goes on THERE)
+    this.resume = null;     // after a hello: the place to walk back to before the next act (ensurePlace); cleared by any goto of a tree
+    this.resumeSent = null; this.resumeAt = 0; this._resuming = false;
     this.bodyGen = 0;      // +1 for every heavy command: a leaf whose command was overtaken sends it again
     // +1 each game morning (state.hour passes 5): "once a day" and the projects' "one step a day" are per game day
     // (kept in memory, so a restart does not start the day over)
@@ -378,7 +381,26 @@ export class BtLayer {
     }
     const id = this.b.sendHeavy(op, fields);
     if (id) { this.sent.add(id); this.bodyGen += 1; }
+    if (op === 'goto' && id && fields.spot) { this.placeAsked = fields.spot; if (!this._resuming) { this.resume = null; this.resumeSent = null; } } // (a goto of a tree takes over from the resume walk)
     return id;
+  }
+
+  /** (reload) After a hello (a reloaded page, a restarted brain, a dropped link) she stands where the page put her. Before an act goes on
+   *  there, the place the job last asked for is walked to first. true = the walk is on its way: the leaf waits. */
+  ensurePlace() {
+    if (!this.resume) return false;
+    const now = this.now();
+    if (!this.resumeSent && now - this.resumeAt > 90e3) { this.resume = null; return false; } // (no act for 90 s after the reload: the job moved on, the place is not hers any more)
+    if (this.resumeSent) {
+      const r = this.resumeSent;
+      if (!this.doneOf(r.id) && now - r.at < this.timeoutMs('goto', r.at)) return true;
+      this.resume = null; this.resumeSent = null; return false; // (arrived, refused or timed out: the act goes on where she is)
+    }
+    const spot = this.resume;
+    this._resuming = true; const id = this.heavy('goto', { spot }); this._resuming = false;
+    if (!id) return true; // (no link: tried again next tick)
+    this.resumeSent = { id, at: now, spot };
+    return true;
   }
 
   onDone(id, ok, why) {
@@ -628,6 +650,7 @@ export class BtLayer {
     this.done.clear();
     this.root.interrupt();
     this.bodyGen += 1; // the body was reset: running leaves send again
+    this.resume = this.placeAsked; this.resumeSent = null; this.resumeAt = this.now(); // (and the place of the step goes first: the page may have put her in a bed)
     for (const k of ['request', 'reaction']) { this.sideInst[k] = null; }
   }
 

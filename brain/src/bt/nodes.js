@@ -69,6 +69,7 @@ export class Act extends Node {
     const now = lay.now();
     let st = tree.getState(this);
     if (!st || movedByOther(lay, st)) {
+      if (lay.ensurePlace?.()) return R; // (after a reload: the place of the step first, then the act)
       const a = num(this.args.sec, lay.cfg.limits.actSecDefault);
       const b = num(this.args.secMax, a);
       const sec = lay.clampSec(st ? Math.max(2, (st.until - now) / 1000) : a + (b - a) * lay.rand());

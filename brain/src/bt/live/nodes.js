@@ -31,6 +31,7 @@ export class StudyBeat extends Node {
       }
     }
     if (!st.id || (st.gen !== lay.bodyGen && !lay.doneOf(st.id))) {
+      if (lay.ensurePlace?.()) { tree.setState(this, st); return R; } // (after a reload: the place of the beat first)
       if (!st.id) lay.activity(b.text, b.cam || null, 'calm');
       const sec = st.id ? Math.max(2, (st.until - now) / 1000) : st.sec;
       st.id = lay.heavy('act', { name: b.act, sec });
