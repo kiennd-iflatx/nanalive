@@ -45,6 +45,8 @@ import { createPetShow } from './pet-show.js';
 import { createPerform } from './perform-v2.js'; // (donations) the fx / dance / wear ops
 import { createIncidents } from './incidents-v2.js'; // (incidents) the brain's surprises: hens loose, the duck parade, the cow's kick, the cat on the roof, the dog's butterfly, the snowman, a fish
 import { createWatchdog } from './cam-watchdog.js';
+import { createFrameProbe, createWatch } from './frame-probe.js';
+import { createFrameBudget } from './frame-budget.js';
 import { connectLink } from './link.js';
 import { createWorldV2 } from './world-v2.js';
 import { createBoardV2 } from './board-v2.js'; // (interact) the recipe / project board
@@ -344,7 +346,17 @@ function stackLeft() {
   const tf = k < 0.999 ? `scale(${k.toFixed(3)})` : '';
   if (b.style.transform !== tf) b.style.transform = tf;
 }
-let uiAnimals = null;
+let uiAnimals = null, tagSlow = 1;
+/* The frame budget (./frame-budget.js): what is given up, in this order, when the page's own work makes the frames late (never with a
+ * normal load, never anything of hers, near, or of the picture's size) */
+const budget = createFrameBudget({
+  log: (l) => console.info(`[frame-budget] ${l}`),
+  steps: [
+    { name: 'wall checks of the name tags', uses: () => visitors.list.length > 24, set: (on) => { tagSlow = on ? 2 : 1; } },
+    { name: 'poses of the yard animals out of the picture', set: (on) => { zw.yardLife.thin = on; } },
+    { name: 'poses of the far visitors', uses: () => visitors.list.length > 0, set: (on) => { visitors.crowd.stats.slow = on ? 1.4 : 1; } },
+  ],
+});
 const lampDark = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
 // a wall of the home between the lens and an animal's head: its name tag hides (ray on the home's meshes)
 const tagBlocked = (p, cam) => { const d = p.clone().sub(cam.position), len = d.length(); return len > 0.5 && hitsOn(cam.position, d.normalize(), len - 0.3).some((h) => !h.object.name.startsWith('nana')); };
@@ -354,7 +366,7 @@ function uiTick(dt, now) {
   if (now - stackAt > 250) { stackAt = now; stackLeft(); }
   liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.jobEn, music: music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
-  visitorsUi.tick({ visitors: visitors.list, nana: stage.nana, nanaBubble: visitors.nanaBubble, camera: engine.camera, blocked: tagBlocked });
+  visitorsUi.tick({ visitors: visitors.list, nana: stage.nana, nanaBubble: visitors.nanaBubble, camera: engine.camera, blocked: tagBlocked, slow: tagSlow });
 }
 const limiter = makeLimiter();
 const seen = { activity: '', job: '', jobEn: '' };
@@ -519,6 +531,7 @@ if (hud) hud.hidden = false;
 let last = 0, hourAt = 0, hudAt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  const t0 = performance.now();
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
   last = now;
   body.tick(dt);
@@ -548,25 +561,30 @@ function frame(now) {
     const cur = ctl.director.current, s = body.snapshot();
     hud.textContent = `v2 · ${cur ? cur.type : '–'} · ${s.doing} ${s.act || ''} @ ${s.spot || `${s.x},${s.z}`} · ${link.up() ? 'não: nối' : 'não: chưa nối'} · ${seen.activity} · ♪ ${music.title}`;
   }
+  budget.note(now, performance.now() - t0);
 }
 requestAnimationFrame(frame);
 
 /* ── The picture's watchdog (camera-solids 20/12): a frame nearly one flat colour for over a second (the lens in the
  * tree-house's hut, a wall, a roof, a crown) re-cuts at once (director recut: that lens place thrown away); logged with
  * the shot and her place. A tiny copy of the canvas four times a second; not during a fade to black or a dissolve. ── */
-const wdCan = document.createElement('canvas'); wdCan.width = 32; wdCan.height = 18;
-const wdCtx = wdCan.getContext('2d', { willReadFrequently: true });
 const watchdog = createWatchdog({ recut: (why) => ctl.director.recut(why), log: (l) => console.warn(`[cam-watchdog] ${l}`) });
-let wdAt = 0;
-function watch(now) {
-  if (now < wdAt || !ctl) return; wdAt = now + 250;
-  if ((ctl.last && ctl.last.curtain > 0.02) || !dissolveEl.hidden) return;
-  try {
-    wdCtx.drawImage(canvas, 0, 0, 32, 18);
+// (perf 21/12) the copy is read by a worker, a few frames later (./frame-probe.js: this thread never waits for the GPU); the old
+// getImageData here only where that cannot be (no worker, or its copies lost several times in a row)
+const probe = createFrameProbe({ canvas });
+let wdCtx = null;
+const watchPicture = createWatch({
+  probe, watchdog, cut: () => (ctl.director.current || {}).at, shown: () => !(ctl.last && ctl.last.curtain > 0.02) && dissolveEl.hidden,
+  info: () => {
     const cur = ctl.director.current, s = body.snapshot(), c = camera.position;
-    watchdog.sample(wdCtx.getImageData(0, 0, 32, 18).data, 32, 18, now / 1000, { shot: cur && (cur.world || cur.type), place: s.spot || `${Math.round(s.x)},${Math.round(s.z)}`, cam: `${c.x.toFixed(1)},${c.y.toFixed(1)},${c.z.toFixed(1)}` });
-  } catch (e) { wdAt = now + 5000; }
-}
+    return { shot: cur && (cur.world || cur.type), place: s.spot || `${Math.round(s.x)},${Math.round(s.z)}`, cam: `${c.x.toFixed(1)},${c.y.toFixed(1)},${c.z.toFixed(1)}` };
+  },
+  slow: (w, h) => {
+    if (!wdCtx) { const el = document.createElement('canvas'); el.width = w; el.height = h; wdCtx = el.getContext('2d', { willReadFrequently: true }); }
+    wdCtx.drawImage(canvas, 0, 0, w, h); return wdCtx.getImageData(0, 0, w, h).data;
+  },
+});
+const watch = (now) => { if (ctl) watchPicture(now); };
 
 /* ── The picture's own measures (QA: __nana.camq(), the test runs sample it once a second): independent of the
  * director's rules, by ray casts on the drawn meshes of the home (walls as cut for this camera) and of her ── */
@@ -638,7 +656,8 @@ window.__nana = {
   cmd: (op, args = {}) => onCmd({ t: 'cmd', id: `qa${Date.now()}`, op, ...args }),
   camq, test: { hour: FIX_HOUR, weather: FIX_WEATHER, season: FIX_SEASON }, boxes: () => boxesBlocked.count(),
   // (camera-solids) the watchdog's re-cuts (a flat frame) and the director's own (the lens in a thing), and the lens now: within 0.3 m of a solid?
-  get watchdog() { const st = ctl.director.stats(); return { flat: watchdog.count, lensIn: st.lensIn || 0, recuts: st.recuts || 0, log: watchdog.log, last: watchdog.last }; },
+  get watchdog() { const st = ctl.director.stats(); return { flat: watchdog.count, lensIn: st.lensIn || 0, recuts: st.recuts || 0, log: watchdog.log, last: watchdog.last, probe: { ok: probe.ok, ...probe.stats } }; },
+  get budget() { return budget.state; }, budgetForce: (n) => budget.force(n), // (perf 21/12: what the frame budget has given up, and why)
   lensNear: (r = 0.3) => !!(sightNow && sightNow.near(camera.position, r)),
 };
 window.__nana.world = world;

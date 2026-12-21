@@ -26,7 +26,7 @@ export function createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull
   let others = []; let own = true; // others: the animals' circles this tick (stage.movers without the visitors')
   const circ = []; const mine = []; const slim = []; // reused arrays: circles(), moversFor()
   const nanaCircle = { x: 0, z: 0, r: VIS.nanaR, nana: true };
-  let nowT = 0; const stats = { tiers: [0, 0, 0, 0], posed: 0 };
+  let nowT = 0; const stats = { tiers: [0, 0, 0, 0], posed: 0, slow: 1 }; // (slow: the far ones' poses this much rarer, frame-budget.js)
 
   /** Where its hips are (nana.js hipPoint, nothing made). */
   function hip(n, out) {
@@ -87,7 +87,7 @@ export function createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull
   function secOf(v, s) {
     if (!batch.lens.on || isFull(v)) { v._tier = 0; return 0; }
     const px = sizeOf(s); v._tier = poseTier(px, v._tier ?? -1, px >= 0);
-    return poseSec(v._tier);
+    return poseSec(v._tier) * (v._tier > 1 ? stats.slow : 1);
   }
 
   /** The feet on the floor, a seat's height once the hips are over it (as the stage does for her). */
