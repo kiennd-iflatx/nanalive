@@ -62,13 +62,28 @@ export class Translator {
     const s = parseLine(text).text.replace(/^\s+|\s+$/g, '');
     if (!s) return null;
     const k = this.known(s); if (k) return k;
+    const b = builtOf(s); if (b) return b;
     // templates; a lower-case start ("nấu canh bí": a job title in a sentence) also matches the capitalized template
     for (const [str, back] of [[s, false], [cap(s), true]]) {
       if (back && str === s) continue;
       for (const t of this.templates) {
         const m = t.re.exec(str); if (!m) continue;
         let en = t.en;
-        t.names.forEach((n, i) => { const val = m[i + 1]; const v = this.known(val) ?? (depth < 2 ? this.en(val, depth + 1) : null) ?? this.en2(val) ?? val; en = en.replaceAll(`{${n}}`, v); });
+        let lost = false;
+        t.names.forEach((n, i) => {
+          const val = m[i + 1];
+          let v = this.known(val) ?? builtOf(val) ?? (depth < 2 ? this.en(val, depth + 1) : null) ?? this.en2(val);
+          // (owner 21/12: "Going to the xích đu") a value with no English: a person's name stays; a loose template ("{title} cho {who}"
+          // took any sentence with "cho" in it) is no match; else a general word stands in, and the word is noted (/health i18n)
+          if (v == null) {
+            if (NAME_HOLES.has(n) ? !(t.weight < 10 && /^\p{Ll}.* /u.test(val) && VI_ONLY.test(val)) : !looksVi(val)) v = val;
+            else if (t.weight < 10 || !GENERIC[n]) lost = true;
+            else { v = GENERIC[n]; missed?.(`{${n}}`, val); }
+          }
+          en = en.replaceAll(`{${n}}`, v ?? '');
+        });
+        if (lost) continue;
+        en = en.replace(/\b([Tt]he|[Aa]n?) (?=(?:the|a|an|that|this|some|something) )/g, '').replace(/\ba (?=[aeiou])/g, 'an '); // ("Going to the {thing}" + "the pond")
         return back ? low(en) : en;
       }
     }
@@ -95,13 +110,34 @@ export class Translator {
   }
 }
 
+/** the holes that take a person's (or an animal's) name: never translated */
+const NAME_HOLES = new Set(['who', 'names', 'name', 'for', 'other']);
+/** what stands in for a value that has no English */
+const GENERIC = { topic: 'that', title: 'a little job', doing: 'what I am doing', current: 'this', thing: 'that thing', place: 'there', item: 'this one', label: 'that one', step: 'the next step', project: 'my project', pick: 'that one', dish: 'a special dish', summary: 'step by step', dance: 'my dance', story: 'my story', act: 'that', pet: 'my pet' };
+let missed = null; // (hole, value) => {}: the brain's guard (i18n-guard.js) hears of every word that had none
+export const onMissed = (fn) => { missed = fn; };
+
 let shared = null;
 export const translator = () => (shared ||= new Translator());
 // texts built in code with their English made at the same time (a cat's morning words with names and requests inside):
 // pairEn(vi, en) remembers the pair (bounded), en() finds it first
 const built = new Map();
-export function pairEn(vi, enText) { built.set(vi, enText); if (built.size > 300) built.delete(built.keys().next().value); return vi; }
+export function pairEn(vi, enText) {
+  const k = String(vi ?? '').trim(); const v = String(enText ?? '').trim();
+  if (k && v && !(k !== v && looksVi(v))) { built.delete(k); built.set(k, v); if (built.size > 1500) built.delete(built.keys().next().value); }
+  return vi;
+}
+/** a built pair (or its first letter in the other case: a job title inside a sentence) */
+function builtOf(t) {
+  const s = String(t ?? '').trim();
+  if (built.has(s)) return built.get(s);
+  const c = cap(s); if (c !== s && built.has(c)) return low(built.get(c));
+  const l = low(s); if (l !== s && built.has(l)) return cap(built.get(l));
+  return null;
+}
 export const en = (text) => built.get(String(text ?? '').trim()) ?? translator().en(text);
+/** The English to show for a text: the known one, or the text itself when it is not Vietnamese ("A", "La la la~ ♪", a line already in English); null = none. */
+export const enOf = (text) => en(text) ?? (String(text ?? '').trim() && !looksVi(text) ? String(text).trim() : null);
 export const matchSource = (text) => { const t = String(text ?? '').trim(); const b = built.get(t); return b ? { key: t, en: b, vals: {} } : translator().match(text); };
 export const resetTranslator = () => { shared = null; subShared = {}; };
 // the second line: the Vietnamese original for 'vi', the data translation for ja ko zh ru es (null while a text has none), English for 'en'
@@ -117,6 +153,21 @@ export function inLang(text, lang) {
 // ---------------- what the data banks hold (for the extractor and the test) ----------------
 const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 export const hasVi = (s) => typeof s === 'string' && VI.test(s);
+// (owner 21/12) Vietnamese left in a text that should be English: a mark only outside of names (capitalised words: "Hi Tú", "Phở"
+// are fine), or, with no marks at all, two or more everyday words of the list making up a good part of the text
+const VI_PLAIN = new Set(('nha nhe nhen dang khong duoc nau banh chao cho cua cung trong ngoai vuon nguoi ngoi uong ngu minh hom nay roi thich choi doc sach'
+  + ' muon biet giup giao gio dep vui qua ghe lam gi ne ma voi mot hai ba con meo ga cay hoa rau nuoc troi mua nang lanh ca bi trung sua duong thit bun pho com xoi tuoi tra chanh gung canh nong non doi khac mac thay nao dau thoi mung sinh nhat hat mua nhay cuoi vuot tao binh chon trua chieu toi sang buon met').split(' '));
+export function looksVi(text, names = [], { sentence = false } = {}) { // (sentence: an English sentence, its first word may be a name: "Bông is standing up")
+  let s = String(text ?? '').normalize('NFC');
+  for (const n of names) if (n) s = s.split(n).join(' ');
+  s = s.replace(/(?<![\p{L}])\p{Lu}[\p{L}\p{M}]*/gu, (w, i, all) => (!sentence && i === 0 && !/^\P{L}*\p{Lu}[\p{L}\p{M}]*\P{L}*$/u.test(all) && VI_ONLY.test(w) ? w : ' ')); // (the first word of a sentence is no name)
+  if (VI_ONLY.test(s)) return true;
+  const w = String(text ?? '').toLowerCase().match(/[a-z]+/g) || [];
+  if (VI.test(String(text ?? ''))) return false; // (the marks left are names')
+  const n = w.filter((x) => VI_PLAIN.has(x)).length;
+  return n >= 2 && n / w.length >= 0.6;
+}
+const VI_ONLY = /[ạảãầấậẩẫăằắặẳẵẹẻẽềếệểễìịỉĩọỏõồốộổỗơờớợởỡụủũưừứựửữỳýỵỷỹđàáèéòóùúâêô]/i;
 const rj = (f) => JSON.parse(fs.readFileSync(path.join(BRAIN_DIR, f), 'utf8'));
 
 function bankStrings(bank) { const o = []; for (const [k, v] of Object.entries(bank)) if (!k.startsWith('_') && Array.isArray(v)) for (const l of v) o.push(parseLine(l).text); return o; }

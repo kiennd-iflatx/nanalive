@@ -26,7 +26,7 @@ test('the markup: the asker, the materials with quantities, the steps numbered, 
   const h = boardHtml(checkBoard(raw()));
   assert.ok(h.includes('Cho Bin') && h.includes('nửa quả bí đỏ') && h.includes('Nguyên liệu:') && h.includes('Tiến độ: 2/5'));
   assert.equal((h.match(/board-step lit/g) || []).length, 1);
-  assert.ok(/board-step lit[^>]*>.*3\. Cho bí vào đảo/.test(h), 'the 3rd step lit');
+  assert.ok(/board-step lit[^>]*>.*3\. Step 3<span[^>]*>Cho bí vào đảo/.test(h), 'the 3rd step lit');
   assert.equal((h.match(/✓/g) || []).length, 2, 'two ticked');
   assert.ok(/width:40%/.test(h), 'the bar at 2/5');
   const all = boardHtml(checkBoard(raw({ current: 5, done: true })));

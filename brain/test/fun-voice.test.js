@@ -3,6 +3,7 @@
 // (virtual clock, mock mind): the words are checked against the data; no model is ever called.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { en as toEn } from '../src/i18n.js';
 import fs from 'node:fs';
 import { makeSim } from '../src/scene/sim.js';
 import { parseLine } from '../src/bt/lines.js';
@@ -64,7 +65,8 @@ test('"kể chuyện đi" in the daytime: an answer at once, then a FUNNY story 
   assert.equal(L.job?.id, 'story-fun', `job ${L.job?.id}`);
   sim.chat('Lan', 'tell me a story');
   await sim.advance(12e3);
-  assert.ok(says(sim, t0).some((c) => matches(c.text, 'story.fun.already')), 'already telling one');
+  const already = L.lines('story.fun.already').map((x) => toEn(x.replaceAll('{who}', 'Lan'))); // (owner 21/12: Lan wrote English, the answer is English)
+  assert.ok(says(sim, t0).some((c) => already.includes(c.text) && c.lang === 'en'), `already telling one: ${says(sim, t0).map((c) => c.text).join(' | ')}`);
   await sim.advance(6 * 60e3, () => L.job?.id !== 'story-fun');
   const told = L.b.memory.meta.liveFunDone.at(-1);
   const story = FUN.find((s) => s.id === told);

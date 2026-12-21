@@ -4,6 +4,7 @@
 // only, short, not a common word). First name wins when it comes alone; two different names for the same animal within
 // collectSec become a poll (polls.js). Which animals take a name, the words viewers use for them: bt-live.json names.
 import { plain } from '../replies.js';
+import { en as toEn } from '../../i18n.js';
 
 const TRIGGER = /(dat ten|doi ten|ten (cua|la|cho)|ten be|ten con|goi (be|con|ban|no)|ten no)/;
 const NAME_AT_END = /(?:(?<![\p{L}])l[àa](?![\p{L}])|(?<![\p{L}])t[êe]n(?![\p{L}])|:)\s+([\p{L}][\p{L}\p{N}]{0,13}(?:\s[\p{L}][\p{L}\p{N}]{0,13})?)\s*[.!~?)\u{1F300}-\u{1FAFF}\s]*$/u;
@@ -91,7 +92,7 @@ export class Names {
       const opts = cands.slice(0, 3).map((c) => ({ label: c.name, who: c.who }));
       this.pending.delete(id);
       this.L.say(this.L.pickLine('names.poll', { vars: { label }, kind: 'event' }), { kind: 'event' });
-      this.live.polls.start({ question: `Đặt tên cho ${label}: ${opts.map((o) => o.label).join(', ')}?`, options: opts, source: `names-${id}`, durationMin: Math.min(2, this.live.data.polls.durationMin), onWin: (o) => this.set(id, o.label, o.who, this.L.now()) }, now);
+      this.live.polls.start({ question: `Đặt tên cho ${label}: ${opts.map((o) => o.label).join(', ')}?`, questionEn: `A name for ${toEn(label) || `the ${id}`}: ${opts.map((o) => o.label).join(', ')}?`, options: opts.map((o) => ({ ...o, labelEn: o.label })), source: `names-${id}`, durationMin: Math.min(2, this.live.data.polls.durationMin), onWin: (o) => this.set(id, o.label, o.who, this.L.now()) }, now);
     }
   }
 

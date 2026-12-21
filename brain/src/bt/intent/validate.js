@@ -56,7 +56,7 @@ export function parseArgs(a) {
     const m = /^\s*([a-z_]+)\s*[=:]\s*(.*?)\s*$/i.exec(part);
     if (!m || !m[2]) continue;
     const v = m[2].replace(/^["']|["']$/g, '');
-    out[m[1].toLowerCase()] = m[1].toLowerCase() === 'options' ? v.split('|').map((x) => x.trim()).filter(Boolean) : v;
+    out[m[1].toLowerCase()] = /^options(_en)?$/.test(m[1].toLowerCase()) ? v.split('|').map((x) => x.trim()).filter(Boolean) : v;
   }
   return out;
 }

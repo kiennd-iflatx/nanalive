@@ -50,6 +50,7 @@ test('study with Nana: at the real Vietnam time of the data (09:00), 2 rounds fo
   const { sim, L } = mk();
   await sim.start();
   Object.assign(L.live.data.study, { times: ['09:00'], focusMin: 1, breakMin: 0.5, rounds: 2 });
+  await sim.advance(1000); // (the hello's own 'off': a stale panel goes)
   const t0 = sim.now();
   await sim.advance(14 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'focus'));
   const tFocus = sim.now();
@@ -76,6 +77,7 @@ test('study on request ("học cùng Nana"): an answer at once, the session when
   const { sim, L } = mk();
   await sim.start();
   Object.assign(L.live.data.study, { times: [], focusMin: 0.5, breakMin: 0.3, rounds: 2 });
+  await sim.advance(1000); // (the hello's own 'off': a stale panel goes)
   const t0 = sim.now();
   sim.chat('Bin', 'học cùng Nana đi');
   await sim.advance(12e3);
@@ -86,7 +88,7 @@ test('study on request ("học cùng Nana"): an answer at once, the session when
   await sim.advance(15 * 60e3, () => sim.cmds(t0).some((c) => c.op === 'study' && c.phase === 'off'));
   assert.deepEqual(sim.cmds(t0).filter((c) => c.op === 'study').map((c) => c.phase), ['focus', 'break', 'focus', 'off']);
   const t1 = sim.now();
-  sim.chat('Bin', 'study with me please');
+  sim.chat('Bin', 'học cùng Nana nữa đi');
   await sim.advance(12e3);
   assert.ok(says(sim, t1).some((t) => matches(t, 'study.later')), 'cooldown');
   const off = mk({ study: false }); await off.sim.start();

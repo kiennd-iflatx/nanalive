@@ -62,7 +62,7 @@ export class Study {
     void now;
   }
 
-  onHello(now) { if (this.st) this.send(now); }
+  onHello(now) { this.send(now); } // (no session: 'off', a panel of the brain before a restart goes)
 
   step(now) {
     const L = this.L; const S = this.S;

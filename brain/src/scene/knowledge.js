@@ -60,6 +60,7 @@ export class Knowledge {
     const clean = {
       title: clip(entry.title || topic, 80),
       summary: clip(entry.summary || '', 240),
+      ...(typeof entry.summaryEn === 'string' && entry.summaryEn.trim() ? { summaryEn: clip(entry.summaryEn, 240) } : {}),
       ingredients: (entry.ingredients || []).filter((x) => typeof x === 'string').slice(0, 12).map((x) => clip(x, 60)),
       steps: (entry.steps || []).filter((s) => s && typeof s.text === 'string').slice(0, 8).map((s) => ({
         text: clip(s.text, 100), ...(typeof s.en === 'string' && s.en.trim() ? { en: clip(s.en, 120) } : {}), wait: !!s.wait, min: Number.isFinite(s.min) ? Math.max(0, Math.min(240, s.min)) : null,

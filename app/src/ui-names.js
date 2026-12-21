@@ -56,6 +56,8 @@ export function createNameTags({ root } = {}) {
   };
   return {
     names, el: layer,
+    get any() { return Object.keys(names).length > 0; },
+    clear() { for (const k of Object.keys(names)) delete names[k]; },
     run(raw) {
       const c = checkNames(raw);
       if (!c.ok) return c;

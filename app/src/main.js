@@ -129,7 +129,7 @@ function onCmd(raw) {
     case 'music': playMusic(a); return done(true);
     case 'chatEcho': if (ctl) ctl.event({ kind: 'chat', priority: 2 }); return done(true);
     case 'presence': return done(true); // (she is always home here)
-    case 'say': subtitle(a.text); return body.run('say', a, done);
+    case 'say': subtitle(raw.reply === true ? a.text : raw.en || a.text); return body.run('say', a, done);
     default: return body.run(raw.op, a, done);
   }
 }

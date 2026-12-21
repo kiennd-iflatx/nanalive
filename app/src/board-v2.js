@@ -29,7 +29,7 @@ export function checkBoard(raw) {
   return {
     ok: true, show: true,
     genre: GENRES.includes(raw.genre) ? raw.genre : 'recipe',
-    title: clip(raw.title, 36) || 'Công thức',
+    title: clip(raw.title, 36),
     titleEn: clip(raw.titleEn, 60), forName: clip(raw.forName, 24), forNameEn: clip(raw.forNameEn, 30),
     materials, steps, stepsEn,
     current: Number.isFinite(cur) ? Math.max(0, Math.min(steps.length, Math.round(cur))) : 0,
@@ -55,20 +55,20 @@ export function boardHtml(d, { px = 20 } = {}) {
   const grid = L.grid ? `background-image:-webkit-linear-gradient(${L.grid} 1px, transparent 1px),-webkit-linear-gradient(left, ${L.grid} 1px, transparent 1px);background-image:linear-gradient(${L.grid} 1px, transparent 1px),linear-gradient(90deg, ${L.grid} 1px, transparent 1px);background-size:${f(1.1)} ${f(1.1)};` : '';
   const inner = d.genre === 'pattern' ? `border:${f(0.1)} dashed ${L.rule};` : d.genre === 'blueprint' ? `border:${f(0.08)} solid ${L.rule};` : '';
   // (i18n) a Vietnamese text with its English line under it (smaller), as the other panels; the mode ?lang=vi|en is the page's (ui-kit pair)
-  const bi = (vi, en, k = 0.78) => pair(vi, en).map((l) => (l.en ? `<span style="display:block;font-size:${Math.round(k * 100)}%;font-weight:600;opacity:.82;">${esc(l.text)}</span>` : esc(l.text))).join('');
+  const bi = (vi, en, k = 0.78, big = '') => pair(vi, en, big).map((l) => (l.en ? `<span style="display:block;font-size:${Math.round(k * 100)}%;font-weight:600;opacity:.82;">${esc(l.text)}</span>` : esc(l.text))).join('');
   const lb = tx(d.genre === 'recipe' ? T.board.ingredients : T.board.materials); const label = bi(lb.vi, lb.en);
-  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${bi(`${m.qty ? `${m.qty} ` : ''}${m.name}`, m.nameEn ? `${m.qtyEn || ''} ${m.nameEn}`.trim() : '')}</div>`).join('');
+  const mats = d.materials.map((m) => `<div style="margin:0 0 ${f(0.08)} 0;padding-left:${f(1.3)};text-indent:-${f(0.9)};"><span style="display:inline-block;width:${f(0.9)};text-indent:0;">•</span>${bi(`${m.qty ? `${m.qty} ` : ''}${m.name}`, m.nameEn ? `${m.qtyEn || ''} ${m.nameEn}`.trim() : '', 0.78, T.board.item.en)}</div>`).join('');
   const steps = d.steps.map((t, i) => {
     const lit = !d.done && i === cur;
     const ticked = i < cur;
     const mark = ticked ? `<span style="display:inline-block;text-indent:0;width:${f(1.15)};color:${L.tick};font-weight:800;">✓</span>` : lit ? `<span style="display:inline-block;text-indent:0;width:${f(1.15)};color:${L.litInk};">▶</span>` : `<span style="display:inline-block;text-indent:0;width:${f(1.15)};"></span>`;
     const box = lit ? `background:${L.lit};color:${L.litInk};border-radius:${f(0.35)};font-weight:700;${d.genre === 'pattern' ? `border:${f(0.08)} dashed ${L.bar};` : ''}` : ticked ? 'opacity:.78;' : '';
-    return `<div class="board-step${lit ? ' lit' : ''}${ticked ? ' done' : ''}" style="padding:${f(0.18)} ${f(0.35)} ${f(0.18)} ${f(1.5)};text-indent:-${f(1.15)};margin:0 0 ${f(0.1)} 0;${box}">${mark}${i + 1}. ${bi(t, (d.stepsEn || [])[i])}</div>`;
+    return `<div class="board-step${lit ? ' lit' : ''}${ticked ? ' done' : ''}" style="padding:${f(0.18)} ${f(0.35)} ${f(0.18)} ${f(1.5)};text-indent:-${f(1.15)};margin:0 0 ${f(0.1)} 0;${box}">${mark}${i + 1}. ${bi(t, (d.stepsEn || [])[i], 0.78, tx(T.board.step, { n: i + 1 }).en)}</div>`;
   }).join('');
   return `<div class="board board-${d.genre}" style="box-sizing:border-box;padding:${f(0.45)};background:${L.frame};border-radius:${f(0.7)};box-shadow:0 ${f(0.25)} ${f(0.9)} rgba(0,0,0,.35);font-family:Nunito,'Segoe UI',Arial,'Noto Sans CJK JP','Noto Sans CJK KR','Noto Sans CJK SC',sans-serif;font-size:${f(1)};line-height:1.32;">`
     + `<div style="box-sizing:border-box;padding:${f(0.9)} ${f(1)} ${f(0.8)};background-color:${L.paper};${grid}border-radius:${f(0.35)};color:${L.ink};">`
     + `<div style="${inner}padding:${f(0.4)} ${f(0.5)};">`
-    + `<div style="text-align:center;color:${L.head};font-weight:800;font-size:${f(1.35)};letter-spacing:.02em;text-transform:uppercase;">${bi(d.title, d.titleEn, 0.7)}</div>`
+    + `<div style="text-align:center;color:${L.head};font-weight:800;font-size:${f(1.35)};letter-spacing:.02em;text-transform:uppercase;">${bi(d.title, d.titleEn, 0.7, (T.board[d.genre] || T.board.recipe).en)}</div>`
     + (d.forName ? `<div style="text-align:center;color:${L.sub};font-size:${f(1.05)};">${(() => { const a = tx(T.board.for, { name: d.forName }), b = tx(T.board.for, { name: d.forNameEn || d.forName }); return bi(a.vi, b.en, 0.85); })()}</div>` : '')
     + `<div style="border-top:${f(0.08)} solid ${L.rule};margin:${f(0.5)} ${f(0.6)} ${f(0.55)};"></div>`
     + (mats ? `<div style="font-weight:700;margin-bottom:${f(0.15)};">${label}</div>${mats}` : '')

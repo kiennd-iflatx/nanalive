@@ -155,18 +155,20 @@ export function checkPlan(raw, { layer, eligible = [], who = null, allowJob = tr
   if (raw.job) {
     if (!allowJob) return { ok: false, why: 'no job here' };
     if (!eligible.includes(raw.job) && (allowJob === 'strict' || !L.jobs.some((j) => j.id === raw.job && !j.urgent && !j.anchor && L.requestFits(j)))) return { ok: false, why: `job ${raw.job} does not fit now` };
-    job = { id: raw.job, topic: str(raw.topic, 40), title: str(raw.title, 50) };
+    const fitEn = (t, n) => { const s = str(t, n); return s && safety.sayIsSafe(s) && topicIsFit(s) ? s : null; };
+    job = { id: raw.job, topic: str(raw.topic, 40), topicEn: fitEn(raw.topicEn, 60), title: str(raw.title, 50), titleEn: fitEn(raw.titleEn, 100) };
     if ((job.topic && !topicIsFit(job.topic)) || (job.title && (!safety.sayIsSafe(job.title) || !topicIsFit(job.title)))) return { ok: false, why: 'unfit topic' };
   }
   if (!out.length && !job) return { ok: false, why: 'empty plan' };
   const card0 = raw.card ? str(fill(raw.card), PLAN_LIMITS.card) : null;
   const card = card0 && safety.sayIsSafe(card0) && topicIsFit(card0) ? card0 : null;
+  const cardEn = card ? safeText(raw.cardEn, 100) : null;
   const remember = (Array.isArray(raw.remember) ? raw.remember : []).slice(0, 2).map((r) => ({ who: str(r?.who, 40), text: str(r?.text, 60) }))
     .filter((r) => r.who && r.text && !safety.hasPersonalData(r.text) && safety.sayIsSafe(r.text) && !/tuổi|lớp \d|địa chỉ|trường|số điện thoại|sđt/i.test(r.text));
   return {
     ok: true,
     plan: {
-      can, why: clip(String(raw.why || ''), PLAN_LIMITS.why), card,
+      can, why: clip(String(raw.why || ''), PLAN_LIMITS.why), card, cardEn,
       steps: out, job, remember, type: str(raw.type, 30) ? normalize(raw.type).replace(/[^a-z0-9à-ỹđ -]/gi, '').slice(0, 30) : null, instead: str(raw.instead, 80),
     },
   };
@@ -247,7 +249,7 @@ export function planTree(plan, { who = null, putDown = false, back = null } = {}
     else if (s.op) kids.push(node('PageOp', { ...s.op, hold: s.op.op === 'dance' ? s.sec : s.op.op === 'wear' ? 1.5 : s.op.op === 'pet_call' ? s.sec : 0 }));
     else if (s.sticker) kids.push(node('Sticker', { kind: s.sticker }));
     else if (s.face) kids.push(node('Face', { name: s.face, sec: s.sec }));
-    else if (s.say && !s.first) kids.push(node('Say', { ...(s.say.key ? { key: s.say.key } : { text: [s.say.text] }), kind: 'reply' }));
+    else if (s.say && !s.first) kids.push(node('Say', { ...(s.say.key ? { key: s.say.key } : { text: [s.say.text], ...(s.say.en ? { en: s.say.en } : {}) }), kind: 'reply' }));
   }
   // her job paused somewhere else: back to where she was working (the job goes on there)
   if (back && plan.steps.some((x) => x.go && x.go !== back)) kids.push(node('Goto', { spot: back }));

@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { plain } from '../replies.js';
-import { pairEn } from '../../i18n.js';
+import { pairEn, en as toEn } from '../../i18n.js';
 import { guessLang } from '../../util.js';
 import { topicIsFit } from '../../scene/planner.js';
 import { PAGE } from '../perform.js';
@@ -304,7 +304,7 @@ export class Donations {
     return { what: `cook ${dish}`, sayAfter: this.line('cook', { ...v, dish }), run: () => {
       const L = this.L; const h = L.hour();
       const id = h < 13 ? 'cook-lunch' : 'cook-dinner';
-      L.planJob({ id, topic: dish, title: `Nấu ${dish} cho ${x.who}` }, x.who, 'donate');
+      L.planJob({ id, topic: dish, title: `Nấu ${dish} cho ${x.who}`, titleEn: `Cooking ${toEn(dish) || 'a special dish'} for ${x.who}` }, x.who, 'donate');
       return true;
     } };
   }

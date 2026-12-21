@@ -19,6 +19,8 @@ import { appendJsonl, guessLang, clip, dayStamp, seededRandom } from './util.js'
 import { SceneLayer } from './scene/index.js';
 import { BtLayer } from './bt/layer.js';
 import { setClockMode } from './bt/clock.js';
+import { I18nGuard } from './i18n-guard.js';
+import { onMissed, enOf } from './i18n.js';
 
 const BODY_IDLE_SEC = 30;
 
@@ -57,6 +59,9 @@ export class Brain {
     this.sent = []; // every command sent (for tests / replay)
     this.feed = new Feed(); // (interact) the viewers' lines and Nana's, for the owner's page (:7790)
     this.seed = seed;
+    // (owner 21/12: English is the main line everywhere) every shown text that goes out without English: a log line, /health i18n
+    this.i18n = new I18nGuard({ log: (s) => this.log(s), names: () => (this.bt ? this.bt.namesNow() : []) });
+    onMissed((hole, value) => this.i18n.note(`word ${hole}`, value));
     this.memory.backup(now());
     // Brain v2 (BRAIN-V2-DEV, config bt.enabled): the acting map (behaviour trees, src/bt/). Else the scene layer
     // (SCENES-DEV, config scenes.enabled). Either way Nana always has a job; the gate/think loop then only runs the
@@ -156,7 +161,7 @@ export class Brain {
   // Crisis words: a calm fixed reply (no model), a log line for the owner, never sent to the mind.
   onCrisis(rec, now) {
     const text = this.safety.crisisReply(rec.ev.text);
-    this.queue.unshift({ op: 'say', text, bypass: true });
+    this.queue.unshift({ op: 'say', text, bypass: true, reply: true, lang: guessLang(rec.ev.text) });
     appendJsonl(path.join(this.dataDir, 'owner-alerts.jsonl'), { at: now, day: dayStamp(now), from: rec.ev.from, text: rec.ev.text, src: rec.ev.src, replied: text });
     this.inbox.ack([rec.seq]);
     if (this.scenes) this.scenes.onCrisis(rec, now);
@@ -182,6 +187,7 @@ export class Brain {
   sendNow(op, fields) {
     if (!this.send) return null;
     const c = makeCmd(op, fields);
+    if (this.cfg.i18n?.enabled !== false) this.i18n.check(c);
     if (op === 'body') this.bodyOn = !!fields.on;
     if (op === 'study') this.studyOn = fields.phase === 'focus' || fields.phase === 'break';
     if (OPTIONAL_OPS.includes(op)) {
@@ -278,7 +284,7 @@ export class Brain {
       }
       this.queue.shift();
       if (this.bodyOn !== false) this.sendNow('body', { on: false });
-      const { bypass, reply, overlay, ...fields } = c;
+      const { bypass, overlay, ...fields } = c; // (reply goes along: the page shows an answer in the viewer's language only)
       const sent = this.sendNow(c.op, fields);
       if (!sent) return;
       if (heavy) this.inFlight = { id: sent.id, op: c.op, sec: c.sec, sentAt: now };
@@ -364,7 +370,7 @@ export class Brain {
       if (c.op === 'wish') this.memory.wish(c.text, now);
       else if (c.op === 'note') this.memory.note(c.name, c.text, now);
       else if (c.op === 'project') this.memory.project(c.name, c.text, now);
-      else if (c.op !== 'music' && TAB_OPS.includes(c.op)) this.queue.push(c.op === 'say' && wake.chat.length ? { ...c, reply: true } : c);
+      else if (c.op !== 'music' && TAB_OPS.includes(c.op)) this.queue.push(c.op === 'say' ? (wake.chat.length ? { ...c, reply: true, lang: guessLang(c.text) } : { ...c, en: c.en || enOf(c.text) }) : c);
     }
   }
 

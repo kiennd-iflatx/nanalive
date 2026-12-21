@@ -18,7 +18,7 @@ import { MOMENT_KINDS, momentOf, Moments } from './moments.js';
 import { pickThing, THING_INFO } from './things.js';
 import { nowOf, GO_PLACES, goOutside, goSpot } from './places.js';
 import { normalize, clip, dayStamp, guessLang } from '../util.js';
-import { en as toEn } from '../i18n.js';
+import { en as toEn, pairEn } from '../i18n.js';
 
 export const DIRECT_DEFAULTS = {
   enabled: true,
@@ -163,6 +163,7 @@ export class Director {
     const vars = { who: who || 'bạn' };
     for (const s of plan.steps.filter((x) => x.say && x.first)) L.say(s.say.key ? L.pickLine(s.say.key, { vars, kind: 'reply' }) : s.say.text, { kind: 'reply', pri: 2, who, en: s.say.en ? s.say.en.split('{who}').join(vars.who) : null });
     for (const r of plan.remember || []) if (r.who === who || !who) L.b.memory.note(r.who, r.text, now);
+    if (plan.card && plan.cardEn) pairEn(plan.card, plan.cardEn);
     const body = plan.steps.filter((x) => !(x.say && x.first));
     if (body.length) {
       if (L.side.request.length >= 2) { // (two waiting already: the words and the sticker only)
@@ -218,7 +219,7 @@ export class Director {
       const stay = Math.round(lo + L.rand() * (hi - lo)); // (a viewer's ask: she stays and enjoys it; data/config thingStay)
       const key = soon ? 'thing.later.cook' : morning ? 'thing.later.morning' : !bad ? 'thing.go' : w.snow ? 'thing.go.snow' : w.rain ? 'thing.go.rain' : w.night ? 'thing.go.night' : 'thing.go.hour';
       const line = L.pickLine(key, { vars: { who, thing: t.name }, kind: 'reply' });
-      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, steps: [{ go: t.spot }, ...(stay > 20 ? [{ say: { key: 'thing.at' } }] : []), { act: t.act, sec: stay }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false, asked: true });
+      const r = checkPlan({ can: true, say: line || null, card: `${t.title} cho ${who}`, cardEn: `${toEn(t.title) || 'A little fun'} for ${who}`, steps: [{ go: t.spot }, ...(stay > 20 ? [{ say: { key: 'thing.at' } }] : []), { act: t.act, sec: stay }, { sticker: 'laugh' }] }, { layer: L, who, allowJob: false, asked: true });
       if (r.ok) {
         const mark = L.side.request.length;
         this.run(r.plan, { who, source: 'code', trigger: 'thing' });
@@ -244,13 +245,12 @@ export class Director {
     const job = wet && g.rainJob ? L.jobs.find((j) => j.id === g.rainJob && L.requestFits(j)) : null;
     if (job) { L.onRequest(rec, { kind: 'job', jobId: job.id, title: job.title, topic: null, short: false }, now); return true; }
     if (!this.canChange(now) || L.side.request.length >= 2) return false;
-    const en = guessLang(rec.ev.text || '') === 'en';
     const soon = !L.asleep() && /^(cook|bake)$/.test(L.job?.tree || ''); // (the stove is on: after the dish)
     const key = `go.${soon ? 'later' : g.indoor ? 'in' : wet ? 'rain' : 'out'}`;
     const vi = L.pickLine(key, { vars: { who, place: g.vi }, kind: 'reply' });
-    const r = checkPlan({ can: true, card: `Nana ${g.indoor ? 'vào' : 'ra'} ${g.vi.replace(/^trong /, '')} cho ${who}`, steps: [{ go: spot }, ...[...g.acts, g.acts[0]].map((act) => ({ act, sec: 12 })), { sticker: 'happy' }] }, { layer: L, who, allowJob: false, asked: true });
+    const r = checkPlan({ can: true, card: `Nana ${g.indoor ? 'vào' : 'ra'} ${g.vi.replace(/^trong /, '')} cho ${who}`, cardEn: `Nana goes to ${g.en} for ${who}`, steps: [{ go: spot }, ...[...g.acts, g.acts[0]].map((act) => ({ act, sec: 12 })), { sticker: 'happy' }] }, { layer: L, who, allowJob: false, asked: true });
     if (!r.ok) { L.log(`go ${id} refused: ${r.why}`); return false; }
-    L.say(en ? toEn(vi) || vi : vi, { kind: 'reply', pri: 2, who, ...(en ? { lang: 'en' } : {}) });
+    L.say(vi, { kind: 'reply', pri: 2, who });
     this.reflex(now, { sticker: 'happy' });
     const mark = L.side.request.length;
     this.run(r.plan, { who, source: 'code', trigger: 'go' });
@@ -304,7 +304,7 @@ export class Director {
     const who = joinNames(names);
     this.stats.moments += 1;
     const byCode = () => {
-      const r = checkPlan({ can: true, say: L.pickLine(`moment.${kind}`, { vars: { who }, kind: 'reply' }), steps: [{ moment: K.moment }], card: `Nana ${MOMENTS[K.moment].desc.split(',')[0]} cho ${who}` }, { layer: L, who, allowJob: false });
+      const r = checkPlan({ can: true, say: L.pickLine(`moment.${kind}`, { vars: { who }, kind: 'reply' }), steps: [{ moment: K.moment }], card: `Nana ${MOMENTS[K.moment].desc.split(',')[0]} cho ${who}`, cardEn: `A little moment for ${who}` }, { layer: L, who, allowJob: false });
       if (r.ok) this.run(r.plan, { who, source: 'code', trigger: 'moment' });
       else L.say(L.pickLine(`moment.${kind}`, { vars: { who }, kind: 'reply' }), { kind: 'reply', pri: 2, who });
     };
@@ -383,7 +383,7 @@ export class Director {
     const added = [];
     for (const g of input) {
       const p = byType.get(g.type);
-      const raw = p?.steps?.length ? { can: p.can !== false, say: p.say || null, steps: p.steps, card: p.card || g.plan.card } : g.plan;
+      const raw = p?.steps?.length ? { can: p.can !== false, say: p.say || null, sayEn: p.sayEn || null, steps: p.steps, card: p.card || g.plan.card, cardEn: p.card ? p.cardEn || null : g.plan.cardEn || null } : g.plan;
       const r = checkPlan(raw, { layer: this.L, allowJob: false });
       if (!r.ok) { this.L.log(`learned plan "${g.type}" refused: ${r.why}`); continue; }
       const common = g.examples.map((e) => new Set(words(e).filter((x) => !STOP.has(x))));
@@ -411,7 +411,7 @@ export class Director {
 // a template is for anyone: the name of the person it was made for becomes {who}
 function stripPlan(plan, who = null) {
   const gen = (t) => (who && t ? String(t).split(who).join('{who}') : t);
-  const steps = plan.steps.map((s) => (s.say ? { kind: 'say', ...(s.say.key ? { key: s.say.key } : { text: gen(s.say.text) }), ...(s.first ? { first: true } : {}) } : s.go ? { go: s.go } : s.act ? { act: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) } : s.sticker ? { sticker: s.sticker } : s.face ? { face: s.face, sec: s.sec } : s.op ? { kind: s.op.op, item: s.op.op === 'wear' ? (s.op.item || 'none') : s.op.op === 'dance' ? (s.op.id || 'random') : s.op.kind, ...(s.op.sec ? { sec: s.op.sec } : {}) } : null)).filter(Boolean);
-  return { can: plan.can, card: gen(plan.card) || null, steps };
+  const steps = plan.steps.map((s) => (s.say ? { kind: 'say', ...(s.say.key ? { key: s.say.key } : { text: gen(s.say.text), ...(s.say.en ? { textEn: gen(s.say.en) } : {}) }), ...(s.first ? { first: true } : {}) } : s.go ? { go: s.go } : s.act ? { act: s.act, sec: s.sec, ...(s.face ? { face: s.face } : {}) } : s.sticker ? { sticker: s.sticker } : s.face ? { face: s.face, sec: s.sec } : s.op ? { kind: s.op.op, item: s.op.op === 'wear' ? (s.op.item || 'none') : s.op.op === 'dance' ? (s.op.id || 'random') : s.op.kind, ...(s.op.sec ? { sec: s.op.sec } : {}) } : null)).filter(Boolean);
+  return { can: plan.can, card: gen(plan.card) || null, cardEn: gen(plan.cardEn) || null, steps };
 }
 function partName(h) { return h >= 5 && h < 11 ? 'sáng' : h >= 11 && h < 17 ? 'chiều' : h >= 17 && h < 21 ? 'tối' : 'đêm'; }

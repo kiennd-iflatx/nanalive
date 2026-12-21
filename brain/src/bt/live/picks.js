@@ -67,7 +67,7 @@ export class Picks {
   // a chat line -> true when it was a pick (or its follow-up) and was answered
   onChat(who, text, now) {
     const L = this.L;
-    const lang = guessLang(text) === 'en' ? 'en' : 'vi';
+    const lang = (L.viewerLang?.(who) || guessLang(text)) === 'en' ? 'en' : 'vi';
     const p = pad(text);
     const mine = this.mem()[who];
     // the next days: "trúng rồi" / "trật rồi" after a pick with a follow-up
