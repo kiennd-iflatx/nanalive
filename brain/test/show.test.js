@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { makeSim } from '../src/scene/sim.js';
-import { reactionOf, warmthOf, themeOf, chooseSong, readLibrary, THEMES } from '../src/bt/live/show.js';
+import { reactionOf, warmthOf, themeOf, chooseSong, readLibrary, asksSong, asksKnown, THEMES } from '../src/bt/live/show.js';
+import { repertoire, songsBlock, songName, langIn, yesNo } from '../src/bt/live/repertoire.js';
+import { MockMind } from '../src/mind/mock.js';
+import { intentMessage, turnMessage } from '../src/mind/prompt.js';
 import { parseTabMessage, makeCmd } from '../src/protocol.js';
 import { buildRegistry, registryData } from '../src/bt/intent/registry.js';
 import { fakeScore } from '../../stage/test/song-fake.js';
@@ -16,9 +19,9 @@ const SONGS = [['candle-day', { title: 'Candle Day', themes: ['birthday', 'happy
 function library(songs = SONGS) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nana-show-test-')); for (const [slug, info] of songs) { const d = path.join(dir, 'songs', slug); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'info.json'), JSON.stringify(info)); fs.writeFileSync(path.join(d, 'score.json'), JSON.stringify(fakeScore())); fs.writeFileSync(path.join(d, 'song.m4a'), 'x'); } return dir; }
 const dirs = []; test.after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 /** A sim whose page plays op song: prepare takes `walk` ms (the sim's own done), start -> started, ended after the part (or as `page` says). */
-async function world({ h = 13, on = true, songs = SONGS, show = {}, page = 'sings', over = {} } = {}) {
+async function world({ h = 13, on = true, songs = SONGS, show = {}, page = 'sings', over = {}, mind = null } = {}) {
   const music = library(songs); dirs.push(music); const real = JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url), 'utf8')); void real;
-  const sim = makeSim({ layer: 'bt', seed: 5, start: VN(6, h), cfgOverrides: { live: { enabled: true, polls: false, study: false, incidents: false, pets: false, prompts: false }, visitors: { enabled: false }, intent: { mode: 'off' }, songShow: { enabled: on, self: { chance: 0 }, ...show }, ...over } });
+  const sim = makeSim({ layer: 'bt', seed: 5, ...(mind ? { mind } : {}), start: VN(6, h), cfgOverrides: { live: { enabled: true, polls: false, study: false, incidents: false, pets: false, prompts: false }, visitors: { enabled: false }, intent: { mode: 'off' }, songShow: { enabled: on, self: { chance: 0 }, ...show }, ...over } });
   sim.brain.bt.live.show.dir = path.join(music, 'songs'); await sim.start(); await sim.advance(8000); const S = sim.brain.bt.live.show; const run = sim.advance; let k = sim.out.length; const due = [];
   const pump = () => { for (; k < sim.out.length; k += 1) { const c = sim.out[k].cmd; if (c.op !== 'song') continue; if (c.action === 'start') { if (page === 'silent') continue; due.push([sim.now() + 200, { action: 'started' }]); const sec = 48.2 + 3.6 + 4.2; if (page === 'sings') due.push([sim.now() + sec * 1000, { action: 'ended', why: 'done' }]); else if (page !== 'hangs') due.push([sim.now() + 12e3, { action: 'ended', why: page }]); } if (c.action === 'stop') due.length = 0; } for (let i = due.length - 1; i >= 0; i -= 1) if (due[i][0] <= sim.now()) { const [, e] = due.splice(i, 1)[0]; sim.send({ t: 'event', kind: 'song', ...e }); } };
   sim.advance = async (ms, until = null) => { for (let x = 0; x < ms; x += 250) { await run(250); pump(); if (until && until()) return true; } return false; };
@@ -52,7 +55,7 @@ test('no theme: she asks once; the answer, "anything", or 60 s of silence; a fam
   let w = await world(); w.sim.chat('Mai', 'hát đi Nana'); await w.sim.advance(2000); assert.equal(w.S.st, 'asking'); assert.equal(w.S.cur.theme, null); w.sim.chat('Bin', 'trời đẹp quá'); await w.sim.advance(500); assert.equal(w.S.cur.theme, null, 'only the asker answers'); w.sim.chat('Mai', 'về mưa nha'); assert.ok(await until(w, 'writing', 60e3)); assert.equal(w.S.cur.theme, 'rain'); assert.equal(w.S.cur.song.slug, 'mua-dem');
   w = await world(); w.sim.chat('Mai', 'sing a song'); await w.sim.advance(3000); assert.equal(w.S.st, 'asking'); await w.sim.advance(50e3); assert.equal(w.S.st, 'asking'); assert.ok(await until(w, 'writing', 60e3), 'chosen for them after a minute'); assert.ok(THEMES.some((t) => t.id === w.S.cur.theme));
   w = await world(); w.sim.chat('Lee', 'hát bài về chính trị đi'); await w.sim.advance(1500); assert.equal(w.S.st, 'off'); assert.equal(w.S.queue.length, 0);
-  const rec = (who, text) => ({ ev: { from: who, text, src: 'dev' } }); assert.equal(w.S.request(rec('Ann', 'sing a blackpink song about love'), {}, w.sim.now()), true); assert.equal(w.S.cur?.famous || w.S.queue[0]?.famous, true);
+  const rec = (who, text) => ({ ev: { from: who, text, src: 'dev' } }); assert.equal(w.S.request(rec('Ann', 'sing a blackpink song about love'), {}, w.sim.now()), true); assert.equal(w.S.st, 'off', 'somebody else\'s song: her own is offered, not sung'); assert.equal([...w.S.offers.values()][0].title, 'Stay');
 });
 
 test('the queue: one a viewer, three waiting, a pause between two shows', async () => {
@@ -86,4 +89,68 @@ test('the flag off, or an empty library: "sing" is her humming, word for word as
   const off = await cmds({ on: false }); const empty = await cmds({ songs: [] }); assert.ok(off.list.some((c) => c === 'act life_hum'), off.list.join(' | ')); assert.deepEqual(empty.list, off.list); assert.equal(off.w.songs().length, 0, 'not one song command'); assert.equal(off.w.S.st, 'off');
   assert.deepEqual(buildRegistry({ ...registryData(null) }).get('sing').args, {}); const reg = buildRegistry({ ...registryData(null), songThemes: THEMES }).get('sing'); assert.ok(reg.args.theme.values.includes('birthday') && reg.args.because.text);
   assert.deepEqual(parseTabMessage({ t: 'event', kind: 'song', action: 'ended', why: 'done' }).msg, { t: 'event', kind: 'song', action: 'ended', why: 'done' }); assert.equal(parseTabMessage({ t: 'event', kind: 'song', action: 'x' }).ok, false); assert.throws(() => makeCmd('song', { action: 'dig' }, 'c1')); assert.equal(makeCmd('song', { action: 'soon', sec: 90, for: 'Tom' }, 'c1').sec, 90);
+});
+
+/* ── what she can sing, and what she says when she has not got it (docs/SONG-SHOW.md "Kho bài và lời mời") ── */
+const TWO = [['boots-a', { title: 'Muddy Boots (A)', themes: ['happy'], mood: 'happy', lang: 'en' }], ['boots-b', { title: 'Muddy Boots (B)', themes: ['happy'], mood: 'happy', lang: 'en' }], ['o-o-o', { title: 'Ò Ó O, Dậy Đi Thôi', themes: ['happy', 'home'], mood: 'happy', lang: 'vi' }]];
+const texts = (w, from) => w.says(from).filter((c) => c.reply).map((c) => { assert.ok(!/[{}]|undefined/.test(c.text) && c.text.length <= 140, c.text); return c.text; });
+const nothing = (w) => { assert.equal(w.S.st, 'off'); assert.equal(w.S.queue.length, 0); assert.equal(w.S.sang.size, 0); };
+const offered = (w) => [...w.S.offers.values()][0];
+/** one line, 6 s, her answers */
+const ask = async (w, who, text, ms = 6000) => { const t = w.sim.now(); w.sim.chat(who, text); await new Promise((r) => { setImmediate(r); }); await w.sim.advance(ms); return texts(w, t); };
+
+test('the repertoire: the takes (A) and (B) are one song; the block lists each once, follows the folder, stays short with 60', async () => {
+  assert.deepEqual([songName('Muddy Boots (A)'), songName('Stay (With Me)'), songName('Hey')], ['Muddy Boots', 'Stay (With Me)', 'Hey']); const w = await world({ songs: TWO }); const R = w.S.songs(); assert.deepEqual(R.map((s) => [s.title, s.lang, s.slugs.length]), [['Muddy Boots', 'en', 2], ['Ò Ó O, Dậy Đi Thôi', 'vi', 1]]); assert.equal(w.S.library().length, 3); assert.equal(w.S.facts(R).countEn, '2 songs');
+  const rec = (text, who = 'Bin') => [{ ev: { from: who, text } }]; let b = JSON.parse(w.S.block(rec('hi'))); assert.equal(b.learned, 2); assert.deepEqual(b.songs, ['Muddy Boots | en | happy', 'Ò Ó O, Dậy Đi Thôi | vi | happy, home']);
+  const d = path.join(w.S.dir, 'ame'); fs.mkdirSync(d); for (const [f, x] of [['info.json', JSON.stringify({ title: 'あめのうた', themes: ['rain'], mood: 'tender', lang: 'ja' })], ['score.json', JSON.stringify(fakeScore())], ['song.m4a', 'x']]) fs.writeFileSync(path.join(d, f), x); await w.sim.advance(61e3); b = JSON.parse(w.S.block(rec('hi'))); assert.equal(b.learned, 3); assert.ok(b.songs.includes('あめのうた | ja | rain'));
+  const many = repertoire(Array.from({ length: 60 }, (_, i) => ({ slug: `s${i}`, title: `Some Longer Song Title ${i}`, lang: ['en', 'vi', 'ja', 'ko', 'zh', 'fr', 'es'][i % 7], mood: 'happy', themes: [THEMES[i % 14].id, THEMES[(i + 3) % 14].id] }))); const big = songsBlock(many, { score: (s) => (s.lang === 'ko' ? 1 : 0) }); assert.ok(big.length < 900, `${big.length} chars`); assert.equal(JSON.parse(big).learned, 60); assert.ok(JSON.parse(big).nearest_to_this_line.every((x) => / \| ko \| /.test(x)));
+  assert.match(intentMessage({ avail: '{}', chat: [], songs: w.S.block(rec('hi')) }), /<songs .*Muddy Boots/); assert.ok(!/<songs/.test(intentMessage({ avail: '{}', chat: [] }))); assert.match(turnMessage({ chat: [{ from: 'A', text: 'x' }], songs: w.S.block(rec('hi')) }), /<songs .*Muddy Boots/);
+});
+
+test('a plain yes or no in many languages; anything more is for the model', () => {
+  for (const t of ['yes', 'Yes please!', 'ok', 'ok nana', 'okela', 'có', 'có nha Nana', 'dạ', 'ừ hát đi', 'muốn nghe', 'được', 'sure, sing it', "I'd love to", 'why not', 'はい', 'はい！お願いします', '聴きたいです', '네', '네!!', '좋아요', 'oui', "oui s'il te plaît", 'sí', 'Sí, por favor', 'sim', 'ja gerne', '好', '好的', '好啊！', '👍', 'да']) assert.equal(yesNo(t), 'yes', t);
+  for (const t of ['no', 'no thanks', 'nah', 'không', 'ko', 'thôi khỏi', 'không cần', 'dạ thôi', 'không muốn', 'non merci', 'no gracias', 'いいえ', '아니요', '不要', '不用了谢谢', 'not now', '👎']) assert.equal(yesNo(t), 'no', t);
+  for (const t of ['ok but in Korean', 'yes, what is your cat called?', 'có bài khác không', 'không sao, bài khác đi', 'hello', 'no idea what you mean', '❤️', 'hmm', '', 'what song?']) assert.equal(yesNo(t), null, t);
+  const D = JSON.parse(fs.readFileSync(new URL('../bt-show.json', import.meta.url), 'utf8')); for (const [t, l] of [['sing in Korean please', 'ko'], ['hát tiếng Nhật đi', 'ja'], ['日本語で歌って', 'ja'], ['chante en français', 'fr'], ['cántame en español', 'es'], ['I love Japan, sing', null]]) assert.equal(langIn(t, D.langWords), l, t);
+  for (const t of ['hát tiếng Hàn đi', '歌って！', '노래 불러줘', '唱首歌吧', 'canta para mí', 'chante pour moi']) assert.ok(asksSong(t), t); for (const t of ['how was your day', 'I love this song', 'nhà đẹp quá']) assert.ok(!asksSong(t) && !asksKnown(t), t); for (const t of ['what songs do you know?', 'Nana biết hát mấy bài rồi', 'how many languages can you sing in', 'hát được mấy thứ tiếng vậy']) assert.equal(asksKnown(t), /lang|tiếng/.test(t) ? 'lang' : 'songs', t);
+  for (const k of ['missTheme', 'missLang', 'missOther', 'offer', 'yes', 'no', 'own', 'know']) assert.ok(D.lines[k].length >= 3 && D.lines[k].every((x) => x.vi && x.en), k); for (const l of ['ja', 'ko', 'zh', 'fr', 'es']) assert.deepEqual(Object.keys(D.in[l]), ['missLang', 'offer', 'know', 'yes', 'no']);
+});
+
+test('router off: a theme she has is sung as before; one she has not: honest, the nearest offered, nothing sung; yes sings it, no is gracious, silence lapses', async () => {
+  let w = await world({ songs: TWO }); await ask(w, 'Tom', 'sing me a happy song please'); assert.ok(w.S.cur?.theme === 'happy' || w.S.queue.length === 1); assert.equal(w.S.offers.size, 0);
+  for (const yes of ['yes', 'ok', 'có', 'はい', '네', 'oui', 'sí', '好']) { w = await world({ songs: TWO }); const a = await ask(w, 'Tom', 'sing me a song for my birthday please'); nothing(w); assert.match(a.join(' '), /birthday/); assert.match(a.join(' '), /2 songs|Muddy Boots|Ò Ó O/); assert.match(a.join(' '), /\?/); const o = offered(w); assert.ok(o); const b = await ask(w, 'Tom', yes); assert.ok(b.length >= 1, yes); assert.ok(await until(w, 'singing'), yes); assert.ok(o.slugs.includes(w.S.cur.song.slug)); assert.ok(w.songs('prepare')[0].title === o.title); assert.equal(w.S.cur.exact, true); }
+  assert.ok(await until(w, 'off')); assert.ok(!w.says().some((c) => /very song/.test(c.en || '')));
+  w = await world({ songs: TWO }); await ask(w, 'Mai', 'hát bài về mưa đi'); const a = await ask(w, 'Mai', 'thôi khỏi'); assert.ok(a.length === 1 && !/\?/.test(a[0]), a.join('|')); nothing(w); assert.equal(w.S.offers.size, 0); await ask(w, 'Mai', 'có'); nothing(w);
+  w = await world({ songs: TWO }); await ask(w, 'Mai', 'hát bài về mưa đi'); await ask(w, 'Bin', 'có'); nothing(w); assert.equal(w.S.offers.size, 1, 'only the one asked'); await w.sim.advance(90e3); await ask(w, 'Mai', 'có'); nothing(w); await ask(w, 'Mai', 'hát bài vui đi'); assert.ok(w.S.cur?.who === 'Mai', 'a lapsed offer took no turn');
+  w = await world({ songs: TWO }); const said = new Set(); for (const who of ['A', 'B', 'C']) for (const x of await ask(w, who, 'sing about the rain please', 15000)) said.add(x.replaceAll(who, '')); assert.ok(said.size >= 2, 'not the same words each time');
+});
+
+test('router off: a wanted language, title, other topic, a famous song, no wish at all, what she knows; the answer to "about what?"', async () => {
+  let w = await world({ songs: TWO }); let a = await ask(w, 'Tom', 'can you sing in Korean?'); nothing(w); assert.match(a.join(' '), /Korean/); assert.match(a.join(' '), /English|Muddy|Ò Ó O/);
+  w = await world({ songs: TWO }); await ask(w, 'Tom', 'sing in Vietnamese please'); assert.ok(await until(w, 'writing', 60e3)); assert.equal(w.S.cur.song.slug, 'o-o-o'); w = await world({ songs: TWO }); await ask(w, 'Mai', 'hát bài Ò Ó O dậy đi thôi đi'); assert.equal(w.S.cur.pick[0], 'o-o-o');
+  w = await world({ songs: TWO }); a = await ask(w, 'Tom', 'sing a song about cats'); nothing(w); assert.ok(offered(w)); w = await world({ songs: TWO }); a = await ask(w, 'Tom', 'sing a taylor swift song', 12000); nothing(w); assert.match(a.join(' '), /own|myself/); assert.match(a.join(' '), /Muddy Boots|Ò Ó O/);
+  w = await world({ songs: TWO }); a = await ask(w, 'ユキ', '歌って！'); nothing(w); assert.match(a.join(' '), /「(Muddy Boots|Ò Ó O, Dậy Đi Thôi)」、?/); assert.match(a.join(' '), /日本語.*英語、ベトナム語/); a = await ask(w, 'ユキ', 'はい'); assert.match(a.join(' '), /やったぁ/); assert.ok(await until(w, 'singing'));
+  w = await world({ songs: TWO }); a = await ask(w, 'Tom', 'what songs do you know?'); nothing(w); assert.match(a.join(' '), /2 songs/); a = await ask(w, 'Tom', 'sure!'); assert.ok(w.S.cur);
+  w = await world({ songs: TWO }); a = await ask(w, 'Mai', 'hát đi Nana'); assert.equal(w.S.st, 'asking'); assert.match(a.join(' '), /một ngày vui/); assert.ok(!/sinh nhật/.test(a.join(' ')), 'asks only about what she has'); a = await ask(w, 'Mai', 'về mưa nha'); nothing(w); assert.match(a.join(' '), /mưa/); await ask(w, 'Mai', 'ok'); assert.ok(await until(w, 'singing'));
+  w = await world({ songs: TWO }); await ask(w, 'Mai', 'hát đi Nana'); await ask(w, 'Mai', 'gì cũng được'); assert.ok(await until(w, 'singing')); assert.ok(!w.says().some((c) => /very song/.test(c.en || '')));
+});
+
+/** a mind that answers the intent call with the given data, as the model would */
+const fake = (replies, inputs = []) => (c) => { const m = new MockMind(c); m.kind = 'fake'; m.intent = async (input) => { inputs.push(input); return { data: replies.shift(), usage: { input_tokens: 600, output_tokens: 90 }, model: input.model, ms: 900 }; }; m.think = async () => ({ commands: [] }); m.direct = async () => ({ error: 'none' }); return m; };
+const R = (args, say, lang = 'en') => ({ actions: args == null ? [] : [{ intent: 'sing', args, later: '' }], say, lang, to: '', ask_back: '' });
+const routed = (replies, o = {}, inputs = []) => world({ songs: TWO, mind: fake(replies, inputs), ...o, over: { intent: { mode: 'on' }, ...(o.over || {}) } });
+
+test('router on: one call writes the answer in the viewer\'s language; the code checks the title, keeps the offer, takes the yes without a call', async () => {
+  const inputs = []; const ja = 'ごめんね、雨の歌はまだ練習中なの。今は2曲だけ。「Muddy Boots」、聴いてみる？'; let w = await routed([R('do=offer; theme=rain; song=Muddy Boots', ja, 'ja')], {}, inputs); let a = await ask(w, 'ユキ', '雨の歌を歌って'); assert.deepEqual(a, [ja]); nothing(w); assert.match(inputs[0].songs, /Muddy Boots \| en/); assert.ok(!inputs[0].system.includes('Muddy Boots'), 'never in the cached part'); assert.match(inputs[0].system, /do=offer/); a = await ask(w, 'ユキ', 'はい'); assert.equal(inputs.length, 1, 'no second call'); assert.ok(await until(w, 'singing')); assert.match(w.S.cur.song.slug, /^boots-/);
+  w = await routed([R('do=offer; theme=rain; song=Rainy Seoul', 'I have Rainy Seoul for you, want it?')]); a = await ask(w, 'Tom', 'a rain song please sing'); assert.ok(!a.join(' ').includes('Seoul') && /Muddy Boots|Ò Ó O/.test(a.join(' ')), a.join('|')); nothing(w);
+  w = await routed([R('do=sing; theme=rain', 'Here comes your rain song!')]); a = await ask(w, 'Tom', 'sing about rain'); assert.ok(!a.join(' ').includes('Here comes')); nothing(w); assert.ok(offered(w));
+  w = await routed([R('do=offer; song=Ò Ó O, Dậy Đi Thôi', 'I only know 2 songs so far! How about "Ò Ó O, Dậy Đi Thôi"?'), R('do=yes', 'Yay, off I go!')], {}, inputs); a = await ask(w, 'Tom', 'got any metal?'); assert.deepEqual(a, ['I only know 2 songs so far! How about "Ò Ó O, Dậy Đi Thôi"?']); a = await ask(w, 'Tom', 'go for it then, my cat is listening'); assert.match(inputs.at(-1).songs, /you_offered_this_viewer":"Ò Ó O/); assert.deepEqual(a, ['Yay, off I go!']); assert.equal((w.S.cur || w.S.queue[0]).pick[0], 'o-o-o');
+  w = await routed([R('do=offer; song=Muddy Boots', 'Not yet! But "Muddy Boots"?'), R('do=no', 'All good, stay for tea!')]); await ask(w, 'Tom', 'rock song?'); a = await ask(w, 'Tom', 'meh, rather not today honestly'); assert.deepEqual(a, ['All good, stay for tea!']); nothing(w); assert.equal(w.S.offers.size, 0);
+  w = await routed([R('do=sing; theme=happy', 'Happy song coming, Tom!')]); a = await ask(w, 'Tom', 'happy song plz'); assert.deepEqual(a, ['Happy song coming, Tom!']); assert.ok(w.S.cur);
+});
+
+test('router on: an empty library hums, the flag off has no block and the old registry; the rate limits stay, a refusal is said by the code', async () => {
+  const inputs = []; let w = await routed([R('do=offer', 'la la')], { songs: [] }, inputs); let t = w.sim.now(); await ask(w, 'Tom', 'sing please', 40e3); assert.ok(w.sim.cmds(t).some((c) => c.op === 'act' && c.name === 'life_hum')); assert.equal(JSON.parse(inputs[0].songs).learned, 0);
+  w = await routed([R('', 'Humming!')], { on: false }, inputs); t = w.sim.now(); await ask(w, 'Tom', 'sing please', 40e3); assert.equal(inputs.at(-1).songs, null); assert.ok(!inputs.at(-1).system.includes('do=offer')); assert.ok(w.sim.cmds(t).some((c) => c.op === 'act' && c.name === 'life_hum')); assert.equal(w.S.block([{ ev: { from: 'a', text: 'x' } }]), null); assert.deepEqual(w.S.titles(), []);
+  w = await routed([R('do=offer; song=Muddy Boots', 'How about "Muddy Boots"?')], {}, inputs); w.S.sang.set('tom', w.sim.now()).set('Tom', w.sim.now()); const a = await ask(w, 'Tom', 'rock song?'); assert.match(inputs.at(-1).songs, /no_song_for_this_viewer_now/); assert.match(a.join(' '), /someone else/); assert.equal(w.S.offers.size, 0);
 });

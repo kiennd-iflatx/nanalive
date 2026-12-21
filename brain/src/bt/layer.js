@@ -490,7 +490,7 @@ export class BtLayer {
   }
 
   /** (i18n) the names in the room (viewers, animals): their marks do not make an English line Vietnamese */
-  namesNow() { return [...this.viewerLangs.keys(), ...Object.values(this.b.memory.meta.liveNames || {})]; }
+  namesNow() { return [...this.viewerLangs.keys(), ...Object.values(this.b.memory.meta.liveNames || {}), ...(this.live?.show?.titles() || [])]; }
   /** (owner 21/12) the language of a viewer: the intent model's when it said one, else guessed from their lines (Vietnamese typed
    *  without accents is Vietnamese; one word that tells nothing keeps the last). who: a name, or names joined; null = not known */
   noteViewerLang(who, text) {
@@ -1816,6 +1816,7 @@ export class BtLayer {
     const knowledge = this.talk.relevant(chat.map((c) => c.text).join(' '), j);
     const input = { reasons: ['chat'], state: b.state, mood: b.mood.snapshot(), chat, events: [], lore, knowledge, seenSpots: [...b.seenSpots], musicNow: b.musicNow?.file || null, memoryBlock: b.memory.block(), scene, model, effort: (kind === 'question' || quiet ? M.answerEffort : M.answerQuickEffort) || 'low', ...(thread ? { thread } : {}) };
     const vb = this.live.visitorsOn() ? this.live.visitors.promptBlock() : null; if (vb) input.visitors = vb; // (visitors: who is in her yard now, ≤ 300 chars)
+    const songs = this.live.show?.block(take, now); if (songs) input.songs = songs; // (the song show: what she can sing, read from the library)
     this.lastAnswerInput = input; // (tests: what the model was given)
     const mind = b.pickMind({ chat: take }, now);
     const a = { at: now, who: chat[0].from, lang: chat[0].lang, held: false, said: false, kind, text: chat[0].text, maxSec: quiet ? this.S.answerMaxSecQuiet : this.S.answerMaxSec };

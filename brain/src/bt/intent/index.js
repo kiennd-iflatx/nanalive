@@ -15,7 +15,7 @@ import { plain } from '../replies.js';
 import { onPerformAsk, ASKS } from '../perform.js';
 import { THING_INFO } from '../things.js';
 import { registryData, buildRegistry, staticText, availText, stateOf, wearSlot, FARM } from './registry.js';
-import { validateReply, checkAction, labelsOf } from './validate.js';
+import { validateReply, checkAction, labelsOf, parseArgs } from './validate.js';
 import { intentSystem } from '../../mind/prompt.js';
 
 export const INTENT_DEFAULTS = {
@@ -117,6 +117,7 @@ export class Intent {
       system: this.system, avail: availText(this.reg, st), chat: b.cleanChat(recs),
       thread: L.threadFor([who], now, recs), queued: this.later.filter((x) => x.who === who).map((x) => ({ intent: x.action.intent, args: x.action.args })),
       person: p?.facts?.length ? { name: who, facts: p.facts.slice(-4) } : null,
+      songs: L.live?.show?.block(recs, now) || null, // (the song show: what she can sing, what she offered this viewer)
       model: crowd ? this.S.crowdModel : (this.S.quietModel || M.reply), effort: this.S.effort, maxTokens: this.S.maxTokens,
     };
   }
@@ -175,12 +176,12 @@ export class Intent {
     if (/^[a-z]{2}$/.test(v.lang || '')) L.setViewerLang(who, v.lang); // (it read the line: every later line to them is in it)
     let say = this.cleanSay(v.askBack && !v.actions.length ? v.askBack : v.say, rec, lang);
     const results = [];
-    for (const a of v.actions) results.push(this.run(a, rec, now, { asked: true }));
+    for (const a of v.actions) results.push(this.run(a, rec, now, { asked: true, say }));
     // an action dropped as not possible now: its route says why (a dance a moment ago…), else the bank's "not now"
     for (const d of v.drops) {
       if (!d.notNow) continue;
       const raw = (data.actions || []).find((x) => x?.intent === d.intent) || { intent: d.intent, args: {} };
-      const r = ['dance', 'sing', 'story', 'study', 'farm', 'ride_dog', 'poll'].includes(d.intent) ? this.capture(() => this.exec({ intent: d.intent, args: { ...(raw.args || {}) } }, rec, now)) : null;
+      const r = ['dance', 'sing', 'story', 'study', 'farm', 'ride_dog', 'poll'].includes(d.intent) ? this.capture(() => this.exec({ intent: d.intent, args: { ...(d.intent === 'sing' ? parseArgs(raw.args) : raw.args || {}) } }, rec, now)) : null;
       results.push({ ok: false, refused: true, lines: r?.lines?.length ? r.lines : [this.bankLine('intent.notNow', rec)].filter(Boolean) });
     }
     const said = [];
@@ -191,7 +192,7 @@ export class Intent {
     else if (refused.length && !good.length) said.push(...refused[0].lines);
     else if (good.length) {
       const own = good.find((r) => r.lines.length && (r.fixed || r.routeWords || !say));
-      if (own) said.push(...own.lines.slice(0, 1)); else if (say) said.push({ text: say });
+      if (own) said.push(...own.lines.slice(0, own.show ? 2 : 1)); else if (say) said.push({ text: say });
       if (refused.length && refused[0].lines[0]) said.push(refused[0].lines[0]);
     } else if (say) said.push({ text: say });
     // never silent (dev 21/12: "bay đi" -> cannot with no usable line): a cute no for cannot, else a canned line
@@ -222,11 +223,12 @@ export class Intent {
     if (!t || !this.textOk(t)) return null;
     // a garment she does not have, right after a wear verb ("mặc đồ ngủ", "đi dép"): never said. (dev 21/12: the bare word list
     // took "đẹp" for "dép" once the accents are gone, so only verb + item counts)
-    const p = ` ${plain(t).replace(/[^a-z0-9]+/g, ' ')} `;
+    const bare = (this.L.live?.show?.titles() || []).reduce((x, n) => x.split(n).join(' '), t); // (a song's title is a name: "Ò Ó O…" in an English line is fine)
+    const p = ` ${plain(bare).replace(/[^a-z0-9]+/g, ' ')} `;
     if (UNKNOWN_WEAR && UNKNOWN_WEAR.test(p)) return null;
     const g = lang;
-    if (g === 'en' && hasVi(t)) t = toEn(t) || null;
-    else if (g === 'vi' && !hasVi(t) && /[a-z]{3,} [a-z]{3,}/i.test(t)) t = null; // (dev 21/12: "doi non khac plz" got English: a Vietnamese viewer gets Vietnamese, the route's line then)
+    if (g === 'en' && hasVi(bare)) t = toEn(t) || null;
+    else if (g === 'vi' && !hasVi(bare) && /[a-z]{3,} [a-z]{3,}/i.test(t)) t = null; // (dev 21/12: "doi non khac plz" got English: a Vietnamese viewer gets Vietnamese, the route's line then)
     return t ? clip(t, this.L.cfg.limits.sayMaxChars) : null;
   }
 
@@ -240,7 +242,7 @@ export class Intent {
   capture(fn) { return this.L.capture(fn); }
 
   /** one checked action: now, or queued as later -> { ok, refused, fixed, routeWords, lines } */
-  run(a, rec, now, { asked = false } = {}) {
+  run(a, rec, now, { asked = false, say = null } = {}) {
     const who = rec.ev.from;
     if (a.later && asked) return this.queueLater(a, rec, now);
     if (a.intent === 'cancel') return { ok: true, routeWords: true, lines: [this.cancel(who, rec, now)] };
@@ -249,11 +251,11 @@ export class Intent {
     if (cf) return cf === true ? { ok: true, routeWords: true, lines: [] } : { ok: false, refused: true, lines: [this.bankLine('intent.conflict', rec, { other: cf })] };
     const cd = this.cooldown(a.intent, who, now);
     if (cd) { this.stats.cooldowns += 1; return { ok: false, refused: true, lines: [this.bankLine('intent.cooldown', rec)] }; }
-    const c = this.capture(() => this.exec(a, rec, now));
+    const c = this.capture(() => this.exec(a, rec, now, say));
     if (c.r === false && !c.lines.length) return { ok: false, refused: true, lines: [this.bankLine('intent.notNow', rec)] };
     const refused = c.keys.some((k) => REFUSED.test(k));
     if (!refused) this.mark(a.intent, who, now);
-    return { ok: true, refused, fixed: a.fixed, routeWords: a.intent === 'know' || c.r === 'later' || (a.intent === 'flag' && c.lines.length > 0), lines: c.lines };
+    return { ok: true, refused, fixed: a.fixed && !(a.intent === 'sing' && this.L.live?.show?.on()), routeWords: a.intent === 'know' || c.r === 'later' || c.r === 'show' || (a.intent === 'flag' && c.lines.length > 0), show: c.r === 'show', lines: c.lines };
   }
 
   cooldown(intent, who, now) {
@@ -285,7 +287,7 @@ export class Intent {
   }
 
   /** an action through its route (the words go to the capture) -> what the route returned */
-  exec(a, rec, now) {
+  exec(a, rec, now, say = null) {
     const L = this.L; const live = L.live; const who = rec.ev.from; const x = a.args;
     const lang = L.langOf(rec) === 'en' ? 'en' : 'vi';
     if (x.dish && x.dish_en) pairEn(x.dish, x.dish_en); // (the English the model gave with a Vietnamese dish / topic)
@@ -297,7 +299,7 @@ export class Intent {
         return onPerformAsk(L, rec, pa, now);
       }
       case 'dance': return onPerformAsk(L, rec, { kind: 'dance', id: x.dance && x.dance !== 'any' ? x.dance : null }, now);
-      case 'sing': L.onRequest(rec, { kind: 'perform', title: 'Hát cho người xem', act: 'life_hum', short: true, wish: null, topic: 'hát', song: x }, now); return true;
+      case 'sing': L.onRequest(rec, { kind: 'perform', title: 'Hát cho người xem', act: 'life_hum', short: true, wish: null, topic: 'hát', song: { ...x, say } }, now); return live?.show?.ownWords ? 'show' : true; // (ownWords: the show's line goes out, not the model's)
       case 'job': { // (the kind asked: the entry of that kind that fits the hour now)
         const g = this.data.jobs.find((j) => j.id === x.job); const ents = (g?.ids || [x.job]).map((id) => L.jobs.find((j) => j.id === id)).filter(Boolean);
         const e = ents.find((j) => !j.variant && L.requestFits(j)) || ents.find((j) => L.requestFits(j)) || ents[0]; if (!e) return false; L.onRequest(rec, { kind: 'job', jobId: e.id, title: e.title, topic: x.topic || null, short: false }, now); return true; }
