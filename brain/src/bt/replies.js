@@ -57,7 +57,7 @@ export function understand(text) {
   if (has(p, W('may tuoi|bao nhieu tuoi|nhieu tuoi|how old|tuoi gi'))) return { kind: 'fact', what: 'age' };
   if (has(p, W('nguoi yeu|ny chua|co ny|boyfriend|girlfriend|crush'))) return { kind: 'fact', what: 'love' };
   if (has(p, W('nha o dau|song o dau|o dau vay|o dau the|que o dau|where do you live|where are you'))) return { kind: 'fact', what: 'home' };
-  if (has(p, W('thu cung|nhung con gi|co con gi|con gi o nha|con vat|dong vat|nuoi (con|cho|meo)|co (nuoi )?(cho|cun|meo|shiba)|nha co (cho|meo|cun)|pet|pets|your pet|do you have a (dog|cat)|co thu'))) return { kind: 'fact', what: 'pets', p };
+  if (has(p, W('thu cung|nhung con gi|co con gi|con gi o nha|con vat|dong vat|nuoi (con|cho|meo)|co (nuoi )?(cho|cun|meo|shiba|pug)|nha co (cho|meo|cun)|pet|pets|your pet|do you have a (dog|cat)|co thu'))) return { kind: 'fact', what: 'pets', p };
   if (has(p, W('an com chua|an chua|an gi chua|an sang chua|an trua chua|an toi chua|da an|have you eaten'))) return { kind: 'fact', what: 'ate' };
   if (has(p, W('sdt|so dien thoai|so dt|zalo|facebook|fb|insta|instagram|tiktok|phone number|email'))) return { kind: 'fact', what: 'contact' };
   if (has(p, W('ten gi|ten la gi|your name|ban ten'))) return { kind: 'fact', what: 'name' };
