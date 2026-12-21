@@ -307,7 +307,7 @@ export function reflectMessage({ day, journal, memoryBlock, oddAsks = [] }) {
 // (brain intent, docs/BRAIN-INTENT.md) ONE call per viewer line: the model understands (typos, no accents, slang, mixed
 // languages), picks the actions from the registry and words the line; the code checks it (src/bt/intent/validate.js).
 // args and later are short strings ("item=other_hat", "atMin=5"): fewer tokens out. "" = none.
-export const INTENT_NAMES = ['chat', 'wear', 'dance', 'sing', 'job', 'cook', 'know', 'pet', 'farm', 'ride_dog', 'thing', 'go', 'story', 'study', 'poll', 'pick', 'name_animal', 'visitor', 'moment', 'cancel', 'cannot'];
+export const INTENT_NAMES = ['chat', 'wear', 'dance', 'sing', 'job', 'cook', 'know', 'pet', 'farm', 'ride_dog', 'thing', 'go', 'story', 'study', 'poll', 'pick', 'name_animal', 'visitor', 'flag', 'moment', 'cancel', 'cannot'];
 export const INTENT_SCHEMA = obj({
   actions: list(obj({ intent: { type: 'string', enum: INTENT_NAMES }, args: S, later: S })),
   say: S, lang: S, to: S, ask_back: S,
@@ -332,6 +332,7 @@ export function intentSystem(cfg, registryText) {
     '- Impossible (fly, swim, drive, leave home, unsafe, adult, a thing she does not have): intent cannot, a cute short no + ONE real thing she can do instead in say; wish = the skill if it is harmless.',
     '- Ambiguous: pick a sensible value; if you truly cannot tell, actions [] and ask_back = one short question.',
     '- cancel: "thôi khỏi", "khỏi đi", "cancel", "never mind", "thôi không cần" = intent cancel.',
+    '- A viewer says where THEY are from / live ("I\'m from Brazil", "mình ở Nhật nè"): intent flag, country = the country as said. ONLY about themself, clearly. "I love Japan", a trip, the news, someone else, a place they only mention: no flag, just chat. The code says the welcome.',
     '- A visitor touch ("ôm Mai", "high five Bin"): intent visitor, target = a name in <visitors> (the viewer self when no name). Never a target that is not there.',
     '- A recipe / how to grow or make / a nature question: intent know (kind, topic). A dish to cook now: intent cook. An exam answer to pick: pick exam (or poll when they ask the chat to vote).',
     '- Their life (birthday today, passed an exam, sad, big thanks): intent moment.',

@@ -43,8 +43,8 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // and stays there a while, before she pets it (bt/perform.js: the pet asks).
 export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
 // (visitors wave 1, docs/VISITORS.md) viewers as visitors in Nana's home (brain/src/bt/live/visitors.js):
-// visitor {action, vid, name?, platform?, look?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
-// platform mark, look = a fixed look index from their id), leave (waves, walks out), goto (a visitor spot of
+// visitor {action, vid, name?, platform?, look?, flag?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
+// platform mark and the viewer's country flag (flag = ISO code, e.g. "JP"; a second enter of someone inside updates name / flag), look = a fixed look index from their id), leave (waves, walks out), goto (a visitor spot of
 // stage/data/visitor-spots.json), role (helper | chat | wander), say (a short bubble over the head, filtered; soft = at night,
 // tiptoe and whisper), emote (wave hug highfive cheer bow dance). duo {kind, vid, sec}: Nana and one visitor together (holdhands:
 // she leads them round the yard; piggyback), the body is the page's for sec. say {to}: the visitor id her line answers (her
@@ -240,6 +240,7 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
         c.platform = VISITOR_PLATFORMS.includes(fields.platform) ? fields.platform : 'dev';
         c.look = Math.max(0, Math.min(999, Math.round(num(fields.look) ?? 0)));
         if (VISITOR_ROLES.includes(fields.role)) c.role = fields.role;
+        if (/^[A-Z]{2}$/.test(String(fields.flag ?? ''))) c.flag = fields.flag; // (the country flag of the viewer, ISO 3166-1 alpha-2: the page draws the emoji; an old page ignores it)
       }
       if (c.action === 'goto') { const sp = String(fields.spot ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); if (!sp) throw new Error('visitor goto without spot'); c.spot = sp; }
       if (c.action === 'role') c.role = VISITOR_ROLES.includes(fields.role) ? fields.role : 'wander';

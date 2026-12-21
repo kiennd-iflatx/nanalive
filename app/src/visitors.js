@@ -6,7 +6,9 @@
  * No DOM here (the name tags and bubbles: ./visitors-ui.js): testable in node (test/visitors.test.js).
  *
  * The brain's ops (the contract with the brain worker; any unknown field is ignored, a wrong one refused):
- *   {op:'visitor', action:'enter', id, name, platform:'yt'|'tw'|'kick'|'dev', look:<int seed>}
+ *   {op:'visitor', action:'enter', id, name, platform:'yt'|'tw'|'kick'|'dev', look:<int seed>, flag?:'JP'}
+ *      (flag = the viewer's own country, ISO 3166-1 alpha-2, drawn as an emoji on the name tag; an enter of someone inside updates
+ *       name / platform / flag; an old brain sends none)
  *   {op:'visitor', action:'leave'|'goto'|'role'|'say'|'emote', id, spot|role|text|emote}
  *   {op:'duo', kind:'holdhands'|'piggyback', id, sec}
  *   {op:'say', text, to:<visitorId>, mood?}   (main-v2.js passes it to onSay: Nana turns to that visitor, a bubble "@name …")
@@ -59,6 +61,7 @@ export function checkVisitorCmd(raw) {
     case 'enter': {
       const name = clipText(raw.name, VIS.nameMax); if (!name) return { ok: false, why: 'no name' };
       a.name = name; a.platform = PLATFORMS.includes(raw.platform) ? raw.platform : 'dev';
+      a.flag = typeof raw.flag === 'string' && /^[A-Z]{2}$/.test(raw.flag) ? raw.flag : '';
       const look = Number(raw.look); a.look = Number.isFinite(look) ? Math.floor(Math.abs(look)) % 2147483647 : hashId(id);
       return { ok: true, args: a };
     }
@@ -605,10 +608,10 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   /* ── the brain's ops ── */
   function enter(a) {
     let v = byId.get(a.id);
-    if (v && v.phase !== 'leave') { v.name = a.name; v.platform = a.platform; v.soft = !!a.soft; return { ok: true }; }
+    if (v && v.phase !== 'leave') { v.name = a.name; v.platform = a.platform; v.flag = a.flag; v.soft = !!a.soft; return { ok: true }; }
     if (v) remove(v);
     if (list.length >= max) return { ok: false, why: 'full house' };
-    v = { id: a.id, name: a.name, platform: a.platform, look: a.look, soft: !!a.soft, role: 'wander', phase: 'queue', tok: 0, spot: null, target: null, at: null,
+    v = { id: a.id, name: a.name, platform: a.platform, flag: a.flag, look: a.look, soft: !!a.soft, role: 'wander', phase: 'queue', tok: 0, spot: null, target: null, at: null,
       bubble: null, idleAt: 0, busy: false, acting: null, nearOn: false, inScene: false, enteredAt: now(), queued: true };
     v.nana = makeBody(v);
     const G = S.gate;
@@ -789,12 +792,13 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   /** A fake crowd for the dev page / labs: n visitors with names, platforms, roles, a line now and then. */
   let fakeN = 0;
   const FAKE = ['Bin', 'Mai', 'Tom', 'Linh', 'Kai', 'Su', 'Bơ', 'Mít', 'Yuki', 'Leo', 'Nhi', 'Sam'];
+  const FAKE_FLAGS = ['VN', 'JP', 'BR', 'US', 'KR', 'GB', 'DE', 'FR', 'TH', 'ID']; // (about half of the fake crowd say a country)
   function fake(count = 1, { roles = ['chat', 'helper', 'wander'] } = {}) {
     const out = [];
     for (let i = 0; i < count; i += 1) {
       if (list.length >= max) break;
       const k = fakeN++; const id = `fake${k}`;
-      const raw = { op: 'visitor', action: 'enter', vid: id, name: FAKE[k % FAKE.length] + (k >= FAKE.length ? k : ''), platform: PLATFORMS[k % 3], look: hashId(id) };
+      const raw = { op: 'visitor', action: 'enter', vid: id, name: FAKE[k % FAKE.length] + (k >= FAKE.length ? k : ''), platform: PLATFORMS[k % 3], look: hashId(id), ...(k % 2 === 0 ? { flag: FAKE_FLAGS[(k >> 1) % FAKE_FLAGS.length] } : {}) };
       run(raw, () => {});
       const v = byId.get(id); if (v) v.role = roles[k % roles.length];
       out.push(id);

@@ -24,8 +24,9 @@ import { Prompts } from './prompts.js';
 import { Incidents } from './incidents.js';
 import { Donations } from './donate.js';
 import { Visitors } from './visitors.js';
+import { Flags } from './flags.js';
 
-export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json', incidents: true, incidentsFile: 'bt-incidents.json' }; // (incidents: the small surprises + the fish catch, docs/INCIDENTS-NOP.md) // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
+export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json', flags: true, incidents: true, incidentsFile: 'bt-incidents.json' }; // (incidents: the small surprises + the fish catch, docs/INCIDENTS-NOP.md) // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const NOT_BUSY = /^(wake|wake-night|bedtime|sleep|diary)$/; // (diary: the story waits for the diary's last line)
@@ -53,6 +54,7 @@ export class Live {
     this.outfit = new Outfit(this);     // (lively-1) wear {hat, scarf, coat}
     this.prompts = new Prompts(this);   // (lively-1) a light question to a quiet room
     this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
+    this.flags = new Flags(this);         // (viewer flags: "!flag vn", remembered per viewer, shown on the visitor's name tag)
     this.visitors = new Visitors(this);   // (visitors wave 1: viewers as visitors in her home; config.json visitors, bt-visitors.json)
     this.incidents = new Incidents(this); // (incidents) the hens escape, the duck parade, the cow's kick, the cat on the roof, the dog and the butterfly, the snowman, a fish
   }

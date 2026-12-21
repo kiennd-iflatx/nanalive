@@ -1,0 +1,39 @@
+{
+  "_doc": "Nana's pre-written lines for the viewers' country flag (code: src/bt/live/flags.js; the countries: countries.json). Each {vi, en}, no model call. {who} = the viewer's name, {country} = the country's name in the line's language, {flag} = its flag emoji, {options} = the choices of an ask-back ('South Korea 🇰🇷 !flag kr · North Korea 🇰🇵 !flag kp'). set = the first time a country is set (a warm welcome, never a comment on a country's politics or borders); change = a changed flag; off = removed; usage = !flag alone or an unknown country; ask = a word that can be several countries. Numbers: config.json live.flags is the on/off; limits below.",
+  "limits": { "changeGapSec": 20, "usageGapMin": 10, "keep": 2000, "welcomeGapMin": 10 },
+  "lines": {
+    "set": [
+      { "vi": "Một người bạn đến từ {country}! {flag} Chào {who} nha~", "en": "A friend from {country}! {flag} Welcome, {who}~" },
+      { "vi": "Wow, {who} ở {country} hả? {flag} Xa mà vẫn ghé nhà Nana, vui ghê!", "en": "Oh, {who} is from {country}! {flag} So nice that you came all this way~" },
+      { "vi": "{flag} {country} nè! Chào {who}, nhà Nana có thêm một người bạn rồi~", "en": "{flag} {country}! Hi {who}, the farm just got a new friend~" },
+      { "vi": "Cờ {country} đẹp quá {who} ơi! {flag}", "en": "What a lovely flag, {who}! {flag} {country}!" },
+      { "vi": "Ui {who} đến từ {country} luôn! {flag} Nana vẫy tay chào nè~", "en": "{who}, all the way from {country}! {flag} Waving hello~" },
+      { "vi": "Chào bạn từ {country} nha {who}! {flag} Ngồi chơi uống trà với Nana đi~", "en": "Hello to {country}, {who}! {flag} Come sit and have some tea with me~" },
+      { "vi": "{who} mang cờ {country} vào nhà Nana rồi! {flag} Hoan nghênh hoan nghênh~", "en": "{who} brought the {country} flag to the farm! {flag} Welcome, welcome~" },
+      { "vi": "Nana mới biết {who} ở {country} đó! {flag} Mong bạn thấy ấm áp ở đây nha~", "en": "Now I know {who} is from {country}! {flag} I hope you feel cozy here~" },
+      { "vi": "{flag} {who} từ {country} ghé thăm! Nana vui lắm~", "en": "{flag} {who} from {country} dropped by! That makes me so happy~" },
+      { "vi": "Chào {country}! {flag} Cảm ơn {who} đã ghé nhà Nana nha~", "en": "Hello, {country}! {flag} Thank you for visiting, {who}~" }
+    ],
+    "change": [
+      { "vi": "Đổi cờ rồi nè {who}! {flag}", "en": "New flag, {who}! {flag}" },
+      { "vi": "{flag} {country}! Nana ghi nhớ rồi nha {who}~", "en": "{flag} {country}! Noted, {who}~" },
+      { "vi": "Cờ mới đẹp ghê {who}! {flag}", "en": "Nice new flag, {who}! {flag}" }
+    ],
+    "off": [
+      { "vi": "Nana cất cờ đi rồi nha {who}~", "en": "Flag put away, {who}~" },
+      { "vi": "Ok {who}, hết cờ rồi nè~", "en": "Okay {who}, no flag now~" },
+      { "vi": "Xong, Nana bỏ cờ của {who} rồi nha!", "en": "Done, {who}'s flag is gone!" }
+    ],
+    "usage": [
+      { "vi": "Muốn gắn cờ quốc gia? Gõ !flag vn hoặc !flag japan nha {who}~ (!flag off để bỏ)", "en": "Want a country flag, {who}? Type !flag vn or !flag japan~ (!flag off removes it)" },
+      { "vi": "Nana chưa biết nước đó {who} ơi! Thử !flag vn, !flag jp hoặc tên nước bằng tiếng Anh nha~", "en": "I don't know that one yet, {who}! Try !flag vn, !flag jp or the country's name in English~" },
+      { "vi": "Cờ của {who} nè: gõ !flag rồi mã nước hoặc tên nước, ví dụ !flag br~", "en": "For your flag, {who}: !flag and a country code or name, like !flag br~" },
+      { "vi": "Gõ !flag + tên nước (vn, japan, hàn quốc…) để có cờ bên cạnh tên nha {who}~", "en": "Type !flag + a country (vn, japan, brazil…) to get a flag by your name, {who}~" }
+    ],
+    "ask": [
+      { "vi": "{who} ơi, nước nào vậy nè? {options}", "en": "Which one, {who}? {options}" },
+      { "vi": "Có mấy nước tên gần giống, {who} chọn giúp Nana nha: {options}", "en": "A few countries share that name, {who}, pick one for me: {options}" },
+      { "vi": "Chọn giúp Nana nhé {who}: {options}", "en": "Help me pick, {who}: {options}" }
+    ]
+  }
+}
