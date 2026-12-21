@@ -10,7 +10,7 @@
     { "id": "moon", "hours": [19.5, 22.7], "weather": "clear", "themes": ["moon", "missing", "goodnight", "love"], "en": "for the moon tonight", "vi": "tặng vầng trăng đêm nay" },
     { "id": "rain", "hours": [9, 22], "weather": "rain", "themes": ["rain", "calm", "missing"], "en": "to the sound of the rain", "vi": "hòa cùng tiếng mưa" } ] },
   "notDuring": ["wake", "wake-night", "bedtime", "sleep", "diary", "story", "story-fun", "study", "dog-ride", "pet-fight", "laundry-rain"],
-  "writeSpots": { "day": ["porch_table", "desk"], "wet": ["desk"] }, "writeAct": "life_write",
+  "writeSpots": { "day": ["porch_table", "desk"], "wet": ["desk"] }, "writeAct": "life_write", "writeNearM": 9, "nearest": true,
   "reactEveryMs": 300, "levelEverySec": 8, "heldMax": 20, "releaseEverySec": 5,
   "becauseOf": {
     "birthday": { "en": "for a birthday", "vi": "mừng sinh nhật" }, "love": { "en": "about love", "vi": "về tình yêu" }, "breakup": { "en": "for a heart that is healing", "vi": "cho một trái tim đang lành lại" }, "encourage": { "en": "for a little courage", "vi": "tiếp thêm chút can đảm" },

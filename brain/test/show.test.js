@@ -65,6 +65,13 @@ test('a whole song: every song of the library is sung from its beginning to its 
   let H = []; const seen = new Set(); for (let i = 0; i < lib.length; i += 1) { const c = chooseSong(lib, { theme: 'happy', want: null, lang: 'en', history: H, rand: () => 0.4 }); assert.equal(c.part, 'full'); seen.add(c.song.slug); H = [{ song: c.song.slug, part: c.part }, ...H]; } assert.ok(seen.size >= lib.length * 0.7, `${seen.size} songs in ${lib.length} shows`); for (let i = 1; i < H.length; i += 1) assert.notEqual(H[i].song.replace(/-[ab]$/, ''), H[i - 1].song.replace(/-[ab]$/, ''), 'not the same song twice running');
 });
 
+test('a viewer waits for it: the place nearest to where she stands, written on her feet when no desk is near; her own moments go anywhere', async () => {
+  for (const [x, z, h, place, near] of [[0.6, -7.6, 10, 'porch', false], [1.5, 0.8, 10, 'porch', false], [-5, -30, 10, 'meadow', true], [22, 9, 10, 'lawn', true], [27, 31, 20, 'jetty', true], [27, 31, 10, 'lawn', true]]) {
+    const w = await world({ h, show: { self: { perDay: 0 } } }); const b = w.L.b; let st = { ...b.state, x, z }; Object.defineProperty(b, 'state', { get: () => st, set: (m) => { st = { ...m, x, z }; }, configurable: true }); // (the page says where she is with every state)
+    w.S.request({ ev: { from: 'A', text: 'x' } }, { theme: 'love' }, w.sim.now()); assert.ok(await until(w, 'writing'), 'writing'); assert.equal(w.S.cur.src, 'request'); assert.equal(w.S.cur.show.place, place, `${x},${z} at ${h}`); assert.equal(w.S.cur.near, near); const t0 = w.sim.now(); assert.ok(await until(w, 'going', 80e3)); if (near) assert.ok(!w.sim.cmds(t0 - 1500).some((c) => c.op === 'goto' && /desk|porch_table/.test(c.spot || '')), 'no way home first');
+  }
+});
+
 test('the queue: one a viewer, three waiting, a pause between two shows', async () => {
   const w = await world(); const now = () => w.sim.now(); const ask = (who) => w.S.request({ ev: { from: who, text: 'a love song please' } }, { theme: 'love' }, now()); const n = () => w.S.queue.length + (w.S.cur ? 1 : 0);
   assert.equal(ask('A'), true); ask('A'); assert.equal(n(), 1); ask('B'); ask('C'); assert.equal(n(), 3); ask('D'); assert.equal(n(), 3, 'full'); assert.ok(await until(w, 'singing')); assert.equal(w.S.cur.who, 'A'); assert.ok(await until(w, 'off')); const end = now(); ask('A'); assert.equal(n(), 2, 'A had one'); assert.ok(await until(w, 'writing', 15 * MIN)); assert.ok(now() - end >= 4.9 * MIN, `${(now() - end) / MIN} min`); assert.equal(w.S.cur.who, 'B');

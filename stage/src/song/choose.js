@@ -8,11 +8,15 @@ export { DATA };
 /** The hour (0..24) as a look: day | sunset | dusk | moon. */
 export function lookOf(hour) { const h = hour < 7 ? hour + 24 : hour; return (DATA.looks.find((l) => h >= l.hours[0] && h < l.hours[1]) || DATA.looks.at(-1)).id; }
 const fitFeel = (x, f) => { if (!x.feel) return 1; const [a, b] = x.feel; const d = f < a ? a - f : f > b ? f - b : 0; return d > 0.2 ? 0 : 1 - d * 4; };
+/** The places a show can be at now: inside when it is wet, else outside, in their light. */
+export function placesFor({ hour = 18, weather = 'clear' } = {}) { const look = lookOf(hour); const wet = weather === 'rain' || weather === 'snow'; return DATA.places.filter((p) => (wet ? !!p.indoor : !p.rain) && (!p.looks || p.looks.includes(look))); }
+/** The one of them nearest to { x, z }. */
+export function nearestPlace(at, o) { const d = (p) => Math.hypot(p.x - at.x, p.z - at.z); return placesFor(o).reduce((a, p) => (!a || d(p) < d(a) ? p : a), null); }
 /**
  * o: { seed, feel, hour, weather, last: [{ style, opening, place, palette, outfit }…newest first], want: {…what is asked for}, places: ids that may be used now }
  */
 export function chooseShow({ seed = 1, feel = 0.5, hour = 18, weather = 'clear', last = [], want = {}, places = null, themes = [] } = {}) {
-  const r = rng(seed * 31 + 17); const look = lookOf(hour); const wet = weather === 'rain' || weather === 'snow'; const mem = last.slice(0, DATA.memory);
+  const r = rng(seed * 31 + 17); const look = lookOf(hour); const wet = weather === 'rain' || weather === 'snow'; const mem = last.slice(0, DATA.memory); const now = placesFor({ hour, weather });
   const pick = (list, key, ok, w = () => 1) => {
     if (want[key]) { const x = list.find((q) => q.id === want[key]); if (x) return x; }
     const age = (x) => { const i = mem.findIndex((m) => m && m[key] === x.id); return i < 0 ? 9 : i; };
@@ -21,7 +25,7 @@ export function chooseShow({ seed = 1, feel = 0.5, hour = 18, weather = 'clear',
     // (more shows remembered than choices: the one seen longest ago)
     return (fits.length ? fits : list.filter(ok)).sort((a, b) => age(b) - age(a) || r() - 0.5)[0] || list[0];
   };
-  const place = pick(DATA.places, 'place', (p) => (!places || places.includes(p.id)) && (wet ? !!p.indoor : p.rain ? false : true) && (!p.looks || p.looks.includes(look)));
+  const place = pick(DATA.places, 'place', (p) => (!places || places.includes(p.id)) && now.includes(p));
   const at = place.id === 'campfire' ? 'campfire' : wet ? 'rain' : look;
   const style = pick(DATA.styles, 'style', (s) => !(s.outdoor && place.indoor));
   const opening = pick(DATA.openings, 'opening', (o) => !(o.outdoor && place.indoor) && (!o.looks || o.looks.includes(at) || o.looks.includes(look)));

@@ -14,6 +14,7 @@ TEST đã bật sẵn (`brain/config.dev.json`). Các số và lời nói: `brai
 | `countdown` | bảng góc trái đếm ngược "Nana sings in 1:30" | true |
 | `leadSec`, `usualLeadSec` | từ lúc nhận tới nốt đầu: ít nhất, nhiều nhất, thường | 45–150, 55 |
 | `gapMin`, `perViewerMin`, `queueMax` | nghỉ giữa hai màn, mỗi khách một bài trong, hàng chờ | 5 phút, 30 phút, 3 |
+| `nearest`, `writeNearM` | khách xin: hát ở chỗ gần nơi Nana đang đứng nhất; bàn viết xa hơn `writeNearM` mét thì viết đứng tại chỗ. Màn tự hứng vẫn chọn chỗ theo xúc xắc | true, 9 |
 | `self` | mấy màn tự hứng mỗi ngày, cách nhau, lúc nào (hoàng hôn, trăng, mưa) | ≤ 3, 90 phút |
 | `volume`, `nightVolume` | âm lượng bài hát, ban đêm | 1, 0.6 |
 | `mouthLeadMs` | miệng đi trước tiếng (ms). Hình trễ hơn tiếng: tăng | 35 |

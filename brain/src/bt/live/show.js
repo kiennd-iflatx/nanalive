@@ -10,7 +10,8 @@ import path from 'node:path';
 import { BRAIN_DIR } from '../../config.js';
 import { plain } from '../replies.js';
 import { topicIsFit } from '../../scene/planner.js';
-import { DATA, chooseShow, byId } from '../../../../stage/src/song/choose.js';
+import { DATA, chooseShow, nearestPlace, byId } from '../../../../stage/src/song/choose.js';
+import HOME from '../../../../stage/data/home.json' with { type: 'json' };
 import { feelOf, readScore } from '../../../../stage/src/song/score.js';
 import { isRain } from '../../scene/intent.js';
 import { repertoire, songName, songOf, hasTheme, names, langIn, otherIn, yesNo, songsBlock } from './repertoire.js';
@@ -237,9 +238,11 @@ export class SongShow {
   begin(now) {
     const L = this.L; const D = this.D; const q = this.cur; const lib = this.library(now); const c = q.force || chooseSong(lib, { theme: q.theme, only: q.pick, lang: q.lang, history: this.history, rand: () => L.rand() }); if (!c) { this.end('no song'); return; }
     const w = L.b.state.weather || 'clear'; const wet = isRain(w) ? 'rain' : isSnow(w) ? 'snow' : 'clear'; const seed = 1 + Math.floor(L.rand() * 1e6); const hour = L.hour(); q.song = c.song; q.part = c.part; q.exact = c.exact || !!q.any; if (q.any && !c.exact) { q.theme = this.theme(c.song.themes[0]) || 'happy'; if (!q.why?.own) Object.assign(q, this.reason({}, q)); } // (they left it to her: any song is the right one)
-    q.show = { ...chooseShow({ seed, feel: c.song.parts[c.part].feel, hour, weather: wet, last: this.history, themes: c.song.themes }), part: c.part }; q.sec = c.song.parts[c.part].sec; q.weather = wet; q.hour = Math.round(hour * 100) / 100;
+    // (somebody waits for it: she sings at the place nearest to where she stands, owner 21/12; her own moments go anywhere)
+    const at = L.b.state; const known = Number.isFinite(at.x) && Number.isFinite(at.z); const near = D.nearest && q.src === 'request' && known ? nearestPlace(at, { hour, weather: wet }) : null;
+    q.show = { ...chooseShow({ want: near ? { place: near.id } : {}, seed, feel: c.song.parts[c.part].feel, hour, weather: wet, last: this.history, themes: c.song.themes }), part: c.part }; q.sec = c.song.parts[c.part].sec; q.weather = wet; q.hour = Math.round(hour * 100) / 100;
     // the first note: not sooner than leadSec[0] from now (people hear of it), not later than leadSec[1] after the ask when that can be
-    const [lo, hi] = D.leadSec; const P = byId('places', q.show.place); const at = L.b.state; q.walk = Math.min(110, 6 + (Number.isFinite(at.x) && Number.isFinite(at.z) ? Math.hypot(P.x - at.x, P.z - at.z) * 1.45 : 30) / D.walkMps); // (the way there, about: the yard's paths are no straight lines)
+    const [lo, hi] = D.leadSec; const P = byId('places', q.show.place); const way = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) * 1.45; const desk = D.writeSpots[wet === 'clear' && !L.night() ? 'day' : 'wet'].map((s) => HOME.spots[L.spotOf(s)]).find(Boolean); q.near = !!near && !!desk && Math.hypot(desk.x - at.x, desk.z - at.z) > D.writeNearM; q.walk = Math.min(110, 6 + (!known ? 30 : q.src !== 'request' || q.near || !desk ? way(P, at) : way(at, desk) + way(desk, P)) / D.walkMps); // (the way there, about: the yard's paths are no straight lines; near: no desk close by, she writes on her feet where she is)
     const lead = Math.max(lo, Math.min(hi, Math.max(q.src === 'self' ? D.selfLeadSec : D.usualLeadSec, D.writeSec[0] + q.walk + 12))); this.first = now + lead * 1000; const ws = D.writeSec; this.writeTo = now + Math.max(ws[0], Math.min(ws[1], lead - q.walk - 12)) * 1000; this.w = null; this.prep = null; if (q.force) { q.walk = 0; this.first = this.writeTo = now; this.w = { stage: 'now' }; }
     const tree = 'song-show'; L.addTree(tree, { version: '1.0.0', name: tree, desc: 'song show', root: { id: '1', name: 'SongShow', desc: '', args: {}, input: [], output: [], children: [] } }); this.entry = { tree, who: q.who || 'Nana', title: 'Viết và hát một bài', at: now, plan: true, song: true, strip: q.force ? { vi: `Hát thử: ${c.song.title}`, en: `Sings: ${c.song.title}` } : { vi: q.for ? `Viết bài hát tặng ${q.for}` : 'Viết một bài hát', en: q.for ? `Writing a song for ${q.for}` : 'Writing a song' } }; L.side.request.push(this.entry);
     this.hits = []; this.sparks = []; this.level = 0; this.givers.clear(); this.held = []; if (D.countdown && !q.force) this.soon(now); this.go('writing', ws[1] + 45, now);
@@ -249,7 +252,7 @@ export class SongShow {
   tick() {
     const L = this.L; const D = this.D; const now = L.now(); const q = this.cur; if (!q || !this.busy()) return S;
     if (this.st === 'writing') {
-      const W = (this.w ||= { stage: 'goto', id: null, gen: -1 }); const spots = D.writeSpots[q.weather === 'clear' && !L.night() ? 'day' : 'wet']; const spot = spots.map((s) => L.spotOf(s)).find(Boolean);
+      const W = (this.w ||= { stage: 'goto', id: null, gen: -1 }); const spots = D.writeSpots[q.weather === 'clear' && !L.night() ? 'day' : 'wet']; const spot = q.near ? null : spots.map((s) => L.spotOf(s)).find(Boolean);
       if (W.stage === 'goto') { if (!spot || L.isAt(spot)) { W.stage = 'write'; W.id = null; } else if (!W.id || (W.gen !== L.bodyGen && !L.doneOf(W.id))) { W.id = L.heavy('goto', { spot }); W.gen = L.bodyGen; W.at = now; } else if (L.doneOf(W.id) || now - W.at > 40e3) { W.stage = 'write'; W.id = null; } }
       if (W.stage === 'write' && !W.id) { W.id = L.heavy('act', { name: D.writeAct, sec: Math.max(6, Math.min(40, (this.writeTo - now) / 1000 + 4)) }) || null; if (W.id) { L.curAct = { busy: false, until: this.writeTo, name: D.writeAct }; if (!W.said) { W.said = true; this.line('writing'); } } }
       if (now - (W.note || 0) > 6500) { W.note = now; this.live.send({ op: 'sticker', kind: L.rand() < 0.75 ? 'happy' : 'puzzled' }); }
