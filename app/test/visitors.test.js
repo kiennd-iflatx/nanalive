@@ -76,7 +76,7 @@ test('every op: enter (at most 10), say, role, goto, emotes, hug and high five, 
   assert.equal((await cmd({ op: 'visitor', action: 'goto', vid: 'v4', spot: 'near_nana' })).ok, true);
   assert.equal((await cmd({ op: 'visitor', action: 'goto', vid: 'v4', spot: 'moon' })).ok, false);
   for (const [k, emote] of EMOTES.entries()) assert.equal((await cmd({ op: 'visitor', action: 'emote', vid: `v${5 + (k % 4)}`, emote })).ok, true, emote);
-  await W.run(12);
+  await W.run(25);
   assert.ok(W.feels.some(([who, f]) => who === 'nana' && f === 'loving'), 'a hug: her loving sticker');
   // Nana answers v0: her bubble "@name", she turns to them
   const b = vis.onSay({ op: 'say', text: 'Hello N0, come help me!', to: 'v0', mood: 'happy' });

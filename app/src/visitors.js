@@ -246,12 +246,12 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     v.nana.layer(null); v.nana.hold(null, 'Right'); v.nana.hold(null, 'Left'); v.acting = null;
     const spot = target && target.key ? target : null;
     return standUp(v).then(() => {
-      if (tok !== v.tok) return false;
+      if (tok !== v.tok) return null; // (null: another walk took over: not a failure, nothing of its new place is given up)
       // a seat at a table (its front inside the table): beside the chair first, then in
       const side = spot && spot.seat && !spot.floor && !spot.stool ? sideOf(spot) : null;
       const leg = side ? v.nana.walkTo(side, { speed }).then((ok) => (ok && tok === v.tok ? v.nana.walkTo(spot.key, { speed: 0.6 }) : ok)) : v.nana.walkTo(spot ? spot.key : target, { speed });
       return leg.then((ok) => {
-        if (tok !== v.tok) return false;
+        if (tok !== v.tok) return null;
         if (!ok) return false;
         v.at = spot || target;
         if (spot && spot.seat && sit) v.nana.play(spot.floor ? 'sit_floor_down' : 'sit_down', { fade: 0.3 }).catch(() => {});
@@ -297,7 +297,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
       if (!v.spot && v.target && v.at && Math.hypot(v.target.x - p.x, v.target.z - p.z) <= VIS.chatM) return;
       if (t < (v.retryAt || 0) || v.nana.walk) return;
       const s = P ? nearestFree([P], p, VIS.chatM, { facing: true }) : null;
-      if (s) { takeSpot(v, s); goTo(v, s).then((ok) => { if (!ok) { releaseSpot(v); v.retryAt = now() + VIS.retrySec * 1000; } }); return; }
+      if (s) { takeSpot(v, s); goTo(v, s).then((ok) => { if (ok === false) { releaseSpot(v); v.retryAt = now() + VIS.retrySec * 1000; } }); return; }
       const q = besideNana(1.8, 1.2); if (q) { releaseSpot(v); goTo(v, q); } else v.retryAt = t + VIS.retrySec * 1000;
       return;
     }
@@ -330,12 +330,12 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     budget -= 1;
     const cur = v.spot;
     const pick = chooseSpot(v);
-    if (pick) { v.wanderAt = t + stayTime(isNight() ? 3 : 1); goTo(v, pick).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } }); return; }
+    if (pick) { v.wanderAt = t + stayTime(isNight() ? 3 : 1); goTo(v, pick).then((ok) => { if (ok === false) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } }); return; }
     if (cur && !nanaNeeds(cur)) { v.wanderAt = t + stayTime(); return; } // (no other place is free: stays where it is)
     const c = chooseTarget(v);
     if (!c) { v.wanderAt = t + 5000; return; }
     v.wanderAt = t + stayTime(c.spot ? 1 : 0.5);
-    goTo(v, c.target).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
+    goTo(v, c.target).then((ok) => { if (ok === false) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
   }
   /** She is walking to / sitting at a place (or stands on a point): whoever is there gets up and goes elsewhere, now, before she arrives. */
   function evacuate(v) {
@@ -343,7 +343,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     const c = chooseTarget(v) || null;
     if (!c) { releaseSpot(v); v.wanderAt = now() + 2000; v.nana.stopWalk(); return; }
     v.wanderAt = now() + stayTime(c.spot ? 1 : 0.5); v.retryAt = 0;
-    goTo(v, c.target).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
+    goTo(v, c.target).then((ok) => { if (ok === false) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
   }
   /** A walker that has not got on for ~10 s (a crowd round its place): that place is out for it for a while, it goes elsewhere. */
   function progressStep() {
@@ -747,9 +747,9 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
       if (v.phase === 'leave' && t > v.leaveBy) { remove(v); continue; }
       // a walk that does not get on (a crowd round a door): given up, planned again
       if (n.walk) {
-        v.walkT += dt; const d = Math.hypot(n.position.x - v.lastP.x, n.position.z - v.lastP.z);
+        v.walkT = (v.walkT || 0) + dt; v.lastP ||= { x: n.position.x, z: n.position.z }; v.stuckT ||= 0; const d = Math.hypot(n.position.x - v.lastP.x, n.position.z - v.lastP.z);
         if (d > 0.3) { v.lastP = { x: n.position.x, z: n.position.z }; v.stuckT = 0; } else v.stuckT += dt;
-        if (v.stuckT > VIS.stuckSec) { v.stuckT = 0; n.stopWalk(); v.tok += 1; v.retryAt = 0; v.wanderAt = 0; v.base = null; releaseSpot(v); if (v.phase === 'enter') { v.phase = 'stay'; emit({ t: 'event', kind: 'visitor', action: 'arrived', id: v.id }); } }
+        if (v.stuckT > VIS.stuckSec) { v.stuckT = 0; v.retryAt = 0; v.base = null; if (v.phase === 'enter') evacuate(v); else { n.stopWalk(); v.tok += 1; v.wanderAt = 0; releaseSpot(v); } } // (coming in: straight on to another place, never left standing outside the gate)
       }
       if (v.phase === 'stay' && !(v.pinUntil && t < v.pinUntil)) plan(v);
       if (v.phase === 'stay') idleBeat(v);

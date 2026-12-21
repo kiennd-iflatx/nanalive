@@ -578,7 +578,9 @@ export class Nana {
       // (on the goal with the standing foot behind her: one more step, so she stops on the front foot)
       const stepLen = (natural * (CLIPS[w.clip]?.dur || 1)) / 2;
       const past = (aim.x - this.position.x) * Math.sin(this.heading) + (aim.z - this.position.z) * Math.cos(this.heading) < -0.02;
-      if (w.points.length === 1 && ((pf && ahead >= -0.03 && left <= ahead + 0.015) || ((left <= 0.01 || past) && (!pf || ahead >= -0.03 || left > stepLen)))) {
+      // (posed a few times a second: a step is longer than the stop's window, she would walk round the goal: near enough is there)
+      const there = dt > SPARSE && left <= Math.max(0.08, w.v * dt * 1.2);
+      if (w.points.length === 1 && (there || (pf && ahead >= -0.03 && left <= ahead + 0.015) || ((left <= 0.01 || past) && (!pf || ahead >= -0.03 || left > stepLen)))) {
         w.phase = 'face';
         // the closing step: the foot that is not standing lifts on its way to her rest stance (an arc over the fade,
         // down at its end), so it does not drag along the ground; the standing one stays standing
