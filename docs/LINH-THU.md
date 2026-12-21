@@ -1,0 +1,29 @@
+# Linh thú con (stage/src/home/beasts)
+
+Linh thú vẽ lại cho kênh: đứng hai chân, cùng một bộ xương, **mỗi con một file dữ liệu**. Con đầu tiên: Hoả Long con (`hoa-long.js`).
+Trang live KHÔNG tải gì ở đây (test canh); ai cần thì tự `import()`.
+
+| File | Việc |
+|---|---|
+| `skeleton.js` | bộ xương chung từ số đo `m` (hông, lưng, cổ, đầu, mõm, hàm, mắt, mí, mày, tay 3 ngón, chân, cánh 2 khớp, tai/gai má, đuôi) |
+| `parts.js` | đồ nghề vẽ: đối xứng `pair`, tranh pixel `pix`, gai `spike`/`fin`, thanh `bar`, da lốm đốm `dapple` |
+| `poses.js` | tư thế + nét mặt dùng chung (tay đi tới *điểm* của từng con: `mouth`, `eye`, `belly`…) |
+| `plays.js` | màn diễn: `sneeze`, `jump`, `tumble`, `hide`, `hello` |
+| `beast.js` / `fire.js` / `index.js` | máy chuyển động / lửa pixel / `createBeast` |
+
+## Dùng
+```js
+const { createBeast } = await import('…/stage/src/home/beasts/index.js');
+const b = createBeast('hoa-long', { ground: (x, z) => y, said: (name) => {} }); scene.add(b.object3d); // (cha không xoay)
+b.dir = { pose: 'shy', face: 'ashamed', look: { x, y, z }, rate: 1, add: { hx: 0.1 } };
+b.sneeze(); b.play('jump'); b.play('sneeze', { hold: true }); b.carry(object); b.update(dt); b.dispose();
+```
+Dời `b.object3d.position` thì nó tự bước theo. `said` báo các mốc để ghép tiếng: `tickle, ah, ah, ahh, choo, end`.
+Trang đã build (live, máy quay Shorts) chưa có lối gọi vào: khi cần, thêm một dòng ở `stage/src/index.js`:
+`export const loadBeasts = () => import('./home/beasts/index.js');` (Vite tách thành file riêng, chỉ tải khi gọi), rồi đưa nó ra `__nana`.
+
+## Thêm con tiếp theo
+1. Có ảnh ba mặt (trước, bên, sau) trong `docs/pictures/linh-thu/`. Đo: đỉnh đầu = 0,70 m → 1 px bằng bao nhiêu mét.
+2. Chép `hoa-long.js` thành `<id>.js`, sửa `m` (số đo), `palette`, `shapes`, `points` (cổ tay đặt ở đâu khi che miệng, che mắt…), `mouthAt`. Không có cánh / tai: `m.wing` / `m.ear` = `null`.
+3. Thêm một dòng vào `BEASTS` trong `index.js`. Tư thế, nét mặt, đi, chạy, màn diễn có sẵn. Riêng con nào cần khác thì ghi `poses` / `faces` trong file của nó.
+4. Xem `stage/beast-lab.html?beast=<id>` (`&sheet=faces | poses | sneeze | porch`), rồi `node --test stage/test/beasts.test.js`: test tự chạy cho mọi con trong `BEASTS`. (Test đòi có cánh và tai: con không có thì nới dòng đó.)
