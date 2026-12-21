@@ -16,6 +16,8 @@
 //   4. Errors: exponential backoff; quotaExceeded pauses until midnight Pacific; the live ending (offlineAt, chatEndedEvent,
 //      liveChatEnded / liveChatNotFound) goes back to finding. The key is sent in the x-goog-api-key header, never in a
 //      URL, and every log line is scrubbed of it.
+import fs from 'node:fs';
+import path from 'node:path';
 import { platformUid, NameBook, chatEvent, donateEvent } from './platform-chat.js';
 import { guessLang } from './util.js';
 
@@ -26,6 +28,9 @@ export const YT_DEFAULTS = {
   backoffSec: [2, 300], maxResults: 200, staleSec: 300, holdSec: 1,
   // (owner 21/12: a "Hi" took 34 s) the pace: no gap for hotMin minutes after a message, watchedGapSec while somebody watches, quietGapSec in an empty
   // room (the viewers are counted every viewersSec, 1 unit: who comes in is seen before they have typed)
+  // (every connection is closed by YouTube after ~10 s and costs 5 units: a whole day without a gap is 40,000 units, the quota is 10,000: so there
+  // are gaps. fastHours [from, to] by the Vietnam clock would read those hours with fastGapSec; off: the viewers are from everywhere, owner 21/12)
+  fastHours: null, fastGapSec: 3,
   hotMin: 5, watchedGapSec: 4, quietGapSec: 120, viewersSec: 75,
 };
 
@@ -70,7 +75,7 @@ const sleepReal = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 
 export class YouTubeChat {
   /** cfg: the brain's config (youtube, donate); brain: onEvent / now / feed; key: the API key (never logged) */
-  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal } = {}) {
+  constructor({ cfg = {}, brain = null, key = process.env.YT_API_KEY, log = () => {}, fetchImpl = globalThis.fetch, now = () => Date.now(), sleep = sleepReal, quotaFile = null } = {}) {
     this.cfg = cfg; this.brain = brain; this.key = key || null;
     this.Y = { ...YT_DEFAULTS, ...(cfg.youtube || {}), costs: { ...YT_DEFAULTS.costs, ...(cfg.youtube?.costs || {}) } };
     this.fetch = fetchImpl; this.now = now; this.sleep = sleep;
@@ -80,6 +85,8 @@ export class YouTubeChat {
     this.seen = new Set(); this.seenOrder = [];
     this.names = new NameBook(); // (two people with one name: the second gets a mark)
     this.day = null; this.q = { day: null, used: 0, chat: 0, find: 0, searches: 0 };
+    // (what was used today outlives a restart: YouTube goes on counting)
+    this.quotaFile = quotaFile; if (quotaFile) try { const q = JSON.parse(fs.readFileSync(quotaFile, 'utf8')); if (q.day === ptDay(this.now()) && Number.isFinite(q.used)) this.q = { ...this.q, ...q }; } catch { /* (none yet) */ }
     this.msgsToday = 0; this.donations = 0; this.dropped = 0; this.lastFindAt = -Infinity; this.lastSearchAt = -Infinity;
     this.minWaitMs = 0; this.startedAt = null; this.abort = null; this.loop = null;
     this.held = []; // (a text message waits holdSec: a deletion right after it cancels it)
@@ -113,7 +120,10 @@ export class YouTubeChat {
     if (this.q.day !== d) { this.q = { day: d, used: 0, chat: 0, find: 0, searches: 0 }; this.msgsToday = 0; }
     return this.q;
   }
-  charge(units, bucket) { const q = this.quotaDay(); q.used += units; q[bucket] += units; }
+  charge(units, bucket) {
+    const q = this.quotaDay(); q.used += units; q[bucket] += units;
+    if (this.quotaFile) try { fs.writeFileSync(this.quotaFile, JSON.stringify(q)); } catch { /* (counted in memory only) */ }
+  }
   chatBudget() { return Math.floor(this.Y.quotaPerDay * this.Y.chatShare); }
   findBudget() { return this.Y.quotaPerDay - this.chatBudget(); }
 
@@ -179,8 +189,11 @@ export class YouTubeChat {
     const quiet = (msLeft / (this.Y.quietGapSec * 1000 + 10e3)) * cost;
     if (left - quiet <= cost) { this.tier = 'spread'; const ms = Math.max(this.minWaitMs, msLeft / Math.floor(left / cost) - callMs); if (ms > 0) await this.wait(ms); return; }
     if (this.now() - (this.lastMsgAt ?? -Infinity) < this.Y.hotMin * 60e3) { this.tier = 'hot'; if (this.minWaitMs > 0) await this.wait(this.minWaitMs); return; }
-    // (an empty room, or viewers YouTube does not count: never slower than an even spread of what is left, never past quietGapSec)
-    const end = this.now() + Math.min(this.Y.quietGapSec * 1000, Math.max(0, msLeft / Math.floor(left / cost) - callMs));
+    const [f0, f1] = this.Y.fastHours || [0, 0]; const hourAt = (t) => ((t / 36e5 + 7) % 24); const isFast = (t) => { const h = hourAt(t); return h >= f0 && h < f1; };
+    if (isFast(this.now())) { this.tier = 'evening'; await this.wait(Math.max(this.minWaitMs, this.Y.fastGapSec * 1000)); return; }
+    // (an empty room, or viewers YouTube does not count: an even spread of what the evening to come leaves, never past quietGapSec)
+    let fast = 0; for (let t = this.now(); t < this.now() + msLeft; t += 6e5) if (isFast(t)) fast += 6e5; const free = left - (fast / (this.Y.fastGapSec * 1000 + 10e3)) * cost;
+    const end = this.now() + (free > cost ? Math.min(this.Y.quietGapSec * 1000, Math.max(0, ((msLeft - fast) * cost) / free - callMs)) : this.Y.quietGapSec * 1000);
     for (;;) {
       await this.countViewers();
       if (this.viewers > 0) { this.tier = 'watched'; await this.wait(Math.max(this.minWaitMs, this.Y.watchedGapSec * 1000)); return; }

@@ -1,4 +1,5 @@
 // Entry: npm run brain [-- --mock] [-- --config path] [-- --port N] [-- --game http://127.0.0.1:3600]
+import path from 'node:path';
 import { loadConfig, loadEnvFile, profileClashes } from './config.js';
 import { Brain } from './brain.js';
 import { startServer } from './server.js';
@@ -38,7 +39,7 @@ if (!flag('--mock')) {
 const brain = new Brain({ cfg, mind: mind || new MockMind(cfg), log });
 // (youtube-chat) the YouTube live chat, read only: off unless config youtube.enabled and YT_API_KEY (never printed)
 const { YouTubeChat } = await import('./youtube-chat.js');
-brain.youtube = new YouTubeChat({ cfg, brain, key: process.env.YT_API_KEY, log });
+brain.youtube = new YouTubeChat({ cfg, brain, key: process.env.YT_API_KEY, log, quotaFile: path.join(path.dirname(brain.memory.dir), 'youtube-quota.json') });
 brain.youtube.start();
 // (twitch-chat) the Twitch chat, read only, anonymous (no secret): off unless config twitch.enabled and twitch.channel
 const { TwitchChat } = await import('./twitch-chat.js');
