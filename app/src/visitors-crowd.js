@@ -17,13 +17,14 @@ const SEEN_R = 1.1;      // m: a visitor's sphere for "in the picture" (its arms
 const TALL = 1.2;        // m: its height, for its size in the picture
 const MAX_STEP = 0.14;   // s: no pose is worked out over a longer step (the walk plants a foot every ~0.5 s)
 const NEAR_WALK = 2.3;   // m: a walker steps round those within its 1.5 m look-ahead + both clearances (nana.js stepWalk)
+const NO_WAY = 4, THROUGH = 3; // s: a walk that comes no nearer its goal for this long goes straight on for this long (squeezeStep)
 const FEW = 24;          // (as many or fewer: all of them, in their order)
 
 export function createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull = () => false }) {
   const batch = createCrowdBatch({ parent: stage.scene, max });
   const grid = new NearGrid(0.8); const at = []; // the grid's points: at[i] = the visitor of point i
   let others = []; let own = true; // others: the animals' circles this tick (stage.movers without the visitors')
-  const circ = []; const mine = []; // reused arrays: circles(), moversFor()
+  const circ = []; const mine = []; const slim = []; // reused arrays: circles(), moversFor()
   const nanaCircle = { x: 0, z: 0, r: VIS.nanaR, nana: true };
   let nowT = 0; const stats = { tiers: [0, 0, 0, 0], posed: 0 };
 
@@ -42,13 +43,31 @@ export function createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull
   }
   /** What visitor `v` walks round now: the animals, the visitors near it, Nana. */
   function moversFor(v) {
-    mine.length = 0; for (const m of others) mine.push(m);
+    mine.length = 0;
+    if (v._way && nowT < v._way.through) { // (straight on: close by an animal, never through it; round Nana as ever)
+      for (let i = 0; i < others.length; i += 1) { const m = others[i], c = slim[i] ||= { x: 0, z: 0, r: 0 }; c.x = m.x; c.z = m.z; c.r = (m.r || 0.3) * 0.5; mine.push(c); }
+      hip(nana, nanaCircle); mine.push(nanaCircle); return mine;
+    }
+    for (const m of others) mine.push(m);
     if (at.length <= FEW) { for (const o of list) if (o !== v && o.inScene && o.phase !== 'gone') mine.push(circleOf(o)); } else {
       const p = v.nana.position, k = grid.near(p.x, p.z, NEAR_WALK);
-      for (let i = 0; i < k; i += 1) { const o = at[grid.hits[i]]; if (o !== v && o.inScene) mine.push(circleOf(o)); }
+      for (let i = 0; i < k; i += 1) { const o = at[grid.hits[i]]; if (o && o !== v && o.inScene) mine.push(circleOf(o)); }
     }
     hip(nana, nanaCircle); mine.push(nanaCircle);
     return mine;
+  }
+  /**
+   * Between two people standing in its way a walker can go round and round: it steers off the one, then off the other, for
+   * ever. What counts is the way left: no shorter for NO_WAY seconds, it stops steering round the visitors for THROUGH
+   * seconds and goes straight on (separate() keeps them out of each other: those standing make room), and passes a lying
+   * animal closer. Once a second each.
+   */
+  function squeezeStep(v) {
+    const w = v.nana.walk; if (!w) { v._way = null; return; }
+    let W = v._way; if (!W || W.walk !== w) { W = v._way = { walk: w, best: Infinity, since: nowT, next: 0, through: 0 }; }
+    if (nowT < W.next) return; W.next = nowT + 1;
+    let x = v.nana.position.x, z = v.nana.position.z, left = 0; for (const q of w.points) { left += Math.hypot(q.x - x, q.z - z); x = q.x; z = q.z; }
+    if (left < W.best - 0.25) { W.best = left; W.since = nowT; } else if (nowT - W.since > NO_WAY) { W.through = nowT + THROUGH; W.since = nowT + THROUGH; W.best = left; }
   }
   function gather() {
     own = false; others = stage.movers ? stage.movers() : others; own = true;
@@ -86,6 +105,7 @@ export function createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull
     let lag = 0;
     for (const v of list) {
       const n = v.nana; if (!v.inScene) continue;
+      squeezeStep(v);
       if (!v._crowd) { v._crowd = { batched: batch.add(n), sim: nowT - dt, from: nowT - dt }; v._turn = lag++; }
       const c = v._crowd, s = c.batched ? batch.slots.get(n) : null;
       if (!s) { n.update(dt); if (!v.carried) settleY(v, dt); continue; } // (no room in the batch: its own meshes, as before)

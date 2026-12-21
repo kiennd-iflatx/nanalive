@@ -27,6 +27,7 @@ const HEAD_BONE = BONE_I.get('Head'); const HEAD_NODE = PART_NODES.indexOf('Head
 const HANDS = ['Right', 'Left']; const HAND_BONE = { Right: BONE_I.get('RightHand'), Left: BONE_I.get('LeftHand') };
 const R = new Float64Array(BONE_N * 12); // every bone in the visitor's frame (affine rows), of the one being posed
 const NONE = [];
+const JUMP_M = 0.45; // m: more than anybody walks (1.8 m/s) or is pushed between two poses; a slot of the queue is more
 
 /** The boxes a bake() made (24 vertices each, its six sides in its own order), back as boxes: a Float32Array of BOX_F each (ref left 0). */
 export function boxesOf(geometry) {
@@ -254,6 +255,8 @@ export function createCrowdBatch({ parent, max = 300 } = {}) {
     const s = slots.get(nana); if (!s) return;
     const g = nana.object3d, o = s.row * TEXELS * 4, p = g.position;
     if (!g.visible) { data.fill(0, o, o + 12); return; }
+    // (put somewhere else at once, the queue outside the gate moving up: there at once, never drawn on a way across the yard)
+    if (s.ease && Math.hypot(p.x - s.from.x, p.z - s.from.z) > JUMP_M) s.ease = false;
     if (u >= 1 || !s.ease) { s.at.x = p.x; s.at.y = p.y; s.at.z = p.z; s.h = g.rotation.y; s.u = u = 1; } else {
       const f = s.from, dh = g.rotation.y - f.h; s.u = u;
       s.at.x = f.x + (p.x - f.x) * u; s.at.y = f.y + (p.y - f.y) * u; s.at.z = f.z + (p.z - f.z) * u; s.h = f.h + Math.atan2(Math.sin(dh), Math.cos(dh)) * u;
