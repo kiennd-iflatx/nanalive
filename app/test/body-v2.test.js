@@ -243,3 +243,11 @@ test('(owner 21/12) in her chair the small acts are done seated, through the bod
     await cmd('act', { name: 'life_read', sec: 20 }); await wait(1); assert.equal(pose(n.motion), 'sit', `${name}, then reading`);
   }
 });
+
+test('the porch rocker (owner 21/12: she sat in the air before it, her face to it): she sits ON it, looking out, from wherever she comes', async () => {
+  const { stage, body, step, cmd } = await rig(); const n = stage.nana; const s = stage.spots.porch_rocker;
+  for (const from of ['porch', 'steps', 'well']) {
+    body.spawn(from); cmd('act', { name: 'life_rock_chair', sec: 60 }); for (let i = 0; i < 80; i += 1) { step(0.5); await new Promise(setImmediate); }
+    const h = n.hipPoint(); const d = Math.hypot(h.x - s.x, h.z - s.z); assert.match(n.motion, /^sit/, from); assert.ok(d < 0.15, `${from}: ${d.toFixed(2)} m off the seat`); assert.ok(Math.abs(n.heading - s.facing) < 0.2, `${from}: heading ${n.heading.toFixed(2)}`);
+  }
+});

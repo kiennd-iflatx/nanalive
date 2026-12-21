@@ -531,7 +531,8 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     if (at && spots[at] && !(nana.atSpot === at && !S.walk && !S.side)) {
       endWalk(false, 'replaced'); S.step = null; S.micro = null; S.asked = at;
       S.hold = { until: Infinity, act: null, posture: null };
-      goto(at, (ok) => { if (ok) { S.hold = null; S.side = null; runAct(name, sec); } else S.hold = null; }, null, true);
+      // (owner 21/12: she sat down in the air before the porch rocker, her face to it: beside a seat she stands turned to it, and runAct walks her in first)
+      goto(at, (ok) => { if (ok) { S.hold = null; if (kindOf(name) !== 'sit') S.side = null; runAct(name, sec); } else S.hold = null; }, null, true);
       return { ok: true };
     }
     return runAct(name, sec);
