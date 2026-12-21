@@ -21,6 +21,7 @@ import { DANCE_CLIPS } from '../../stage/src/nana/dances.js';
 import { visitorLookData, VISITOR_SCALE, seeded } from '../../stage/src/nana/visitor-look.js';
 import SPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
 import { createVisitorCrowd } from './visitors-crowd.js'; // (300 of them: one draw call, posed as often as the picture needs)
+import { createPlacer, queueSlot, CROWD } from './visitor-places.js';
 
 export const VISITOR_OPS = ['visitor', 'duo'];
 export const ACTIONS = ['enter', 'leave', 'goto', 'role', 'say', 'emote'];
@@ -126,6 +127,9 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   const list = []; // the visitors in the home, in arrival order
   const byId = new Map();
   const nav = stage.nav;
+  const placer = createPlacer({ S, data: SPOTS, nav, nanaSpots: stage.spots, rand, nanaNeeds: (s) => nanaNeeds(s) });
+  const queue = []; // the visitors waiting outside the gate, the head first
+  let nChat = 0; let nHelp = 0; let crowdN = 1; let budget = CROWD.decideBudget; let nextAdmitAt = 0; let lastBell = -1e9; let crowdT = 0;
   const ground = (x, z) => { const h = stage.home && stage.home.heightAt ? stage.home.heightAt(x, z) : 0; return Number.isFinite(h) ? h : 0; };
   const free = (x, z) => !nav || !nav.blocked(x, z);
   let duo = null; // { kind, v, until, pts, leg, carrier }
@@ -164,7 +168,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
 
   /* ── spots ── */
   const takeSpot = (v, s) => { releaseSpot(v); if (s) { s.owner = v.id; v.spot = s; } };
-  function releaseSpot(v) { if (v.spot && v.spot.owner === v.id) v.spot.owner = null; v.spot = null; }
+  function releaseSpot(v) { if (v.spot && v.spot.owner === v.id) v.spot.owner = null; v.spot = null; placer.releasePoint(v); }
   /** Nana's own place now (a place of the spots file whose near-list has her spot, else the nearest place within 12 m). */
   function nanaPlace() {
     const at = nana.atSpot || body?.state?.asked || null;
@@ -180,7 +184,8 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   /** A spot Nana is going to or stands at is no visitor's: one there gets up for her. */
   function nanaNeeds(s) {
     const g = nana.walk ? nana.walk.goal : null; const p = g || nana.position;
-    return Math.hypot(s.x - p.x, s.z - p.z) < 0.75 || (s.ref && (nana.atSpot === s.ref || body?.state?.asked === s.ref));
+    const w = nana.walk;
+    return Math.hypot(s.x - p.x, s.z - p.z) < 0.75 || (s.ref && (nana.atSpot === s.ref || body?.state?.asked === s.ref || (w && w.spotName === s.ref)));
   }
   function freeSpots(P) { return P.spots.filter((s) => !s.owner && !nanaNeeds(s)); }
   /** The free spot nearest a point among the places given. */
@@ -273,6 +278,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     const t = now();
     if (danceOn) return;
     if (v.role === 'helper') {
+      if (!v.helpSlot) { if (nHelp >= CROWD.helperMax) { wanderPlan(v); return; } v.helpSlot = true; nHelp += 1; }
       const p = nana.position; const moved = !v.base || Math.hypot(p.x - v.base.x, p.z - v.base.z) > 1.6;
       if (nana.walk) { // she walks: the helper follows a little behind, at her side
         if (!v.nana.walk && Math.hypot(v.nana.position.x - p.x, v.nana.position.z - p.z) > 3) { const q = besideNana(1.2, -1.0); if (q) { v.base = { x: p.x, z: p.z }; releaseSpot(v); goTo(v, q); } }
@@ -283,6 +289,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
       return;
     }
     if (v.role === 'chat') {
+      if (!v.chatSlot) { if (nChat >= CROWD.chatMax) { wanderPlan(v); return; } v.chatSlot = true; nChat += 1; } // (only as many as fit near her: the rest listen from their own place)
       const P = nanaPlace();
       const p = nana.position;
       if (nana.walk) return; // (wait until she settles)
@@ -294,17 +301,124 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
       const q = besideNana(1.8, 1.2); if (q) { releaseSpot(v); goTo(v, q); } else v.retryAt = t + VIS.retrySec * 1000;
       return;
     }
-    // wander: a free spot of the yard (the pens, the swing, the pond…), at night round the campfire; another after a while
+    wanderPlan(v);
+  }
+  /* ── areas, strolling, the gate (docs/VISITORS.md "Areas"; the choice itself: ./visitor-places.js) ── */
+  const stayTime = (k = 1) => between(VIS.wanderSec) * 1000 * (1 + crowdN / 40) * k;
+  /** A place for v from the areas (a few visitors: near her; many: every area, evenly), taken for v; null when none is free. */
+  function chooseSpot(v) {
+    const pick = placer.pickSpot(v, { nanaPos: nana.position, night: isNight(), n: Math.max(1, list.length), from: v.nana.position, area: v.spot ? S.places[v.spot.place] : null, exclude: [v.spot, v.avoid && now() < v.avoid.until ? S.all.get(v.avoid.id) : null], skipArea: v.avoid && now() < v.avoid.until ? v.avoid.area : null });
+    if (!pick) return null;
+    takeSpot(v, pick.spot); return pick.spot;
+  }
+  /** No free place: a free point of the yard to stand on (never her goal, never inside another); taken for v. */
+  function chooseStroll(v) {
+    const w = nana.walk; const p = placer.pickStroll(v, { from: v.nana.position, minFrom: 6, nanaGoal: w ? w.goal : null, avoid: v.avoid && now() < v.avoid.until ? v.avoid.pt : null });
+    if (!p) return null;
+    releaseSpot(v); p.owner = v.id; v.stroll = p;
+    return { x: p.x, z: p.z, facing: p.facing };
+  }
+  /** Where v goes: a place, else a stroll point -> { target, spot } | null. */
+  function chooseTarget(v) {
+    const spot = chooseSpot(v); if (spot) return { target: spot, spot };
+    const q = chooseStroll(v); return q ? { target: q, spot: null } : null;
+  }
+  function wanderPlan(v) {
     if (v.spot && nanaNeeds(v.spot)) v.wanderAt = 0;
-    if (v.nana.walk || t < (v.wanderAt || 0)) return;
-    const night = isNight();
-    const pool = Object.values(S.places).filter((P) => (night ? P.night : P.wander));
-    let cands = pool.flatMap((P) => freeSpots(P));
-    if (!cands.length) cands = Object.values(S.places).filter((P) => P.wander).flatMap((P) => freeSpots(P));
-    if (!cands.length) { v.wanderAt = t + 5000; return; }
-    const s = night ? nearestFree(pool, v.nana.position) || cands[0] : cands[Math.floor(rand() * cands.length) % cands.length];
-    takeSpot(v, s); v.wanderAt = t + between(VIS.wanderSec) * 1000 * (night ? 3 : 1);
-    goTo(v, s).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
+    const t = now();
+    if (v.nana.walk || t < (v.wanderAt || 0) || budget <= 0) return;
+    budget -= 1;
+    const cur = v.spot;
+    const pick = chooseSpot(v);
+    if (pick) { v.wanderAt = t + stayTime(isNight() ? 3 : 1); goTo(v, pick).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } }); return; }
+    if (cur && !nanaNeeds(cur)) { v.wanderAt = t + stayTime(); return; } // (no other place is free: stays where it is)
+    const c = chooseTarget(v);
+    if (!c) { v.wanderAt = t + 5000; return; }
+    v.wanderAt = t + stayTime(c.spot ? 1 : 0.5);
+    goTo(v, c.target).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
+  }
+  /** She is walking to / sitting at a place (or stands on a point): whoever is there gets up and goes elsewhere, now, before she arrives. */
+  function evacuate(v) {
+    v.pinUntil = 0; v.evacAt = now();
+    const c = chooseTarget(v) || null;
+    if (!c) { releaseSpot(v); v.wanderAt = now() + 2000; v.nana.stopWalk(); return; }
+    v.wanderAt = now() + stayTime(c.spot ? 1 : 0.5); v.retryAt = 0;
+    goTo(v, c.target).then((ok) => { if (!ok) { releaseSpot(v); v.wanderAt = now() + VIS.retrySec * 1000; } });
+  }
+  /** A walker that has not got on for ~10 s (a crowd round its place): that place is out for it for a while, it goes elsewhere. */
+  function progressStep() {
+    const t = now();
+    for (const v of list) {
+      if (v.phase !== 'enter' && v.phase !== 'stay') continue;
+      const n = v.nana; const p = n.position; const pp = v.pp;
+      if (!pp || !n.walk || Math.hypot(p.x - pp.x, p.z - pp.z) > 0.35) { v.pp = { x: p.x, z: p.z, t }; continue; }
+      if (t - pp.t < 10000 || v.busy || (duo && duo.v === v)) continue;
+      v.avoid = { id: v.spot ? v.spot.id : null, area: v.spot ? v.spot.place : null, pt: v.stroll || null, until: t + 90000 }; v.pp = null; v.evacAt = 0;
+      evacuate(v);
+    }
+  }
+  function claimStep() {
+    const w = nana.walk; const gp = w ? w.goal : null; const t = now();
+    for (const v of list) {
+      if (v.phase !== 'stay' && v.phase !== 'enter') continue;
+      if (v.busy || v.carried || (duo && duo.v === v) || t - (v.evacAt || 0) < 3000) continue;
+      const onSpot = v.spot && nanaNeeds(v.spot);
+      const onGoal = gp && !v.spot && v.role === 'wander' && Math.hypot(v.nana.position.x - gp.x, v.nana.position.z - gp.z) < 0.9 && !v.nana.walk;
+      if (onSpot || onGoal) evacuate(v);
+    }
+  }
+  /* the gate: those outside wait in a loose queue; one is let in every CROWD.gateSec (two lanes through the gate, nobody while
+     someone leaves), straight on to a place of their own area */
+  const inGateMouth = (o) => Math.abs(o.nana.position.x - S.gate.inside.x) < 3 && o.nana.position.z > 40.2; // (on the way through: outside or in the gate)
+  function admit(v) {
+    queue.shift(); v.phase = 'enter'; v.queued = false; v.enteredGateAt = now();
+    const G = S.gate; const c = chooseTarget(v);
+    const tgt = c ? c.target : { x: G.inside.x + (rand() - 0.5) * 2, z: G.inside.z - 2.5, facing: G.inside.facing };
+    if (sound && now() - lastBell > 1500) { lastBell = now(); sound.bell?.(G.inside, v.soft ? 0.35 : 1); }
+    v.wanderAt = now() + 8000;
+    const walk = goTo(v, tgt, { speed: VIS.enterSpeed }); const tk = v.tok;
+    walk.then((ok) => {
+      if (v.phase !== 'enter') return;
+      v.phase = 'stay';
+      if (v.tok !== tk) { emit({ t: 'event', kind: 'visitor', action: 'arrived', id: v.id }); return; } // (a command took them on: they are in)
+      emit({ t: 'event', kind: 'visitor', action: 'arrived', id: v.id });
+      if (!ok) { releaseSpot(v); v.retryAt = 0; v.wanderAt = 0; } else v.wanderAt = now() + stayTime(c && c.spot ? 1 : 0.5);
+      if (danceOn) { danceOne(v, 600); return; } // (she dances: whoever comes in dances along)
+      if (!(c && c.spot && c.spot.seat)) v.nana.play('wave', { fade: 0.3 }).catch(() => {});
+    });
+  }
+  function gateStep() {
+    const t = now(); if (t < nextAdmitAt || !queue.length) return;
+    nextAdmitAt = t + 250;
+    let busy = 0;
+    for (const o of list) { if (o.phase === 'leave' && Math.hypot(o.nana.position.x - S.gate.inside.x, o.nana.position.z - S.gate.inside.z) < 7) return; if (o.phase === 'enter' && inGateMouth(o)) busy += 1; }
+    if (busy >= CROWD.gateBusy) return;
+    nextAdmitAt = t + CROWD.gateSec * 1000;
+    admit(queue[0]);
+  }
+  /** Each queued one to its slot (the first rows walk, the far ones are placed: they stand outside the walk grid). */
+  function queueStep() {
+    for (let i = 0; i < queue.length; i += 1) {
+      const v = queue[i]; const n = v.nana; const q = queueSlot(i);
+      if (Math.hypot(n.position.x - q.x, n.position.z - q.z) < 0.3) continue;
+      if (q.far || n.position.z > 45.2) { if (n.walk) n.stopWalk(); n.position.set(q.x, 0, q.z); n.heading = S.gate.inside.facing; continue; } // (beyond the grid: placed; far -> near: the step in)
+      if (!n.walk) { v.lastP = { x: n.position.x, z: n.position.z }; v.walkT = 0; v.stuckT = 0; n.walkTo({ x: q.x, z: q.z, facing: S.gate.inside.facing }, { speed: 1.0 }).catch(() => {}); }
+    }
+  }
+  /** Once per frame: the gate; four times a second: her claims, the queue, the counts. */
+  function crowdStep(dt) {
+    gateStep();
+    for (let i = list.length - 1; i >= 0; i -= 1) { const o = list[i]; if (o.phase === 'leave' && o.nana.position.z > 42.9) remove(o); }
+    crowdT += dt; if (crowdT < CROWD.decideEverySec) return;
+    crowdT = 0; budget = CROWD.decideBudget;
+    nChat = 0; nHelp = 0; crowdN = 0;
+    for (const v of list) {
+      if (v.phase === 'queue') continue;
+      crowdN += 1;
+      if (v.chatSlot && (v.role !== 'chat' || v.phase !== 'stay')) v.chatSlot = false; else if (v.chatSlot) nChat += 1;
+      if (v.helpSlot && (v.role !== 'helper' || v.phase !== 'stay')) v.helpSlot = false; else if (v.helpSlot) nHelp += 1;
+    }
+    claimStep(); progressStep(); queueStep();
   }
   /** The helper's side of her job (her act now): hold the basket, scatter grain, water the next bed, hold the bucket, fish… */
   const HELP = [
@@ -494,36 +608,26 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     if (v && v.phase !== 'leave') { v.name = a.name; v.platform = a.platform; v.soft = !!a.soft; return { ok: true }; }
     if (v) remove(v);
     if (list.length >= max) return { ok: false, why: 'full house' };
-    v = { id: a.id, name: a.name, platform: a.platform, look: a.look, soft: !!a.soft, role: 'wander', phase: 'enter', tok: 0, spot: null, target: null, at: null,
-      bubble: null, idleAt: 0, busy: false, acting: null, nearOn: false, inScene: false, enteredAt: now() };
+    v = { id: a.id, name: a.name, platform: a.platform, look: a.look, soft: !!a.soft, role: 'wander', phase: 'queue', tok: 0, spot: null, target: null, at: null,
+      bubble: null, idleAt: 0, busy: false, acting: null, nearOn: false, inScene: false, enteredAt: now(), queued: true };
     v.nana = makeBody(v);
     const G = S.gate;
-    // (a queue outside the gate: a free place in the line, never on top of the one before)
-    let sx = G.outside.x; let sz = G.outside.z;
-    for (let k = 0; k < 40; k += 1) {
-      const x = G.outside.x + ((k % 5) - 2) * 0.55; const z = G.outside.z + Math.floor(k / 5) * 0.6;
-      if (!list.some((o) => o.inScene && Math.hypot(o.nana.position.x - x, o.nana.position.z - z) < VIS.sepM + 0.05)) { sx = x; sz = z; break; }
-    }
-    v.nana.position.set(sx, ground(sx, sz), sz);
+    // (a loose queue outside the gate; let in one by one: admit())
+    const q = queueSlot(queue.length);
+    v.nana.position.set(q.x, q.far ? 0 : ground(q.x, q.z), q.z);
     v.nana.heading = G.inside.facing;
     stage.scene.add(v.nana.object3d); v.inScene = true;
-    list.push(v); byId.set(v.id, v); st.entered += 1;
-    if (sound) sound.bell?.(G.inside, v.soft ? 0.35 : 1);
-    goTo(v, { x: G.inside.x + (rand() - 0.5) * 1.2, z: G.inside.z, facing: G.inside.facing }, { speed: VIS.enterSpeed }).then((ok) => {
-      if (v.phase !== 'enter') return;
-      v.phase = 'stay';
-      emit({ t: 'event', kind: 'visitor', action: 'arrived', id: v.id });
-      if (!ok) v.retryAt = 0;
-      v.nana.play('wave', { fade: 0.3 }).catch(() => {});
-    });
+    list.push(v); byId.set(v.id, v); queue.push(v); st.entered += 1;
     return { ok: true };
   }
   function leave(v) {
     if (v.phase === 'leave') return;
+    if (v.phase === 'queue') { const i = queue.indexOf(v); if (i >= 0) queue.splice(i, 1); remove(v); return; } // (gave up outside the gate)
     if (duo && duo.v === v) endDuo();
     v.phase = 'leave'; v.busy = false; releaseSpot(v); v.role = null;
     const G = S.gate;
-    const go = () => goTo(v, { x: G.inside.x, z: G.inside.z }).then(() => (v.phase === 'leave' ? v.nana.walkTo({ x: G.outside.x, z: G.outside.z + 0.6 }, { speed: VIS.walkSpeed }) : null)).then(() => { if (v.phase === 'leave') remove(v); });
+    // (straight out through the gate on one of its lanes, gone as it steps outside (crowdStep): no common point to jam on, no turning back into those coming in)
+    const go = () => { releaseSpot(v); return goTo(v, { x: G.inside.x + (rand() - 0.5) * 1.4, z: G.outside.z - 0.5 }).then(() => { if (v.phase === 'leave') remove(v); }); };
     const k = poseOf(v.nana.motion);
     if (k === 'stand' && !v.nana.walk) v.nana.play('wave', { fade: 0.3 }).then(go, go); else { v.nana.layer('wave', { once: true }).catch(() => {}); go(); }
     // (stuck on the way out: gone after a while anyway)
@@ -531,6 +635,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   }
   function remove(v) {
     if (v.phase === 'gone') return;
+    { const i = queue.indexOf(v); if (i >= 0) queue.splice(i, 1); }
     if (duo && duo.v === v) endDuo();
     releaseSpot(v); v.phase = 'gone'; v.tok += 1; dropBody(v);
     const i = list.indexOf(v); if (i >= 0) list.splice(i, 1);
@@ -543,6 +648,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     v.nana.talk(true); setTimeoutish(Math.min(3, 1 + text.length * 0.05), () => v.nana.talk(false));
   }
   function gotoSpot(v, name) {
+    if (v.phase === 'queue') return { ok: false, why: 'at the gate' };
     if (name === 'near_nana') { releaseSpot(v); const q = besideNana(1.6, 1.0); if (!q) return { ok: false, why: 'no room' }; v.role = v.role || 'chat'; goTo(v, q); v.pinUntil = now() + 60000; return { ok: true }; }
     if (name === 'gate') { releaseSpot(v); const q = gatePoint(v); if (!q) return { ok: false, why: 'no room' }; goTo(v, q); v.pinUntil = now() + 60000; return { ok: true }; }
     const s = S.all.get(name) || S.all.get(String(name).replace(/^v:/, ''));
@@ -658,6 +764,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     if (nanaBubble && t > nanaBubble.until) nanaBubble = null;
     duoStep(dt);
     turnStep(dt);
+    crowdStep(dt); // (who goes where: ./visitor-places.js)
     if (!list.length) return;
     crowd.gather(); crowd.step(dt); // (each body's motion and its height: ./visitors-crowd.js)
     crowd.separate(seated, inHand, free, st);

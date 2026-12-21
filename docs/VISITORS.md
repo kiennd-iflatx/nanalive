@@ -115,7 +115,7 @@ These shots are new and must be proven beautiful before they go live:
 | 300 | 13 | 13727 | 43 % |
 
 - The limit is one CPU thread (about 45 draw calls a visitor, plus their walking), not the GPU: more than ~100 needs merged / instanced bodies and a lower update rate far away.
-- The gate jams: 100 at once, about 20 at a place after 90 s; 300 at once, 288 still at the gate after a minute. Only 38 places exist.
+- (Before the areas work) the gate jammed: 100 at once, about 20 at a place after 90 s; 300 at once, 288 still at the gate after a minute. Only 38 places existed. See "Areas" below.
 - TEST: `visitors.max` 100 (config.dev.json). The live config stays 10 (and off).
 
 ### The crowd in one draw (21/12)
@@ -134,3 +134,25 @@ Measured in a lab (1080p, rain, the live beside it, everyone put in a block in t
 | 300 | 8 → 33–38 | 13761 → 701 | 11.6 → 3.3–4.2 | 62 → 60–64 |
 
 (After: two runs. The page's calls go up and down by ~150 by themselves with the rain, the decor and Nana's place; the visitors' own share is 2.)
+
+## Areas: where a crowd stands (owner 21/12: "the home is wide with many areas: the playground, the pens, the tree house... spread them out when there are many")
+- **Places:** 236 in 29 areas (`stage/data/visitor-spots.json`, generated from the real layout by `scripts/gen-visitor-spots.mjs`, base = the hand-placed
+  places in `scripts/visitor-spots-base.json`): porch 10, porchlawn 7, table 4, garden 8 (+ garden_out 6), front yard 12, backyard 10, east lawn 13, shed 3,
+  orchard 13, meadow 10, windmill 5, coop 8, pigs 7, hutch 4, well 5, beehive 4, vegetable rows 5, wheat + scarecrow 10, maize 3, sunflowers 3, stream banks 16,
+  bridge ends 2, jetty 6, pond bank 13, playground (swing, seesaw, carousel, bench) 20, tree house 8, gate front yard 13, campfire 8 (night).
+  Spots outside a fence look in; groups (`grp`, 2-4 people) face each other; benches are seats; the rocker and the table's chairs are Nana's own and are the last choice.
+  Kept free (`keepClear`): path middles, the bridge, the gate, the door, the fire; `pens` = fenced interiors. The old `yard_*` ids moved to the area they belong to, off her spots.
+- **Spread by number** (`app/src/visitor-places.js`): an area opens while the capacity of the areas nearer Nana is below `n * 1.4`; of the open ones the least full gets the
+  next visitor (a group already begun first). 10 visitors: porch, table, front yard; 100: 18+ areas, 70 % full each. Chat/helpers near her: at most 6 / 3 (`CROWD.chatMax/helperMax`),
+  the others listen from their own place and take their turn.
+- **More than places:** the rest stroll between areas (`stroll points`: a 1.7 m grid over the reachable yard, clear of paths, pens, gate, bridge, her spots and every place; the least crowded of 8 random).
+- **The gate:** visitors wait in a loose queue (3 lanes straight in front of the gate for the first 9, the rest stand beyond the walk grid), one is let in every 0.3 s while fewer than 20 are on the way through; nobody
+  is let in while someone is leaving near the gate; each goes straight to a place of its own area; leavers walk straight out on a lane and are gone as they step outside. A visitor who has not got on for 10 s drops that place for 90 s.
+- **Nana wins:** every 0.25 s whoever holds a place she walks to / stands at (or stands on her goal) gets up and goes to another (`claimStep`); nobody is offered such a place.
+- **Measured (simulated time, real layout; `app/test/visitors-crowd-*.test.js`, picture: `node scripts/visitors-plan.mjs`):**
+  | N at once | all through the gate | with a place / strolling | stuck > 20 s | inside anybody / solid |
+  |---|---|---|---|---|
+  | 10 | 4 s | 10 / 0 | 0 | 0 / 0 |
+  | 100 | 81 s (limit 125) | 100 / 0 at 3 min (21 still walking in) | 0 (max 11 s) | 0 / 0 |
+  | 300 | 319 s (limit 345) | 228 / 71 at 6 min 40 s | 0 (max 11 s) | 0 / 0 |
+- The 300 test takes ~50 s wall (the other O(n^2) parts: movers and separation).
