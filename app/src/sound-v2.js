@@ -586,6 +586,9 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
 }
 
 /** ?sound=0 turns the sound off (anything else: on). */
+/** Never played on the page (owner 21/12: "khó nghe lắm, nên bỏ ra đi"): the sounds made from noise at the stove and the broom.
+ *  The footsteps stay. To bring one back, use a real recording (CC0), not noise. */
+export const OFF_SOUNDS = new Set(['fire', 'crackle', 'boil', 'bubble', 'sweep']);
 export const soundWanted = (search) => new URLSearchParams(search || '').get('sound') !== '0';
 
 /** The page's glue: an AudioContext of its own (started at once on the stream, else at the first touch). */
@@ -607,8 +610,8 @@ export function startSound({ stage, camera, beat = null, search = (typeof locati
       try {
         const plan = planner.step(sense(stage, camera, { beat: beat?.() }), ctx.currentTime + AHEAD, dt);
         // the game's own sound (audio/sound.js) has the place's ambience and the animals: only what it lacks stays here
-        for (const k of GAME_HAS_BEDS) delete plan.beds[k];
-        plan.events = plan.events.filter((e) => !GAME_HAS_EVENTS.has(e.kind));
+        for (const k of [...GAME_HAS_BEDS, ...OFF_SOUNDS]) delete plan.beds[k];
+        plan.events = plan.events.filter((e) => !GAME_HAS_EVENTS.has(e.kind) && !OFF_SOUNDS.has(e.kind));
         voices.apply(plan, ctx.currentTime + AHEAD);
       } catch (e) { console.warn('[sound]', e.message); }
     },

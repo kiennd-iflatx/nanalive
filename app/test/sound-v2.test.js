@@ -319,3 +319,11 @@ test('the birds sing from the trees: none indoors or by the house (porch too), f
   assert.ok(db(under) - db(far) > 10, `far from the trees ${db(far).toFixed(1)} dB, under one ${db(under).toFixed(1)} dB`);
   console.log(`# birds (songs in 5 min, energy dB re one full song/s): indoors ${indoors.n}, porch ${porch.n}, far ${far.n} ${db(far).toFixed(1)} dB, under a tree ${under.n} ${db(under).toFixed(1)} dB`);
 });
+
+test('the stove and broom noises are off on the page (owner 21/12), the steps stay', async () => {
+  const { OFF_SOUNDS } = await import('../src/sound-v2.js');
+  for (const k of ['fire', 'crackle', 'boil', 'bubble', 'sweep']) assert.ok(OFF_SOUNDS.has(k), k);
+  assert.ok(!OFF_SOUNDS.has('step'));
+  const src = (await import('node:fs')).readFileSync(new URL('../src/sound-v2.js', import.meta.url), 'utf8');
+  assert.match(src, /\.\.\.GAME_HAS_BEDS, \.\.\.OFF_SOUNDS/); assert.match(src, /!OFF_SOUNDS\.has\(e\.kind\)/);
+});
