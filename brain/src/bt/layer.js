@@ -433,12 +433,12 @@ export class BtLayer {
   // (brain-lines) the same words again within 2 real hours: never (her own lines: silence; an answer: a nod to the
   // camera in its place); again: true lets a fixed line through (the crisis line, the privacy note).
   // (interact) pri: the order of the replies waiting: 3 a question (and what she knows), 2 a request, 1 chatter / light
-  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null, subLang = null, langWho = null } = {}) {
+  say(text, { reply = false, kind = null, again = false, pri = 1, who = null, en: enText = null, lang = null, sub: subText = null, subLang = null, langWho = null, asIs = false } = {}) {
     kind = kind || (reply ? 'reply' : 'own');
     if (!text) return false;
     const plainText = text;
     // (brain intent) a route run for an action: its answer lines are held, the intent flow decides which words go out
-    if (this._cap && kind === 'reply') { this._cap.lines.push({ text, opts: { kind, again, pri, who, en: enText, lang, sub: subText, subLang, langWho: langWho || this.replyTo } }); return true; }
+    if (this._cap && kind === 'reply') { this._cap.lines.push({ text, opts: { kind, again, pri, who, en: enText, lang, sub: subText, subLang, langWho: langWho || this.replyTo, asIs } }); return true; }
     text = this.live ? this.live.decorate(text) : text; // (live: the animals' names)
     if (!this.b.safety.sayIsSafe(text)) return false;
     const now = this.now();
@@ -446,8 +446,8 @@ export class BtLayer {
     // (i18n: the big line; the names decorate() put in are not in the data: the plain words are looked up too)
     const eng = this.cfg.i18n?.enabled === false ? null : ((enText && !looksVi(enText, this.namesNow()) ? enText : null) || enOf(plainText) || enOf(text));
     // (owner 20/12) an answer to a viewer shows ONLY in the viewer's language: reply + lang, no English line
-    if (line.reply) { let r = this.replyIn(line.text, lang || this.viewerLang(who || langWho || this.replyTo) || guessLangOf(text), eng);
-      if (r.lang !== 'vi' && looksVi(r.text, this.namesNow())) { // (no words of theirs at all: a short English line, never Vietnamese to them)
+    if (line.reply) { let r = asIs ? { text: line.text, lang } : this.replyIn(line.text, lang || this.viewerLang(who || langWho || this.replyTo) || guessLangOf(text), eng);
+      if (!asIs && r.lang !== 'vi' && looksVi(r.text, this.namesNow())) { // (no words of theirs at all: a short English line, never Vietnamese to them)
         this.b.i18n?.note('reply', r.text);
         const e = enOf(this.pickLine('canned', { vars: { who: [who, langWho, this.replyTo].find((x) => typeof x === 'string' && x) || 'bạn' }, kind: 'reply' })); if (e) r = { text: e, lang: 'en' };
       }

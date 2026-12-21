@@ -42,7 +42,7 @@ test('parser: a small typo only when ONE country is that close; junk and unknown
 });
 
 test('parser: ambiguous words ask back (korea, congo, guinea, "my", virgin islands)', () => {
-  assert.equal(code('korea'), 'ask:KR,KP'); assert.equal(code('Korea'), 'ask:KR,KP');
+  assert.equal(code('korea'), 'KR'); assert.equal(code('Korea'), 'KR'); assert.equal(code('north korea'), 'KP');
   assert.equal(code('congo'), 'ask:CD,CG');
   assert.match(code('guinea'), /^ask:GN,GW,GQ/);
   assert.equal(code('my'), 'ask:US,MY'); assert.equal(code('mỹ'), 'US');
@@ -71,19 +71,21 @@ test('visitors OFF: "!flag vn" is stored and answered (a warm line with the coun
   assert.equal(F.get('youtube:uid-Bin'), 'JP');
   const s = said();
   assert.equal(s.length, 1, JSON.stringify(s));
-  assert.match(s[0].text, /Nhật Bản/); assert.match(s[0].text, /🇯🇵/);
+  assert.match(s[0].text, /ようこそ、Bin/); assert.match(s[0].text, /🇯🇵/); assert.equal(s[0].lang, 'ja'); // (the flag's own language)
   assert.equal(sim.cmds().filter((c) => c.op === 'visitor').length, 0);
   assert.equal(sim.brain.bt.live.flags.health().set, 1);
 });
 
-test('an English viewer gets the English line; the country name is in the line language', async () => {
+test('the welcome is in the flag\'s language whatever the viewer wrote in; a country without its own line: English', async () => {
   const { sim, yt, said, L } = mk();
   await sim.start(); await sim.advance(5000);
   L.setViewerLang('Ann', 'en');
   yt('Ann', '!flag br');
   await sim.advance(8000);
   const s = said()[0];
-  assert.ok(s, 'a line'); assert.match(s.text, /Brazil/); assert.match(s.text, /🇧🇷/); assert.equal(s.lang, 'en');
+  assert.ok(s, 'a line'); assert.match(s.text, /Que bom te ver, Ann/); assert.match(s.text, /🇧🇷/); assert.equal(s.lang, 'pt');
+  yt('Zed', '!flag fiji'); await sim.advance(12000);
+  assert.match(said()[1].text, /Fiji/); assert.equal(said()[1].lang, 'en');
 });
 
 test('the welcome bank: ≥ 8 variations, en + vi, every one with the country and no politics', () => {
@@ -97,7 +99,7 @@ test('!flag alone / unknown country: one short how-to line, once in a while per 
   const { sim, F, yt, said } = mk();
   await sim.start(); await sim.advance(5000);
   yt('Bin', '!flag'); await sim.advance(8000);
-  assert.equal(said().length, 1); assert.match(said()[0].text, /!flag/);
+  assert.equal(said().length, 1); assert.match(said()[0].text, /🌍/);
   yt('Bin', '!flag atlantis'); await sim.advance(8000);
   yt('Bin', '!flag'); await sim.advance(8000);
   assert.equal(said().length, 1, 'the second hint within 10 min is silent');
@@ -109,12 +111,21 @@ test('!flag alone / unknown country: one short how-to line, once in a while per 
   assert.equal(said().length, 3, 'a hint again after a while');
 });
 
+test('!flag alone: she asks where they are from; the plain answer sets the flag; other forms of the command', async () => {
+  const { sim, F, yt, said } = mk();
+  await sim.start(); await sim.advance(5000);
+  yt('Bin', '!flag'); await sim.advance(8000); assert.match(said()[0].text, /🌍/);
+  yt('Mai', 'japan'); await sim.advance(3000); assert.equal(F.get('youtube:uid-Mai'), null, 'nobody asked Mai');
+  yt('Bin', 'japan!'); await sim.advance(8000); assert.equal(F.get('youtube:uid-Bin'), 'JP');
+  for (const [i, t] of ['!Flag: Japan', '/flag jp', '！flag jp', '!flagjapan', '!flags jp'].entries()) { yt(`V${i}`, t); await sim.advance(3000); assert.equal(F.get(`youtube:uid-V${i}`), 'JP', t); }
+});
+
 test('ambiguous: she asks which one, with the commands; nothing is stored', async () => {
   const { sim, F, yt, said } = mk();
   await sim.start(); await sim.advance(5000);
-  yt('Bin', '!flag korea'); await sim.advance(8000);
+  yt('Bin', '!flag congo'); await sim.advance(8000);
   assert.equal(F.size(), 0);
-  assert.match(said()[0].text, /!flag kr/); assert.match(said()[0].text, /!flag kp/);
+  assert.match(said()[0].text, /!flag cd/); assert.match(said()[0].text, /!flag cg/);
   yt('Bin', '!flag kr'); await sim.advance(8000);
   assert.equal(F.get('youtube:uid-Bin'), 'KR');
 });
@@ -207,7 +218,7 @@ test('intent: "flag" is in the ONE registry; the validator resolves the country 
   assert.equal(v.actions[0].args.code, 'BR');
   v = validateReply({ actions: [{ intent: 'flag', args: 'country=nhật' }], say: 'x' }, view());
   assert.equal(v.actions[0].args.code, 'JP');
-  for (const c of ['korea', 'the moon', 'my friend', '']) { v = validateReply({ actions: [{ intent: 'flag', args: c ? `country=${c}` : '' }], say: 'x' }, view()); assert.equal(v.actions.length, 0, c); }
+  for (const c of ['congo', 'the moon', 'my friend', '']) { v = validateReply({ actions: [{ intent: 'flag', args: c ? `country=${c}` : '' }], say: 'x' }, view()); assert.equal(v.actions.length, 0, c); }
 });
 
 test('intent flow: "I\'m from Brazil" sets the flag with the canned welcome (one model call, as for any line); "I love Japan" (chat only) sets nothing', async () => {
@@ -227,7 +238,7 @@ test('intent flow: "I\'m from Brazil" sets the flag with the canned welcome (one
   assert.equal(F.get('dev:ann'), 'BR');
   assert.equal(sim.brain.mind.calls, 1);
   const s = sim.cmds().filter((c) => c.op === 'say' && c.reply).map((c) => c.text);
-  assert.ok(s.some((t) => /Brazil/.test(t) && /🇧🇷/.test(t)), s.join(' | '));
+  assert.ok(s.some((t) => /Que bom/.test(t) && /🇧🇷/.test(t)), s.join(' | '));
   sim.chat('Bob', 'I love Japan'); await new Promise((r) => setImmediate(r)); await sim.advance(15000);
   assert.equal(F.get('dev:bob'), null); assert.equal(sim.brain.mind.calls, 2);
 });

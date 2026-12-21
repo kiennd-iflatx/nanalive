@@ -22,7 +22,8 @@ export function viewerKey(ev, selfNames = VISITOR_DEFAULTS.selfNames) {
   return id ? `${ev.src || 'dev'}:${id}` : null;
 }
 
-const CMD = /^\s*!flag(?:\s+([\s\S]*))?$/i;
+const CMD = /^\s*[!！/]\s*flags?(?![a-z]*\?)[\s:=,.-]*([\s\S]*)$/iu; // ("!flag jp", "!Flag: Japan", "/flag jp", "！flag jp", "!flagjapan")
+const ANSWER_MS = 3 * 60e3; // (she asked "where are you from?": their next lines this long may be the answer)
 const FLAG_DEFAULTS = { changeGapSec: 20, usageGapMin: 10, keep: 2000, welcomeGapMin: 10 };
 
 export class Flags {
@@ -35,6 +36,7 @@ export class Flags {
     this.file = path.join(this.L.b.memory.dir, 'flags.json');
     const j = readJson(this.file, { v: 1, flags: {} });
     this.map = new Map(Object.entries(j.flags || {}).filter(([k, x]) => k && x && /^[A-Z]{2}$/.test(x.c)));
+    this.asked = new Map(); // key -> at: she asked this viewer where they are from
     this.usageAt = new Map(); this.askAt = new Map(); this.welcomeAt = new Map(); // key -> at (in memory only: a hint at most once in a while)
     this.stats = { set: 0, off: 0, usage: 0, ask: 0, said: 0, intent: 0 };
   }
@@ -53,17 +55,27 @@ export class Flags {
   /** a chat line (layer.onChat, before the visitors): true = taken here ("!flag …" answered) */
   onChat(rec, now) {
     if (!this.on()) return false;
-    const m = CMD.exec(String(rec.ev.text || '').trim());
-    if (!m) return false;
+    const text = String(rec.ev.text || '').trim();
+    const m = CMD.exec(text);
     const key = viewerKey(rec.ev, this.live.visitors?.S?.selfNames);
     if (!key) return false;
+    if (!m) { // (the answer to her question: a plain country is taken at once, anything else goes on to the model, which has her question in the thread)
+      const at = this.asked.get(key);
+      if (at == null || now - at > ANSWER_MS) return false;
+      const a = resolveCountry(text);
+      if (a.kind !== 'ok') return false;
+      this.asked.delete(key); this.comeIn(rec, now);
+      this.set(rec, key, a.code, now, {}); return true;
+    }
     const old = now - (rec.at ?? now) > 30e3; // (a line recovered after a restart: applied, never answered)
     const arg = (m[1] || '').trim();
     const L = this.L;
     const lang = L.viewerLang?.(rec.ev.from) || (L.audience?.current?.(now) === 'en' ? 'en' : 'vi');
     const quiet = old;
-    if (!arg) { this.usage(rec, key, now, lang, quiet); return true; }
+    if (!arg) { this.comeIn(rec, now); this.usage(rec, key, now, lang, quiet); return true; }
     const r = resolveCountry(arg);
+    if (r.kind === 'none' && !quiet && L.intent?.on?.()) return false; // (a typo, a city, another language, a joke: the model reads it, intent flag)
+    if (r.kind !== 'off') this.comeIn(rec, now);
     if (r.kind === 'ok') this.set(rec, key, r.code, now, { lang, quiet });
     else if (r.kind === 'off') this.off(rec, key, now, { lang, quiet });
     else if (r.kind === 'ask') this.ask(rec, key, r.codes, now, lang, quiet);
@@ -89,11 +101,23 @@ export class Flags {
     this.stats.set += 1;
     this.live.visitors?.setFlag?.(key, code);
     const lastW = this.welcomeAt.get(key);
-    if (!quiet && this.canSpeak(now) && (lastW == null || now - lastW >= this.S.welcomeGapMin * 60e3) && this.sayLine(cur ? 'change' : 'set', rec, code, lang)) { this.welcomeAt.set(key, now); this.trim(this.welcomeAt); }
+    if (!quiet && this.canSpeak(now) && (lastW == null || now - lastW >= this.S.welcomeGapMin * 60e3) && this.hello(rec, code)) { this.welcomeAt.set(key, now); this.trim(this.welcomeAt); }
     this.save();
     L.journal(now, { kind: 'flag_set', who: rec.ev.from, country: code });
     if (!quiet) L.nodAck(now);
     return true;
+  }
+
+  /** whoever chats comes in (the visitors' own rules: full, off, asleep) */
+  comeIn(rec, now) { if (!rec.visited && this.live.visitorsOn?.()) { rec.visited = true; this.live.visitors.onChat(rec, now); } }
+
+  /** the welcome in the flag's own language (bt-flags.json hello / langOf); a country not listed: English */
+  hello(rec, code) {
+    const lang = this.D.langOf?.[code] || 'en'; const who = rec.ev.from || '';
+    if (lang === 'vi' || lang === 'en' || !this.D.hello?.[lang]) return this.sayLine('set', rec, code, lang === 'vi' ? 'vi' : 'en');
+    const ok = this.L.say(fillLine(this.D.hello[lang], { who, flag: flagEmoji(code) }), { kind: 'reply', pri: 1, lang: lang.slice(0, 2), langWho: who || null, who: who || null, again: true, asIs: true }); // (asIs: written in that language already)
+    if (ok) this.stats.said += 1;
+    return ok;
   }
 
   off(rec, key, now, { lang = 'vi', quiet = false } = {}) {
@@ -112,7 +136,7 @@ export class Flags {
     if (last != null && now - last < this.S.usageGapMin * 60e3) return;
     this.usageAt.set(key, now); this.trim(this.usageAt);
     this.stats.usage += 1;
-    if (!quiet && this.canSpeak(now)) this.sayLine('usage', rec, null, lang);
+    if (!quiet && this.canSpeak(now) && this.sayLine('usage', rec, null, lang)) { this.asked.set(key, now); this.trim(this.asked); }
   }
 
   ask(rec, key, codes, now, lang, quiet) {

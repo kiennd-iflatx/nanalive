@@ -1,39 +1,298 @@
 {
-  "_doc": "Nana's pre-written lines for the viewers' country flag (code: src/bt/live/flags.js; the countries: countries.json). Each {vi, en}, no model call. {who} = the viewer's name, {country} = the country's name in the line's language, {flag} = its flag emoji, {options} = the choices of an ask-back ('South Korea 🇰🇷 !flag kr · North Korea 🇰🇵 !flag kp'). set = the first time a country is set (a warm welcome, never a comment on a country's politics or borders); change = a changed flag; off = removed; usage = !flag alone or an unknown country; ask = a word that can be several countries. Numbers: config.json live.flags is the on/off; limits below.",
-  "limits": { "changeGapSec": 20, "usageGapMin": 10, "keep": 2000, "welcomeGapMin": 10 },
-  "lines": {
-    "set": [
-      { "vi": "Một người bạn đến từ {country}! {flag} Chào {who} nha~", "en": "A friend from {country}! {flag} Welcome, {who}~" },
-      { "vi": "Wow, {who} ở {country} hả? {flag} Xa mà vẫn ghé nhà Nana, vui ghê!", "en": "Oh, {who} is from {country}! {flag} So nice that you came all this way~" },
-      { "vi": "{flag} {country} nè! Chào {who}, nhà Nana có thêm một người bạn rồi~", "en": "{flag} {country}! Hi {who}, the farm just got a new friend~" },
-      { "vi": "Cờ {country} đẹp quá {who} ơi! {flag}", "en": "What a lovely flag, {who}! {flag} {country}!" },
-      { "vi": "Ui {who} đến từ {country} luôn! {flag} Nana vẫy tay chào nè~", "en": "{who}, all the way from {country}! {flag} Waving hello~" },
-      { "vi": "Chào bạn từ {country} nha {who}! {flag} Ngồi chơi uống trà với Nana đi~", "en": "Hello to {country}, {who}! {flag} Come sit and have some tea with me~" },
-      { "vi": "{who} mang cờ {country} vào nhà Nana rồi! {flag} Hoan nghênh hoan nghênh~", "en": "{who} brought the {country} flag to the farm! {flag} Welcome, welcome~" },
-      { "vi": "Nana mới biết {who} ở {country} đó! {flag} Mong bạn thấy ấm áp ở đây nha~", "en": "Now I know {who} is from {country}! {flag} I hope you feel cozy here~" },
-      { "vi": "{flag} {who} từ {country} ghé thăm! Nana vui lắm~", "en": "{flag} {who} from {country} dropped by! That makes me so happy~" },
-      { "vi": "Chào {country}! {flag} Cảm ơn {who} đã ghé nhà Nana nha~", "en": "Hello, {country}! {flag} Thank you for visiting, {who}~" }
-    ],
-    "change": [
-      { "vi": "Đổi cờ rồi nè {who}! {flag}", "en": "New flag, {who}! {flag}" },
-      { "vi": "{flag} {country}! Nana ghi nhớ rồi nha {who}~", "en": "{flag} {country}! Noted, {who}~" },
-      { "vi": "Cờ mới đẹp ghê {who}! {flag}", "en": "Nice new flag, {who}! {flag}" }
-    ],
-    "off": [
-      { "vi": "Nana cất cờ đi rồi nha {who}~", "en": "Flag put away, {who}~" },
-      { "vi": "Ok {who}, hết cờ rồi nè~", "en": "Okay {who}, no flag now~" },
-      { "vi": "Xong, Nana bỏ cờ của {who} rồi nha!", "en": "Done, {who}'s flag is gone!" }
-    ],
-    "usage": [
-      { "vi": "Muốn gắn cờ quốc gia? Gõ !flag vn hoặc !flag japan nha {who}~ (!flag off để bỏ)", "en": "Want a country flag, {who}? Type !flag vn or !flag japan~ (!flag off removes it)" },
-      { "vi": "Nana chưa biết nước đó {who} ơi! Thử !flag vn, !flag jp hoặc tên nước bằng tiếng Anh nha~", "en": "I don't know that one yet, {who}! Try !flag vn, !flag jp or the country's name in English~" },
-      { "vi": "Cờ của {who} nè: gõ !flag rồi mã nước hoặc tên nước, ví dụ !flag br~", "en": "For your flag, {who}: !flag and a country code or name, like !flag br~" },
-      { "vi": "Gõ !flag + tên nước (vn, japan, hàn quốc…) để có cờ bên cạnh tên nha {who}~", "en": "Type !flag + a country (vn, japan, brazil…) to get a flag by your name, {who}~" }
-    ],
-    "ask": [
-      { "vi": "{who} ơi, nước nào vậy nè? {options}", "en": "Which one, {who}? {options}" },
-      { "vi": "Có mấy nước tên gần giống, {who} chọn giúp Nana nha: {options}", "en": "A few countries share that name, {who}, pick one for me: {options}" },
-      { "vi": "Chọn giúp Nana nhé {who}: {options}", "en": "Help me pick, {who}: {options}" }
-    ]
-  }
+ "_doc": "Nana's pre-written lines for the viewers' country flag (code: src/bt/live/flags.js; the countries: countries.json). Each {vi, en}, no model call. {who} = the viewer's name, {country} = the country's name in the line's language, {flag} = its flag emoji, {options} = the choices of an ask-back ('South Korea 🇰🇷 !flag kr · North Korea 🇰🇵 !flag kp'). set = the first time a country is set (a warm welcome, never a comment on a country's politics or borders); change = a changed flag; off = removed; usage = !flag alone or an unknown country; ask = a word that can be several countries. Numbers: config.json live.flags is the on/off; limits below.",
+ "limits": {
+  "changeGapSec": 20,
+  "usageGapMin": 2,
+  "keep": 2000,
+  "welcomeGapMin": 10
+ },
+ "lines": {
+  "set": [
+   {
+    "vi": "Một người bạn đến từ {country}! {flag} Chào {who} nha~",
+    "en": "A friend from {country}! {flag} Welcome, {who}~"
+   },
+   {
+    "vi": "Wow, {who} ở {country} hả? {flag} Xa mà vẫn ghé nhà Nana, vui ghê!",
+    "en": "Oh, {who} is from {country}! {flag} So nice that you came all this way~"
+   },
+   {
+    "vi": "{flag} {country} nè! Chào {who}, nhà Nana có thêm một người bạn rồi~",
+    "en": "{flag} {country}! Hi {who}, the farm just got a new friend~"
+   },
+   {
+    "vi": "Cờ {country} đẹp quá {who} ơi! {flag}",
+    "en": "What a lovely flag, {who}! {flag} {country}!"
+   },
+   {
+    "vi": "Ui {who} đến từ {country} luôn! {flag} Nana vẫy tay chào nè~",
+    "en": "{who}, all the way from {country}! {flag} Waving hello~"
+   },
+   {
+    "vi": "Chào bạn từ {country} nha {who}! {flag} Ngồi chơi uống trà với Nana đi~",
+    "en": "Hello to {country}, {who}! {flag} Come sit and have some tea with me~"
+   },
+   {
+    "vi": "{who} mang cờ {country} vào nhà Nana rồi! {flag} Hoan nghênh hoan nghênh~",
+    "en": "{who} brought the {country} flag to the farm! {flag} Welcome, welcome~"
+   },
+   {
+    "vi": "Nana mới biết {who} ở {country} đó! {flag} Mong bạn thấy ấm áp ở đây nha~",
+    "en": "Now I know {who} is from {country}! {flag} I hope you feel cozy here~"
+   },
+   {
+    "vi": "{flag} {who} từ {country} ghé thăm! Nana vui lắm~",
+    "en": "{flag} {who} from {country} dropped by! That makes me so happy~"
+   },
+   {
+    "vi": "Chào {country}! {flag} Cảm ơn {who} đã ghé nhà Nana nha~",
+    "en": "Hello, {country}! {flag} Thank you for visiting, {who}~"
+   }
+  ],
+  "change": [
+   {
+    "vi": "Đổi cờ rồi nè {who}! {flag}",
+    "en": "New flag, {who}! {flag}"
+   },
+   {
+    "vi": "{flag} {country}! Nana ghi nhớ rồi nha {who}~",
+    "en": "{flag} {country}! Noted, {who}~"
+   },
+   {
+    "vi": "Cờ mới đẹp ghê {who}! {flag}",
+    "en": "Nice new flag, {who}! {flag}"
+   }
+  ],
+  "off": [
+   {
+    "vi": "Nana cất cờ đi rồi nha {who}~",
+    "en": "Flag put away, {who}~"
+   },
+   {
+    "vi": "Ok {who}, hết cờ rồi nè~",
+    "en": "Okay {who}, no flag now~"
+   },
+   {
+    "vi": "Xong, Nana bỏ cờ của {who} rồi nha!",
+    "en": "Done, {who}'s flag is gone!"
+   }
+  ],
+  "usage": [
+   {
+    "vi": "{who} ơi, bạn đến từ nước nào vậy? 🌍",
+    "en": "Where are you from, {who}? 🌍"
+   },
+   {
+    "vi": "Nana tò mò quá, {who} ở nước nào nè? 🌍",
+    "en": "I'm curious, {who}, which country are you in? 🌍"
+   },
+   {
+    "vi": "{who} ở đâu ghé qua nhà Nana vậy? Nói Nana nghe để gắn cờ nha 🌍",
+    "en": "Tell me your country, {who}, and I'll put your flag up! 🌍"
+   },
+   {
+    "vi": "Cờ nước nào cho {who} đây ta? 🌍",
+    "en": "Which flag shall I put up for you, {who}? 🌍"
+   }
+  ],
+  "ask": [
+   {
+    "vi": "{who} ơi, nước nào vậy nè? {options}",
+    "en": "Which one, {who}? {options}"
+   },
+   {
+    "vi": "Có mấy nước tên gần giống, {who} chọn giúp Nana nha: {options}",
+    "en": "A few countries share that name, {who}, pick one for me: {options}"
+   },
+   {
+    "vi": "Chọn giúp Nana nhé {who}: {options}",
+    "en": "Help me pick, {who}: {options}"
+   }
+  ]
+ },
+ "hello": {
+  "ja": "ようこそ、{who}さん！{flag} 来てくれてうれしいな〜",
+  "ko": "어서 와요, {who}님! {flag} 와줘서 정말 기뻐요~",
+  "zh": "欢迎你，{who}！{flag} 见到你真开心~",
+  "zh-Hant": "歡迎你，{who}！{flag} 見到你真開心~",
+  "th": "ยินดีต้อนรับนะ {who}! {flag} ดีใจที่มานะคะ~",
+  "id": "Selamat datang, {who}! {flag} Senang kamu mampir~",
+  "ms": "Selamat datang, {who}! {flag} Gembira awak singgah~",
+  "tl": "Maligayang pagdating, {who}! {flag} Ang saya ko na nandito ka~",
+  "es": "¡Qué alegría verte, {who}! {flag} Estás en tu casa~",
+  "pt": "Que bom te ver, {who}! {flag} Fique à vontade~",
+  "fr": "Contente de te voir, {who} ! {flag} Fais comme chez toi~",
+  "de": "Schön, dass du da bist, {who}! {flag} Fühl dich wie zu Hause~",
+  "it": "Che bello vederti, {who}! {flag} Fai come a casa tua~",
+  "nl": "Wat leuk dat je er bent, {who}! {flag} Voel je thuis~",
+  "ru": "Рада тебя видеть, {who}! {flag} Чувствуй себя как дома~",
+  "uk": "Рада тебе бачити, {who}! {flag} Почувайся як удома~",
+  "pl": "Miło cię widzieć, {who}! {flag} Czuj się jak u siebie~",
+  "cs": "Ráda tě vidím, {who}! {flag} Buď tu jako doma~",
+  "sk": "Rada ťa vidím, {who}! {flag} Cíť sa ako doma~",
+  "hu": "De jó, hogy itt vagy, {who}! {flag} Érezd magad otthon~",
+  "ro": "Ce bine că ai venit, {who}! {flag} Simte-te ca acasă~",
+  "bg": "Радвам се да те видя, {who}! {flag} Чувствай се като у дома~",
+  "sr": "Drago mi je što si tu, {who}! {flag} Osećaj se kao kod kuće~",
+  "hr": "Drago mi je što si tu, {who}! {flag} Osjećaj se kao kod kuće~",
+  "sl": "Lepo, da si tu, {who}! {flag} Počuti se kot doma~",
+  "el": "Χαίρομαι που ήρθες, {who}! {flag} Σαν στο σπίτι σου~",
+  "tr": "Hoş geldin, {who}! {flag} Seni görmek çok güzel~",
+  "ar": "أهلاً وسهلاً {who}! {flag} البيت بيتك~",
+  "he": "איזה כיף שבאת, {who}! {flag}",
+  "fa": "خوش اومدی {who}! {flag}",
+  "hi": "स्वागत है, {who}! {flag} आपको देखकर बहुत खुशी हुई~",
+  "bn": "স্বাগতম, {who}! {flag}",
+  "ne": "स्वागत छ, {who}! {flag}",
+  "ur": "خوش آمدید {who}! {flag}",
+  "km": "សូមស្វាគមន៍ {who}! {flag}",
+  "lo": "ຍິນດີຕ້ອນຮັບ {who}! {flag}",
+  "my": "ကြိုဆိုပါတယ် {who}! {flag}",
+  "sv": "Vad kul att du är här, {who}! {flag} Känn dig som hemma~",
+  "no": "Så hyggelig at du er her, {who}! {flag} Føl deg som hjemme~",
+  "da": "Hvor hyggeligt, at du er her, {who}! {flag} Føl dig som hjemme~",
+  "fi": "Kiva kun tulit, {who}! {flag} Ole kuin kotonasi~",
+  "mn": "Тавтай морил, {who}! {flag}",
+  "kk": "Қош келдің, {who}! {flag}",
+  "uz": "Xush kelibsiz, {who}! {flag}",
+  "sw": "Karibu sana, {who}! {flag}"
+ },
+ "langOf": {
+  "JP": "ja",
+  "KR": "ko",
+  "KP": "ko",
+  "CN": "zh",
+  "TW": "zh-Hant",
+  "HK": "zh-Hant",
+  "MO": "zh-Hant",
+  "TH": "th",
+  "ID": "id",
+  "TL": "id",
+  "MY": "ms",
+  "BN": "ms",
+  "PH": "tl",
+  "ES": "es",
+  "MX": "es",
+  "AR": "es",
+  "CO": "es",
+  "CL": "es",
+  "PE": "es",
+  "VE": "es",
+  "EC": "es",
+  "GT": "es",
+  "CU": "es",
+  "BO": "es",
+  "DO": "es",
+  "HN": "es",
+  "PY": "es",
+  "SV": "es",
+  "NI": "es",
+  "CR": "es",
+  "PA": "es",
+  "UY": "es",
+  "PR": "es",
+  "GQ": "es",
+  "AD": "es",
+  "BR": "pt",
+  "PT": "pt",
+  "AO": "pt",
+  "MZ": "pt",
+  "CV": "pt",
+  "GW": "pt",
+  "ST": "pt",
+  "FR": "fr",
+  "BE": "fr",
+  "LU": "fr",
+  "MC": "fr",
+  "SN": "fr",
+  "CI": "fr",
+  "ML": "fr",
+  "BF": "fr",
+  "NE": "fr",
+  "TG": "fr",
+  "BJ": "fr",
+  "GA": "fr",
+  "CG": "fr",
+  "CD": "fr",
+  "GN": "fr",
+  "CM": "fr",
+  "MG": "fr",
+  "HT": "fr",
+  "RE": "fr",
+  "GP": "fr",
+  "MQ": "fr",
+  "GF": "fr",
+  "PF": "fr",
+  "NC": "fr",
+  "DE": "de",
+  "AT": "de",
+  "CH": "de",
+  "LI": "de",
+  "IT": "it",
+  "SM": "it",
+  "VA": "it",
+  "NL": "nl",
+  "SR": "nl",
+  "AW": "nl",
+  "CW": "nl",
+  "RU": "ru",
+  "BY": "ru",
+  "KG": "ru",
+  "UA": "uk",
+  "PL": "pl",
+  "CZ": "cs",
+  "SK": "sk",
+  "HU": "hu",
+  "RO": "ro",
+  "MD": "ro",
+  "BG": "bg",
+  "RS": "sr",
+  "ME": "sr",
+  "BA": "sr",
+  "HR": "hr",
+  "SI": "sl",
+  "GR": "el",
+  "CY": "el",
+  "TR": "tr",
+  "SA": "ar",
+  "AE": "ar",
+  "EG": "ar",
+  "IQ": "ar",
+  "JO": "ar",
+  "KW": "ar",
+  "LB": "ar",
+  "LY": "ar",
+  "MA": "ar",
+  "OM": "ar",
+  "PS": "ar",
+  "QA": "ar",
+  "SY": "ar",
+  "TN": "ar",
+  "YE": "ar",
+  "BH": "ar",
+  "DZ": "ar",
+  "SD": "ar",
+  "IL": "he",
+  "IR": "fa",
+  "AF": "fa",
+  "IN": "hi",
+  "BD": "bn",
+  "NP": "ne",
+  "PK": "ur",
+  "KH": "km",
+  "LA": "lo",
+  "MM": "my",
+  "SE": "sv",
+  "NO": "no",
+  "DK": "da",
+  "FI": "fi",
+  "MN": "mn",
+  "KZ": "kk",
+  "UZ": "uz",
+  "KE": "sw",
+  "TZ": "sw",
+  "UG": "sw",
+  "VN": "vi"
+ },
+ "_hello": "(owner 21/12) hello = the first welcome in the flag's own language (langOf: country -> language; a country not listed: English; VN: the vi lines of 'set'). usage = '!flag' alone: she asks where they are from, the answer in the chat sets it."
 }
