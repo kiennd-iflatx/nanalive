@@ -95,8 +95,14 @@ export function devTargetOf(cfg = {}) {
 }
 const SWITCH = `<style>#sw{display:flex;gap:6px;align-items:center;margin:0 0 8px}#sw a{padding:6px 16px;border-radius:8px;border:2px solid #7a5230;background:#2a1f16;color:#e8d8c0;font:800 15px system-ui;text-decoration:none;letter-spacing:.05em}#sw a.on{background:#6f9a3a;border-color:#4d6b2a;color:#fff}#sw a#swt.on{background:#f07c12;border-color:#b25600}#sw a.dis{opacity:.4;pointer-events:none}#swn{color:#c9b59c;font:13px system-ui}#tb{margin:0 0 8px;padding:10px;border-radius:10px;background:#f07c12;color:#fff;text-align:center;font:900 clamp(22px,4vw,40px)/1.1 system-ui;letter-spacing:.2em}#tb small{display:block;letter-spacing:0;font:600 13px system-ui;margin-top:4px}</style>
 <div id="sw"><a href="/" id="swl">LIVE</a><a href="/?mode=test" id="swt" class="dis">TEST</a><span id="swn">…</span></div>`;
+const MUSIC_BTN = `<style>#mus{display:flex;gap:10px;align-items:center;margin:0 0 8px}#musb{min-height:48px;min-width:170px;padding:10px 18px;font-size:18px;border:2px solid #4d6b2a;border-radius:10px;background:#6f9a3a;color:#fff;font-weight:800;cursor:pointer}#musb.off{background:#7a3a2a;border-color:#4a1f14}#musn{color:#e8d8c0;font-size:14px}</style>
+<div id="mus"><button type="button" id="musb">🎵 Nhạc: bật</button><span id="musn">tiếng khác vẫn nghe</span></div>
+<script>(function(){var b=document.getElementById('musb'),n=document.getElementById('musn'),on=true,hold=0;function show(){b.textContent=on?'🎵 Nhạc: bật':'🔇 Nhạc: tắt';b.classList.toggle('off',!on);}
+window.nanaMusic=function(j){if(Date.now()<hold||!j||!j.music)return;on=j.music.on!==false;show();};
+b.addEventListener('click',function(){var want=!on;on=want;show();hold=Date.now()+6000;n.textContent='vài giây sau mới nghe (hình trễ vài giây), đừng bấm lại';b.disabled=true;
+fetch('/dev/music',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({on:want})}).then(function(r){if(!r.ok)throw 0}).catch(function(){hold=0;n.textContent='lỗi, thử lại';on=!want;show();}).then(function(){setTimeout(function(){b.disabled=false;},2500);});});show();})();</script>`;
 const SWITCH_JS = `<script>(function(){var test=/*NANA_TEST*/false,t=document.getElementById('swt'),l=document.getElementById('swl'),n=document.getElementById('swn'),dd=document.getElementById('dd');(test?t:l).classList.add('on');
-function st(){fetch('/dev/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{up:false}}).catch(function(){return{up:false}}).then(function(j){t.classList.toggle('dis',!j.up);n.textContent=j.up?(test?'đang xem TEST (dev stack)':'dev stack đang bật'):'dev stack off';if(test&&dd)dd.style.display=j.up&&j.donate?'':'none';});}
+function st(){fetch('/dev/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{up:false}}).catch(function(){return{up:false}}).then(function(j){if(window.nanaMusic)window.nanaMusic(j);t.classList.toggle('dis',!j.up);n.textContent=j.up?(test?'đang xem TEST (dev stack)':'dev stack đang bật'):'dev stack off';if(test&&dd)dd.style.display=j.up&&j.donate?'':'none';});}
 st();setInterval(st,5000);})();</script>`;
 
 /** the owner's page for this brain: the donate box only when donate is on; a test profile gets its badge and its own HLS path.
@@ -113,7 +119,7 @@ export function renderTestPage(cfg = {}, { mode = 'live' } = {}) {
   } else if (hls.path !== 'nana' || hls.proxy) page = page.replace('/*NANA_OPTS*/', `path: ${JSON.stringify(hls.path)}, proxy: ${hls.proxy}, `);
   page = page.replace("/*NANA_API*/''", "''");
   if (dev) {
-    page = page.replace('<!--NANA_BADGE-->', SWITCH + (test ? '<div id="tb">TEST<small>dev stack: không phải live, không lên nền tảng nào; chat ở đây đi vào brain TEST</small></div>' : '') + '<!--NANA_BADGE-->')
+    page = page.replace('<!--NANA_BADGE-->', SWITCH + (test ? '<div id="tb">TEST<small>dev stack: không phải live, không lên nền tảng nào; chat ở đây đi vào brain TEST</small></div>' + MUSIC_BTN : '') + '<!--NANA_BADGE-->')
       .replace('</body></html>', SWITCH_JS.replace('/*NANA_TEST*/false', String(test)) + '</body></html>');
   }
   if (cfg.badge) {
@@ -151,7 +157,7 @@ export function devProxy(req, res, url, dev) {
       let b = ''; ur.on('data', (c) => { b += c; }); ur.on('end', () => {
         let j = {}; try { j = JSON.parse(b); } catch { /* not the dev brain */ }
         const ok = ur.statusCode === 200 && j.ok === true && j.profile && j.profile !== 'prod';
-        res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ up: !!ok, donate: !!(ok && j.donate) }));
+        res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ up: !!ok, donate: !!(ok && j.donate), ...(ok && j.music ? { music: { on: j.music.on !== false, title: clean(j.music.title, 80) || null } } : {}) }));
       });
     });
     up.on('timeout', () => up.destroy(new Error('timeout')));
@@ -178,6 +184,13 @@ export function devProxy(req, res, url, dev) {
     });
     return;
   }
+  if (req.method === 'POST' && p === '/music') {
+    readJson(req, (m) => {
+      if (!m || typeof m.on !== 'boolean') { res.writeHead(400); res.end(); return; }
+      devCall(dev, 'POST', '/music', { on: m.on }, res);
+    });
+    return;
+  }
   if (req.method === 'GET' && p.startsWith('/hls/')) {
     const sub = p.slice(4);
     if (!sub.startsWith(`/${dev.path}/`) || !/^\/[A-Za-z0-9-]+\/[A-Za-z0-9._\/-]*$/.test(sub) || sub.includes('..')) { res.writeHead(404); res.end(); return; }
@@ -198,7 +211,16 @@ export function testPageHandler({ brain }) {
     }
     if (req.method === 'GET' && url.pathname === '/status') { // (dev stack) what the live page's switch asks the dev brain
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, profile: brain.cfg?.profile || 'prod', donate: brain.cfg?.donate?.enabled === true && brain.cfg?.donate?.fakeInput !== false }));
+      res.end(JSON.stringify({ ok: true, profile: brain.cfg?.profile || 'prod', donate: brain.cfg?.donate?.enabled === true && brain.cfg?.donate?.fakeInput !== false, music: { on: brain.musicOn !== false, title: brain.musicNow?.title || null } }));
+      return;
+    }
+    if (req.method === 'POST' && url.pathname === '/music') { // (test profile only) the owner's music switch; the live brain never has it
+      if (!brain.cfg?.profile || brain.cfg.profile === 'prod') { res.writeHead(404); res.end(); return; }
+      readJson(req, (m) => {
+        if (!m || typeof m.on !== 'boolean') { res.writeHead(400); res.end(); return; }
+        brain.setMusic(m.on, brain.now());
+        res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, music: { on: brain.musicOn !== false, title: brain.musicNow?.title || null } }));
+      });
       return;
     }
     if (url.pathname.startsWith('/dev/')) { devProxy(req, res, url, dev); return; }

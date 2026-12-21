@@ -50,6 +50,7 @@ export class Brain {
     this.idleSince = now();
     this.bodyOn = null;
     this.musicNow = null;
+    this.musicOn = true; // (test profile: the owner's button; in memory only)
     this.music = new MusicPlayer({ cfg, rand: seededRandom(seed + 11) });
     this.studyOn = false;
     this.catalogAt = now();
@@ -90,6 +91,7 @@ export class Brain {
       } else {
         for (const rec of this.inbox.recover(now)) this.gate.push(rec, now); // events from before a restart
       }
+      if (!this.musicOn) this.queue.push({ op: 'music', url: null, title: null, volume: null, fade: 0.5 });
       this.sendNow('body', { on: true });
       return;
     }
@@ -245,11 +247,23 @@ export class Brain {
     this.emitMusic(this.music.tick(this.tracks, this.musicSit(), now), now);
   }
 
+  // The owner's music switch (test profile only; the page server refuses it on the live brain). Off = fade out, no new track
+  // whatever the director decides; on = the player starts a fitting track at once.
+  setMusic(on, now = this.now()) {
+    on = on === true;
+    if (on === this.musicOn) return;
+    this.musicOn = on;
+    if (!on) { this.queue.push({ op: 'music', url: null, title: null, volume: null, fade: 1.5 }); this.musicNow = null; return; }
+    this.music.cur = null; this.music.breakUntil = 0; // (the director starts one: 'first')
+    this.stepMusic(now);
+  }
+
   emitMusic(a, now) {
     if (!a) return;
+    if (!this.musicOn) { if (a.op === 'play') this.music.cur = null; return; }
     if (a.op === 'stop') { this.queue.push({ op: 'music', url: null, title: null, volume: null, fade: a.fade }); this.musicNow = null; return; }
     this.queue.push({ op: 'music', url: trackUrl(this.cfg, a.track), title: a.track.title, volume: a.volume, fade: a.fade });
-    this.musicNow = { file: a.track.file, at: now, why: a.why };
+    this.musicNow = { file: a.track.file, title: a.track.title, at: now, why: a.why };
   }
 
   // Scene mood tag (calm, rain, night, bright, focus): only a hint for the next song, never a cut.
