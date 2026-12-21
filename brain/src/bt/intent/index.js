@@ -9,7 +9,7 @@
 // Fallback: an API error, no answer within maxSec, the hour's cost cap, a person's share used: the old dictionary routes
 // (no model), then a canned line. Switch: config intent.mode off | on (off on the live until the owner's test).
 import path from 'node:path';
-import { appendJsonl, clip, guessLang, hourStamp } from '../../util.js';
+import { appendJsonl, clip, guessLang, hourStamp, readJson, writeJson } from '../../util.js';
 import { hasVi, en as toEn, pairEn } from '../../i18n.js';
 import { plain } from '../replies.js';
 import { onPerformAsk, ASKS } from '../perform.js';
@@ -54,6 +54,8 @@ export class Intent {
     this.hour = { h: null, usd: 0 };
     this.stats = { lines: 0, calls: 0, hits: 0, chat: 0, actions: 0, fixes: 0, drops: 0, fallbacks: 0, late: 0, errors: 0, capped: 0, shareOut: 0, laterQueued: 0, laterRun: 0, laterDropped: 0, cancels: 0, conflicts: 0, cooldowns: 0, ms: 0, usd: 0, byModel: {} };
     this.log = (s) => layer.log(`intent: ${s}`);
+    this.lastSaved = null;
+    this.loadLater(layer.b.now()); // (a "later" promise survives a restart: <data dir>/intent-later.json)
   }
 
   get b() { return this.L.b; }
@@ -339,22 +341,75 @@ export class Intent {
       item.dueAt = now + dh * 3600e3; item.expires = item.dueAt + 20 * 60e3;
     }
     this.later.push(item);
+    this.saveLater();
     this.stats.laterQueued += 1;
     this.log(`later for ${who}: ${a.intent} ${JSON.stringify(a.args)} ${JSON.stringify(l)}`);
     this.L.journal(now, { kind: 'intent_later', who, what: a.intent });
     return { ok: true, lines: [this.bankLine('intent.later', rec)] };
   }
 
+  // ---------- later, kept on disk (<data dir>/intent-later.json: the profile's own, git-ignored with the data dirs) ----------
+  // Only what is needed to do it later: who, the viewer's line (from, text, src), the action, when it was asked, when it is due /
+  // expires. afterJob is a flag (the job object is gone after a restart). Intent mode off: no file is read or written.
+  laterFile() { return path.join(this.b.dataDir, 'intent-later.json'); }
+
+  saveLater() {
+    if (!this.enabled()) return;
+    try {
+      const items = this.later.map((x) => ({ who: x.who, ev: { from: x.rec.ev.from, text: x.rec.ev.text, ...(x.rec.ev.src ? { src: x.rec.ev.src } : {}) }, action: x.action, at: x.at, ...(x.dueAt != null ? { dueAt: x.dueAt } : {}), ...(x.afterJob !== undefined ? { afterJob: true } : {}), expires: x.expires }));
+      const body = JSON.stringify(items);
+      if (body === this.lastSaved) return;
+      writeJson(this.laterFile(), { v: 1, items });
+      this.lastSaved = body;
+    } catch (err) { this.log(`later not saved: ${err.message}`); }
+  }
+
+  /** at start: what is on the disk, each item checked again (shape, limits, time); a missing / broken / tampered file: an empty queue and a log line */
+  loadLater(now) {
+    if (!this.enabled()) return;
+    let raw;
+    try { raw = readJson(this.laterFile(), undefined); } catch { raw = undefined; }
+    if (raw === undefined) return;
+    const S = this.S; const items = Array.isArray(raw?.items) ? raw.items : null;
+    if (!items) { this.log('later file unreadable: ignored'); return; }
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    const str = (v, n) => typeof v === 'string' && v.length > 0 && v.length <= n;
+    const maxLife = (Math.max(S.laterClockMaxH * 60, S.laterMaxMin) + 40) * 60e3; // the furthest a real item can expire from its asking
+    const out = []; let bad = 0; let expired = 0; let over = 0;
+    for (const x of items.slice(0, 50)) {
+      try {
+        const a = x?.action; const ev = x?.ev;
+        const ok = x && typeof x === 'object' && str(x.who, 60) && ev && typeof ev === 'object' && ev.from === x.who && typeof ev.text === 'string' && ev.text.length <= 600 && (ev.src == null || str(ev.src, 20))
+          && a && typeof a === 'object' && str(a.intent, 40) && /^[a-z_]+$/i.test(a.intent) && a.args && typeof a.args === 'object' && !Array.isArray(a.args) && JSON.stringify(a.args).length <= 600
+          && num(x.at) && num(x.expires) && (x.dueAt == null || num(x.dueAt)) && (x.afterJob == null || x.afterJob === true) && (num(x.dueAt) || x.afterJob === true);
+        if (!ok || x.expires > now + maxLife || (num(x.dueAt) && x.dueAt > now + maxLife)) { bad += 1; continue; }
+        if (now > x.expires) { expired += 1; this.stats.laterDropped += 1; this.log(`later expired while off: ${a.intent} for ${x.who}`); continue; }
+        if (out.filter((y) => y.who === x.who).length >= S.laterPerViewer || out.length >= S.laterMax) { over += 1; continue; }
+        const item = { who: x.who, rec: { ev: { from: x.who, text: ev.text, ...(ev.src ? { src: ev.src } : {}) }, seq: null, at: x.at }, action: { intent: a.intent, args: JSON.parse(JSON.stringify(a.args)) }, at: x.at, expires: x.expires };
+        // afterJob: the job she was in is gone with the old brain, so "after it" is over: due once the brain has settled (20 s), the
+        // asking time and the expiry stay (laterAfterJobMin from asking)
+        if (num(x.dueAt)) item.dueAt = x.dueAt;
+        if (x.afterJob === true) item.dueAt = Math.max(num(x.dueAt) ? x.dueAt : 0, now + 20e3);
+        out.push(item);
+      } catch { bad += 1; }
+    }
+    this.later = out;
+    this.log(`later loaded: ${out.length} kept${expired ? `, ${expired} expired` : ''}${bad ? `, ${bad} unreadable` : ''}${over ? `, ${over} over the limits` : ''}${items.length > 50 ? ', file cut at 50' : ''}`);
+    if (out.length !== items.length) this.saveLater();
+  }
+
   /** a due later action: checked again now (the moment changed), then done; one a step */
   runLater(now) {
     if (!this.later.length) return;
     const L = this.L;
-    for (const x of this.later.filter((y) => now > y.expires)) { this.stats.laterDropped += 1; this.log(`later expired: ${x.action.intent} for ${x.who}`); }
-    this.later = this.later.filter((y) => now <= y.expires);
+    const gone = this.later.filter((y) => now > y.expires);
+    for (const x of gone) { this.stats.laterDropped += 1; this.log(`later expired: ${x.action.intent} for ${x.who}`); }
+    if (gone.length) { this.later = this.later.filter((y) => now <= y.expires); this.saveLater(); }
     if (L.asleep() || L.crisis() || L.side.request.length) return;
     const due = this.later.find((y) => (y.dueAt != null ? now >= y.dueAt : (L.job !== y.afterJob || now - y.at > 4 * 60e3)));
     if (!due) return;
     this.later = this.later.filter((y) => y !== due);
+    this.saveLater(); // (taken out before it is done: a crash in the middle never does it twice)
     const c = checkAction(due.action, this.view(now, due.who));
     if (!c.ok) { this.stats.laterDropped += 1; this.log(`later dropped at its time: ${c.why}`); try { appendJsonl(path.join(this.b.dataDir, 'intent-review.jsonl'), { at: now, who: due.who, later: due.action, drop: c.why }); } catch { /* */ } return; }
     this.stats.laterRun += 1;
@@ -369,6 +424,7 @@ export class Intent {
     const L = this.L; let n = 0;
     const drop = (arr, f) => { const k = arr.filter(f); n += k.length; return arr.filter((x) => !f(x)); };
     this.later = drop(this.later, (x) => x.who === who);
+    this.saveLater();
     if (L.queue?.items) L.queue.items = drop(L.queue.items, (x) => x.who === who);
     L.promised = drop(L.promised || [], (x) => x.who === who);
     const running = L.sideInst?.request ? L.side.request[0] : null;

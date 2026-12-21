@@ -20,6 +20,9 @@ import { nowOf, GO_PLACES, goOutside, goSpot } from './places.js';
 import { normalize, clip, dayStamp, guessLang } from '../util.js';
 import { en as toEn, pairEn } from '../i18n.js';
 
+/** (strip) a request's line for the info strip, both languages: { strip: { vi, en } }, or {} when it has no English (then the strip is left alone) */
+export const stripOf = (vi, en) => { const v = clip(String(vi || '').trim(), 80); const e = String(en || '').trim() || toEn(v); return v && e ? { strip: { vi: v, en: clip(e, 100) } } : {}; };
+
 export const DIRECT_DEFAULTS = {
   enabled: true,
   planMaxSec: 6,        // no plan by then: the old way (a late plan is dropped)
@@ -172,7 +175,7 @@ export class Director {
         const working = !!L.job && !L.asleep();
         const { name, tree } = planTree({ ...plan, steps: body }, { who, putDown: working, back: working ? L.b.state?.spot || null : null });
         L.addTree(name, tree);
-        L.side.request.push({ tree: name, who, title: plan.card || 'kế hoạch', plan: true, learned, at: now });
+        L.side.request.push({ tree: name, who, title: plan.card || 'kế hoạch', plan: true, learned, at: now, ...stripOf(plan.card, plan.cardEn) });
       }
     }
     if (plan.job) L.planJob(plan.job, who, source);
