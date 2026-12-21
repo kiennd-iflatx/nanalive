@@ -40,7 +40,9 @@ export const PROPS = {
   teacup: { hooks: { handle: [0.13, 0.05, 0.06], rim: [0, 0.13, 0.06] }, rot: FRONT, at: [0, -0.24, 0.12], boxes: [[0.2, 0.18, 0.2, 'white', 0, 0.04, 0.06], [0.15, 0.03, 0.15, 'teaBrown', 0, 0.12, 0.06], [0.05, 0.1, 0.07, 'white', 0.13, 0.05, 0.06], [0.3, 0.03, 0.3, 'white', 0, -0.05, 0.06]] },
   kettle: { hooks: { handle: [0, 0.06, 0.1], spout: [0, -0.02, 0.7], lid: [0, 0.12, 0.24] }, rot: FRONT, at: [0, -0.22, 0.1], boxes: [[0.4, 0.34, 0.4, 'redDark', 0, -0.1, 0.24], [0.3, 0.06, 0.3, 'red', 0, 0.1, 0.24], [0.06, 0.06, 0.34, 'redDark', 0, -0.02, 0.56, [-0.6, 0, 0]], [0.06, 0.2, 0.06, 'woodDark', 0, 0.06, 0.1]] },
   book: { hooks: { corner: [0.27, 0.07, -0.02], page: [0.12, 0.07, 0.12], spine: [-0.27, 0.04, 0.18] }, rot: FRONT, at: [0, -0.24, 0.14], boxes: [[0.54, 0.08, 0.4, 'blue', 0, 0, 0.18], [0.5, 0.06, 0.37, 'paper', 0, 0.045, 0.18], [0.02, 0.07, 0.38, 'ink', 0, 0.05, 0.18]] },
-  diary_pen: { rot: FRONT, at: GRIP, boxes: [[0.03, 0.03, 0.3, 'ink', 0, 0, 0.12], [0.032, 0.032, 0.06, 'metal', 0, 0, 0.28]] },
+  // (owner 21/12: the pen poked straight ahead) `upright`: whatever the hand's turn, the nib points down at the paper, 10 degrees off
+  // the plumb line (model.js upright); it stands at the front of her fist, half over it
+  diary_pen: { rot: FRONT, upright: 78, at: [0, -0.29, 0.04], boxes: [[0.05, 0.05, 0.4, 'ink', 0, 0, -0.13], [0.054, 0.054, 0.04, 'yellow', 0, 0, 0.0], [0.04, 0.04, 0.07, 'metal', 0, 0, 0.1]] },
   needle: { scale: 1.5, rot: FRONT, at: GRIP, boxes: [[0.015, 0.015, 0.16, 'metal', 0, 0, 0.08], [0.012, 0.012, 0.4, 'red', 0.04, 0, 0.2, [0, 0.3, 0]]] },
   knitting: { scale: 1.5, hooks: { needle: [0.1, 0, 0.3] }, rot: FRONT, at: [0, -0.22, 0.12], boxes: [[0.02, 0.02, 0.5, 'woodDark', -0.1, 0, 0.2, [0, 0.4, 0]], [0.02, 0.02, 0.5, 'woodDark', 0.1, 0, 0.2, [0, -0.4, 0]], [0.36, 0.16, 0.06, 'yarn', 0, -0.12, 0.2], [0.18, 0.18, 0.18, 'yarn', 0.3, -0.3, 0.1]] },
   basket: { hooks: { handle: [0, 0.06, 0] }, rot: DOWN, at: [0, -0.16, 0.05], boxes: [[0.05, 0.36, 0.05, 'strawDark', 0, -0.12, -0.2], [0.05, 0.36, 0.05, 'strawDark', 0, -0.12, 0.2], [0.05, 0.05, 0.44, 'strawDark', 0, 0.06, 0],

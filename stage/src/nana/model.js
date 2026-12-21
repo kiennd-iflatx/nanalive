@@ -9,6 +9,7 @@ import { SING_MOUTH, SING_EYES, SING_BROW, SING_CHEEK } from './sing-face.js';
 import { PROPS, PROP_COLOURS } from './props.js';
 
 const _m = new THREE.Matrix4();
+const _hq = new THREE.Quaternion(); const _bq = new THREE.Quaternion(); const _tq = new THREE.Quaternion(); const _ax = new THREE.Vector3(1, 0, 0);
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
@@ -233,6 +234,16 @@ export class PropRig {
     if (name) this.make(name, hand);
     const sh = this.shown[hand];
     if (sh.name !== name) sh.t = 0; // (a change starts: the hand's dip follows it, nana.js)
+  }
+
+  /** After the pose of the frame: a thing with `upright` (degrees) keeps its own turn in the world (a pen's nib down), not the hand's. */
+  upright(body) {
+    for (const hand of HANDS) {
+      const sh = this.shown[hand]; const def = sh.name && PROPS[sh.name]; if (!def || def.upright == null) continue;
+      const m = this.cache.get(`${sh.name}:${hand}`); if (!m) continue;
+      this.bones[`${hand}Hand`].getWorldQuaternion(_hq).invert(); body.getWorldQuaternion(_bq);
+      m.quaternion.copy(_hq).multiply(_bq).multiply(_tq.setFromAxisAngle(_ax, def.upright * Math.PI / 180));
+    }
   }
 
   // each frame: the shrinking and growing; -> { hand: 0..1 } how far each changing hand is through its change

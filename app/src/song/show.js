@@ -68,7 +68,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     } catch (e) { if (alive()) end('load'); done(false, e.message); }
   }
   // her body is the show's: no micro act, no idle loop, no act of its own (body-v2.js hold) until end()
-  function hold(on) { const s = body.state; if (on) { s.hold = { until: Infinity, act: 'sing_show', posture: null }; s.step = null; s.micro = null; body.show?.('sing_show', null); } else if (s.hold && s.hold.act === 'sing_show') { s.hold = null; body.show?.(null, null); s.lastCmdAt = 0; } }
+  function hold(on) { const s = body.state; if (on) { nana.hold(null, 'Right'); nana.hold(null, 'Left'); /* (nothing in her hands while she sings) */ s.hold = { until: Infinity, act: 'sing_show', posture: null }; s.step = null; s.micro = null; body.show?.('sing_show', null); } else if (s.hold && s.hold.act === 'sing_show') { s.hold = null; body.show?.(null, null); s.lastCmdAt = 0; } }
   function setup(r) {
     const P = r.plan; r.perf = createPerformer({ score: P.score, part: P.part, acting: P.acting, seed: r.show.seed }); r.t = P.part.t0 - cfg.cardSec; r.warm = 0;
     // (the mouth's trim: the brain's number (bt-show.json mouthLeadMs: what the live's capture needs) over ours; the live's picture reaches the screen a frame or two after it is worked out)

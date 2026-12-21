@@ -2,7 +2,7 @@
   "_doc": "Nana's song show, the brain's side (src/bt/live/show.js; docs/SONG-SHOW.md): times (seconds), who may start one, her own moments, the words. The themes, styles, places: stage/data/song-show.json. The switch: config.json songShow.enabled; what is under songShow there goes over this file.",
   "sources": { "request": true, "self": true, "donate": false },
   "chatLights": true, "countdown": true,
-  "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 35,
+  "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 125,
   "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 118, "walkMps": 1.05, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
   "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "chatFirstMaxSec": 25,
   "self": { "perDay": 3, "gapMin": 90, "chance": 0.12, "everySec": 60, "moments": [

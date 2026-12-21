@@ -24,6 +24,15 @@ const STICK = { name: 'dance_arms_wave' }; // (a light stick: the arm up, from s
 export function createAudience({ stage, visitors, now = () => performance.now() }) {
   const S = { list: [], pets: [], on: false, at: null };
   const place = (v, s) => { v.busy = true; v.tok += 1; v.nana.stopWalk(); v.acting = 'song'; v.danceUntil = 0; v.song = { slot: s, there: false, clip: null }; };
+  const goTo = (v, s) => { place(v, s); v.nana.walkTo({ x: s.x, z: s.z, facing: s.facing }, { speed: 1.25 }).then(() => { if (v.song && v.song.slot === s) v.song.there = true; }).catch(() => {}); };
+  // who came in at the gate after the call (owner's TEST 21/12: the one who asked was still on the path, got no place and stood behind her): the free places,
+  // the best one for the one she sings for; once she sings only that one still comes (nobody else walks through the picture)
+  const join = (singing) => {
+    if (!visitors || !S.slots || S.list.length >= S.max) return;
+    const late = visitors.list.filter((v) => v.phase === 'stay' && !v.busy && !v.carried && !v.song && (!singing || v.id === S.forId)); if (!late.length) return;
+    late.sort((a, b) => (b.id === S.forId) - (a.id === S.forId)); const open = S.slots().filter((s) => !S.list.some((v) => v.song && Math.hypot(v.song.slot.x - s.x, v.song.slot.z - s.z) < 0.5));
+    for (const v of late) { if (!open.length || S.list.length >= S.max) return; S.list.push(v); goTo(v, open.shift()); }
+  };
   return {
     get list() { return S.list; }, get pets() { return S.pets.map((a) => a.songAt || a.pos); }, get on() { return S.on; }, get side() { return S.side || 0; },
     /** at: { x, z, front }; forId: their visitor in the front row; settle: put at once (the offline render). */
@@ -33,9 +42,10 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
       const H = (stage.data || {}).house || {}; const inside = (x, z) => x > H.x0 + 0.3 && x < H.x1 - 0.3 && z > H.z0 + 0.3 && z < H.z1 - 0.3; const indoor = inside(at.x, at.z);
       const free = (x, z) => !stage.nav || (!stage.nav.blocked(x, z) && inside(x, z) === indoor && [0.3, -0.3].every((q) => !stage.nav.blocked(x + q, z) && !stage.nav.blocked(x, z + q)));
       const room = (k) => { const L = arcSlots(at, at.front, 14, free, r0, k); return L.filter((q) => q.side === k).length; }; const sd = room(side) < Math.min(5, all.length) && room(-side) > room(side) ? -side : side; S.side = sd; // (the side that has the ground for them)
+      S.forId = forId; S.max = max; S.joinAt = 0; S.slots = () => arcSlots(at, at.front, max, free, r0, sd);
       const slots = arcSlots(at, at.front, Math.min(max, all.length), free, r0, sd);
-      slots.forEach((s, i) => { const v = all[i]; place(v, s); S.list.push(v); const n = v.nana; const arrive = () => { if (v.song) v.song.there = true; };
-        if (settle) { n.play('idle', { fade: 0 }).catch(() => {}); n.position.set(s.x, stage.groundAt ? stage.groundAt(s.x, s.z) || 0 : 0, s.z); if (stage.home?.heightAt) n.position.y = stage.home.heightAt(s.x, s.z); n.heading = s.facing; n.atSpot = null; arrive(); } else n.walkTo({ x: s.x, z: s.z, facing: s.facing }, { speed: 1.25 }).then(arrive).catch(() => {}); });
+      slots.forEach((s, i) => { const v = all[i]; S.list.push(v); if (!settle) { goTo(v, s); return; } place(v, s); const n = v.nana; const arrive = () => { if (v.song) v.song.there = true; };
+        { n.play('idle', { fade: 0 }).catch(() => {}); n.position.set(s.x, stage.groundAt ? stage.groundAt(s.x, s.z) || 0 : 0, s.z); if (stage.home?.heightAt) n.position.y = stage.home.heightAt(s.x, s.z); n.heading = s.facing; n.atSpot = null; arrive(); } });
       if (pets && stage.animals && !stage.animals.fight) [stage.animals.dog, stage.animals.cat].forEach((a, i) => { // (as perform-v2.js petsCome)
         if (!a || a.object3d.visible === false || a.ride || a.ridden || a.flop || a.perch) return; const s = i ? -1 : 1; let x = null; let z = null; const y0 = stage.home?.heightAt ? stage.home.heightAt(at.x, at.z) : 0;
         // (beside her and a little behind, on the ground she stands on: never in the water, never between her and the lens; no such place: it stays where it is)
@@ -52,6 +62,7 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
     /** Each frame while she sings: beat (the song's beat count), lively 0..1, clap: the end. */
     tick(dt, { beat = 0, lively = 0.5, clap = false, singing = false, t = 0, all = false } = {}) {
       if (!S.on) return;
+      if (now() > S.joinAt) { S.joinAt = now() + 1000; join(singing); }
       S.list.forEach((v, i) => {
         if (!v.song || !v.song.there || v.phase !== 'stay') return; const n = v.nana; if (n.walk) return; const lit = singing && (all || ((v.song.stick || 0) > t && !((v.song.stickFrom || 0) > t))); v.song.lit = (v.song.lit || 0) + ((lit ? 1 : 0) - (v.song.lit || 0)) * Math.min(1, dt * 4); const want = clap ? 'clap' : !singing ? 'idle' : lit ? STICK : lively > 0.6 ? DANCE_CLIPS[(v.look + (Math.floor(beat / 32) + i)) % DANCE_CLIPS.length] : 'sway'; const name = want === 'sway' ? 'idle' : want.name || want;
         if (v.song.clip !== name) { v.song.clip = name; n.play(name, { fade: 0.5 + (i % 3) * 0.15 }).catch(() => {}); }
@@ -66,7 +77,7 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
     },
     end() {
       for (const v of S.list) { v.song = null; v.busy = false; v.acting = null; v.nana.object3d.rotation.z = 0; if (!v.nana.walk) v.nana.play('idle', { fade: 0.5 }).catch(() => {}); else v.nana.stopWalk(); v.wanderAt = now() * 0 + 0; v.base = null; }
-      for (const a of S.pets) { a.hold = false; a.onArrive = null; delete a.songAt; delete a.concert; } S.list.length = 0; S.pets.length = 0; S.on = false; S.at = null;
+      for (const a of S.pets) { a.hold = false; a.onArrive = null; delete a.songAt; delete a.concert; } S.list.length = 0; S.pets.length = 0; S.on = false; S.at = null; S.slots = null;
     },
   };
 }

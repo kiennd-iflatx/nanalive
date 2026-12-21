@@ -682,6 +682,7 @@ export class Nana {
     this.lockSeat();
     this.lockFeet(dt);
     this.ik.update(dt);
+    this.model.props.upright(this.object3d);
     this.stepHat(dt);
     this.syncAuto();
     // blink: every 2-5 s, 0.12 s

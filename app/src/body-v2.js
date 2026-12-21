@@ -102,6 +102,7 @@ export function createBodyV2({ stage, emit = () => {}, now = () => Date.now(), d
     // (fix-routes) the act before may still be on its way in (out of bed, a turn to the window): it is dropped, or its
     // next step would stop this walk (live: "goto sink failed (no route)" after the curtains in the morning)
     nana.actor?.cancel?.(); nana.bedTok += 1;
+    if (nana.explicitProps.Right === 'diary_pen') nana.hold(null); // (owner 21/12: the pen stays on the desk when she gets up)
     const token = ++S.token;
     const s = typeof target === 'string' ? spots[target] : target;
     const goal = near ? { x: s.x + (near[0] || 0), z: s.z + (near[1] || 0), facing: s.facing } : target;
