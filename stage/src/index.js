@@ -258,6 +258,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   let hourRate = 1;
   // lamps: on in the evening and at night (fading in over ~40 game minutes), off by day
   const lampsOn = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h >= 12 ? a((h - 17.6) / 0.7) : a((6.6 - h) / 0.7); };
+  let lampDim = 1;
   function applyLight() {
     const d = liveLookAt(hour);
     if (weather) { weather.shade(d); cloudsLit = weather.state.clouds; }
@@ -267,10 +268,11 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     sun.position.copy(SUN_DIR).multiplyScalar(40); sun.target.position.set(0, 0, -2);
     if (!built) return;
     const k = states.lamps === 'auto' ? lampsOn(hour) : states.lamps ? 1 : 0;
+    const dim = states.lamps === 'auto' ? lampDim : 1; // (the page: how much of their power the lamps have while the sky is still bright, zoo-world.js)
     for (const l of built.lights) {
       const auto = l.state && states[l.state] === 'auto'; // (the bed lamp: with the lamps until she switches it)
       const on = auto ? k > 0 : l.state ? !!states[l.state] : l.kind === 'fire' ? true : k > 0;
-      l.light.intensity = on ? l.power * (l.state && !auto ? 1 : l.kind === 'fire' ? Math.max(0.4, k) : k) : 0; // (polish-1: a lamp she switched on herself shines fully, the house's lamps on or off)
+      l.light.intensity = on ? l.power * (l.state && !auto ? 1 : l.kind === 'fire' ? Math.max(0.4, k) : k * dim) : 0; // (polish-1: a lamp she switched on herself shines fully, the house's lamps on or off)
     }
     built.glassMat.emissive.setHex(HOME_COLOURS.glow).multiplyScalar(0.55 * k);
   }
@@ -351,6 +353,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       indoor: !!h && p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1 };
   };
   const stage = {
+    get lampDim() { return lampDim; }, set lampDim(v) { if (Math.abs(v - lampDim) > 0.004) { lampDim = v; applyLight(); } },
     scene, renderer, nana, spots, obstacles, hooks, nav, home: built, movers, addMovers: (fn) => moverFns.push(fn), data: home || null, crops, states,
     addHook(name, pointOrObject) { hooks[name] = pointOrObject; },
     get timeOfDay() { return hour; },

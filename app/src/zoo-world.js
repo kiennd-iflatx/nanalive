@@ -338,6 +338,9 @@ export async function createZooWorld(stageEl, { hour, fixedHour = null, fixedWea
   let lantern = null;
   function update(dt, now) {
     updateAmbience(dt, true, me, true);
+    // (owner 21/12, 18:35 on YouTube: "không nhìn ra da của Nana") at sunset the sky's light is still full and all the lamps burned at full too: skin, wood and
+    // walls went into one orange. The lamps come up as the light goes: 30 % at golden hour, all of it from the end of dusk
+    { const n = Math.min(1, Math.max(0, ((Ambience.night || 0) - 0.12) / 0.45)); if (globalThis.__lampDim == null) stage.lampDim = 0.3 + 0.7 * n * n * (3 - 2 * n); else stage.lampDim = globalThis.__lampDim; }
     indoorLight(dt);
     nightLift(dt);
     keepFirefliesOutside();
