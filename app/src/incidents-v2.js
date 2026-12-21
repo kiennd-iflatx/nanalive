@@ -18,6 +18,8 @@
 import * as THREE from 'three';
 import { fxPuffs, fxSparks, fxRing } from '../game-copy/client/src/game/fx.js';
 import { Registry } from '../game-copy/client/src/engine/registry.js';
+import { mergeAnimalParts } from '../game-copy/client/src/game/part-merge.js';
+import { rigidSkin } from '../game-copy/client/src/game/rigid-skin.js';
 import { SCALE } from '../../stage/src/nana/rig.js';
 import { INCIDENT_OPS, parseIncident, routeAt, routeLength, paradeS, FISH } from './incident-ops.js';
 
@@ -165,7 +167,7 @@ export function createIncidents({ stage, yardLife, scene, ctl, Sound, feel, agen
     // three ducklings (the game's duckling) behind the mother, out of the water for the parade only
     const def = Registry.animals.get('duckling'); const lead = list[0];
     const kids = def ? [0, 1, 2].map((j) => {
-      const m = def.model(1); m.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); add(m.g);
+      const m = def.model(1); m.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); mergeAnimalParts(m); rigidSkin(m); add(m.g); // (one draw call each, as the game's spawnAnimal)
       return { m, k: list.length + j, route: lead.route, ph: j * 1.7 };
     }) : [];
     const L = routeLength(lead.route); const gap = 0.75;

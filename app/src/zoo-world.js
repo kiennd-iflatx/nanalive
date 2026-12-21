@@ -31,6 +31,8 @@ import { runFrameHooks } from '../game-copy/client/src/game/frame-hooks.js';
 import { updateFx } from '../game-copy/client/src/game/fx.js';
 import { rng, PAL, vary, pick } from '../game-copy/client/src/game/homestead/paint.js';
 import { app } from '../game-copy/client/src/game/player.js';
+import { mergeAnimalParts } from '../game-copy/client/src/game/part-merge.js';
+import { rigidSkin } from '../game-copy/client/src/game/rigid-skin.js';
 import gameData from '@shared/game-data';
 import { createStage } from '../../stage/src/index.js';
 import { dayTOfHour } from '../../director/film/index.js';
@@ -58,7 +60,7 @@ Object.assign(gameData.sky.snow, { minPx: LIVE_SNOW.minPx, maxPx: LIVE_SNOW.maxP
 gameData.sky.rain.screen = { low: 0, medium: 0, high: 0 };
 
 export function perkCat(sec = 4) { catPerkUntil = performance.now() + sec * 1000; }
-function gameLooks(zoo) {
+export function gameLooks(zoo) {
   const links = [];
   const ID = { hen: 'chicken', cat: 'cat', dog: 'dog' };
   const box = new THREE.Box3();
@@ -73,6 +75,9 @@ function gameLooks(zoo) {
     const turn = new THREE.Group(); turn.rotation.y = -Math.PI / 2; turn.scale.setScalar(k); turn.add(m.g); // (the game's animals face +x; the stage's +z)
     m.g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     a.rig.add(turn);
+    // (perf 21/12) as the game spawns its own (world.js spawnAnimal): the boxes of one rigid part one mesh, the parts one skinned mesh:
+    // the cat, the dog and a hen were 32-33 draw calls each, and as many in the shadow pass; the same boxes, bones and colours
+    mergeAnimalParts(m); rigidSkin(m);
     links.push({ a, m, head0: m.head ? m.head.rotation.z : 0, t: Math.random() * 6 });
   }
   return (dt) => {
