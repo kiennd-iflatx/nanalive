@@ -148,7 +148,9 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     const L = h.door.w - 0.1; const hx = h.door.at - L / 2; const hz = h.z1 - 0.05; const lx = Math.cos(-1.2) * L; const lz = -Math.sin(-1.2) * L;
     const LL = L * 0.5; // (its hinge part: the tip would shut the spot outside the door)
     const leaf = { id: 'doorLeaf', x: hx + lx * 0.25, z: hz + lz * 0.25, w: 0.08, d: LL, rot: Math.PI / 2 - 1.2 };
-    nav = createNav({ bounds, walls, obstacles: [...built.obstacles.map((o) => (o.sit && o.z > h.z1 ? { ...o, blockSit: true } : o)), leaf, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
+    // the porch's posts (build.js porch): nobody walks or lies through them (owner 21/12: the pug lay in a post)
+    const P = h.porch; const porchWood = P ? [P.x0 + 0.1, -1.3, 1.3, P.x1 - 0.1].map((x, i) => ({ id: `porchPost${i}`, x, z: P.z1 - 0.1, w: 0.14, d: 0.14 })) : [];
+    nav = createNav({ bounds, walls, obstacles: [...built.obstacles.map((o) => (o.sit && o.z > h.z1 ? { ...o, blockSit: true } : o)), leaf, ...porchWood, ...(home.solids || [])], fences: built.fences, passes: [...built.passes, ...(home.passes || [])] });
     pen = built.fences.find((f) => f.id === 'coopFence') || home.pen || null;
     // things in the way only while they stand (stage-polish): as their states are now
     for (const it of Object.values(built.items)) for (const [st, fn] of Object.entries(it.def.toggle || {})) nav.setObstacle(it.id, fn(built.parts[st]?.value ?? 0));
@@ -173,7 +175,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   const coopItem = built && home.items.find((i) => i.kind === 'coop');
   if (!coopItem && home?.coopDoor) coopDoor = home.coopDoor;
   if (coopItem) { const r = coopItem.rot || 0; const d = (built.items[coopItem.id].def.size?.[1] || 1.6) / 2 + 0.25; coopDoor = { x: coopItem.at[0] + Math.sin(r) * d, z: coopItem.at[1] + Math.cos(r) * d }; }
-  const porchSpot = nav ? nav.nearestFree(-1.5, 1.8) : null; // (by the bench, looking out at the yard)
+  const porchSpot = nav ? { ...nav.nearestFree(-2.1, 1.7), facing: 1.4 } : null; // (by the bench, its length along the porch: across it its head lay in the post)
   // the cat's place on the bed at night (stage-night): on the blanket at the bed's foot, facing her; up from the floor
   // beyond the foot board
   const bedItem = built && Object.values(built.items).find((it) => it.kind === 'bed');
@@ -205,7 +207,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
       const tx = p.x + nx * (d > 1e-3 ? k : need); const tz = p.z + nz * (d > 1e-3 ? k : 0);
       if (nav && nav.blocked(tx, tz) && !(m.own && m.own.kind === 'hen')) continue; // (no room there: her steering waits)
       m.obj.x = tx; m.obj.z = tz;
-      if (m.own && m.own.points?.length) { const q = m.own.points.at(-1); if (Math.hypot(q.x - p.x, q.z - p.z) < need + 0.3) m.own.pickTarget?.(); } // (its target was through her: another one)
+      if (m.own && m.own.points?.length && !m.own.called) { const q = m.own.points.at(-1); if (Math.hypot(q.x - p.x, q.z - p.z) < need + 0.3) m.own.pickTarget?.(); } // (its target was through her: another one; the dog she called comes to her side all the same)
     }
   }
   if (zoo) scene.add(zoo.group);

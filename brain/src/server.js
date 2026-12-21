@@ -232,7 +232,8 @@ export function testPageHandler({ brain }) {
     if (req.method === 'GET' && url.pathname === '/feed') { // (interact) the chat box: viewers' lines and Nana's, after a seq
       const after = Number(url.searchParams.get('after') || 0);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(JSON.stringify(brain.feed.since(after)));
+      const show = brain.cfg?.profile && brain.cfg.profile !== 'prod' ? brain.bt?.live?.show : null; // (a TEST brain: its songs, for the owner's "sing it now" box, static/player.js)
+      res.end(JSON.stringify({ ...brain.feed.since(after), ...(show && url.searchParams.get('songs') !== '0' ? { songs: show.library().map((s) => ({ slug: s.slug, title: s.title })), song: show.st === 'off' ? null : { st: show.st, title: show.cur?.song?.title || '', part: show.cur?.part || '' } } : {}) }));
       return;
     }
     if (req.method === 'GET' && url.pathname.startsWith('/hls/')) { // the video through this port (ngrok tunnels only 7790): MediaMTX HLS, only /nana/
@@ -254,6 +255,8 @@ export function testPageHandler({ brain }) {
           const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
           const from = String(m.from || 'Khách').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Khách';
           if (!text) { res.writeHead(400); res.end(); return; }
+          const sing = /^!!sing ([a-z0-9][a-z0-9-]{0,63})$/.exec(text); // (the owner's box on the TEST page: never a chat line, never on the live)
+          if (sing && brain.cfg?.profile && brain.cfg.profile !== 'prod') { const err = brain.bt?.live?.show?.play(sing[1], brain.now()) ?? null; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: !err, err })); return; }
           const before = brain.feed.seq;
           brain.onEvent({ t: 'event', kind: 'chat', from, text, src: 'dev' }, brain.now());
           const mine = brain.feed.items.find((x) => x.seq > before && x.kind === 'viewer' && x.text === text);

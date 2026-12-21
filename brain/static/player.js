@@ -116,3 +116,31 @@
     return { mode: function () { return mode; } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* TEST only: the songs with words of her library and one button that has her sing it at once (owner 21/12, to check a song quickly).
+ * It talks to the TEST brain through the page's own /dev/feed and /dev/chat (server.js: songs, "!!sing <slug>"). */
+(function () {
+  if (typeof document === 'undefined') return;
+  function start() {
+    var test = /[?&]mode=test/.test(location.search), api = test ? '/dev' : '', at = document.getElementById('mus') || document.getElementById('tb') || document.getElementById('sw');
+    if (!test || !at) return;
+    var d = document.createElement('div'); d.id = 'sing'; d.style.cssText = 'display:none;gap:10px;align-items:center;margin:0 0 8px;flex-wrap:wrap';
+    var s = document.createElement('select'); s.style.cssText = 'min-height:48px;min-width:240px;max-width:100%;padding:8px 12px;font-size:17px;border-radius:10px;border:2px solid #7a5230;background:#2a1f16;color:#fff';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '🎤 Hát'; b.style.cssText = 'min-height:48px;min-width:110px;padding:10px 18px;font-size:18px;border:2px solid #b25600;border-radius:10px;background:#f07c12;color:#fff;font-weight:800;cursor:pointer';
+    var n = document.createElement('span'); n.style.cssText = 'color:#e8d8c0;font-size:14px'; d.appendChild(s); d.appendChild(b); d.appendChild(n); at.parentNode.insertBefore(d, at.nextSibling);
+    var had = '', hold = 0, seq = 0, PART = { chorus: 'điệp khúc', v1: 'đoạn đầu', v2: 'đoạn sau' };
+    function look() {
+      fetch(api + '/feed?after=' + seq, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+        if (!j || !j.songs || !j.songs.length) { d.style.display = 'none'; return; } d.style.display = 'flex'; seq = j.seq || 0; var key = JSON.stringify(j.songs);
+        if (key !== had) { had = key; var was = s.value; s.textContent = ''; j.songs.forEach(function (x) { var o = document.createElement('option'); o.value = x.slug; o.textContent = x.title; s.appendChild(o); }); if (was) s.value = was; if (!s.value) s.selectedIndex = 0; }
+        if (Date.now() > hold) n.textContent = j.song ? (j.song.st === 'singing' ? 'đang hát: ' : 'chuẩn bị: ') + j.song.title + (PART[j.song.part] ? ' (' + PART[j.song.part] + ')' : '') : 'bấm lại cùng bài: đoạn khác của bài';
+      });
+    }
+    b.addEventListener('click', function () {
+      if (!s.value) return; b.disabled = true; hold = Date.now() + 9000; n.textContent = 'Nana ra chỗ hát, vài giây nữa thấy…';
+      fetch(api + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: 'owner', text: '!!sing ' + s.value }) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) n.textContent = 'chưa hát được: ' + (j.err || 'lỗi'); }).catch(function () { n.textContent = 'lỗi, thử lại'; }).then(function () { setTimeout(function () { b.disabled = false; }, 2500); });
+    });
+    look(); setInterval(look, 3000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

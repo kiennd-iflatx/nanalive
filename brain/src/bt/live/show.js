@@ -105,6 +105,15 @@ export class SongShow {
   reason(a, q) { const en = this.words(a.because); const sub = this.words(a.because_sub); const b = this.D.becauseOf[this.theme(a.theme) || q.theme] || null; return en ? { why: { en, sub: sub || '', own: true } } : b ? { why: { en: b.en, sub: b.vi } } : {}; }
   waitMin(now, ahead) { const gap = Math.max(0, this.lastEnd + this.D.gapMin * 60e3 - now) / 60e3; const running = this.cur ? 2.5 + this.D.gapMin : 0; return Math.ceil((this.cur ? running : gap) + Math.max(0, ahead) * (this.D.gapMin + 2.5) - 0.25); }
 
+  /** The owner's button on the TEST page (server.js): this song now, no writing, no walk, no countdown; again: its next part. -> an error text or null */
+  play(slug, now = this.L.now()) {
+    const L = this.L; if (!this.on()) return 'màn hát đang tắt'; this.libAt = -Infinity; const song = this.library(now).find((s) => s.slug === slug); if (!song) return 'không có bài này trong kho'; if (L.asleep()) return 'Nana đang ngủ, chưa hát được';
+    if (this.st !== 'off') this.end('owner'); this.queue = []; if (L.side.request.length) { L.side.request = []; L.haltSide('request'); }
+    const parts = ['chorus', 'v1', 'v2'].filter((p) => song.parts[p]); const part = this.played?.slug === slug ? parts[(parts.indexOf(this.played.part) + 1) % parts.length] : parts[0]; this.played = { slug, part };
+    const q = { src: 'owner', who: '', key: 'owner', vid: null, lang: song.lang === 'vi' ? 'vi' : 'en', at: now, theme: this.theme(song.themes[0]) || 'happy', asked: true, force: { song, part, exact: true } }; this.cur = Object.assign(q, this.reason({}, q));
+    this.begin(now); return null;
+  }
+
   /* ── the chat meanwhile ── */
   /** A chat line (after the visitors' own commands): true = taken here. */
   onChat(rec, now) {
@@ -150,14 +159,14 @@ export class SongShow {
     if (this.st === 'singing') this.lights(now); if (now >= this.until) this.end(`${this.st} time-out`); else if (!L.side.request.includes(this.entry) && this.busy()) this.end('cut');
   }
   begin(now) {
-    const L = this.L; const D = this.D; const q = this.cur; const lib = this.library(now); const c = chooseSong(lib, { theme: q.theme, lang: q.lang, history: this.history, rand: () => L.rand() }); if (!c) { this.end('no song'); return; }
+    const L = this.L; const D = this.D; const q = this.cur; const lib = this.library(now); const c = q.force || chooseSong(lib, { theme: q.theme, lang: q.lang, history: this.history, rand: () => L.rand() }); if (!c) { this.end('no song'); return; }
     const w = L.b.state.weather || 'clear'; const wet = isRain(w) ? 'rain' : isSnow(w) ? 'snow' : 'clear'; const seed = 1 + Math.floor(L.rand() * 1e6); const hour = L.hour(); q.song = c.song; q.part = c.part; q.exact = c.exact;
     q.show = { ...chooseShow({ seed, feel: c.song.parts[c.part].feel, hour, weather: wet, last: this.history, themes: c.song.themes }), part: c.part }; q.sec = c.song.parts[c.part].sec; q.weather = wet; q.hour = Math.round(hour * 100) / 100;
     // the first note: not sooner than leadSec[0] from now (people hear of it), not later than leadSec[1] after the ask when that can be
     const [lo, hi] = D.leadSec; const P = byId('places', q.show.place); const at = L.b.state; q.walk = Math.min(110, 6 + (Number.isFinite(at.x) && Number.isFinite(at.z) ? Math.hypot(P.x - at.x, P.z - at.z) * 1.45 : 30) / D.walkMps); // (the way there, about: the yard's paths are no straight lines)
-    const lead = Math.max(lo, Math.min(hi, Math.max(q.src === 'self' ? D.selfLeadSec : D.usualLeadSec, D.writeSec[0] + q.walk + 12))); this.first = now + lead * 1000; const ws = D.writeSec; this.writeTo = now + Math.max(ws[0], Math.min(ws[1], lead - q.walk - 12)) * 1000; this.w = null; this.prep = null;
-    const tree = 'song-show'; L.addTree(tree, { version: '1.0.0', name: tree, desc: 'song show', root: { id: '1', name: 'SongShow', desc: '', args: {}, input: [], output: [], children: [] } }); this.entry = { tree, who: q.who || 'Nana', title: 'Viết và hát một bài', at: now, plan: true, song: true, strip: { vi: q.for ? `Viết bài hát tặng ${q.for}` : 'Viết một bài hát', en: q.for ? `Writing a song for ${q.for}` : 'Writing a song' } }; L.side.request.push(this.entry);
-    this.hits = []; this.sparks = []; this.level = 0; this.givers.clear(); this.held = []; if (D.countdown) this.soon(now); this.go('writing', ws[1] + 45, now);
+    const lead = Math.max(lo, Math.min(hi, Math.max(q.src === 'self' ? D.selfLeadSec : D.usualLeadSec, D.writeSec[0] + q.walk + 12))); this.first = now + lead * 1000; const ws = D.writeSec; this.writeTo = now + Math.max(ws[0], Math.min(ws[1], lead - q.walk - 12)) * 1000; this.w = null; this.prep = null; if (q.force) { q.walk = 0; this.first = this.writeTo = now; this.w = { stage: 'now' }; }
+    const tree = 'song-show'; L.addTree(tree, { version: '1.0.0', name: tree, desc: 'song show', root: { id: '1', name: 'SongShow', desc: '', args: {}, input: [], output: [], children: [] } }); this.entry = { tree, who: q.who || 'Nana', title: 'Viết và hát một bài', at: now, plan: true, song: true, strip: q.force ? { vi: `Hát thử: ${c.song.title}`, en: `Sings: ${c.song.title}` } : { vi: q.for ? `Viết bài hát tặng ${q.for}` : 'Viết một bài hát', en: q.for ? `Writing a song for ${q.for}` : 'Writing a song' } }; L.side.request.push(this.entry);
+    this.hits = []; this.sparks = []; this.level = 0; this.givers.clear(); this.held = []; if (D.countdown && !q.force) this.soon(now); this.go('writing', ws[1] + 45, now);
   }
   soon(now) { const l = this.L.audience.current(now); const q = this.cur; const t = this.D.soonSub[q.lang !== 'en' ? q.lang : l] || this.D.soonSub[l] || this.D.soonSub.vi; this.sendSong('soon', { sec: Math.max(1, (this.first - now) / 1000), ...(q.for ? { for: q.for } : {}), writing: this.st !== 'going', sub: { soon: `🎤 ${t}` } }); }
   /** The side tree's one node (nodes.js SongShow), each tick while she is held. */
@@ -168,12 +177,12 @@ export class SongShow {
       if (W.stage === 'goto') { if (!spot || L.isAt(spot)) { W.stage = 'write'; W.id = null; } else if (!W.id || (W.gen !== L.bodyGen && !L.doneOf(W.id))) { W.id = L.heavy('goto', { spot }); W.gen = L.bodyGen; W.at = now; } else if (L.doneOf(W.id) || now - W.at > 40e3) { W.stage = 'write'; W.id = null; } }
       if (W.stage === 'write' && !W.id) { W.id = L.heavy('act', { name: D.writeAct, sec: Math.max(6, Math.min(40, (this.writeTo - now) / 1000 + 4)) }) || null; if (W.id) { L.curAct = { busy: false, until: this.writeTo, name: D.writeAct }; if (!W.said) { W.said = true; this.line('writing'); } } }
       if (now - (W.note || 0) > 6500) { W.note = now; this.live.send({ op: 'sticker', kind: L.rand() < 0.75 ? 'happy' : 'puzzled' }); }
-      if (now >= this.writeTo && (W.stage === 'write' || now - this.since > 45e3)) { const n = q.why || {}; const lang = q.lang !== 'en' ? q.lang : L.audience.current(now); const card = (D.singsFor[lang] || D.singsFor.vi); const night = inH(L.hour(), D.nightHours);
-        this.prep = L.heavy('song', { action: 'prepare', url: `http://${L.cfg.host}:${L.cfg.port}/music/songs/${q.song.slug}`, title: q.song.title, show: q.show, leadMs: D.mouthLeadMs, volume: Math.round(D.volume * (night ? D.nightVolume : 1) * q.song.volume * 100) / 100, ...(q.for ? { for: q.for } : {}), ...(q.vid ? { forId: q.vid } : {}), ...(n.en ? { why: { en: n.en, sub: n.sub || '' } } : {}), sub: { ...(q.for ? { card: `${fill(card, { name: q.for })}${n.sub ? ` · ${n.sub}` : ''}` } : {}), hint: D.hintSub[lang] || D.hintSub.vi } });
-        this.go('going', D.walkMaxSec, now); this.first = Math.max(this.first, now + (q.walk + 10) * 1000); if (D.countdown) this.soon(now); }
+      if (now >= this.writeTo && (W.stage !== 'goto' || now - this.since > 45e3)) { const n = q.why || {}; const lang = q.lang !== 'en' ? q.lang : L.audience.current(now); const card = (D.singsFor[lang] || D.singsFor.vi); const night = inH(L.hour(), D.nightHours);
+        this.prep = L.heavy('song', { action: 'prepare', url: `http://${L.cfg.host}:${L.cfg.port}/music/songs/${q.song.slug}`, title: q.song.title, show: q.show, ...(q.force ? { now: true } : {}), leadMs: D.mouthLeadMs, volume: Math.round(D.volume * (night ? D.nightVolume : 1) * q.song.volume * 100) / 100, ...(q.for ? { for: q.for } : {}), ...(q.vid ? { forId: q.vid } : {}), ...(n.en ? { why: { en: n.en, sub: n.sub || '' } } : {}), sub: { ...(q.for ? { card: `${fill(card, { name: q.for })}${n.sub ? ` · ${n.sub}` : ''}` } : {}), hint: D.hintSub[lang] || D.hintSub.vi } });
+        this.go('going', D.walkMaxSec, now); this.first = Math.max(this.first, now + (q.force ? 4 : q.walk + 10) * 1000); if (D.countdown && !q.force) this.soon(now); }
       return R;
     }
-    if (this.st === 'going') { const d = L.doneOf(this.prep); if (!this.prep || (d && !d.ok)) { this.fail = d ? `page: ${d.why || 'no'}` : 'no page'; return R; } if (!d) return R; const need = (D.openingSec + 3.6) * 1000; if (this.first < now + need) { this.first = now + need; if (D.countdown) this.soon(now); } this.go('ready', (this.first - now) / 1000 + D.startMaxSec, now); this.spoke = false; return R; }
+    if (this.st === 'going') { const d = L.doneOf(this.prep); if (!this.prep || (d && !d.ok)) { this.fail = d ? `page: ${d.why || 'no'}` : 'no page'; return R; } if (!d) return R; const need = (q.force ? 4.2 : D.openingSec + 3.6) * 1000; if (this.first < now + need) { this.first = now + need; if (D.countdown && !q.force) this.soon(now); } this.go('ready', (this.first - now) / 1000 + D.startMaxSec, now); this.spoke = !!q.force; return R; }
     if (this.st === 'ready') {
       if (!this.spoke && now >= this.first - (D.openingSec + 3.6) * 1000) { this.spoke = true; const n = q.why || {}; const v = { for: q.for, because: n.sub && (!n.own || q.lang === 'vi') ? n.sub : (D.becauseOf[q.theme] || D.becauseOf.calm).vi, becauseEn: n.en || (D.becauseOf[q.theme] || D.becauseOf.calm).en }; if (!q.exact && q.src === 'request') this.line('near'); else this.line(q.for ? 'open' : 'openSelf', v); }
       if (this.spoke && now >= this.first - 3600 && !this.asked) { this.asked = now; this.sendSong('start'); } return R;
@@ -195,7 +204,7 @@ export class SongShow {
     if (held && !ok) { this.sendSong('stop', { why: String(why).slice(0, 30) }); this.stats.dropped += 1; } if (held) this.sendSong('soon', { sec: 0 });
     if (held) { L.side.request = L.side.request.filter((x) => x !== this.entry); if (L.sideInst.request && L.side.request[0] !== this.entry) L.haltSide('request'); this.entry = null; L.bodyGen += 1; }
     this.lastEnd = ok || st === 'singing' ? now : this.lastEnd; this.free.push(...this.held); this.held = []; this.freeAt = now + 2000;
-    if (!ok && held && why !== 'crisis' && !L.asleep()) this.line(why === 'sound' ? 'noSound' : why === 'asked' ? 'stopped' : 'dropped'); L.log(`song show over: ${why} (${st}${q ? `, ${q.src}` : ''})`);
+    if (!ok && held && why !== 'crisis' && why !== 'owner' && !L.asleep()) this.line(why === 'sound' ? 'noSound' : why === 'asked' ? 'stopped' : 'dropped'); L.log(`song show over: ${why} (${st}${q ? `, ${q.src}` : ''})`);
   }
   onCrisis() { for (const r of this.held) this.L.b.inbox.ack([r.seq]); this.held = []; if (this.busy()) this.end('crisis'); else if (this.st === 'asking') { this.st = 'off'; this.cur = null; } this.queue = []; }
   /** The page came (again): a show on its way there is gone with it. */

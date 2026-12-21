@@ -63,6 +63,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
       // (how near the crowd stands: a lens that travels, or a tall picture, needs the ground before her)
       const r0 = p.indoor ? 2.2 : aspect() < 1 ? 2.9 : 2.5; const side = (seed * 7) % 2 ? 1 : -1;
       const arrived = (ok, why) => { if (!alive()) return done(false, 'stopped'); if (!ok) { end('walk'); return done(false, why || 'walk'); } r.phase = 'ready'; r.at = now(); hold(true); setup(r); done(true); };
+      if (raw.now && !offline) { nana.actor?.cancel?.(); body.run('place', { x: p.x, z: p.z, facing: p.front, speed: 1 }, () => {}); body.state.token += 1; } // (out of a seat, off the dog: as for a walk, then she is there)
       if (offline || raw.now) { body.state.walk = null; nana.stopWalk(); nana.play('idle', { fade: 0 }).catch(() => {}); nana.position.set(p.x, groundAt(p.x, p.z), p.z); nana.heading = p.front; nana.atSpot = null; audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, settle: true, pets: r.show.company === 'pets', r0, side }); arrived(true); }
       else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0, side }); body.run('place', { x: p.x, z: p.z, facing: p.front, speed: cfg.walkSpeed }, arrived); }
     } catch (e) { if (alive()) end('load'); done(false, e.message); }

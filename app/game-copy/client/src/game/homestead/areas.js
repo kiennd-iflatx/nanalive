@@ -109,12 +109,17 @@ export function treehouse(g, p, r) {
   gableRoof(g, r, cx, h + H, cz, w, d, 1.3, PAL.roof, 0.4);
 }
 
-/** A small brass telescope on a wooden tripod. */
+/** A small brass telescope on a wooden tripod. (nana-live: p.yaw turns the whole of it about its foot; a dark eyepiece at the low end) */
 export function telescope(g, p) {
+  const from = g.children.length;
   for (const a of [0, 2.1, 4.2]) cb(g, PAL.woodD, p.x + Math.cos(a) * 0.22, 0.5, p.z + Math.sin(a) * 0.22, 0.07, 1.05, 0.07, Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22);
   cb(g, 0xc89a3c, p.x - 0.1, 1.15, p.z, 0.16, 0.16, 0.95, 0, 0.0, 0).rotation.set(0, 0, 0.0);
   const tube = cb(g, 0xc89a3c, p.x, 1.25, p.z, 0.2, 0.2, 1.0, 0, 0, 0); tube.rotation.set(0.5, 0, 0);
   bx(g, 0x2a2a2a, p.x, 1.5, p.z - 0.45, 0.24, 0.24, 0.06);
+  if (p.yaw == null) return;
+  const eye = cb(g, 0x2a2a2a, p.x, 0.99, p.z + 0.475, 0.12, 0.12, 0.1, 0, 0, 0); eye.rotation.set(0.5, 0, 0);
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw);
+  for (const m of g.children.slice(from)) { m.position.set(m.position.x - p.x, m.position.y, m.position.z - p.z).applyQuaternion(turn); m.position.x += p.x; m.position.z += p.z; m.quaternion.premultiply(turn); }
 }
 
 /** The windmill: a stone footing, a tapering plank tower, a shingled cap, and four lattice sails that turn (ctx.H). */

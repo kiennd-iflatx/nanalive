@@ -15,3 +15,4 @@ brain/data-dev/
 app/dist-dev/
 music/songs/*/song.m4a
 __pycache__/
+music/lyric/*.m4a

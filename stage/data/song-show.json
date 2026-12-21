@@ -38,7 +38,6 @@
     { "id": "lawn", "en": "on the east lawn", "vi": "bãi cỏ phía đông", "x": 21.2, "z": 7.5, "front": -1.6, "crowd": 18 },
     { "id": "grove", "en": "in the quiet corner by the hill", "vi": "góc yên bên đồi", "x": 34.2, "z": -23.5, "front": -0.7, "crowd": 10 },
     { "id": "jetty", "en": "on the jetty", "vi": "trên cầu ao", "x": 28.8, "z": 32.7, "front": 0.3, "crowd": 6, "looks": ["sunset", "dusk", "moon"] },
-    { "id": "hill", "en": "up at the tree house", "vi": "trên đồi nhà cây", "x": 33.2, "z": 0.2, "front": -1.2, "crowd": 4, "looks": ["sunset", "dusk", "moon"] },
     { "id": "greens", "en": "on the green by the playground", "vi": "bãi cỏ sân chơi", "x": -3.8, "z": 27.5, "front": 1.57, "crowd": 18 },
     { "id": "window", "en": "by the window, inside", "vi": "trong nhà, bên cửa sổ", "x": 3.5, "z": -1.7, "front": 3.3, "crowd": 3, "indoor": true, "rain": true }
   ],

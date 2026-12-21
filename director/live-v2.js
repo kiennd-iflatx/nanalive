@@ -69,6 +69,7 @@ export function stageShape(nana) {
     if (Math.hypot(a.x - e.x, a.y - e.y, a.z - e.z) >= 0.8) prop.push({ a, b: e });
     // (follow-up 20/12: the watering insert's lens at the can, the can filled the picture) every thing in her hands as a ball
     // (its box's centre, half its diagonal): an insert keeps its distance from it and never has it before her body (core.js insertSees)
+    if (/diary_pen$/.test(mesh.name)) continue; // (a thin pen upright in her fist hides nothing: no room kept for it)
     const ctr = pt(v.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2).applyMatrix4(mesh.matrixWorld));
     tools.push({ ...ctr, r: 0.5 * Math.hypot(...ext) * (mesh.matrixWorld.getMaxScaleOnAxis() || 1) });
   }

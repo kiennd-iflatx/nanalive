@@ -288,7 +288,7 @@ export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens 
       dog.decideAt = dog.t + 8 + rand() * 10;
       if (dog.called) { dog.called = false; }
       else if (rain < 0.3 && rand() < 0.25) { dog.hold = false; dog.pickTarget(); }
-      else { dog.goTo(porch.x, porch.z); dog.onArrive = () => { dog.object3d.rotation.y = 0.35; dog.rest(25 + rand() * 20, true); dog.hold = true; }; }
+      else { dog.goTo(porch.x, porch.z); dog.onArrive = () => { dog.object3d.rotation.y = porch.facing ?? 0.35; dog.rest(25 + rand() * 20, true); dog.hold = true; }; }
     }
     if (n && near(dog, 3)) dog.wag = Math.max(dog.wag, 0.5);
     stepDogRide(dt);
@@ -417,7 +417,7 @@ export function createAnimals({ pen, yard, nav = null, rand = Math.random, hens 
   // (for the sheets) jump an animal to where it is going: the end of its walk, at once
   function arrive(a) { const q = a.points.at(-1); if (q) { a.object3d.position.set(q.x, a.heightAt(q.x, q.z), q.z); a.points = [q]; } }
   // (for the sheets) the dog to its place on the porch, lying
-  function dogHome() { dog.goTo(porch.x, porch.z); dog.onArrive = () => { dog.object3d.rotation.y = 0.35; dog.rest(60, true); dog.hold = true; dog.decideAt = performanceNow(dog) + 60; }; arrive(dog); } // (it stays the minute: no new idea before)
+  function dogHome() { dog.goTo(porch.x, porch.z); dog.onArrive = () => { dog.object3d.rotation.y = porch.facing ?? 0.35; dog.rest(60, true); dog.hold = true; dog.decideAt = performanceNow(dog) + 60; }; arrive(dog); } // (it stays the minute: no new idea before)
 
   return { group, list, hens: hensList, cat, dog, feedHens, event, update, arrive, dogHome, bed, dogRide, startFight, get fight() { return fight; } };
 }

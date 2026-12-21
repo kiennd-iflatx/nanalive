@@ -50,7 +50,8 @@ function clip([x1, z1, x2, z2]) {
 const DROP_PARTS = new Set(['stove_pot', 'swing_seat']);
 export const YARD_DATA = {
   ...D0,
-  pieces: D0.pieces.filter((p) => !dropPiece(p)).map((p) => (p.list ? { ...p, list: p.list.filter(([x, z]) => !inF(x, z, 0.3)) } : p)),
+  // (owner 21/12: the telescope pointed aside while she looked past it: turned so its eyepiece is before her, spots.telescope below)
+  pieces: D0.pieces.filter((p) => !dropPiece(p)).map((p) => (p.list ? { ...p, list: p.list.filter(([x, z]) => !inF(x, z, 0.3)) } : p.kind === 'telescope' ? { ...p, yaw: -Math.PI / 2 } : p)),
   paths: D0.paths.flatMap(clip),
   buildings: {},
   parts: Object.fromEntries(Object.entries(D0.parts || {}).filter(([k, v]) => !DROP_PARTS.has(k) && !(v.at && inF(v.at[0], v.at[2], 0)))),
@@ -197,6 +198,7 @@ export function zooHome() {
     const a = toStage(X, Z); const c = toStage(m[0], m[1]);
     spots[k] = { ...(spots[k] || {}), x: +a.x.toFixed(2), z: +a.z.toFixed(2), facing: +Math.atan2(c.x - a.x, c.z - a.z).toFixed(4) };
   }
+  { const T = D0.pieces.find((p) => p.kind === 'telescope'); if (T && spots.telescope) { const c = toStage(T.x, T.z); spots.telescope = { ...spots.telescope, x: +c.x.toFixed(2), z: +(c.z - 0.86).toFixed(2), facing: 0 }; } } // (right behind the eyepiece, along the tube)
   // the toys' places (the seesaw's and the carousel's, as the swing's from the game's spots): free ground at a seat, facing it
   const toyAt = (name, piece, X, Z) => { yardSpot(name, X, Z); const c = toStage(piece.x, piece.z); const sp = spots[name]; sp.facing = +Math.atan2(c.x - sp.x, c.z - sp.z).toFixed(4); };
   const SS = D0.pieces.find((p) => p.kind === 'seesaw'); const CS = D0.pieces.find((p) => p.kind === 'carousel'); const SW = D0.pieces.find((p) => p.kind === 'swing');
