@@ -5,13 +5,18 @@
  */
 import { DANCE_CLIPS } from '../../../stage/src/nana/dances.js';
 
-/** The places of the arc (pure): { x, z, front (facing her), row }, the front row's middle seats first. free(x, z): may one stand there. */
-export function arcSlots(at, front, n, free = () => true, r0 = 2.35) {
-  const more = r0 - 2.35; const out = []; const rows = [[2.35, [34, -36, 50, -52, 67, -68]], [3.3, [30, -31, 43, -44, 56, -57, 70, -71]], [4.3, [27, -28, 38, -39, 49, -50, 60, -62]]];
-  rows.map(([r, L]) => [r + more, L]).forEach(([r, L], row) => L.forEach((deg, i) => {
-    if (out.length >= n) return; const j = ((i * 37 + row * 13) % 10) / 10 - 0.5; const a = front + (deg + j * 6) * Math.PI / 180; const d = r + j * 0.3; const x = at.x + Math.sin(a) * d; const z = at.z + Math.cos(a) * d;
-    if (free(x, z)) out.push({ x, z, facing: Math.atan2(at.x - x, at.z - z), row, side: Math.sign(deg) });
-  }));
+/**
+ * The places of the crowd (pure): { x, z, facing (to her), row }. Mostly on ONE side of her (side), in a loose quarter round, so the other side and the
+ * middle are the lens's; a big crowd closes the circle behind that, from the far side in. The first ones are the best: the front row, near the middle.
+ */
+export function arcSlots(at, front, n, free = () => true, r0 = 2.45, side = 1) {
+  const out = []; const S = [];
+  const row = (r, degs, k) => degs.forEach((d) => S.push([r, d * k])); // (angles from her front)
+  row(0, [44, 62, 80, 98], 1); row(0.85, [40, 53, 66, 79, 92], 1); row(1.7, [38, 49, 60, 71, 82], 1); row(0.2, [96, 112], -1); row(1.0, [84, 97, 110], -1); row(1.85, [76, 87, 98, 109], -1); row(2.5, [40, 50, 60, 70, 80, 90], 1); row(2.6, [58, 67, 104, 115], -1);
+  S.forEach(([dr, deg], i) => {
+    if (out.length >= n) return; const j = ((i * 37) % 10) / 10 - 0.45; const a = front + side * (deg + j * 5) * Math.PI / 180; const d = r0 + dr + j * 0.24; const x = at.x + Math.sin(a) * d; const z = at.z + Math.cos(a) * d;
+    if (free(x, z)) out.push({ x, z, facing: Math.atan2(at.x - x, at.z - z), row: Math.round(dr / 0.85), side: Math.sign(deg) * side });
+  });
   return out;
 }
 
@@ -20,19 +25,23 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
   const S = { list: [], pets: [], on: false, at: null };
   const place = (v, s) => { v.busy = true; v.tok += 1; v.nana.stopWalk(); v.acting = 'song'; v.danceUntil = 0; v.song = { slot: s, there: false, clip: null }; };
   return {
-    get list() { return S.list; }, get pets() { return S.pets.map((a) => a.songAt || a.pos); }, get on() { return S.on; },
+    get list() { return S.list; }, get pets() { return S.pets.map((a) => a.songAt || a.pos); }, get on() { return S.on; }, get side() { return S.side || 0; },
     /** at: { x, z, front }; forId: their visitor in the front row; settle: put at once (the offline render). */
-    gather(at, { forId = null, max = 12, settle = false, pets = true, r0 = 2.35 } = {}) {
+    gather(at, { forId = null, max = 12, settle = false, pets = true, r0 = 2.45, side = 1 } = {}) {
       S.at = at; S.on = true; const all = visitors ? visitors.list.filter((v) => v.phase === 'stay' && !v.busy && !v.carried) : [];
       const d = (v) => Math.hypot(v.nana.position.x - at.x, v.nana.position.z - at.z); all.sort((a, b) => (b.id === forId) - (a.id === forId) || d(a) - d(b));
       const H = (stage.data || {}).house || {}; const inside = (x, z) => x > H.x0 + 0.3 && x < H.x1 - 0.3 && z > H.z0 + 0.3 && z < H.z1 - 0.3; const indoor = inside(at.x, at.z);
       const free = (x, z) => !stage.nav || (!stage.nav.blocked(x, z) && inside(x, z) === indoor && [0.3, -0.3].every((q) => !stage.nav.blocked(x + q, z) && !stage.nav.blocked(x, z + q)));
-      const slots = arcSlots(at, at.front, Math.min(max, all.length), free, r0);
+      const room = (k) => { const L = arcSlots(at, at.front, 14, free, r0, k); return L.filter((q) => q.side === k).length; }; const sd = room(side) < Math.min(5, all.length) && room(-side) > room(side) ? -side : side; S.side = sd; // (the side that has the ground for them)
+      const slots = arcSlots(at, at.front, Math.min(max, all.length), free, r0, sd);
       slots.forEach((s, i) => { const v = all[i]; place(v, s); S.list.push(v); const n = v.nana; const arrive = () => { if (v.song) v.song.there = true; };
         if (settle) { n.play('idle', { fade: 0 }).catch(() => {}); n.position.set(s.x, stage.groundAt ? stage.groundAt(s.x, s.z) || 0 : 0, s.z); if (stage.home?.heightAt) n.position.y = stage.home.heightAt(s.x, s.z); n.heading = s.facing; n.atSpot = null; arrive(); } else n.walkTo({ x: s.x, z: s.z, facing: s.facing }, { speed: 1.25 }).then(arrive).catch(() => {}); });
       if (pets && stage.animals && !stage.animals.fight) [stage.animals.dog, stage.animals.cat].forEach((a, i) => { // (as perform-v2.js petsCome)
-        if (!a || a.object3d.visible === false || a.ride || a.ridden || a.flop || a.perch) return; const s = i ? -1 : 1; const g = at.front + s * 1.7; let r = 1.65; while (r < 2.4 && stage.nav && stage.nav.blocked(at.x + Math.sin(g) * r, at.z + Math.cos(g) * r)) r += 0.15; const x = at.x + Math.sin(g) * r; const z = at.z + Math.cos(g) * r;
-        if (Math.hypot(a.pos.x - x, a.pos.z - z) > 26 && !settle) return; S.pets.push(a); a.songAt = { x, z }; a.hold = false; const sit = () => { a.object3d.rotation.y = Math.atan2(at.x - a.pos.x, at.z - a.pos.z) - s * 0.5; a.rest(90); a.hold = true; };
+        if (!a || a.object3d.visible === false || a.ride || a.ridden || a.flop || a.perch) return; const s = i ? -1 : 1; let x = null; let z = null; const y0 = stage.home?.heightAt ? stage.home.heightAt(at.x, at.z) : 0;
+        // (beside her and a little behind, on the ground she stands on: never in the water, never between her and the lens; no such place: it stays where it is)
+        for (const r of [1.45, 1.2, 1.75, 2.1]) { for (const g0 of [1.85, 2.2, 1.6, 2.5, -1.85, -2.2]) { const g = at.front + s * g0; const X = at.x + Math.sin(g) * r; const Z = at.z + Math.cos(g) * r; if (stage.nav && [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].some(([u, w]) => stage.nav.blocked(X + u, Z + w))) continue; if (Math.abs((stage.home?.heightAt ? stage.home.heightAt(X, Z) : 0) - y0) > 0.12) continue; if (S.pets.some((q) => Math.hypot(q.songAt.x - X, q.songAt.z - Z) < 0.9)) continue; x = X; z = Z; break; } if (x != null) break; }
+        if (x == null) return;
+        if (Math.hypot(a.pos.x - x, a.pos.z - z) > 26 && !settle) return; S.pets.push(a); a.songAt = { x, z }; a.hold = false; const sit = () => { a.object3d.rotation.y = Math.atan2(at.x - a.pos.x, at.z - a.pos.z) - s * 0.5; a.rest(90); a.hold = true; a.concert = { beat: 0, lively: 0, clap: false }; };
         if (settle) { a.pos.x = x; a.pos.z = z; a.object3d.position.set(x, a.object3d.position.y, z); sit(); } else { a.goTo(x, z); a.onArrive = sit; }
       });
       return S.list.length;
@@ -52,12 +61,12 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
       });
       // (the pets have ideas of their own: one that got up goes back to its place; never a walk before the lens)
       for (const a of S.pets) a.decideAt = a.t + 5;
-      for (const a of S.pets) if (a.songAt && !a.hold && a.state !== 'jump') { const d = Math.hypot(a.pos.x - a.songAt.x, a.pos.z - a.songAt.z); if (d < 0.5) { a.onArrive = null; a.rest(90); a.hold = true; } else if (a.state === 'rest' || (a.target && Math.hypot(a.target.x - a.songAt.x, a.target.z - a.songAt.z) > 0.6)) a.goTo(a.songAt.x, a.songAt.z); }
-      if (singing) for (const a of S.pets) if (a.hold && a.state !== 'jump' && lively > 0.62 && Math.random() < dt * 0.35) { const d = { x: Math.sin(a.object3d.rotation.y) * 0.02, z: Math.cos(a.object3d.rotation.y) * 0.02 }; a.jump(a.pos.clone().add({ x: d.x, y: 0, z: d.z }), 0.3, () => { a.rest(60); a.hold = true; }); }
+      for (const a of S.pets) if (a.songAt && !a.hold && a.state !== 'jump') { const d = Math.hypot(a.pos.x - a.songAt.x, a.pos.z - a.songAt.z); if (d < 0.5) { a.onArrive = null; a.rest(90); a.hold = true; a.concert ||= { beat, lively, clap }; } else if (a.state === 'rest' || (a.target && Math.hypot(a.target.x - a.songAt.x, a.target.z - a.songAt.z) > 0.6)) a.goTo(a.songAt.x, a.songAt.z); }
+      for (const a of S.pets) if (a.hold && a.concert) { a.concert.beat = beat; a.concert.lively = singing ? lively : 0; a.concert.clap = clap; }
     },
     end() {
       for (const v of S.list) { v.song = null; v.busy = false; v.acting = null; v.nana.object3d.rotation.z = 0; if (!v.nana.walk) v.nana.play('idle', { fade: 0.5 }).catch(() => {}); else v.nana.stopWalk(); v.wanderAt = now() * 0 + 0; v.base = null; }
-      for (const a of S.pets) { a.hold = false; a.onArrive = null; delete a.songAt; } S.list.length = 0; S.pets.length = 0; S.on = false; S.at = null;
+      for (const a of S.pets) { a.hold = false; a.onArrive = null; delete a.songAt; delete a.concert; } S.list.length = 0; S.pets.length = 0; S.on = false; S.at = null;
     },
   };
 }

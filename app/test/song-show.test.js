@@ -40,7 +40,7 @@ const asBefore = (w, before, worn) => {
   assert.ok(w.visitors.list.every((v) => !v.busy && !v.song && v.nana.object3d.rotation.z === 0)); assert.ok(w.audio.every((a) => a.paused)); assert.equal(w.duck.filter(Boolean).length, w.duck.filter((x) => !x).length, `the music: ${w.duck}`);
 };
 
-test('the arc: the middle before her stays open for the lens, nobody too near, the front row first', () => { const L = arcSlots({ x: 0, z: 0 }, 0, 18); assert.equal(L.length, 18); for (const s of L) { assert.ok(Math.abs(Math.atan2(s.x, s.z)) > 0.4, 'the middle is open'); assert.ok(Math.hypot(s.x, s.z) > 2); } assert.equal(L[0].row, 0); for (let i = 0; i < L.length; i += 1) for (let j = 0; j < i; j += 1) assert.ok(Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) > 0.55); });
+test('the crowd: mostly on one side, the middle and the other side are the lens\'s, nobody too near, the front row first', () => { for (const side of [1, -1]) { const L = arcSlots({ x: 0, z: 0 }, 0, 20, undefined, undefined, side); assert.equal(L.length, 20); for (const s of L) { assert.ok(Math.abs(Math.atan2(s.x, s.z)) > 0.6, 'the middle is open'); assert.ok(Math.hypot(s.x, s.z) > 2.2); } assert.ok(L.slice(0, 12).every((s) => Math.sign(s.x) === side)); assert.equal(L[0].row, 0); for (let i = 0; i < L.length; i += 1) for (let j = 0; j < i; j += 1) assert.ok(Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) > 0.5, `${i} ${j}`); } });
 
 test('a whole show: she walks there, sings on the song\'s clock, bows; the camera, the music and the scene come back', async () => {
   const w = world(); wear(stage.nana, 'wool_hat'); const worn = wornOf(stage.nana); w.visitors.fake(5); await w.run(80); const before = snap(stage.scene); stage.nana.position.set(4, 0, 7);

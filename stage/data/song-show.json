@@ -42,7 +42,11 @@
     { "id": "greens", "en": "on the green by the playground", "vi": "bãi cỏ sân chơi", "x": -3.8, "z": 27.5, "front": 1.57, "crowd": 14 },
     { "id": "window", "en": "by the window, inside", "vi": "trong nhà, bên cửa sổ", "x": 3.5, "z": -1.7, "front": 3.3, "crowd": 3, "indoor": true, "rain": true }
   ],
-  "outfits": [ { "id": null, "w": 5 }, { "id": "flower_crown", "feel": [0, 0.9], "w": 2.4 }, { "id": "party_dress", "feel": [0.3, 1], "themes": ["birthday"], "w": 6 }, { "id": "sailor", "feel": [0.3, 1], "w": 0.8 }, { "id": "straw_hat", "feel": [0.2, 0.9], "looks": ["day", "sunset"], "w": 0.8 } ],
+  "outfits": [
+    { "id": null, "w": 0.7 }, { "id": "flower_crown", "feel": [0, 0.9], "w": 2 }, { "id": "sailor", "feel": [0.3, 1], "w": 1.2 }, { "id": "cat_ears", "feel": [0.35, 1], "w": 1.1 }, { "id": "bunny_ears", "feel": [0.4, 1], "w": 0.9 },
+    { "id": "crown", "feel": [0.25, 1], "w": 1.1 }, { "id": "straw_hat", "feel": [0.1, 0.9], "looks": ["day", "sunset"], "w": 1.2 }, { "id": "wool_hat", "feel": [0, 0.6], "looks": ["dusk", "moon"], "w": 1 }, { "id": "winter_sweater", "feel": [0, 0.7], "looks": ["dusk", "moon"], "w": 1 },
+    { "id": "holiday_red", "feel": [0.2, 1], "themes": ["christmas"], "w": 8 }, { "id": "party_dress", "feel": [0.2, 1], "themes": ["birthday"], "w": 8 }
+  ],
   "company": [ { "id": "pets", "w": 3 }, { "id": "alone", "feel": [0, 0.45], "w": 1 } ],
   "themes": [
     { "id": "birthday", "en": "a birthday", "vi": "sinh nhật", "mood": "happy", "near": ["happy", "thanks", "friendship"], "words": ["birthday", "sinh nhật", "sinh nhat", "생일", "誕生日", "生日", "cumpleaños", "anniversaire", "candle"] },

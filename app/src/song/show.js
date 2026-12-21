@@ -11,7 +11,7 @@
  * (stage/src/song/): a slow frame loses nothing. Whatever happens (a stalled sound, an error, a time-out) end() runs once: the camera, the music, her body, the
  * visitors, the lights and the scene are as before.
  */
-import { Color, Quaternion, Vector3 } from 'three';
+import { Box3, Color, Quaternion, Vector3 } from 'three';
 import { CLIPS } from '../../../stage/src/nana/clips.js';
 import { GESTURE } from '../../../stage/src/nana/sing-clips.js';
 import { singMouth } from '../../../stage/src/nana/sing-face.js';
@@ -20,7 +20,7 @@ import { createPerformer } from '../../../stage/src/song/performer.js';
 import { planShow, faceAt } from '../../../stage/src/song/plan.js';
 import { chooseShow, byId, DATA } from '../../../stage/src/song/choose.js';
 import { readScore, feelOf, clamp, smooth } from '../../../stage/src/song/score.js';
-import { shotAt, lensOf, clearShots } from '../../../stage/src/song/camera.js';
+import { shotAt, lensOf, clearShots, hatRoom } from '../../../stage/src/song/camera.js';
 import TUFTS from '../../../stage/data/song-tufts.json' with { type: 'json' };
 import { createSongFx, KIND } from './fx.js';
 import { createSongUi } from './ui.js';
@@ -60,10 +60,10 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
       r.audio = offline ? null : makeAudio(); if (r.audio) { r.audio.preload = 'auto'; r.audio.src = `${raw.url}/song.m4a`; r.audio.currentTime = r.plan.part.t0; }
       r.phase = 'walk';
       // (how near the crowd stands: a lens that travels, or a tall picture, needs the ground before her)
-      const r0 = p.indoor ? 2.2 : aspect() < 1 ? 3.7 : r.plan.style.take ? 3.4 : r.plan.style.id === 'circling' ? 3.0 : 2.5;
+      const r0 = p.indoor ? 2.2 : aspect() < 1 ? 2.9 : 2.5; const side = (seed * 7) % 2 ? 1 : -1;
       const arrived = (ok, why) => { if (!alive()) return done(false, 'stopped'); if (!ok) { end('walk'); return done(false, why || 'walk'); } r.phase = 'ready'; r.at = now(); hold(true); setup(r); done(true); };
-      if (offline || raw.now) { body.state.walk = null; nana.stopWalk(); nana.play('idle', { fade: 0 }).catch(() => {}); nana.position.set(p.x, groundAt(p.x, p.z), p.z); nana.heading = p.front; nana.atSpot = null; audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, settle: true, pets: r.show.company === 'pets', r0 }); arrived(true); }
-      else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0 }); body.run('place', { x: p.x, z: p.z, facing: p.front }, arrived); }
+      if (offline || raw.now) { body.state.walk = null; nana.stopWalk(); nana.play('idle', { fade: 0 }).catch(() => {}); nana.position.set(p.x, groundAt(p.x, p.z), p.z); nana.heading = p.front; nana.atSpot = null; audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, settle: true, pets: r.show.company === 'pets', r0, side }); arrived(true); }
+      else { audience.gather({ ...r.place }, { forId: r.forId, max: p.crowd, pets: r.show.company === 'pets', r0, side }); body.run('place', { x: p.x, z: p.z, facing: p.front }, arrived); }
     } catch (e) { if (alive()) end('load'); done(false, e.message); }
   }
   // her body is the show's: no micro act, no idle loop, no act of its own (body-v2.js hold) until end()
@@ -72,6 +72,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     const P = r.plan; r.perf = createPerformer({ score: P.score, part: P.part, acting: P.acting, seed: r.show.seed }); r.t = P.part.t0 - cfg.cardSec; r.warm = 0;
     r.fx = createSongFx({ scene, palette: P.palette, night01: night01() }); r.ui = createSongUi({ root, bars: !clean, front: P.style.front ? (P.place.indoor ? 'curtain' : P.style.front) : null });
     r.worn = wornOf(nana); if (r.show.outfit) { try { wear(nana, r.show.outfit); r.dressed = true; } catch { /* (her own clothes) */ } }
+    { nana.object3d.updateMatrixWorld(true); const B = new Box3().setFromObject(nana.model.bones.Head); hatRoom(B.max.y - nana.model.bones.Head.getWorldPosition(head).y - 0.62); }
     const raw = r.raw; const T = DATA.text; const name = raw.for ? String(raw.for).slice(0, 24) : ''; const sub = raw.sub || {}; const put = (s, q) => s.replace('{name}', q);
     r.card = { over: '🎤 Nana Live', big: name ? put(T.singsFor.en, raw.forFlag ? `${name} ${raw.forFlag}` : name) : `${T.sings.en}: ${r.info.title || 'a song'}`, why: raw.why?.en || (name ? `“${r.info.title || ''}”` : ''), sub: sub.card || (name ? put(T.singsFor.vi, name) + (raw.why?.sub ? ` ${raw.why.sub}` : '') : T.sings.vi) };
     r.ui.card(r.card); r.ui.hint(T.hint.en, sub.hint || T.hint.vi);
@@ -81,17 +82,22 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     const s = sight(); const P = r.plan; const at = { x: r.place.x, z: r.place.z, y: groundAt(r.place.x, r.place.z), front: r.place.front, head: { x: r.place.x, y: groundAt(r.place.x, r.place.z) + 1.03, z: r.place.z } }; at.hands = { x: at.x + Math.sin(at.front) * 0.25, y: at.y + 0.75, z: at.z + Math.cos(at.front) * 0.25 };
     const g = audience.guest(r.forId); if (g && g.song) { const q = g.song.slot; at.guest = { x: q.x, z: q.z, y: groundAt(q.x, q.z), front: q.facing }; }
     r.guest = g; const people = [...audience.list.map((v) => v.song.slot), ...audience.pets.map((q) => ({ ...q, low: true }))]; const tufts = TUFTS[P.place.id] || []; const asp = aspect(); const H = (stage.data || {}).house || {}; const indoor = at.x > H.x0 && at.x < H.x1 && at.z > H.z0 && at.z < H.z1;
-    const bad = (p, look, f) => {
+    const why = {}; const bad = (p, look, f) => { const w = refuse(p, look, f); if (w) why[w] = (why[w] || 0) + 1; return w; };
+    const refuse = (p, look, f) => {
       const on = f.on === 'guest' && at.guest ? at.guest : at; const chest = { x: on.x, y: on.y + 0.95, z: on.z }; if (on !== at) { const X = chest.x - p.x; const Z = chest.z - p.z; const u = clamp(((at.x - p.x) * X + (at.z - p.z) * Z) / (X * X + Z * Z || 1)); if (Math.hypot(p.x + X * u - at.x, p.z + Z * u - at.z) < 1.0) return 'nana'; }
       if (people.some((q) => q !== (g && g.song && g.song.slot) && Math.hypot(q.x - p.x, q.z - p.z) < (q.low ? 1.15 : 0.95) && p.y < groundAt(q.x, q.z) + (q.low ? 1.35 : 1.7))) return 'person';
       // (a head right before the lens over her)
       const dx = chest.x - p.x; const dz = chest.z - p.z; const L = Math.hypot(dx, dz) || 1; for (const q of people) { if (g && g.song && q === g.song.slot && f.on === 'guest') continue; const u = ((q.x - p.x) * dx + (q.z - p.z) * dz) / (L * L); if (u > 0.02 && u < 0.9) { const off = Math.hypot(p.x + dx * u - q.x, p.z + dz * u - q.z); if (off < 0.5 && p.y + (chest.y - p.y) * u < groundAt(q.x, q.z) + (q.low ? 0.85 : 1.38)) return 'head'; } }
       // (the tall grass and the flowers: not in the director's sight)
       for (const q of tufts) { const top = q[2] + 0.12; if (Math.abs(q[0] - p.x) < 0.55 && Math.abs(q[1] - p.z) < 0.55 && p.y < top + 0.1) return 'grass'; const u = ((q[0] - p.x) * dx + (q[1] - p.z) * dz) / (L * L); if (u > 0.01 && u < 0.88 && p.y + (chest.y - 0.25 - p.y) * u < top && Math.hypot(p.x + dx * u - q[0], p.z + dz * u - q[1]) < 0.34) return 'grass'; }
+      // (the crowd before the lens: a frame for her, at the edges, at most an eighth of the picture; nobody in the middle)
+      if (on === at && look && !f.pan) { let fx = look.x - p.x; let fz = look.z - p.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl; const th = Math.tan((f.fov * D) / 2); const pitch = (look.y - p.y) / fl; let sum = 0;
+        for (const q of people) { const vx = q.x - p.x; const vz = q.z - p.z; const dep = vx * fx + vz * fz; if (dep < 0.25 || dep > L - 0.3) continue; const lat = (vx * fz - vz * fx) / (dep * th * asp); const w = (q.low ? 0.22 : 0.3) / (dep * th * asp); const gy = groundAt(q.x, q.z); const top = ((gy + (q.low ? 0.6 : 1.38) - p.y) / dep - pitch) / th; const bot = ((gy - p.y) / dep - pitch) / th; const X = Math.min(1, lat + w) - Math.max(-1, lat - w); const Y = Math.min(1, top) - Math.max(-1, bot); if (X <= 0 || Y <= 0) continue; if (Math.abs(lat) - w < 0.3 && top > -0.55) return 'middle'; sum += (X * Y) / 4; }
+        if (sum > 0.12) return 'crowd'; }
       if (!s) return null; if (indoor && !(p.x > H.x0 + 0.2 && p.x < H.x1 - 0.2 && p.z > H.z0 + 0.2 && p.z < H.z1 - 0.2)) return 'wall';
       if (s.near(p, 0.28)) return 'near'; for (const [side, up] of [[0, 0.95], [0, 1.2], [0.24, 0.8], [-0.24, 0.8], [0.3, 1.1], [-0.3, 1.1]]) if (s(p, { x: on.x + (dz / L) * side, y: on.y + up, z: on.z - (dx / L) * side })) return 'seen'; return null;
     };
- P.shots = clearShots(P.shots, at, asp, bad, { ground: groundAt, log: (m) => log(`shot ${m}`) }); if (!at.guest) P.shots = P.shots.filter((x) => x.move !== 'guest');
+ P.shots = clearShots(P.shots, at, asp, bad, { ground: groundAt, log: (m) => log(`shot ${m}`), side: -(audience.side || 0) }); if (R === r) log(`lens refusals: ${JSON.stringify(why)}`); if (!at.guest) P.shots = P.shots.filter((x) => x.move !== 'guest');
     for (let i = 0; i < P.shots.length - 1; i += 1) P.shots[i].t1 = P.shots[i + 1].t0;
   }
 
@@ -146,7 +152,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     if (r.guest && r.guest.song) { const n = r.guest.nana; at.guest = { x: n.position.x, y: n.position.y, z: n.position.z, front: n.heading }; }
     let f = shotAt(s, Math.max(t, s.t0 - (s === S[0] ? cfg.cardSec : 0)), asp); if (t < P.part.t0 && s === S[0]) { const u = smooth((P.part.t0 - t) / cfg.cardSec); f = { ...f, d: f.d * (1 + 0.5 * u), az: f.az - 10 * u * (s.side || 1), h: f.h * (1 + 0.5 * u) }; }
     if (t > P.part.t1) { const u = smooth((t - P.part.t1) / (cfg.outroSec + 1)); f = { ...f, d: f.d * (1 + 0.25 * u), el: f.el + 3 * u, h: f.h * (1 + 0.25 * u) }; }
-    lensOf(f, at, t, asp, lens, groundAt);
+    r.panned = f.pan || 0; lensOf(f, at, t, asp, lens, groundAt);
     // (somebody at the lens all the same: a visitor on their way, a pet: the lens goes up over them, never through)
     let near = 9; for (const v of visitors ? visitors.list : []) { const q = v.nana.position; near = Math.min(near, Math.hypot(q.x - lens.pos.x, q.z - lens.pos.z)); } for (const a of stage.animals ? [stage.animals.dog, stage.animals.cat] : []) { const q = a.object3d.position; near = Math.min(near, Math.hypot(q.x - lens.pos.x, q.z - lens.pos.z) + 0.1); }
     const up = Math.max(0, nana.position.y + 1.72 - lens.pos.y) * smooth((1.05 - near) / 0.45); r.up = cut ? up : (r.up || 0) + (up - (r.up || 0)) * (1 - Math.exp(-dt * 7)); lens.pos.y += r.up;
@@ -167,7 +173,10 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     r.fx.tick(t, dt, { her: r.her, hands: V, light, camera: cam, energy: e, beat: bump, k, warm: r.warm, lively, fireflies: night01() > 0.5 });
     crowdLights(r, t);
     // her key light: the stage's own soft fill, warmer, on her from beside the lens, breathing with the song (the stage sets it anew every frame: nothing to put back but its colour)
-    if (fill) { r.fillWas ||= { c: fill.color.getHex(), d: fill.distance }; const n = night01(); const dark = P.opening && P.opening.dark ? 1 - smooth((t - p.t0 - 1.5) / 1.4) * 0.999 : 0; fill.color.setStyle(P.palette.key).lerp(WARM, 0.72); const a = r.her.lens + 0.55; fill.position.set(r.her.x + Math.sin(a) * 1.25, r.her.y + 1.55, r.her.z + Math.cos(a) * 1.25); fill.distance = 4.2; fill.intensity = (0.1 + 0.46 * n) * (0.85 + 0.25 * e + 0.1 * bump + 0.25 * r.warm) * (1 - 0.82 * dark) * k + fill.intensity * (1 - k); }
+    if (fill) { r.fillWas ||= { c: fill.color.getHex(), d: fill.distance }; const n = night01(); const dark = P.opening && P.opening.dark ? 1 - smooth((t - p.t0 - 1.5) / 1.4) * 0.999 : 0; fill.color.setStyle(P.palette.key).lerp(WARM, 0.7);
+      // (over her head from beside the lens and short: it falls on her, not on the grass; on the one she sings for while the lens is on them)
+      const g = r.guest && r.guest.song && r.shot && (r.shot.move === 'guest' || r.panned > 0.5) ? r.guest.nana.position : null; const X = g ? g.x : r.her.x; const Y = g ? g.y : r.her.y; const Z = g ? g.z : r.her.z; const a = g ? Math.atan2(cam.position.x - X, cam.position.z - Z) + 0.35 : r.her.lens + 0.5;
+      fill.position.set(X + Math.sin(a) * 1.0, Y + 1.72, Z + Math.cos(a) * 1.0); fill.distance = 2.1; const base = fill.intensity * (1 - k); fill.intensity = (0.22 + 1.15 * n) * (g ? 1.25 : 1) * (0.85 + 0.25 * e + 0.1 * bump + 0.25 * r.warm) * (1 - 0.82 * dark) * k + base; }
     // (the low sun paints skin and hair one orange: its tint taken back a little while she is filmed; the game sets it anew every frame)
     if (sun) sun.color.lerp(WARM, 0.4 * k);
     const s0 = P.style.front ? r.shot : null; let ln = null; for (const l of score.lines) if (t >= l.t0 - 0.15 && t < l.t1 + 0.25) ln = l; const c0 = p.t0 - cfg.cardSec;

@@ -8,16 +8,20 @@
 import { clamp, lerp, smooth, rng } from './score.js';
 
 const D = Math.PI / 180;
+// (a hat is whole in the picture, or the picture ends at her brows ('eyes'); nothing in between)
 /** h: metres of the scene from the bottom to the top of the picture; w: the least width that must be in it; y: the height looked at (m over her feet). */
 export const SIZES = {
-  eyes: { h: 0.62, w: 0.54, y: 1.07, fov: 24 }, face: { h: 0.96, w: 0.78, y: 1.09, fov: 26 }, close: { h: 1.2, w: 0.98, y: 1.01, fov: 28 }, chest: { h: 1.48, w: 1.24, y: 0.93, fov: 30 },
+  eyes: { h: 0.47, w: 0.54, y: 1.0, fov: 24 }, face: { h: 1.06, w: 0.8, y: 1.07, fov: 26 }, close: { h: 1.3, w: 1.0, y: 1.0, fov: 28 }, chest: { h: 1.56, w: 1.26, y: 0.91, fov: 30 },
   waist: { h: 1.8, w: 1.4, y: 0.85, fov: 33 }, full: { h: 2.3, w: 1.5, y: 0.73, fov: 36 }, wide: { h: 3.9, w: 2.5, y: 1.0, fov: 42 }, poem: { h: 5.8, w: 3.6, y: 1.75, fov: 44 }, hands: { h: 1.2, w: 1.0, y: 0.95, fov: 28 }, feet: { h: 0.95, w: 0.8, y: 0.3, fov: 32 },
 };
-const TALL = { poem: 0.72, wide: 0.64, full: 0.82, waist: 0.8, chest: 0.74, close: 0.8, face: 0.88 }; // (a tall picture already holds much height: the wides come nearer)
+const TALL = { poem: 0.72, wide: 0.64, full: 0.82, waist: 0.8, chest: 0.74, close: 0.8, face: 0.92, eyes: 1.12 }; // (a tall picture already holds much height: the wides come nearer)
+let HAT = 0; const HATTED = { face: 1, close: 1, chest: 0.8, waist: 0.5 };
+/** How far her hat stands over the usual cap (m): the close framings make room for it. */
+export const hatRoom = (m) => { HAT = clamp(m, 0, 0.5); };
 export function framing(f, aspect) {
   const z = SIZES[f.size] || SIZES.waist; const fov = (f.fov || z.fov) * (aspect < 1 ? 1.32 : 1);
-  const w = z.w * (f.k || 1); let h = Math.max(z.h * (f.k || 1), w / aspect); if (aspect < 1) h *= TALL[f.size] || 1;
-  return { d: h / 2 / Math.tan((fov * D) / 2), fov, h, y: z.y + (f.up || 0) + (aspect < 1 && z.h > 1.1 && f.size !== 'poem' ? 0.05 : 0) };
+  const w = z.w * (f.k || 1); let h = Math.max(z.h * (f.k || 1), w / aspect); if (aspect < 1) h *= TALL[f.size] || 1; const hat = HAT * (HATTED[f.size] || 0); h += hat;
+  return { d: h / 2 / Math.tan((fov * D) / 2), fov, h, y: z.y + hat / 2 + (f.up || 0) + (aspect < 1 && z.h > 1.1 && f.size !== 'poem' ? 0.05 : 0) };
 }
 
 /** A cut time list between t0 and t1: on = the times worth a cut (accents, phrase starts, bars), each shot between lo and hi seconds. */
@@ -41,7 +45,7 @@ const F = (size, az, el, o = {}) => ({ size, az, el, ...o });
 /* The moves: name -> (r, side, soft) => [from, to]. side: +1 / -1 (which side of her). Each a motivated classic: in, out, round, up, down, along. */
 export const MOVES = {
   push_face: (r, s) => [F('close', 20 * s, 2, { sx: 0.05 * s }), F('face', 11 * s, 1, { sx: 0.03 * s })],
-  hold_face: (r, s) => [F('face', 24 * s, 3, { sx: 0.05 * s }), F('face', 15 * s, 1, { sx: 0.03 * s, k: 0.94 })],
+  hold_face: (r, s) => [F('face', 24 * s, 3, { sx: 0.05 * s, k: 1.04 }), F('face', 15 * s, 1, { sx: 0.03 * s, k: 0.98 })],
   eyes: (r, s) => [F('eyes', 14 * s, 2), F('eyes', 6 * s, 0, { k: 0.92 })],
   profile: (r, s) => [F('close', 74 * s, 2, { sx: -0.1 * s }), F('close', 56 * s, 0, { sx: -0.07 * s })],
   dolly_in: (r, s) => [F('full', 16 * s, 2), F('chest', 8 * s, 1)],
@@ -150,17 +154,18 @@ export function lensOf(f, at, t, aspect, out, ground = null) {
 }
 
 /**
- * Each shot checked against the place before the show (the lens never in a thing, her always seen, no guest at the lens): `bad(pos, look, d)` says why a lens
+ * Each shot checked against the place before the show side: the side of her that is open (+1 / -1: a shot that fails goes there first). (the lens never in a thing, her always seen, no guest at the lens): `bad(pos, look, d)` says why a lens
  * is no good. A shot that fails is turned a little, then nearer, then its other side; at last a plain one before her. -> the shots that stay (a look at the guest that has no room is left out: the one before goes on).
  */
-export function clearShots(shots, at, aspect, bad, { ground = null, log = null } = {}) {
+export function clearShots(shots, at, aspect, bad, { ground = null, log = null, side = 0 } = {}) {
   const P = { pos: {}, target: {}, fov: 40 };
   const fails = (s, N = 7) => { let n = 0; for (let i = 0; i <= N; i += 1) { const t = lerp(s.t0, s.t1, i / N); const f = shotAt(s, t, aspect, {}); lensOf(f, at, t, aspect, P, ground); if (bad(P.pos, P.target, f)) n += 1; } return n; };
   const turn = (s, da, k, el = 0) => { const g = (f) => ({ ...f, az: f.az + da, k: (f.k || 1) * k, el: f.el + el }); return s.way ? { ...s, way: s.way.map((w) => ({ ...w, f: g(w.f) })) } : { ...s, a: g(s.a), b: g(s.b) }; };
-  return shots.map((s) => {
-    if (!fails(s)) return s;
+  const flip = (s) => ({ ...s, side: -(s.side || 1), a: { ...s.a, az: -s.a.az, sx: -(s.a.sx || 0) }, b: { ...s.b, az: -s.b.az, sx: -(s.b.sx || 0) } });
+  return shots.map((s0) => {
+    let s = s0; if (!fails(s)) return s; if (!s.way && s.a.on !== 'guest') { const q = flip(s); if (!fails(q)) return q; if (side && Math.sign(s.a.az + s.b.az) === -side) s = q; }
     if (s.way) { // (one lens from the first picture to the last: the whole way is walked, and where it is not clear the places round it come nearer, higher, or turn back)
-      const n = 60; const look = (q, i) => { const t = lerp(q.t0, q.t1, i / n); const f = shotAt(q, t, aspect, {}); lensOf(f, at, t, aspect, P, ground); return bad(P.pos, f.pan > 0.5 && at.guest ? P.target : null, f); }; const count = (q) => { let c = 0; for (let i = 0; i <= n; i += 1) if (look(q, i)) c += 1; return c; };
+      const n = 60; const look = (q, i) => { const t = lerp(q.t0, q.t1, i / n); const f = shotAt(q, t, aspect, {}); lensOf(f, at, t, aspect, P, ground); return f.pan > 0.02 && f.pan < 0.98 ? null : bad(P.pos, P.target, f.pan > 0.5 && at.guest ? { ...f, on: 'guest' } : f); }; const count = (q) => { let c = 0; for (let i = 0; i <= n; i += 1) if (look(q, i)) c += 1; return c; };
       let q = { ...s, way: s.way.map((w) => ({ ...w, f: { ...w.f } })) }; let left = count(q);
       for (let round = 0; round < 14 && left; round += 1) {
         let i = 0; while (i <= n && !look(q, i)) i += 1; const hit = new Set(); for (; i <= n; i += 1) if (look(q, i)) { const t = lerp(q.t0, q.t1, i / n); let k = q.way.length - 2; while (k > 0 && q.way[k].t > t) k -= 1; hit.add(k); hit.add(k + 1); }
@@ -182,7 +187,7 @@ export function clearShots(shots, at, aspect, bad, { ground = null, log = null }
       for (const az of [40, -40, 58, -58, 76, -76, 95, -95]) for (const k of [1, 0.85]) { if (best) break; const q = { ...s, a: { ...s.a, az, k: k * 1.08 }, b: { ...s.b, az: az * 0.9, k: k * 0.97 } }; if (!fails(q)) best = q; }
       if (log) log(`guest: ${best ? `from ${Math.round(best.a.az)}°` : 'no place, no shot'}`); return best;
     }
-    for (const [da, k, el] of [[14, 1, 0], [-14, 1, 0], [0, 0.85, 3], [26, 1, 2], [-26, 1, 2], [0, 0.72, 5], [40, 0.9, 3], [-40, 0.9, 3], [-2 * s.a.az, 1, 0], [0, 0.6, 6]]) { const q = turn(s, da, k, el); const n = fails(q); if (!n) { best = q; break; } }
+    for (const [da, k, el] of [[14, 1, 0], [-14, 1, 0], [0, 0.85, 3], [26, 1, 2], [-26, 1, 2], [0, 0.72, 5], [40, 0.9, 3], [-40, 0.9, 3], [0, 1, 12], [16, 1, 10], [-16, 1, 10], [0, 0.6, 6]]) { const q = turn(s, da, k, el); const n = fails(q); if (!n) { best = q; break; } }
     if (log) log(`${s.move}: ${best ? 'moved' : 'plain'}`);
     return best || { ...s, move: `${s.move}→plain`, a: F('chest', 10 * (s.side || 1), 4, s.a.on === 'guest' ? { on: 'guest' } : {}), b: F('close', 5 * (s.side || 1), 2, s.a.on === 'guest' ? { on: 'guest' } : {}) };
   }).filter(Boolean);

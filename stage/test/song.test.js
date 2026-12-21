@@ -77,7 +77,7 @@ test('the dice: the same seed, the same show; 50 shows in a row do not look alik
   for (let i = 0; i < 50; i += 1) {
     const c = chooseShow({ seed: 1000 + i * 7, feel: feelOf(info, S, S.parts[parts[i % 3]]), hour: hours[i % 5], last });
     for (const k of ['style', 'opening', 'place', 'palette']) { const n = DATA.memory - (k === 'style' || k === 'palette' ? 1 : 0); const seen = last.slice(0, n - 1).map((x) => x[k]); assert.ok(!seen.includes(c[k]), `show ${i}: ${k} ${c[k]} again after ${seen}`); (count[k] ||= {})[c[k]] = (count[k][c[k]] || 0) + 1; }
-    last.unshift(c);
+    if (i) assert.ok(!(c.outfit == null && last[0].outfit == null), 'the everyday clothes twice'); (count.outfit ||= {})[c.outfit] = (count.outfit[c.outfit] || 0) + 1; last.unshift(c);
   }
   console.log('# 50 shows:', JSON.stringify(count)); for (const k of ['style', 'opening', 'place', 'palette']) for (const v of Object.values(count[k])) assert.ok(v <= 20, `${k} ${JSON.stringify(count[k])}`);
   assert.equal(Object.keys(count.style).length, DATA.styles.length); assert.ok(Object.keys(count.opening).length >= 7);

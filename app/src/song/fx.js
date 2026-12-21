@@ -133,7 +133,7 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
   const sg = stickGeo(SN); const sA = new THREE.InstancedBufferAttribute(sB.a, 4).setUsage(THREE.DynamicDrawUsage); const sD = new THREE.InstancedBufferAttribute(sB.d, 4).setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aS', sA); sg.setAttribute('aD', sD);
   const sm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uA: { value: C.a }, uB: { value: C.b }, uC: { value: C.c } },
     vertexShader: `attribute vec4 aS,aD; uniform vec3 uA,uB; varying vec2 vU; varying vec3 vC; varying float vK; void main(){ vK=aS.w; vU=position.xy; vC=mix(uA,uB,aD.w); if(vK<=0.01){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
-      vec4 a=viewMatrix*vec4(aS.xyz,1.0), b=viewMatrix*vec4(aS.xyz+aD.xyz*0.24*min(1.0,vK*1.5),1.0); vec2 d=normalize(b.xy-a.xy+vec2(1e-5,1e-4)); vec2 n=vec2(-d.y,d.x); vec4 mv=mix(a,b,position.y*0.5+0.5); mv.xy+=d*position.y*0.07+n*position.x*0.075; gl_Position=projectionMatrix*mv; }`,
+      vec4 a=viewMatrix*vec4(aS.xyz,1.0), b=viewMatrix*vec4(aS.xyz+aD.xyz*0.24*min(1.0,vK*1.5),1.0); vec2 d=normalize(b.xy-a.xy+vec2(1e-5,1e-4)); vec2 n=vec2(d.y,-d.x); vec4 mv=mix(a,b,position.y*0.5+0.5); mv.xy+=d*position.y*0.07+n*position.x*0.075; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: 'varying vec2 vU; varying vec3 vC; varying float vK; uniform vec3 uC; void main(){ float y=max(0.0,abs(vU.y)-0.62)/0.38; float r=length(vec2(vU.x,y)); float core=1.0-smoothstep(0.16,0.27,length(vec2(vU.x,y*0.8))); float g=pow(max(0.0,1.0-r),2.0)*0.65; vec3 c=mix(vC,vec3(1.0),core*0.7)*(core+g)*vK; gl_FragColor=vec4(c,(core*0.85+g*0.12)*vK); }' });
   const sticks = mesh(sg, sm, 20); sticks.visible = false;
   const FN = 30; const fg = stickGeo(FN); const fA = new THREE.InstancedBufferAttribute(new Float32Array(FN * 4), 4).setUsage(THREE.DynamicDrawUsage); const fK = new THREE.InstancedBufferAttribute(new Float32Array(FN * 4), 4).setUsage(THREE.DynamicDrawUsage); fg.setAttribute('aF', fA); fg.setAttribute('aG', fK); for (let i = 0; i < FN; i += 1) fA.array[i * 4 + 3] = -1e4;
@@ -146,8 +146,8 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
   /* ── the light at her feet, and a faint shaft of it down on her by night ── */
   const cg = new THREE.PlaneGeometry(1, 1); const fm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uC: { value: col(palette.key) }, uA: { value: C.a }, uK: { value: 0 }, uT: T }, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'varying vec2 vU; uniform vec3 uC,uA; uniform float uK; void main(){ float r=length(vU); float g=exp(-r*r*3.2)*(1.0-smoothstep(0.75,1.0,r)); vec3 c=mix(uC,uA,smoothstep(0.1,0.8,r)); gl_FragColor=vec4(c*g*uK,g*uK*0.05); }' });
-  const pool = mesh(cg, fm, 4); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(4.4);
+    fragmentShader: 'varying vec2 vU; uniform vec3 uC,uA; uniform float uK; void main(){ float r=length(vU); float g=exp(-r*r*4.6)*(1.0-smoothstep(0.2,1.0,r)); vec3 c=mix(vec3(1.0,0.86,0.7),uC,0.35); gl_FragColor=vec4(c*g*uK,g*uK*0.35); }' });
+  const pool = mesh(cg, fm, 4); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(5.6);
 
   let motesAt = 0; let petalAt = 0;
   const api = {
@@ -186,7 +186,7 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
         wA.setXYZW(i, x, y, z, 0); wH.array[i] = Math.atan2(-vx, -vz);
       }
       if (flies.visible) { wA.needsUpdate = true; wH.needsUpdate = true; }
-      pool.position.set(her.x, her.y + 0.012, her.z); fm.uniforms.uK.value = k * (0.06 + 0.17 * night01) * (0.75 + 0.25 * energy + 0.12 * beat + 0.4 * warm);
+      pool.position.set(her.x, her.y + 0.012, her.z); fm.uniforms.uK.value = k * (0.05 + 0.12 * night01) * (0.75 + 0.25 * energy + 0.12 * beat + 0.4 * warm);
       flush();
     },
     clear() { for (const h of hist) h.n = 0; pP.array.fill(0); for (let i = 0; i < CAP; i += 1) pP.array[i * 4 + 3] = -1e4; for (const a of ATTR) { a.clearUpdateRanges(); a.needsUpdate = true; } },
