@@ -38,13 +38,39 @@ Nana chỉ biết những bài có trong `music/songs/`: tên, chủ đề, tâm
 - Router tắt hoặc lỗi: câu trong `bt-show.json` → `lines` (`missTheme missLang missOther own offer know knowLang known yes no`, Việt + Anh), và `in` (câu ngắn tiếng Nhật, Hàn, Trung, Pháp, Tây Ban Nha). Nhận ra tiếng, thể loại: `langWords`, `genres`.
 - Mã: `brain/src/bt/live/repertoire.js` (thuần), `show.js` `request → wish → propose → accept / refuse`. `/health` → `show.offered`, `show.accepted`.
 
+## Kịch bản theo lời bài hát
+Mỗi BÀI (các bản A, B dùng chung) có thể có một kịch bản viết MỘT lần từ lời: chữ nào thì Nana, chó mèo, thú trong sân, máy quay và hiệu ứng làm gì. Code đặt nó lên giờ của từng chữ trong bản đang hát. Không gọi AI lúc hát. Bài chưa có kịch bản diễn y như trước.
+- File: `stage/data/song-scripts/<bài>.json`, thêm một dòng import trong `stage/src/song/scripts.js`, rồi build trang. Nằm trong bản build vì server kho nhạc chỉ phát `song.m4a`, `info.json`, `score.json`.
+- Trường `of` là hash của lời (`hashOf(cleanLyrics(lyrics.txt))` trong `scripts/song/words.mjs`). Sửa lời thì kịch bản tự rời ra, phải xem lại rồi ghi hash mới. Lời chưa có giờ từng chữ (`linesFrom: spread`): không có kịch bản.
+- `lines["12"]` = dòng 12 của `lyrics.txt` (đếm từ 0, bỏ dòng trống và `[...]`), là danh sách việc. `[[…], […]]` = hai cách, seed chọn một. `gaps["28"]` = lúc nhạc nghỉ giữa dòng 28 và 29, `at` từ 0 tới 1; nghỉ dưới 1,5 giây thì bỏ.
+
+| Khóa | Nghĩa |
+|---|---|
+| `at`, `by` | chữ: số thứ tự, `"stomp"`, `"stomp#2"` (lần hai), `"end"`; lệch mấy giây |
+| `do`, `flip`, `sec`, `go` | động tác (`ACTS` hay `GESTURES` trong `sing-clips.js`), làm bên kia, giữ bao lâu, đi thêm `[x, z]` |
+| `face`, `faceSec` | mặt (`SING_FACE` trong `sing-face.js`); miệng vẫn theo giọng hát |
+| `dog`, `cat` | tên một trò trong `bits.js`, hay một dáng `{pose, face, look: "lens"/"her"/"other", c, osc, up, bump, still, sec}` |
+| `cow`, `sheep`, `pig`, `duck` | con vật thật trong sân đứng yên cho máy quay (kèm `cam` cùng tên) |
+| `cam` | cú máy trong `camera.js` `MOVES`, hay `{move, side, sec, by, k}`; vẫn qua `clearShots` |
+| `fx` | hiệu ứng theo chữ (`WORD_FX` trong `script.js`); chữ to: `{kind: "text", text, on, x, up, size, sec}` |
+
+- `do`, `face`, `cam` có thể là danh sách: seed chọn. Tên lạ thì bỏ, ghi log `[song] script, left out: …`. `stamp: "mud"` hay `"dust"`: mỗi cú giậm văng bùn hay bụi. `bow: false`: hết bài không tung cánh hoa.
+- Động tác dậm chân: chân chạm đất đúng đầu chữ (test đo trên xương, lệch dưới 0,08 giây).
+- Kiểm: `cd stage && node --test test/song-script.test.js`. Đã có: Muddy Boots.
+
+## Hiệu ứng theo tâm trạng
+`song-show.json` → `effects`: `lively` (như cũ), `tender`, `dreamy`, `sad`, chọn theo `mood` trong `info.json` (không có mood thì theo chủ đề). Bộ `sad`: không xoay, không sao, không bướm, không cánh hoa; mưa mỏng, vài đom đóm, một đèn ấm, máy quay chậm. Thử: `npm run song:render -- <slug> --mood sad …`.
+
+## Cả bài
+`--part full` (hay `show.part: "full"`): từ đầu tới hết bài, dựng từ `score.json`, không ghi thêm vào đó. Brain chưa tự chọn `full`.
+
 ## Xem thử, xuất clip dọc
 ```
 npm run song:render -- <slug> --part chorus --size 1080x1920 --clean --out clip.mp4            # clip dọc, sạch chữ
 npm run song:render -- <slug> --part v1 --style intimate --place jetty --hour 20.5 --for Mai   # bản ngang
 npm run song:render -- <slug> --part chorus --strip 12 --out strip.jpg                         # một tấm 12 hình
 ```
-Dựng từng khung hình nên không giật. Tùy chọn: `--seed --style --opening --place --palette --outfit --hour --weather --crowd --hearts 0..3 --fps 60 --from --sec --lyrics`.
+Dựng từng khung hình nên không giật. Tùy chọn: `--seed --style --opening --place --palette --outfit --hour --weather --crowd --hearts 0..3 --fps 60 --from --sec --lyrics --mood --part full`.
 Cùng seed và cùng lựa chọn thì ra cùng một màn. Mỗi màn trên live được ghi một dòng trong `brain/data/song-shows.jsonl` (seed, bài, đoạn, kiểu, chỗ, giờ; không có tên khách): lấy các số đó dựng lại thành clip dọc.
 Trên trang thử: `?stage=v2&song=<slug>&part=chorus&place=porch&for=Tom&style=…&hearts=3&crowd=6&songs=<địa chỉ kho>`.
 
@@ -70,6 +96,7 @@ Trên live, chỉnh thêm cho đường hình và tiếng của luồng phát c�
 |---|---|
 | Bài hát → bản phổ | `scripts/song-add.js`, `scripts/song/score.py` |
 | Diễn, thân, mặt, phim, chọn màn (thuần tính toán) | `stage/src/song/`, `stage/src/nana/sing-clips.js`, `sing-face.js` |
+| Kịch bản theo lời | `stage/data/song-scripts/`, `stage/src/song/script.js` (đặt lên giờ), `scripts.js` (danh sách), `app/src/song/acts.js` (chạy trên trang) |
 | Trang: chạy màn, hiệu ứng, chữ, khán giả | `app/src/song/` |
 | Máy quay theo kịch bản, có giờ hết hạn | `director/live.js` `script()` |
 | Não | `brain/src/bt/live/show.js`, `brain/bt-show.json` |
