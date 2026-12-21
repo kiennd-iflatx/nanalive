@@ -32,7 +32,8 @@ With the intent router on (`brain.intent`), the `!` words stay code and the plai
 |---|---|---|
 | Change clothes | "đổi nón đi", "đồ khác đi", "wear the straw hat", "put on a scarf", "take off the hat" | She changes on camera (22 items: hats, scarves, coat, outfits). Not while asleep; one slot at a time. |
 | Dance | "múa đi", "nhảy disco", "dance" | A dance (ids: step & clap, hands in the air, chicken, twist, disco, bunny, swim, twirl, heart, dance with the pets). At most one every ~10 min. |
-| Sing | "hát đi", "sing a song", "ngân nga" | She hums a little song. |
+| Sing | "sing me a song about …", "hát tặng mình bài về …", "sing for my friend's birthday" | She writes a song for you, then sings it like a real singer (song show on; one song per person in 2 hours). Off, or no songs: she hums a little song. |
+| Light up her song | ❤️ 👏 🔥 while she sings | Your visitor lifts a light stick; many hearts light up the whole stage. |
 | Small shows | "vẫy tay", "vỗ tay", "cổ vũ", "thả bóng bay", "wave", "clap" | A short act. |
 | Pets | "vuốt mèo", "pet the cat", "chơi với cún", "ôm cừu" | She cuddles or plays with the cat, dog or sheep. |
 | Dog ride | "cưỡi chó đi", "ride the dog" | She rides the big dog round the yard (not in rain). |

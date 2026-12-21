@@ -1,0 +1,72 @@
+{
+  "_doc": "Nana's song show (docs/SONG-SHOW.md): a show = song part x style x opening x place x palette x hour look x outfit x company, all drawn from these lists by a seed to fit the song's feel (0 tender .. 1 lively), never what the last shows had. A new style / opening / palette / place = one entry here. Moves: stage/src/song/camera.js MOVES; framings { size, az, el, sx, up, k, fov }: SIZES there. Places are spots of the map as it is: nothing is built for the show.",
+  "memory": 4,
+  "styles": [
+    { "id": "one_take", "vi": "một cú máy dài", "feel": [0, 0.85], "take": true, "lo": 5, "hi": 8.5 },
+    { "id": "beat_cut", "vi": "cắt theo điểm nhấn", "feel": [0.5, 1], "lo": 2.2, "hi": 4.6, "tender": ["dolly_in", "arc_close", "push_face", "truck", "profile", "hero_low"], "bright": ["low_push", "arc", "crane_up", "truck", "reveal", "hero_low", "push_face"], "held": ["push_face", "crane_up"], "wow": "orbit", "last": "pull_away" },
+    { "id": "intimate", "vi": "sát mặt, tay, mắt", "feel": [0, 0.7], "lo": 4.5, "hi": 7.5, "tender": ["push_face", "hold_face", "profile", "hands", "arc_close"], "bright": ["push_face", "arc_close", "hands", "dolly_out", "profile"], "held": ["hold_face", "push_face"], "wow": "arc", "last": "dolly_out" },
+    { "id": "circling", "vi": "xoay quanh như sân khấu", "feel": [0.3, 1], "lo": 5.5, "hi": 9, "tender": ["arc", "arc_close"], "bright": ["arc", "crane_up", "arc_close", "hero_low"], "held": ["arc_close"], "wow": "orbit", "last": "crane_up" },
+    { "id": "secret", "vi": "nhìn lén từ xa", "feel": [0, 0.75], "front": "leaves", "lo": 4.5, "hi": 7.5, "tender": ["spy_long", "spy_near", "behind", "profile"], "bright": ["spy_long", "spy_near", "wide_slow", "arc_close"], "held": ["spy_near"], "wow": "arc", "last": "wide_slow" },
+    { "id": "poem", "vi": "toàn cảnh thơ, người nhỏ trời rộng", "feel": [0, 0.9], "outdoor": true, "lo": 5, "hi": 8.5, "tender": ["poem", "poem_side", "push_face", "poem_round", "wide_slow"], "bright": ["poem", "crane_up", "poem_side", "low_push", "poem_round"], "held": ["poem", "push_face"], "wow": "crane_up", "last": "poem" }
+  ],
+  "openings": [
+    { "id": "hand_light", "vi": "bàn tay đi vào ánh sáng", "feel": [0, 0.8], "sec": 2.2, "gesture": "draw_across", "at": 0.5, "cam": [{ "size": "close", "az": -24, "el": 6, "up": 0.02, "on": "hands", "k": 0.84 }, { "size": "close", "az": -12, "el": 2 }] },
+    { "id": "eyes_open", "vi": "cận mắt, mắt mở ra", "feel": [0, 0.7], "sec": 2.4, "gesture": "heart", "at": 0.2, "eyes": 0.75, "cam": [{ "size": "eyes", "az": 9, "el": 1, "k": 0.92 }, { "size": "close", "az": 14, "el": 2 }] },
+    { "id": "spin_on", "vi": "đang xoay sẵn", "feel": [0.4, 1], "sec": 2.6, "gesture": "spin", "at": 0.2, "cam": [{ "size": "waist", "az": -34, "el": -7 }, { "size": "full", "az": 14, "el": -2 }] },
+    { "id": "back_turn", "vi": "từ sau lưng rồi nàng quay lại", "feel": [0, 0.8], "sec": 2.6, "gesture": "half_turn", "at": 0.1, "ease": "out", "cam": [{ "size": "chest", "az": 104, "el": 4 }, { "size": "chest", "az": 34, "el": 2 }] },
+    { "id": "butterfly", "vi": "bươm bướm dẫn ống kính tới", "feel": [0.1, 0.9], "sec": 2.6, "gesture": "look_sky", "at": 0.7, "lead": "butterfly", "cam": [{ "size": "waist", "az": 40, "el": 16, "up": 0.35 }, { "size": "chest", "az": 12, "el": 3 }] },
+    { "id": "feet_beat", "vi": "bàn chân nhịp theo phách", "feel": [0.45, 1], "sec": 1.6, "gesture": "hip_sway", "at": 0.4, "ease": "inout", "cam": [{ "size": "feet", "az": 26, "el": 4, "on": "feet" }, { "size": "full", "az": 14, "el": -4 }] },
+    { "id": "silhouette", "vi": "bóng nàng trước trăng / hoàng hôn", "feel": [0, 0.9], "sec": 2.6, "gesture": "open_arms", "at": 0.4, "dark": 1, "outdoor": true, "looks": ["sunset", "moon", "dusk"], "cam": [{ "size": "full", "az": 10, "el": -12, "up": 0.3 }, { "size": "waist", "az": 4, "el": -8, "up": 0.08 }] },
+    { "id": "lantern", "vi": "đèn lồng bay lên, lộ ra nàng", "feel": [0, 0.8], "sec": 2.6, "gesture": "clasp", "at": 0.4, "lead": "lantern", "looks": ["dusk", "moon", "campfire"], "cam": [{ "size": "wide", "az": -26, "el": -4, "up": 0.9, "k": 0.7 }, { "size": "chest", "az": -10, "el": 2 }] }
+  ],
+  "palettes": [
+    { "id": "gold", "feel": [0.2, 1], "a": "#ffd76a", "b": "#ff9a4d", "c": "#fff4cf", "key": "#ffd9a0", "looks": ["sunset", "dusk", "campfire", "day"] },
+    { "id": "rose", "feel": [0, 0.8], "a": "#ff9ec7", "b": "#c78bff", "c": "#ffe6f2", "key": "#ffd0dc", "looks": ["sunset", "dusk", "day", "moon", "rain"] },
+    { "id": "moonlit", "feel": [0, 0.7], "a": "#8fd0ff", "b": "#a58bff", "c": "#eef6ff", "key": "#cfe0ff", "looks": ["moon", "dusk", "rain"] },
+    { "id": "spring", "feel": [0.3, 1], "a": "#9be86a", "b": "#ffe16a", "c": "#f6ffd8", "key": "#fff0c4", "looks": ["day", "sunset", "dusk"] },
+    { "id": "aurora", "feel": [0.2, 1], "a": "#6ef0d0", "b": "#7f9bff", "c": "#e4fff8", "key": "#d4f0ff", "looks": ["moon", "dusk"] },
+    { "id": "ember", "feel": [0.3, 1], "a": "#ff8a5c", "b": "#ffd23f", "c": "#ffeacc", "key": "#ffc48a", "looks": ["campfire", "moon", "sunset", "dusk"] }
+  ],
+  "looks": [
+    { "id": "day", "hours": [7, 16.6] }, { "id": "sunset", "hours": [16.6, 18] }, { "id": "dusk", "hours": [18, 19.2] }, { "id": "moon", "hours": [19.2, 31] }
+  ],
+  "places": [
+    { "id": "porch", "en": "before the porch", "vi": "trước hiên nhà", "x": 2.5, "z": 6.0, "front": 0, "crowd": 12 },
+    { "id": "meadow", "en": "in the meadow", "vi": "trên đồng cỏ", "x": -6.2, "z": -33, "front": 1.0, "crowd": 18 },
+    { "id": "sunflowers", "en": "by the sunflowers", "vi": "bên vườn hướng dương", "x": -21, "z": 8.5, "front": 2.64, "crowd": 9 },
+    { "id": "campfire", "en": "by the campfire", "vi": "bên bếp lửa", "x": 14.8, "z": 5.4, "front": -1.9, "crowd": 9, "looks": ["dusk", "moon"] },
+    { "id": "lawn", "en": "on the east lawn", "vi": "bãi cỏ phía đông", "x": 21.2, "z": 7.5, "front": -1.6, "crowd": 18 },
+    { "id": "grove", "en": "in the quiet corner by the hill", "vi": "góc yên bên đồi", "x": 34.2, "z": -23.5, "front": -0.7, "crowd": 10 },
+    { "id": "jetty", "en": "on the jetty", "vi": "trên cầu ao", "x": 28.8, "z": 32.7, "front": 0.3, "crowd": 6, "looks": ["sunset", "dusk", "moon"] },
+    { "id": "hill", "en": "up at the tree house", "vi": "trên đồi nhà cây", "x": 33.2, "z": 0.2, "front": -1.2, "crowd": 4, "looks": ["sunset", "dusk", "moon"] },
+    { "id": "greens", "en": "on the green by the playground", "vi": "bãi cỏ sân chơi", "x": -3.8, "z": 27.5, "front": 1.57, "crowd": 18 },
+    { "id": "window", "en": "by the window, inside", "vi": "trong nhà, bên cửa sổ", "x": 3.5, "z": -1.7, "front": 3.3, "crowd": 3, "indoor": true, "rain": true }
+  ],
+  "outfits": [
+    { "id": null, "w": 0.7 }, { "id": "flower_crown", "feel": [0, 0.9], "w": 2 }, { "id": "sailor", "feel": [0.3, 1], "w": 1.2 }, { "id": "cat_ears", "feel": [0.35, 1], "w": 1.1 }, { "id": "bunny_ears", "feel": [0.4, 1], "w": 0.9 },
+    { "id": "crown", "feel": [0.25, 1], "w": 1.1 }, { "id": "straw_hat", "feel": [0.1, 0.9], "looks": ["day", "sunset"], "w": 1.2 }, { "id": "wool_hat", "feel": [0, 0.6], "looks": ["dusk", "moon"], "w": 1 }, { "id": "winter_sweater", "feel": [0, 0.7], "looks": ["dusk", "moon"], "w": 1 },
+    { "id": "holiday_red", "feel": [0.2, 1], "themes": ["christmas"], "w": 8 }, { "id": "party_dress", "feel": [0.2, 1], "themes": ["birthday"], "w": 8 }
+  ],
+  "company": [ { "id": "pets", "w": 3 }, { "id": "alone", "feel": [0, 0.45], "w": 1 } ],
+  "themes": [
+    { "id": "birthday", "en": "a birthday", "vi": "sinh nhật", "mood": "happy", "near": ["happy", "thanks", "friendship"], "words": ["birthday", "sinh nhật", "sinh nhat", "생일", "誕生日", "生日", "cumpleaños", "anniversaire", "candle"] },
+    { "id": "love", "en": "love", "vi": "tình yêu", "mood": "warm", "near": ["missing", "moon", "calm"], "words": ["love", "yêu", "crush", "thương", "사랑", "恋", "愛", "爱", "amor", "amour", "kiss", "heart"] },
+    { "id": "breakup", "en": "a break-up", "vi": "chia tay", "mood": "sad", "near": ["missing", "encourage", "rain"], "words": ["break up", "breakup", "broke up", "chia tay", "người yêu cũ", "nguoi yeu cu", "my ex", "heartbreak", "이별", "失恋", "分手", "goodbye", "without you"] },
+    { "id": "encourage", "en": "a little courage", "vi": "động viên", "mood": "hopeful", "near": ["happy", "calm", "friendship"], "words": ["encourage", "động viên", "dong vien", "cố lên", "co len", "cheer me up", "cheer up", "exam", "thi cử", "tired", "mệt", "buồn", "sad", "stress", "힘내", "頑張", "加油", "rise", "strong", "again"] },
+    { "id": "missing", "en": "missing someone", "vi": "nỗi nhớ", "mood": "tender", "near": ["love", "home", "breakup"], "words": ["miss you", "missing", "nhớ", "far away", "xa nhà", "보고", "会いたい", "想你", "remember"] },
+    { "id": "friendship", "en": "friendship", "vi": "tình bạn", "mood": "warm", "near": ["happy", "thanks", "birthday"], "words": ["friend", "bạn bè", "bạn thân", "tình bạn", "친구", "友達", "朋友", "together"] },
+    { "id": "thanks", "en": "a thank-you", "vi": "lời cảm ơn", "mood": "warm", "near": ["friendship", "love", "home"], "words": ["thank", "cảm ơn", "cam on", "mẹ", "mother", "mom", "dad", "teacher", "감사", "ありがとう", "谢谢", "grateful"] },
+    { "id": "goodnight", "en": "good night", "vi": "ru ngủ", "mood": "tender", "near": ["moon", "calm", "rain"], "words": ["good night", "goodnight", "lullaby", "ngủ ngon", "ru ngủ", "sleep", "잘자", "おやすみ", "晚安", "dream"] },
+    { "id": "moon", "en": "the moon and the night", "vi": "trăng và đêm", "mood": "dreamy", "near": ["goodnight", "love", "calm"], "words": ["moon", "trăng", "star", "sao đêm", "night sky", "달", "月", "luna"] },
+    { "id": "rain", "en": "the rain", "vi": "mưa", "mood": "tender", "near": ["missing", "calm", "breakup"], "words": ["rain", "mưa", "비", "雨", "lluvia", "umbrella"] },
+    { "id": "home", "en": "home and the farm", "vi": "nhà và nông trại", "mood": "warm", "near": ["calm", "thanks", "happy"], "words": ["farm", "nông trại", "home", "quê", "garden", "village", "countryside", "고향", "故郷", "家"] },
+    { "id": "christmas", "en": "Christmas", "vi": "Giáng sinh", "mood": "happy", "near": ["happy", "home", "thanks"], "words": ["christmas", "noel", "giáng sinh", "xmas", "santa", "크리스마스", "クリスマス", "圣诞", "navidad", "snow"] },
+    { "id": "happy", "en": "a happy day", "vi": "một ngày vui", "mood": "happy", "near": ["friendship", "encourage", "birthday"], "words": ["happy", "vui", "fun", "dance", "party", "sunshine", "행복", "楽しい", "快乐", "smile"] },
+    { "id": "calm", "en": "a quiet moment", "vi": "một lúc yên bình", "mood": "calm", "near": ["moon", "home", "goodnight"], "words": ["calm", "relax", "chill", "bình yên", "yên bình", "peace", "quiet", "잔잔", "静か", "安静"] }
+  ],
+  "text": {
+    "sings": { "en": "Nana sings", "vi": "Nana hát" }, "singsFor": { "en": "Nana sings for {name}", "vi": "Nana hát tặng {name}" },
+    "hint": { "en": "Send ❤️ to light up the stage", "vi": "Thả ❤️ để thắp sáng sân khấu" },
+    "soon": { "en": "Nana sings in {t}", "vi": "Nana hát sau {t}" }, "soonFor": { "en": "Nana sings in {t} · for {name}", "vi": "Nana hát sau {t} · tặng {name}" }
+  }
+}

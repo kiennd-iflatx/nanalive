@@ -44,6 +44,7 @@ import { createCampfire } from './campfire.js';
 import VSPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
 import { createPetShow } from './pet-show.js';
 import { createPerform } from './perform-v2.js'; // (donations) the fx / dance / wear ops
+import { createSong } from './song/show.js'; // (the song show, docs/SONG-SHOW.md) op song: she sings one part of a song
 import { createIncidents } from './incidents-v2.js'; // (incidents) the brain's surprises: hens loose, the duck parade, the cow's kick, the cat on the roof, the dog's butterfly, the snowman, a fish
 import { createWatchdog } from './cam-watchdog.js';
 import { createFrameProbe, createWatch } from './frame-probe.js';
@@ -61,6 +62,7 @@ import { createStaleSweep } from './stale-sweep.js';
 
 const Q = new URLSearchParams(location.search);
 const STREAM = Q.get('stream') === '1';
+if (Q.get('clean') === '1') document.documentElement.classList.add('nana-clean'); // (a clip: only the picture, as tall or wide as the window)
 // the test switches: a fixed hour, weather, season (none: the game clock's)
 const FIX_HOUR = Q.has('hour') && Number.isFinite(Number(Q.get('hour'))) ? ((Number(Q.get('hour')) % 24) + 24) % 24 : null;
 const FIX_WEATHER = ['clear', 'rain', 'snow'].includes(Q.get('weather')) ? Q.get('weather') : null;
@@ -123,7 +125,7 @@ function subtitle(text, talk = true, en = '', plain = false) {
   clearTimeout(subTimer);
   subTimer = setTimeout(() => { subEl.textContent = ''; }, ms);
 }
-let audio = null;
+let audio = null, songDuck = false; // (songDuck: she sings, the background music waits)
 function fadeTo(a, to, done, sec = 1) { // (per element, so two songs can cross-fade)
   clearInterval(a._fade);
   let n = 0; const from = a.volume, steps = Math.max(5, Math.round(sec * 10));
@@ -136,9 +138,10 @@ function playMusic({ url, title, volume, fade }) {
   const sec = fade > 0 ? fade : 1;
   if (!url) { if (audio) { const a = audio; audio = null; retire(a, sec); } music.title = ''; return; }
   if (audio) retire(audio, sec);
-  const a = new Audio(); a.loop = true; a.volume = 0; a.src = url; audio = a;
+  const a = new Audio(); a.loop = true; a._want = volume == null ? 0.6 : volume; a.volume = 0; a.src = url; audio = a;
   music.title = title || url.split('/').pop();
   music.bpm = bpmOf(url.split('/').pop()) || bpmOf(title);
+  if (songDuck) { a._was = a._want; return; } // (she is singing: it waits, silent; it starts when her song is over)
   a.play().then(() => { if (audio === a) fadeTo(a, volume == null ? 0.6 : volume, null, sec); }).catch((e) => console.warn('[nana] music:', e.message));
 }
 // the stream records the page's sound: a silent tone keeps the sound card running until the brain's music comes
@@ -323,6 +326,14 @@ function petCall(raw, done) {
 }
 // (incidents, docs/INCIDENTS-NOP.md) the brain's surprises, each with its world beat
 const incidents = createIncidents({ stage, yardLife: zw.yardLife, scene: engine.scene, ctl: () => ctl, Sound, feel, agentOf: animalAgent, body, perkCat, read: () => readNow() });
+/* ── The song show (./song/show.js; off = never asked: nothing of it exists until op song) ── */
+const CLEAN = Q.get('clean') === '1'; // (a clip: only the picture; the lyrics with &lyrics=1)
+const song = createSong({
+  stage, body, ctl: () => ctl, scene: engine.scene, sun: engine.sun, camera: () => engine.camera, root: stageEl, visitors, sight: () => sightNow, emit: (ev) => link && link.send(ev), hour: hourNow, night01: () => lampDark(hourNow()), weather: () => weatherNow().kind,
+  offline: Q.get('offline') === '1', clean: CLEAN, lyrics: !CLEAN || Q.get('lyrics') === '1', hearts: Q.has('hearts') ? Number(Q.get('hearts')) || 0 : null,
+  // (the background music fades out under her song and comes back where it was; the place's own sound goes down)
+  duck: (on) => { songDuck = on; const a = audio; if (a) { if (on) { a._was = a._want ?? a.volume; fadeTo(a, 0, () => { if (songDuck) a.pause(); }, 1.5); } else { const v = a._was ?? 0.6; a.play().catch(() => {}); fadeTo(a, v, null, 3); } } if (Sound.duck) Sound.duck(on); },
+});
 /* ── The overlays (ui-live.js: one mount, one run, one tick): the info strip, the study panel, polls, name tags, the holiday decor ── */
 let studying = false;
 // the holiday tree stands in the way only while it is shown (Nana's nav toggle; the yard animals' obstacle list): on with
@@ -367,10 +378,10 @@ const lampDark = (h) => { const a = (x) => Math.min(1, Math.max(0, x)); return h
 // a wall of the home between the lens and an animal's head: its name tag hides (ray on the home's meshes)
 const tagBlocked = (p, cam) => { const d = p.clone().sub(cam.position), len = d.length(); return len > 0.5 && hitsOn(cam.position, d.normalize(), len - 0.3).some((h) => !h.object.name.startsWith('nana')); };
 function uiTick(dt, now) {
-  const cur = ctl.director.current, h = hourNow();
+  const cur = ctl.director.current, h = hourNow(), songLine = song.strip();
   uiAnimals ||= animalIds({ stageAnimals: stage.animals, yardList: zw.yard.animals });
   if (now - stackAt > 250) { stackAt = now; stackLeft(); }
-  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: seen.job || seen.activity, doingEn: seen.jobEn, music: music.title,
+  liveUi.tick({ hour: h, phase: phaseNow(), weather: weatherNow().kind, night: phaseNow() === 'night', doing: songLine ? songLine.vi : seen.job || seen.activity, doingEn: songLine ? songLine.en : seen.jobEn, music: songLine ? '' : music.title,
     animals: uiAnimals, camera: engine.camera, blocked: tagBlocked, wide: !!cur && (cur.type === 'EST' || cur.type === 'WIDE' || !!cur.world), t: now / 1000, dt, night01: lampDark(h) });
   visitorsUi.tick({ visitors: visitors.list, nana: stage.nana, nanaBubble: visitors.nanaBubble, camera: engine.camera, blocked: tagBlocked, slow: tagSlow });
 }
@@ -402,6 +413,8 @@ function onCmd(raw) {
   if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
   if (visitors.ops.includes(raw.op)) return visitors.run(raw, done); // (visitors: ./visitors.js checks them)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
+  if (song.ops.includes(raw.op)) return song.run(raw, done);
+  if (song.singing && /^(goto|act|dance|face)$/.test(raw.op)) return done(false, 'singing'); // (her body is the song's until its end)
   if (perform.ops.includes(raw.op)) return perform.run(raw, done); // (donations: perform-v2.js)
   if (raw.op === 'pet_say') return petSay(raw, done); // (night cat: the cat answers a viewer while Nana sleeps)
   if (raw.op === 'pet_call') return petCall(raw, done); // (a pet to her side before she pets it)
@@ -547,6 +560,7 @@ function frame(now) {
   const t0 = performance.now();
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
   last = now;
+  song.pre(dt); // (the song's clock, her face and gaze: before her body is posed)
   body.tick(dt);
   stage.update(dt);
   visitors.tick(dt);
@@ -565,6 +579,7 @@ function frame(now) {
   if (now > hourAt) { const h = hourNow(); stage.setTimeOfDay(h); film.setHour(h); applyWeather(); liveLook(h); hourAt = now + 5000; }
   for (const fn of hooks) fn(dt, now);
   perform.tick(dt);
+  song.tick(dt); // (after the camera: her ribbons of light face it)
   incidents.tick(dt); // (after the world's update: what it moves is set last)
   engine.render();
   watch(now); // (the picture's watchdog: right after the draw, while the canvas still holds it)
@@ -581,7 +596,7 @@ requestAnimationFrame(frame);
 /* ── The picture's watchdog (camera-solids 20/12): a frame nearly one flat colour for over a second (the lens in the
  * tree-house's hut, a wall, a roof, a crown) re-cuts at once (director recut: that lens place thrown away); logged with
  * the shot and her place. A tiny copy of the canvas four times a second; not during a fade to black or a dissolve. ── */
-const watchdog = createWatchdog({ recut: (why) => ctl.director.recut(why), log: (l) => console.warn(`[cam-watchdog] ${l}`) });
+const watchdog = createWatchdog({ recut: (why) => ctl.recut(why), log: (l) => console.warn(`[cam-watchdog] ${l}`) });
 // (perf 21/12) the copy is read by a worker, a few frames later (./frame-probe.js: this thread never waits for the GPU); the old
 // getImageData here only where that cannot be (no worker, or its copies lost several times in a row)
 const probe = createFrameProbe({ canvas });
@@ -677,6 +692,8 @@ window.__nana = {
 window.__nana.world = world;
 window.__nana.rain = () => zw.rain; // (QA: the live's rain, its sim and the height of things under the sky)
 window.__nana.perform = perform;
+window.__nana.song = song;
+if (Q.has('song')) import('./song/lab.js').then((m) => m.songLab({ Q, song, visitors, stage }));
 window.__nana.visitors = visitors; // (QA / dev: __nana.visitors.fake(5); ?fake=N spawns N fake visitors a few seconds in)
 window.__nana.campfire = campfire;
 if (Q.has('fake')) { const n = Math.min(10, Math.max(1, Number(Q.get('fake')) || 3)); setTimeout(() => visitors.fake(n), 1500); }

@@ -25,6 +25,7 @@ import { Incidents } from './incidents.js';
 import { Donations } from './donate.js';
 import { Visitors } from './visitors.js';
 import { Flags } from './flags.js';
+import { SongShow } from './show.js';
 
 export const LIVE_DEFAULTS = { enabled: true, file: 'bt-live.json', linesFile: 'bt-live-lines.json', storiesFile: 'bt-stories.json', funStoriesFile: 'bt-stories-fun.json', picksFile: 'bt-picks.json', diaryFile: 'bt-diary.json', recordsFile: 'bt-records.json', picks: true, diary: true, records: true, study: true, names: true, polls: true, pollQueue: true, schedule: true, holidays: true, viewers: true, progress: true, flavours: true, weather: true, outfit: true, feedReact: true, prompts: true, donate: true, donateFile: 'bt-donate.json', flags: true, incidents: true, incidentsFile: 'bt-incidents.json' }; // (incidents: the small surprises + the fish catch, docs/INCIDENTS-NOP.md) // (donate: a donation makes her perform, docs/DONATE-NOP.md) // (lively-1: the day's flavour, the weather's weights, her outfit, the feeding hints, the lines that make them type)
 
@@ -56,6 +57,7 @@ export class Live {
     this.donate = new Donations(this);  // (donate) a donation -> a show by its tier
     this.flags = new Flags(this);         // (viewer flags: "!flag vn", remembered per viewer, shown on the visitor's name tag)
     this.visitors = new Visitors(this);   // (visitors wave 1: viewers as visitors in her home; config.json visitors, bt-visitors.json)
+    this.show = new SongShow(this);       // (the song show: she sings one part of a real song; config.json songShow, bt-show.json)
     this.incidents = new Incidents(this); // (incidents) the hens escape, the duck parade, the cow's kick, the cat on the roof, the dog and the butterfly, the snowman, a fish
   }
 
@@ -120,7 +122,7 @@ export class Live {
 
   nameBlock() { return this.on('names') ? this.names.block() : ''; }
 
-  onHello(now) { this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); if (this.on('incidents')) this.incidents.onHello(now); }
+  onHello(now) { this.show.onHello(now); this.study.onHello(now); this.polls.onHello(now); if (this.on('names')) this.names.onHello(); if (this.on('outfit')) this.outfit.onHello(now); if (this.on('incidents')) this.incidents.onHello(now); }
 
   // a chat line (after the rude / spam checks): true = taken here (the layer acks it and goes no further)
   // part (brain intent): 'fast' = only the fast paths (a poll vote, the answer to her question, a returning viewer's greeting),
@@ -153,7 +155,9 @@ export class Live {
   }
 
   step(now) {
+    this.show.step(now);
     if (!this.S.enabled) return;
+    if (this.show.busy()) { if (this.visitorsOn()) this.visitors.step(now); return; } // (a song show: polls, surprises, donations, the rest wait)
     if (this.on('study')) this.study.step(now);
     if (this.on('names')) this.names.step(now);
     if (this.on('polls')) this.polls.step(now);

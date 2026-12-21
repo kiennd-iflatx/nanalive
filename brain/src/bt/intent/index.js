@@ -297,7 +297,7 @@ export class Intent {
         return onPerformAsk(L, rec, pa, now);
       }
       case 'dance': return onPerformAsk(L, rec, { kind: 'dance', id: x.dance && x.dance !== 'any' ? x.dance : null }, now);
-      case 'sing': L.onRequest(rec, { kind: 'perform', title: 'Hát cho người xem', act: 'life_hum', short: true, wish: null, topic: 'hát' }, now); return true;
+      case 'sing': L.onRequest(rec, { kind: 'perform', title: 'Hát cho người xem', act: 'life_hum', short: true, wish: null, topic: 'hát', song: x }, now); return true;
       case 'job': { // (the kind asked: the entry of that kind that fits the hour now)
         const g = this.data.jobs.find((j) => j.id === x.job); const ents = (g?.ids || [x.job]).map((id) => L.jobs.find((j) => j.id === id)).filter(Boolean);
         const e = ents.find((j) => !j.variant && L.requestFits(j)) || ents.find((j) => L.requestFits(j)) || ents[0]; if (!e) return false; L.onRequest(rec, { kind: 'job', jobId: e.id, title: e.title, topic: x.topic || null, short: false }, now); return true; }

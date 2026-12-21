@@ -43,15 +43,17 @@ test('loudness: the gain brings every track to the target level (up to the volum
 
 test('situations give plausible picks', () => {
   const has = (t, ...s) => s.some((x) => t.scenes.includes(x));
+  let study = 0;
   for (let i = 0; i < 10; i++) {
     const r = seededRandom(i + 1);
     assert.ok(has(pick({ hour: 2, weather: 'clear' }, { rand: r }), 'sleep', 'night'));
     assert.ok(has(pick({ hour: 14, weather: 'rain' }, { rand: r }), 'rain', 'day', 'kitchen'));
     assert.ok(has(pick({ hour: 14, weather: 'snow' }, { rand: r }), 'snow', 'day'));
     assert.ok(has(pick({ hour: 9, weather: 'clear', act: 'life_cook' }, { rand: r }), 'kitchen', 'morning'));
-    assert.ok(has(pick({ hour: 12, weather: 'clear', study: true }, { rand: r }), 'study'));
+    if (has(pick({ hour: 12, weather: 'clear', study: true }, { rand: r }), 'study')) study += 1;
     assert.ok(has(pick({ hour: 15, weather: 'clear', asleep: true }, { rand: r }), 'sleep'));
   }
+  assert.ok(study >= 7, `a study song nearly every time (${study}/10; six are left since the guqin ones went)`);
   const fav = new Set(); for (let i = 0; i < 20; i++) fav.add(pick({ hour: 17, weather: 'clear', act: 'life_swing' }, { rand: seededRandom(i + 1) }).file);
   assert.ok([...fav].some((f) => /garden-nocturne/.test(f)), 'the favourite comes up at the swing / sunset');
 });

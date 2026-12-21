@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { buildSkeleton, restWorld, SCALE } from './rig.js';
 import { lookData } from './look.js';
 import { FACES, BLINK_EYES, TALK } from './faces.js';
+import { SING_MOUTH, SING_EYES, SING_BROW, SING_CHEEK } from './sing-face.js';
 import { PROPS, PROP_COLOURS } from './props.js';
 
 const _m = new THREE.Matrix4();
@@ -149,6 +150,7 @@ export class FaceRig {
     this.name = null;
     this.blinking = false;
     this.talkFrame = -1;
+    this.sing = null;
     this.set('neutral');
   }
 
@@ -173,6 +175,11 @@ export class FaceRig {
 
   refresh() {
     for (const m of this.cache.values()) m.visible = false;
+    const g = this.sing; // (the song show, sing-face.js: { eyes, brow, mouth, cheek }: her face is the song's until it is null again)
+    if (g) {
+      this.mesh(`sing:e:${g.eyes}`, SING_EYES[g.eyes]).visible = true; this.mesh(`sing:b:${g.brow}`, SING_BROW[g.brow]).visible = true;
+      this.mesh(`sing:m:${g.mouth}`, SING_MOUTH[g.mouth]).visible = true; this.mesh(`sing:c:${g.cheek}`, SING_CHEEK[g.cheek]).visible = true; return;
+    }
     const f = this.face;
     const eyes = this.blinking && f.blink ? this.mesh('blink', BLINK_EYES) : this.mesh(`${this.name}:eyes`, f.eyes);
     const mouth = this.talkFrame >= 0 ? this.mesh(`talk${this.talkFrame}`, TALK[this.talkFrame]) : this.mesh(`${this.name}:mouth`, f.mouth);

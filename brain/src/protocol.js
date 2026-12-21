@@ -16,8 +16,8 @@ export function fromGame(msg) {
 }
 
 export const TAB_TYPES = ['hello', 'state', 'event'];
-export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
-export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
+export const EVENT_KINDS = ['chat', 'near', 'visitor', 'left', 'done', 'weather', 'khia', 'donate', 'song']; // (brain-decide: donate {from, amount?, text?}: prepared, YouTube not joined yet)
+export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body', 'chatEcho', 'diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo', 'song'];
 // Commands an older body may not know: it answers done ok:false 'unknown op', and the brain does not count that as a
 // failure (no mood change, the job goes on). diary {text}: the evening diary line, shown faintly on a paper page.
 // world {season?, project?: {id, day, step}, state?: {key: value}}: the season, a project's step, the things a job
@@ -41,7 +41,7 @@ export const CMD_OPS = ['say', 'act', 'goto', 'face', 'activity', 'music', 'body
 // to thank" gag, Cà khịa style).
 // (live check 20/12: she hugged air on the porch) pet_call {animal: 'cat'|'dog'}: the pet walks (trots) over the walk grid to her side
 // and stays there a while, before she pets it (bt/perform.js: the pet asks).
-export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo'];
+export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 'study', 'poll', 'names', 'wear', 'feed_react', 'fx', 'dance', 'pet_slap', 'incident', 'pet_call', 'visitor', 'duo', 'song'];
 // (visitors wave 1, docs/VISITORS.md) viewers as visitors in Nana's home (brain/src/bt/live/visitors.js):
 // visitor {action, vid, name?, platform?, look?, flag?, spot?, role?, text?, emote?, soft?}: enter (walks in at the gate: name tag with the
 // platform mark and the viewer's country flag (flag = ISO code, e.g. "JP"; a second enter of someone inside updates name / flag), look = a fixed look index from their id), leave (waves, walks out), goto (a visitor spot of
@@ -50,6 +50,9 @@ export const OPTIONAL_OPS = ['diary', 'world', 'board', 'sticker', 'pet_say', 's
 // she leads them round the yard; piggyback), the body is the page's for sec. say {to}: the visitor id her line answers (her
 // bubble shows "@name"). page -> brain: event visitor {action: arrived | left | near, id}. In visitor / duo the visitor id is
 // `vid` (the command's own `id` stays the command id, so its done matches; the page reads vid ?? id).
+// (the song show) song {action}: soon {sec, for?} the countdown on the strip; prepare {url, show, for?, forId?, why?} she walks to the place (done ok there); start; react {level, items} the chat's
+// hearts; stop {why}. page -> brain: event song {action: started | ended, why}.
+export const SONG_ACTIONS = ['soon', 'prepare', 'start', 'react', 'stop'];
 export const VISITOR_ACTIONS = ['enter', 'leave', 'goto', 'role', 'say', 'emote'];
 export const VISITOR_ROLES = ['helper', 'chat', 'wander'];
 export const VISITOR_EMOTES = ['wave', 'hug', 'highfive', 'cheer', 'bow', 'dance'];
@@ -144,6 +147,10 @@ export function parseTabMessage(raw) {
     const id = vid(m.id);
     if (!VISITOR_EVENTS.includes(m.action) || !id) return { ok: false, why: 'bad visitor event' };
     return { ok: true, msg: { t: 'event', kind, action: m.action, id } };
+  }
+  if (kind === 'song') { // (the song show) the page: her song began / is over (why: done, sound, stall, …)
+    if (!['started', 'ended'].includes(m.action)) return { ok: false, why: 'bad song event' };
+    return { ok: true, msg: { t: 'event', kind, action: m.action, why: str(m.why, 60) || '' } };
   }
   if (kind === 'near' || kind === 'visitor' || kind === 'left') {
     const w = who(m.who);
@@ -253,6 +260,11 @@ export function makeCmd(op, fields = {}, id = nextCmdId()) {
       if (!DUO_KINDS.includes(fields.kind)) throw new Error(`unknown duo ${fields.kind}`);
       const id = vid(fields.vid ?? fields.id); if (!id) throw new Error('duo without vid');
       c.kind = fields.kind; c.vid = id; c.sec = Math.max(3, Math.min(30, Math.round(num(fields.sec) ?? 10)));
+      break;
+    }
+    case 'song': { // (the song show, docs/SONG-SHOW.md; the page: app/src/song/show.js)
+      if (!SONG_ACTIONS.includes(fields.action)) throw new Error(`unknown song action ${fields.action}`);
+      Object.assign(c, JSON.parse(JSON.stringify({ ...fields, op: undefined, t: undefined, id: undefined }))); if (c.url) c.url = String(c.url).slice(0, 200); for (const k of ['for', 'forFlag', 'title']) if (c[k] != null) c[k] = String(c[k]).slice(0, 60); if (Array.isArray(c.items)) c.items = c.items.slice(0, 12);
       break;
     }
     case 'pet_call': c.animal = PETS.includes(fields.animal) ? fields.animal : 'cat'; break;

@@ -532,6 +532,7 @@ export class BtLayer {
   }
 
   flushSay(now) {
+    if (this.live?.show?.singing()) { for (const x of this.sayQueue) x.at = Math.max(x.at, now - 1000); return; } // (she sings: her answers wait for the end)
     const before = this.sayQueue.length;
     // (interaction-first) an answer that waited out its time in a crowd: the name still goes into the line with the names
     for (const x of this.sayQueue) if (now - x.at > this.S.replyKeepSec * 1000 && x.who && this.talk.crowded(now)) this.talk.group('chatter', x.who, now);
@@ -658,6 +659,7 @@ export class BtLayer {
   // camera, one gentle line (a whisper if asleep: she sits up softly and lies down again after a minute); then three
   // minutes with no dance and no jokes, and the next job is tea.
   onCrisis(rec, now) {
+    this.live.show?.onCrisis(); // (a song stops at once)
     const asleep = this.asleep();
     this.crisisUntil = now + this.S.crisisStillSec * 1000;
     this.crisisFresh = true;
@@ -773,6 +775,7 @@ export class BtLayer {
     if (this.live.flags?.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; }
     // (visitors wave 1) the viewer walks in / stays longer, their bubble, a touch command (taken there: no model)
     if (!rec.visited && this.live.visitorsOn()) { rec.visited = true; this.live.visitors.bangOnly = this.intent.on(); if (this.live.visitors.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } } // (brain intent on: only "!hug"-like commands here, the words go to the model)
+    if (!this.asleep() && this.live.show?.onChat(rec, now)) { this.b.inbox.ack([rec.seq]); return; } // (the song show: hearts light the stage, the rest is answered after the song)
     if (this.asleep()) { rec.rerouted = true; this.onChatAsleep(rec, now); this.b.inbox.ack([rec.seq]); return; }
     // (brain-requests) spam: a person's fifth line in 20 s and on, for a minute: nothing at all
     const mine = (this.linesBy.get(who) || []).filter((t) => now - t < 20e3); mine.push(now); this.linesBy.set(who, mine);
@@ -816,6 +819,7 @@ export class BtLayer {
 
   /** The dictionary routes of a line (the old way; with intent on: its fallback, rec.noModel = no model call at all). */
   legacyRoute(rec, now) {
+    if (this.live.show?.asks(rec, now)) { this.b.inbox.ack([rec.seq]); return; } // (the song show: "sing me a song about…")
     this.replyTo = rec.ev.from || null;
     const text = rec.ev.text || '';
     const who = rec.ev.from;
@@ -1018,6 +1022,7 @@ export class BtLayer {
   }
 
   onRequest(rec, req, now) {
+    if (req.act === 'life_hum' && this.live.show?.request(rec, req.song || {}, now)) return; // (the song show on, songs in the library: a real one; else she hums, below)
     const who = rec.ev.from; this.replyTo = who;
     // (live check 20/12: "dance please" was answered in Vietnamese) an English viewer gets the English line of every answer
     // here (bt-perform.json lines '<key>.en'); none: the Vietnamese one
@@ -1175,7 +1180,7 @@ export class BtLayer {
     this.checkAnswer(now);
     this.expireChat(now);
     this.talk.step(now);
-    this.director.step(now);
+    if (!this.live.show?.busy()) this.director.step(now);
     this.live.step(now);
     this.wear.step(now);
     this.runPromised(now);

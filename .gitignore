@@ -13,3 +13,5 @@ logs/
 app/dist/
 brain/data-dev/
 app/dist-dev/
+music/songs/*/song.m4a
+__pycache__/

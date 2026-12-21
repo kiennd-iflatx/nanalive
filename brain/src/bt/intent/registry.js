@@ -12,11 +12,13 @@ import { BRAIN_DIR } from '../../config.js';
 import { PAGE, ASKS, ITEMS } from '../perform.js';
 import { THING_INFO } from '../things.js';
 import { MOMENT_KINDS } from '../moments.js';
+import { DATA as SHOW } from '../../../../stage/src/song/choose.js'; // (the song show's themes)
 import { animalAsleep, GO_PLACES, goOutside, goSpot } from '../places.js';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 export const SLOTS = ['hat', 'neck', 'outfit'];
 // jobs a viewer never asks by id: the day's own anchors and urgent / live / fallback ones (they have their own action)
+const SONG_THEMES = SHOW.themes;
 const NOT_ASKED = /^(wake|wake-night|bedtime|sleep|idle-house|laundry-rain|dog-ride|pet-fight|study|diary|story|story-fun)$/;
 // the farm animals (bt-jobs.json farm-*) and how a viewer names them
 export const FARM = { cow: 'farm-cow', sheep: 'farm-sheep', pig: 'farm-pigs', duck: 'farm-ducks', rabbit: 'farm-rabbits', capybara: 'farm-capy' };
@@ -44,6 +46,7 @@ export function registryData(L = null) {
     moments: Object.keys(MOMENT_KINDS).filter((k) => MOMENT_KINDS[k].re),
     places: Object.entries(GO_PLACES).map(([id, g]) => ({ id, vi: g.vi, en: g.en })),
     farm: Object.keys(FARM),
+    songThemes: L?.live?.show?.on('request') ? SONG_THEMES : null, // (the song show on: a real song, about something)
     patFarm: (ASKS.farm || []).filter((f) => f.act).map((f) => f.animal),
   };
 }
@@ -76,7 +79,9 @@ export function buildRegistry(d) {
     (st) => (st.asleep ? 'asleep' : null), { slotOf: (args) => wearSlot(args.item, d) });
   add('dance', 'a dance', { dance: { values: [...d.dances.map((x) => x.id), 'any'] } },
     (st) => (st.calm ? 'calm after a sad line, no dancing now' : st.danceAgoMin != null && st.danceAgoMin < st.danceGapMin ? `danced ${Math.round(st.danceAgoMin)} min ago (≤ 1 per ${st.danceGapMin} min)` : null));
-  add('sing', 'hum a little song', {}, (st) => (st.calm ? 'calm' : st.songAgoMin != null && st.songAgoMin < st.danceGapMin ? 'sang a moment ago' : null));
+  if (d.songThemes) add('sing', 'write and sing THEM a real song of her own (never a famous one), or answer her question what it should be about', { theme: { values: d.songThemes.map((t) => t.id) }, for: { text: true, desc: 'a name, only if for someone else' }, because: { text: true, desc: 'the reason they gave, gentle, 2-6 words in English ("for his birthday"); omit if none' }, because_sub: { text: true, desc: 'the same in their language' } },
+    (st) => (st.calm ? 'calm' : null));
+  else add('sing', 'hum a little song', {}, (st) => (st.calm ? 'calm' : st.songAgoMin != null && st.songAgoMin < st.danceGapMin ? 'sang a moment ago' : null));
   add('job', 'a longer job, done next', { job: { values: d.jobs.map((j) => j.id) }, topic: { text: true, desc: 'optional' }, topic_en: { text: true, desc: 'the topic in English' } },
     (st, args) => jobWhy(d.jobs.find((j) => j.id === args?.job), st), { valueWhy: (st, v) => jobWhy(d.jobs.find((j) => j.id === v), st), conflict: 'job' });
   add('cook', 'cook or bake a dish (next)', { dish: { text: true, desc: `known: ${d.recipes.join(', ') || '-'}; others she looks up` }, dish_en: { text: true, desc: 'the dish in English' } },

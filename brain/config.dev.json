@@ -10,6 +10,7 @@
   "kick": { "enabled": false },
   "visitors": { "enabled": true, "max": 100 },
   "intent": { "mode": "on" },
+  "songShow": { "enabled": true, "gapMin": 1, "perViewerMin": 1 },
   "hls": { "path": "nana-dev", "port": 8988, "proxy": true },
   "badge": "DEV / TEST",
   "_owner": "the owner uses ONE page, :7790 (LIVE | TEST switch, the live brain proxies /dev/* to testPort here and /dev/hls/* to hls.port); this :7795 page is localhost only",
