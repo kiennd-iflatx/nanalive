@@ -16,6 +16,7 @@
     "dev:status": "node scripts/dev-stack.js status",
     "music:add": "node scripts/music-add.js",
     "song:add": "node scripts/song-add.js",
+    "song:words": "node scripts/song/words.mjs",
     "song:render": "node scripts/song-render.mjs",
     "nana:status": "node stream/nana.js status",
     "nana:stream:on": "node stream/nana.js stream on",

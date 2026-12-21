@@ -74,7 +74,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     const P = r.plan; r.perf = createPerformer({ score: P.score, part: P.part, acting: P.acting, seed: r.show.seed }); r.t = P.part.t0 - cfg.cardSec; r.warm = 0;
     // (the mouth's trim: the brain's number (bt-show.json mouthLeadMs: what the live's capture needs) over ours; the live's picture reaches the screen a frame or two after it is worked out)
     r.lead = ((Number.isFinite(r.raw.leadMs) ? r.raw.leadMs : cfg.mouthLeadMs) + (offline ? 0 : cfg.displayMs)) / 1000;
-    r.fx = createSongFx({ scene, palette: P.palette, night01: night01() }); r.ui = createSongUi({ root, bars: !clean, front: P.style.front ? (P.place.indoor ? 'curtain' : P.style.front) : null });
+    r.fx = createSongFx({ scene, palette: P.palette, night01: night01() }); r.ui = createSongUi({ root, bars: !clean, front: P.style.front ? (P.place.indoor ? 'curtain' : P.style.front) : null, tone: P.palette.a });
     r.worn = wornOf(nana); if (r.show.outfit) { try { wear(nana, r.show.outfit); r.dressed = true; } catch { /* (her own clothes) */ } }
     { nana.object3d.updateMatrixWorld(true); const B = new Box3().setFromObject(nana.model.bones.Head); hatRoom(B.max.y - nana.model.bones.Head.getWorldPosition(head).y - 0.62); }
     const raw = r.raw; const T = DATA.text; const name = raw.for ? String(raw.for).slice(0, 24) : ''; const sub = raw.sub || {}; const put = (s, q) => s.replace('{name}', q);
@@ -184,7 +184,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     // (the low sun paints skin and hair one orange: its tint taken back a little while she is filmed; the game sets it anew every frame)
     if (sun) sun.color.lerp(WARM, 0.4 * k);
     const s0 = P.style.front ? r.shot : null; let ln = null; for (const l of score.lines) if (t >= l.t0 - 0.15 && t < l.t1 + 0.25) ln = l; const c0 = p.t0 - cfg.cardSec;
-    r.ui.tick({ k: singing || t < p.t0 ? smooth((t - c0) / 1.4) : 1 - smooth((t - p.t1 - 1.6) / 1.6), card: clean ? 0 : Math.min((t - c0 - 0.2) / 0.7, (p.t0 + 0.1 - t) / 0.7), line: lyrics ? ln : null, front: s0 && /^spy|behind/.test(s0.move) ? 1 : 0, shift: r.her.lens - r.place.front, night: night01(), dt, lineK: ln ? Math.min((t - ln.t0 + 0.15) / 0.2, (ln.t1 + 0.25 - t) / 0.3) : 0, hint: clean ? 0 : Math.min((t - p.t0 - 1) / 0.6, (p.t0 + 7 - t) / 0.6), veil: P.opening && P.opening.dark ? 0.35 * (1 - smooth((t - p.t0 - 0.9) / 1.6)) * smooth((t - c0) / 1) : 0.4 * (1 - smooth((t - c0) / 1.2)) * (clean ? 0 : 1) });
+    r.ui.tick({ k: singing || t < p.t0 ? smooth((t - c0) / 1.4) : 1 - smooth((t - p.t1 - 1.6) / 1.6), card: clean ? 0 : Math.min((t - c0 - 0.2) / 0.7, (p.t0 + 0.1 - t) / 0.7), line: lyrics ? ln : null, t, front: s0 && /^spy|behind/.test(s0.move) ? 1 : 0, shift: r.her.lens - r.place.front, night: night01(), dt, lineK: ln ? Math.min((t - ln.t0 + 0.15) / 0.2, (ln.t1 + 0.25 - t) / 0.3) : 0, hint: clean ? 0 : Math.min((t - p.t0 - 1) / 0.6, (p.t0 + 7 - t) / 0.6), veil: P.opening && P.opening.dark ? 0.35 * (1 - smooth((t - p.t0 - 0.9) / 1.6)) * smooth((t - c0) / 1) : 0.4 * (1 - smooth((t - c0) / 1.2)) * (clean ? 0 : 1) });
     audience.tick(dt, { beat, lively, singing, clap: t > p.t1 + 0.4, t, all: (r.level || 0) >= 1 });
     if (t > p.t1 + cfg.outroSec) end('done');
   }

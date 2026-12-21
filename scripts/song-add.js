@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { applyWords } from './song/words.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const THEMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'stage', 'data', 'song-show.json'), 'utf8')).themes;
@@ -47,6 +48,7 @@ export function addSong(file, o = {}, { root = process.env.NANA_SONGS || path.jo
     if (o.lyrics) fs.copyFileSync(o.lyrics, path.join(dir, 'lyrics.txt')); const lyr = path.join(dir, 'lyrics.txt'); const words = fs.existsSync(lyr) ? fs.readFileSync(lyr, 'utf8') : '';
     const parts = o.parts ? JSON.parse(o.parts) : old.parts || null;
     const r = run(process.env.PYTHON || 'python3', [path.join(ROOT, 'scripts', 'song', 'score.py'), wav, path.join(dir, 'score.json'), ...(words ? ['--lyrics', lyr] : []), ...(parts ? ['--parts', JSON.stringify(parts)] : []), ...(o.whisper ? ['--whisper', o.whisper] : [])]);
+    applyWords(dir); // (when each word is sung, if it was asked for before: npm run song:words)
     const score = JSON.parse(fs.readFileSync(path.join(dir, 'score.json'), 'utf8')); const heard = words || score.lines.map((l) => l.text).join(' ');
     const given = o.themes ? o.themes.split(/[,\s]+/).filter(Boolean) : old.themes; const bad = (given || []).filter((t) => !THEMES.some((x) => x.id === t)); if (bad.length) log(`(themes not in stage/data/song-show.json, kept: ${bad.join(', ')})`);
     const themes = given && given.length ? given : guessThemes(title, heard); const mood = o.mood || old.mood || guessMood(themes, score);

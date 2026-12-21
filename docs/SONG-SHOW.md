@@ -24,7 +24,7 @@ npm run song:add -- "/đường/dẫn/bai.mp3" --title "Tên bài" --themes love
 ```
 - Nhận mp3, m4a, wav… Tạo `music/songs/<slug>/`: `song.m4a` (không vào git), `info.json` (sửa tay được), `score.json` (nhịp, câu hát, miệng, ba đoạn). Bài 4 phút mất khoảng 1 phút.
 - Không ghi `--themes`, `--mood`, `--lang` thì máy đoán; mở `info.json` xem lại. Chủ đề: `birthday love breakup encourage missing friendship thanks goodnight moon rain home christmas happy calm`.
-- Có file lời (`--lyrics`, mỗi câu một dòng) thì lời hiện dưới màn hình. Chưa có mô hình nghe lời trên máy: thời điểm từng câu được chia theo câu hát, có thể lệch.
+- Có file lời (`--lyrics`, mỗi câu một dòng) thì chạy thêm `npm run song:words -- <slug>` (hay `--all`): gửi bài và lời lên ElevenLabs một lần (khoảng 0,4 cent một bài, key `ELEVENLABS_API_KEY` trong `.env.song`), nhận giờ của TỪNG CHỮ, giữ ở `words.json`. Lời hiện dưới hình, chữ sáng theo giọng hát. Chưa chạy thì giờ chỉ là chia đều (`linesFrom: spread`) và lời không hiện.
 - Đoạn chọn chưa hay: thêm vào `info.json` `"parts": {"chorus": [171.0, 222.5]}` (giây), rồi chạy lại `npm run song:add -- music/songs/<slug>/song.m4a --slug <slug>`.
 - Tạm cất một bài: `"off": true` trong `info.json`. Brain tự thấy bài mới sau tối đa 1 phút.
 - Lời bài hát không có tên khách: Nana nói tên trước khi hát, và tên hiện trên màn hình.
