@@ -3,7 +3,7 @@
  * lanterns that rise, a pool of light at her feet, the colour of the picture's edge. Everything is made when a show is prepared and taken out of the
  * scene (and freed) by dispose(): nothing is left behind (app/test/song-fx.test.js). No light is added to the scene (a new light would recompile
  * every material): her key light is the stage's own fill (show.js), the rest is drawn light.
- * Five draw calls at most: ribbons, particles, butterflies, lanterns, ground. Buffers are made once; nothing is made per frame.
+ * Eight draw calls at most: ribbons, particles, butterflies, lanterns and their glow, light sticks, flowers, ground. Buffers are made once; nothing is made per frame.
  *   const fx = createSongFx({ scene, palette, night01 })   fx.tick(t, dt, { hands, light, camera, her, energy, beat })   fx.burst(kind, at, n)   fx.dispose()
  * After the Zoo's spirit wake (ride-trail.js: dense behind the hand, thinner and gone within the second, glints falling off it) and world-life's butterflies.
  */
@@ -128,6 +128,21 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
     fragmentShader: 'varying vec2 vU; varying float vK; uniform vec3 uA; void main(){ float g=max(0.0,1.0-length(vU)); g=g*g*0.5*vK; gl_FragColor=vec4(uA*g,g*0.06); }' });
   mesh(gg, gm, 19); let lanternHead = 0;
 
+  /* ── light sticks in the crowd's hands (a glowing bar and its halo), flowers that open round her feet ── */
+  const SN = 40; const sB = { a: new Float32Array(SN * 4), d: new Float32Array(SN * 4) }; const stickGeo = (n) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', pg.attributes.position.clone()); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; };
+  const sg = stickGeo(SN); const sA = new THREE.InstancedBufferAttribute(sB.a, 4).setUsage(THREE.DynamicDrawUsage); const sD = new THREE.InstancedBufferAttribute(sB.d, 4).setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aS', sA); sg.setAttribute('aD', sD);
+  const sm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uA: { value: C.a }, uB: { value: C.b }, uC: { value: C.c } },
+    vertexShader: `attribute vec4 aS,aD; uniform vec3 uA,uB; varying vec2 vU; varying vec3 vC; varying float vK; void main(){ vK=aS.w; vU=position.xy; vC=mix(uA,uB,aD.w); if(vK<=0.01){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
+      vec4 a=viewMatrix*vec4(aS.xyz,1.0), b=viewMatrix*vec4(aS.xyz+aD.xyz*0.24*min(1.0,vK*1.5),1.0); vec2 d=normalize(b.xy-a.xy+vec2(1e-5,1e-4)); vec2 n=vec2(-d.y,d.x); vec4 mv=mix(a,b,position.y*0.5+0.5); mv.xy+=d*position.y*0.07+n*position.x*0.075; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: 'varying vec2 vU; varying vec3 vC; varying float vK; uniform vec3 uC; void main(){ float y=max(0.0,abs(vU.y)-0.62)/0.38; float r=length(vec2(vU.x,y)); float core=1.0-smoothstep(0.16,0.27,length(vec2(vU.x,y*0.8))); float g=pow(max(0.0,1.0-r),2.0)*0.65; vec3 c=mix(vC,vec3(1.0),core*0.7)*(core+g)*vK; gl_FragColor=vec4(c,(core*0.85+g*0.12)*vK); }' });
+  const sticks = mesh(sg, sm, 20); sticks.visible = false;
+  const FN = 30; const fg = stickGeo(FN); const fA = new THREE.InstancedBufferAttribute(new Float32Array(FN * 4), 4).setUsage(THREE.DynamicDrawUsage); const fK = new THREE.InstancedBufferAttribute(new Float32Array(FN * 4), 4).setUsage(THREE.DynamicDrawUsage); fg.setAttribute('aF', fA); fg.setAttribute('aG', fK); for (let i = 0; i < FN; i += 1) fA.array[i * 4 + 3] = -1e4;
+  const flm = new THREE.ShaderMaterial({ ...MAT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, uniforms: { uT: T },
+    vertexShader: `attribute vec4 aF,aG; uniform float uT; varying vec2 vU; varying vec3 vC; varying float vK,vO; void main(){ float t=uT-aF.w; float life=15.0; vK=t<0.0||t>life?0.0:1.0-smoothstep(life-3.0,life,t); vO=clamp(t/1.1,0.0,1.0); vO=1.0-pow(1.0-vO,3.0); vU=position.xy; vC=aG.rgb; if(vK<=0.0){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; }
+      float s=aG.w*(0.2+0.8*vO)*(1.0+0.05*sin(uT*2.0+aF.x*7.0)); vec3 w=aF.xyz+vec3(position.x*s,0.02+0.035*vO+(position.y*0.5+0.5)*s*0.35,-position.y*s*0.94); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0); }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vK,vO; void main(){ float r=length(vU), a=atan(vU.y,vU.x); float p=0.52+0.4*abs(cos(a*2.5)); float R=p*(0.35+0.65*vO); float m=1.0-smoothstep(R-0.05,R+0.01,r); float g=pow(max(0.0,1.0-r),2.0)*0.3; vec3 c=mix(vC,vec3(1.0),0.55*(1.0-r/max(R,0.01)))*m; c=mix(c,vec3(1.0,0.82,0.3),1.0-smoothstep(0.13,0.18,r)); gl_FragColor=vec4((c+vC*g*(1.0-m))*vK,(m+g*0.1)*vK); }` });
+  mesh(fg, flm, 5); const FC = [C.a, C.b, C.c, P1, P2];
+
   /* ── the light at her feet, and a faint shaft of it down on her by night ── */
   const cg = new THREE.PlaneGeometry(1, 1); const fm = new THREE.ShaderMaterial({ ...MAT, uniforms: { uC: { value: col(palette.key) }, uA: { value: C.a }, uK: { value: 0 }, uT: T }, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -148,6 +163,12 @@ export function createSongFx({ scene, palette, night01 = 0 }) {
       }
     },
     butterflies(k) { flyWant = k; if (k > 0) flyGo = T.value; },
+    /** The crowd's light sticks this frame: put(i, hand, up, strength 0..1, tone 0..1), then done(n). */
+    stick(i, p, d, k, tone) { if (i >= SN) return; const j = i * 4; sB.a[j] = p.x; sB.a[j + 1] = p.y; sB.a[j + 2] = p.z; sB.a[j + 3] = k; sB.d[j] = d.x; sB.d[j + 1] = d.y; sB.d[j + 2] = d.z; sB.d[j + 3] = tone; },
+    sticks(n) { for (let i = Math.min(SN, n); i < SN; i += 1) sB.a[i * 4 + 3] = 0; sticks.visible = n > 0; if (n > 0) { sA.needsUpdate = sD.needsUpdate = true; } },
+    flowers(p, t = T.value) { for (let i = 0; i < FN; i += 1) { const a = i * 2.399; const d = 0.42 + 1.15 * Math.sqrt((i + 0.5) / FN); fA.setXYZW(i, p.x + Math.sin(a) * d, p.y, p.z + Math.cos(a) * d, t + d * 0.5); const c = FC[i % 5]; fK.setXYZW(i, c.r, c.g, c.b, 0.085 + 0.05 * Math.random()); } fA.needsUpdate = fK.needsUpdate = true; },
+    /** Where lantern i is at t (its name is written over it: ui.js), and how much it shows. */
+    lanternAt(i, t, out) { const j = i * 4; const s = t - lA.array[j + 3]; const r = lB.array[i * 2 + 1]; out.x = lA.array[j] + 0.35 * Math.sin(s * 0.42 + r * 7); out.y = lA.array[j + 1] + s * (0.26 + 0.05 * Math.sin(r * 3)); out.z = lA.array[j + 2] + 0.35 * Math.cos(s * 0.37 + r * 5); return s < 0 || s > 16 ? 0 : Math.min(1, s / 1.6) * Math.min(1, (16 - s) / 4); },
     lantern(x, y, z, size = 1, t = T.value) { const i = lanternHead; lanternHead = (lanternHead + 1) % LN; lA.setXYZW(i, x, y, z, t); lB.setXY(i, size, Math.random() * 6.28); lA.needsUpdate = lB.needsUpdate = true; return i; },
     /** t: the song's time; her: { x, y, z, front }; hands: [left, right, left foot, right foot]; light: how much each leaves; o.warm 0..1 (the chat's hearts); o.k the show's own fade 0..1. */
     tick(t, dt, { her, hands, light, camera, energy = 0.5, beat = 0, k = 1, warm = 0, lively = 0.5, petals = true, fireflies = false }) {

@@ -42,6 +42,7 @@ export const SING_EYES = {
     [0.028, 0.06, 0.034, 'eye', ex(s) + 0.15 * s, 0.5, Z, [0, 0, 0.6 * s]], [0.028, 0.06, 0.034, 'eye', ex(s) + 0.07 * s, 0.48, Z, [0, 0, 0.3 * s]]]),
   smile: both((s) => [[0.13, 0.05, 0.034, 'eye', ex(s), 0.67, Z], [0.11, 0.05, 0.034, 'eye', ex(s) - 0.1, 0.635, Z, [0, 0, 0.55]], [0.11, 0.05, 0.034, 'eye', ex(s) + 0.1, 0.635, Z, [0, 0, -0.55]]]),
 };
+SING_EYES.wink = [...SING_EYES.open.filter((b) => b[4] < 0), ...SING_EYES.smile.filter((b) => b[4] > 0)];
 const brow = (tilt, y) => both((s) => [[0.24, 0.045, 0.035, 'brow', ex(s), y, Z + 0.05, [0, 0, tilt * s]]]);
 /** Brows: at rest, raised at their inner ends (longing: a high or held note), up (bright), drawn (resolve). */
 export const SING_BROW = { rest: brow(-0.07, 0.96), yearn: brow(-0.24, 0.985), up: brow(-0.09, 1.0), firm: brow(0.16, 0.92) };

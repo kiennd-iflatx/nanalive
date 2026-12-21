@@ -27,11 +27,14 @@ export function createSongUi({ root, bars = true, front = null }) {
   const cWhy = el('song-card-c', { fontSize: `${u * 1.7}px`, fontWeight: '600' }, card); const cSub = el('song-card-d', { fontSize: `${u * 1.2}px`, opacity: '.85', marginTop: `${u * 0.4}px` }, card);
   const lyr = el('song-lyr', { position: 'absolute', left: '50%', bottom: tall ? '27%' : '9.5%', transform: 'translateX(-50%)', textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: `${u * 1.95}px`, width: tall ? '80%' : '74%', textShadow: `0 0 ${u * 0.8}px rgba(20,10,40,.85), 0 ${u * 0.1}px ${u * 0.3}px rgba(0,0,0,.7)`, opacity: '0' }, box);
   const hint = el('song-hint', { position: 'absolute', right: '2.2%', bottom: tall ? '27%' : '9%', color: '#fff', textAlign: 'right', fontSize: `${u * 1.25}px`, fontWeight: '700', textShadow: '0 1px 6px rgba(0,0,0,.7)', opacity: '0' }, box); const hintSub = el('song-hint-b', { fontSize: '78%', opacity: '.85' }, hint);
+  const names = Array.from({ length: 12 }, () => el('song-name', { position: 'absolute', left: '0', top: '0', color: '#fff3d0', fontWeight: '800', fontSize: `${u * 1.05}px`, whiteSpace: 'nowrap', textShadow: '0 0 6px rgba(120,50,10,.9), 0 1px 3px rgba(0,0,0,.6)', opacity: '0' }, box));
   hint.prepend(document.createTextNode('')); let line = null; const was = new Map();
   const set = (o, k, v) => { const key = o.className + k; if (was.get(key) !== v) { was.set(key, v); o.style[k] = v; } };
   return {
     el: box,
     card({ over = '', big = '', why = '', sub = '' }) { cTop.textContent = over; cBig.textContent = big; cWhy.textContent = why; cSub.textContent = sub; },
+    /** The names on the lanterns: L = [{ name, x, y (0..1 of the picture), k }]. */
+    names(L) { names.forEach((d, i) => { const n = L[i]; const o = n && n.k > 0.02 ? n.k : 0; if (n && d.textContent !== n.name) d.textContent = n.name; const q = o.toFixed(2); if (d.style.opacity !== q) d.style.opacity = q; if (o) d.style.transform = `translate(${(n.x * root.clientWidth).toFixed(1)}px, ${(n.y * root.clientHeight).toFixed(1)}px) translate(-50%, 0)`; }); },
     hint(en, sub) { hint.firstChild.textContent = en; hintSub.textContent = sub || ''; },
     /** o: { k: the show's fade 0..1, card: 0..1, line: { text } | null, lineK, hint: 0..1, veil: 0..1 } */
     tick(o) {

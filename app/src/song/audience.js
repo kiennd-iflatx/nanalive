@@ -15,6 +15,7 @@ export function arcSlots(at, front, n, free = () => true, r0 = 2.35) {
   return out;
 }
 
+const STICK = { name: 'dance_arms_wave' }; // (a light stick: the arm up, from side to side on the beat)
 export function createAudience({ stage, visitors, now = () => performance.now() }) {
   const S = { list: [], pets: [], on: false, at: null };
   const place = (v, s) => { v.busy = true; v.tok += 1; v.nana.stopWalk(); v.acting = 'song'; v.danceUntil = 0; v.song = { slot: s, there: false, clip: null }; };
@@ -36,12 +37,14 @@ export function createAudience({ stage, visitors, now = () => performance.now() 
       });
       return S.list.length;
     },
+    /** The chat lights up the crowd: v (its light stick for sec seconds), and one or two next to them a moment later: it runs on like a wave. */
+    lift(v, sec, t) { if (!v.song) return; v.song.stick = Math.max(v.song.stick || 0, t + sec); const near = S.list.filter((q) => q !== v && q.song).sort((a, b) => Math.hypot(a.nana.position.x - v.nana.position.x, a.nana.position.z - v.nana.position.z) - Math.hypot(b.nana.position.x - v.nana.position.x, b.nana.position.z - v.nana.position.z)).slice(0, 2); near.forEach((q, i) => { q.song.stickFrom = Math.max(q.song.stickFrom || 0, 0) > t ? q.song.stickFrom : t + 0.35 + 0.3 * i; q.song.stick = Math.max(q.song.stick || 0, t + sec * 0.75); }); },
     guest(forId) { const v = S.list.find((x) => x.id === forId) || S.list.find((x) => x.song && x.song.slot.row === 0) || null; return v; },
     /** Each frame while she sings: beat (the song's beat count), lively 0..1, clap: the end. */
-    tick(dt, { beat = 0, lively = 0.5, clap = false, singing = false } = {}) {
+    tick(dt, { beat = 0, lively = 0.5, clap = false, singing = false, t = 0, all = false } = {}) {
       if (!S.on) return;
       S.list.forEach((v, i) => {
-        if (!v.song || !v.song.there || v.phase !== 'stay') return; const n = v.nana; if (n.walk) return; const want = clap ? 'clap' : !singing ? 'idle' : lively > 0.6 ? DANCE_CLIPS[(v.look + (Math.floor(beat / 32) + i)) % DANCE_CLIPS.length] : 'sway'; const name = want === 'sway' ? 'idle' : want.name || want;
+        if (!v.song || !v.song.there || v.phase !== 'stay') return; const n = v.nana; if (n.walk) return; const lit = singing && (all || ((v.song.stick || 0) > t && !((v.song.stickFrom || 0) > t))); v.song.lit = (v.song.lit || 0) + ((lit ? 1 : 0) - (v.song.lit || 0)) * Math.min(1, dt * 4); const want = clap ? 'clap' : !singing ? 'idle' : lit ? STICK : lively > 0.6 ? DANCE_CLIPS[(v.look + (Math.floor(beat / 32) + i)) % DANCE_CLIPS.length] : 'sway'; const name = want === 'sway' ? 'idle' : want.name || want;
         if (v.song.clip !== name) { v.song.clip = name; n.play(name, { fade: 0.5 + (i % 3) * 0.15 }).catch(() => {}); }
         // (slow songs: the crowd sways together on the beat: a lean of the body, over what it stands in)
         const k = want === 'sway' ? 1 : 0; v.song.k = (v.song.k || 0) + (k - (v.song.k || 0)) * Math.min(1, dt * 2); n.object3d.rotation.z = 0.075 * v.song.k * Math.sin(Math.PI * beat / 2 + (i % 2) * 0.35);
