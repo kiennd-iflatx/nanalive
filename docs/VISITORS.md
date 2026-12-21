@@ -117,3 +117,20 @@ These shots are new and must be proven beautiful before they go live:
 - The limit is one CPU thread (about 45 draw calls a visitor, plus their walking), not the GPU: more than ~100 needs merged / instanced bodies and a lower update rate far away.
 - The gate jams: 100 at once, about 20 at a place after 90 s; 300 at once, 288 still at the gate after a minute. Only 38 places exist.
 - TEST: `visitors.max` 100 (config.dev.json). The live config stays 10 (and off).
+
+### The crowd in one draw (21/12)
+All visitors are drawn in one batched call plus one in the shadow pass (`app/src/crowd-batch.js`, after the Zoo's `crowd-instanced.js`): each box
+of a body is an instance, its bones go up in a float texture, the material is the same: frozen before / after pictures (noon, night) show the same people; what differs is the leaves, the animals and Nana's own place.
+`app/src/visitors-crowd.js` poses each one as often as the picture needs (150 px tall and up: every frame; smaller: 15 / 10 times a second, the
+frames between mixed by the shader; out of the picture 7.5), and finds who is near whom with a grid. The page's cap `VIS.max` is 300.
+
+Measured in a lab (1080p, rain, the live beside it, everyone put in a block in the open yard before one fixed lens, all in the picture):
+
+| Visitors | fps before → after | draw calls before → after | tick ms before → after | GPU % (whole machine) before → after |
+|---|---|---|---|---|
+| 0 | 51.5 → 49–56 | 437 → 461 | 0 → 0 | 66 → 58–68 |
+| 10 | 45–54 → 51–54 | 937 → 613 | 0.75 → 0.25 | 64 → 58–64 |
+| 100 | 20 → 44–51 | 5046 → 687 | 4.5 → 1.0–1.4 | 64 → 64–67 |
+| 300 | 8 → 33–38 | 13761 → 701 | 11.6 → 3.3–4.2 | 62 → 60–64 |
+
+(After: two runs. The page's calls go up and down by ~150 by themselves with the rain, the decor and Nana's place; the visitors' own share is 2.)

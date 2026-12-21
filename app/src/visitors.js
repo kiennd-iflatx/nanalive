@@ -20,6 +20,7 @@ import { pose as poseOf } from '../../stage/src/act-map.js';
 import { DANCE_CLIPS } from '../../stage/src/nana/dances.js';
 import { visitorLookData, VISITOR_SCALE, seeded } from '../../stage/src/nana/visitor-look.js';
 import SPOTS from '../../stage/data/visitor-spots.json' with { type: 'json' };
+import { createVisitorCrowd } from './visitors-crowd.js'; // (300 of them: one draw call, posed as often as the picture needs)
 
 export const VISITOR_OPS = ['visitor', 'duo'];
 export const ACTIONS = ['enter', 'leave', 'goto', 'role', 'say', 'emote'];
@@ -29,7 +30,7 @@ export const DUOS = ['holdhands', 'piggyback'];
 export const PLATFORMS = ['yt', 'tw', 'kick', 'dev'];
 /** The numbers (seconds, metres). bubbleSec: a visitor's line shows this long; nearM: the 'near' event; bodyR: a visitor's body. */
 export const VIS = {
-  max: 100, bubbleSec: 5, bubbleMax: 60, nameMax: 20, nearM: 2.6, nearAgainM: 5, bodyR: 0.22, nanaR: 0.25, sepM: 0.46,
+  max: 300, bubbleSec: 5, bubbleMax: 60, nameMax: 20, nearM: 2.6, nearAgainM: 5, bodyR: 0.22, nanaR: 0.25, sepM: 0.46,
   idleSec: [6, 14], wanderSec: [45, 90], helperM: 0.95, chatM: 7, retrySec: 2.5, stuckSec: 6, walkSpeed: 1.05, enterSpeed: 1.2,
   duoMaxSec: 60, duoMinSec: 6, hugSec: 2.6, fiveSec: 1.4, danceSec: 9, emoteWalkM: 0.95, sayTurnSec: 1.2, nanaBubbleSec: 5,
 };
@@ -131,9 +132,8 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   let danceOn = null; // Nana's dance id the visitors dance along to
   const st = { overlaps: 0, pushes: 0, entered: 0, left: 0 };
   // the visitors are moving circles for Nana's walk and for each other (stage.movers adds them; their own circle is skipped)
-  const circles = () => list.filter((v) => v.inScene && v.phase !== 'gone').map((v) => { const h = v.nana.hipPoint(); return { x: h.x, z: h.z, r: VIS.bodyR, vid: v.id }; });
-  if (stage.addMovers) stage.addMovers(() => circles());
-  const nanaCircle = () => { const h = nana.hipPoint ? nana.hipPoint() : nana.position; return { x: h.x, z: h.z, r: VIS.nanaR, nana: true }; };
+  const crowd = createVisitorCrowd({ stage, list, nana, VIS, max, ground, isFull: (v) => v.busy || v.carried || !!v.bubble || (talkTo && talkTo.v === v) || (duo && duo.v === v) });
+  if (stage.addMovers) stage.addMovers(crowd.circles);
 
   /* ── a body ── */
   function makeBody(v) {
@@ -142,7 +142,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     n.object3d.scale.setScalar(scale);
     for (const s of S.all.values()) n.spots[s.key] = s;
     if (nav) { n.planner = (from, to) => nav.path(from.x, from.z, to.x, to.z); n.blocked = (x, z) => nav.blocked(x, z); }
-    n.movers = () => [...(stage.movers ? stage.movers() : []).filter((m) => m.vid !== v.id), nanaCircle()];
+    n.movers = () => crowd.moversFor(v);
     n.hooks = stage.nana.hooks || {};
     n.interests = () => {
       const out = [];
@@ -156,6 +156,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   }
   function dropBody(v) {
     if (!v.inScene) return;
+    crowd.drop(v);
     v.nana.object3d.parent?.remove(v.nana.object3d);
     v.nana.object3d.traverse((o) => { if (o.isMesh) { o.geometry?.dispose?.(); } });
     v.inScene = false;
@@ -625,24 +626,8 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
   }
 
   /* ── per frame ── */
-  const _sepA = { x: 0, z: 0 };
-  function separate() {
-    // nobody in anybody: two too near are pushed apart (a seated one or a carried one stays; the free side only)
-    const bodies = list.filter((v) => v.inScene && !v.carried && !(duo && duo.v === v && duo.kind === 'holdhands')).map((v) => ({ v, p: v.nana.hipPoint(), fixed: !v.nana.walk && poseOf(v.nana.motion) !== 'stand', r: VIS.bodyR }));
-    const np = nana.hipPoint ? nana.hipPoint() : nana.position;
-    const all = [...bodies, { v: null, p: np, fixed: true, r: VIS.nanaR }];
-    for (let pass = 0; pass < 3; pass += 1) for (let i = 0; i < all.length; i += 1) for (let j = i + 1; j < all.length; j += 1) {
-      const A = all[i]; const B = all[j];
-      if (A.fixed && B.fixed) continue;
-      const dx = B.p.x - A.p.x; const dz = B.p.z - A.p.z; const d = Math.hypot(dx, dz); const need = A.r + B.r;
-      if (d >= need) continue;
-      const nx = d > 1e-4 ? dx / d : 1; const nz = d > 1e-4 ? dz / d : 0; const gap = need - d + 0.005;
-      const ka = A.fixed ? 0 : B.fixed ? 1 : 0.5; const kb = 1 - ka;
-      const move = (o, k, sg) => { if (!o.v || k === 0) return true; const x = o.v.nana.position.x + sg * nx * gap * k; const z = o.v.nana.position.z + sg * nz * gap * k; if (!free(x, z)) return false; o.v.nana.position.x = x; o.v.nana.position.z = z; o.p.x += sg * nx * gap * k; o.p.z += sg * nz * gap * k; return true; };
-      if (!move(A, ka, -1)) move(B, 1, 1); else if (!move(B, kb, 1)) move(A, 1, -1);
-      st.pushes += 1;
-    }
-  }
+  // nobody in anybody: two too near are pushed apart (a seated one or a carried one stays; the free side only)
+  const seated = (v) => !v.nana.walk && poseOf(v.nana.motion) !== 'stand'; const inHand = (v) => !!duo && duo.v === v && duo.kind === 'holdhands';
   function tick(dt) {
     const t = now();
     for (let i = timers.length - 1; i >= 0; i -= 1) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { warn(`[visitors] ${e.message}`); } }
@@ -673,21 +658,26 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     if (nanaBubble && t > nanaBubble.until) nanaBubble = null;
     duoStep(dt);
     turnStep(dt);
-    for (const v of list) {
-      const n = v.nana;
-      n.update(dt);
-      if (v.carried) continue;
-      // the feet on the floor, a seat's height once the hips are over it (as the stage does for her)
-      let at = !n.walk && n.atSpot ? n.spots[n.atSpot] : null;
-      const hp = at && at.seat ? n.hipPoint() : n.position;
-      const near = at && Math.hypot(at.x - hp.x, at.z - hp.z) < (at.seat ? 0.08 : 0.2);
-      const want = near && at.y != null ? at.y : ground(n.position.x, n.position.z);
-      n.position.y += (want - n.position.y) * (1 - Math.exp(-dt * 16));
-    }
-    separate();
+    if (!list.length) return;
+    crowd.gather(); crowd.step(dt); // (each body's motion and its height: ./visitors-crowd.js)
+    crowd.separate(seated, inHand, free, st);
+    crowd.draw();
   }
   /** The director's people: each visitor's shape (the same reading as hers: director/live-v2.js readPerson). */
-  function people(read) { return list.filter((v) => v.inScene && v.phase !== 'gone').map((v) => read(v.nana, v.id, { talking: !!v.bubble })); }
+  function people(read) {
+    const p = nana.position, few = list.length <= 24; const out = []; readTurn += 1;
+    for (let i = 0; i < list.length; i += 1) {
+      const v = list[i]; if (!v.inScene || v.phase === 'gone') continue;
+      const n = v.nana, q = n.position; let r = v._read;
+      // (a crowd: the whole shape (box, head, hands) every frame only of the ones she is with or who speak; near her every 3rd, the rest every 8th, their place always)
+      const every = few || !r || v.busy || v.bubble || v.carried || (talkTo && talkTo.v === v) ? 1 : Math.hypot(q.x - p.x, q.z - p.z) < 7 ? 3 : 8;
+      if ((readTurn + i) % every === 0) r = v._read = read(n, v.id, { talking: !!v.bubble });
+      else { r.x = q.x; r.y = q.y; r.z = q.z; r.moving = !!n.walk; r.talking = false; }
+      out.push(r);
+    }
+    return out;
+  }
+  let readTurn = 0;
   /** A fake crowd for the dev page / labs: n visitors with names, platforms, roles, a line now and then. */
   let fakeN = 0;
   const FAKE = ['Bin', 'Mai', 'Tom', 'Linh', 'Kai', 'Su', 'Bơ', 'Mít', 'Yuki', 'Leo', 'Nhi', 'Sam'];
@@ -716,7 +706,7 @@ export function createVisitors({ stage, body = null, emit = () => {}, now = () =
     }
   }
   return {
-    ops: VISITOR_OPS, run, onSay, tick, people, fake, list, byId, spots: S, stats: st, settle,
+    ops: VISITOR_OPS, crowd, run, onSay, tick, people, fake, list, byId, spots: S, stats: st, settle,
     get duo() { return duo ? { kind: duo.kind, id: duo.v.id, phase: duo.phase } : null; },
     get nanaBubble() { return nanaBubble; },
     get talkTo() { return talkTo ? talkTo.v.id : null; },

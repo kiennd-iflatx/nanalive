@@ -20,8 +20,9 @@ export function createVisitorsUi({ root } = {}) {
   const doc = root.ownerDocument;
   useUnit(root);
   const layer = div(doc, 'visitor-tags', { position: 'absolute', inset: '0', zIndex: '4', pointerEvents: 'none', overflow: 'hidden' }, root);
+  const seen = new Set(); const RAYS = 8;
   const tags = new Map(); // id -> { el, tag, bubble, name, text, shown, hid }
-  const v3 = new Vector3();
+  const v3 = new Vector3(); const p3 = new Vector3(); let rays = 0; let rayMs = 400;
   function make(id) {
     const el = div(doc, 'headtag', { position: 'absolute', left: '0', top: '0', display: 'none', flexDirection: 'column', alignItems: 'center', willChange: 'transform' }, layer);
     const bubble = div(doc, 'bubble', {
@@ -34,7 +35,7 @@ export function createVisitorsUi({ root } = {}) {
       font: `800 calc(var(--u) * 0.78)/1.2 ${FONT}`, color: '#fff', background: 'rgba(58,40,26,.72)', textShadow: '0 1px 0 rgba(0,0,0,.35)' }, el);
     const mark = div(doc, 'mark', { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'calc(var(--u) * 0.95)', height: 'calc(var(--u) * 0.95)', borderRadius: 'calc(var(--u) * 0.22)', font: `900 calc(var(--u) * 0.6)/1 ${FONT}` }, tag);
     const name = div(doc, 'name', {}, tag);
-    const t = { el, tag, mark, nameEl: name, bubble, name: '', text: '', plat: '', shown: false, hid: { at: 0, v: false } };
+    const t = { el, tag, mark, nameEl: name, bubble, name: '', text: '', plat: '', shown: false, hid: { at: -1e9, v: true } }; // (hid: nothing shown before its first look)
     tags.set(id, t); return t;
   }
   function place(id, obj, head, top, { name = '', platform = 'dev', bubble = null, soft = false, camera, blocked, clock, w, h }) {
@@ -42,9 +43,10 @@ export function createVisitorsUi({ root } = {}) {
     head.getWorldPosition(v3); v3.y += top;
     const d = v3.distanceTo(camera.position);
     let ok = obj.visible !== false && d < (bubble ? BUBBLE_D : MAX_D) && d > 0.6;
-    if (ok && blocked) { if (clock - t.hid.at > 400) t.hid = { at: clock, v: !!blocked(v3, camera) }; ok = !t.hid.v; }
     let p = null;
-    if (ok) { p = v3.clone().project(camera); ok = p.z < 1 && Math.abs(p.x) < 0.98 && p.y < 1.05 && p.y > -0.95; }
+    if (ok) { p = p3.copy(v3).project(camera); ok = p.z < 1 && Math.abs(p.x) < 0.98 && p.y < 1.05 && p.y > -0.95; }
+    // (a wall before the head: a ray on the home, only for a tag in the picture; a crowd: a few rays a frame, each head less often)
+    if (ok && blocked) { if (clock - t.hid.at > rayMs && rays > 0) { rays -= 1; t.hid.at = clock; t.hid.v = !!blocked(v3, camera); } ok = !t.hid.v; }
     if (!ok) { if (t.shown) { t.shown = false; t.el.style.display = 'none'; } return; }
     if (t.name !== name && id !== 'nana') { t.name = name; t.nameEl.textContent = name; }
     if (t.plat !== platform && id !== 'nana') { t.plat = platform; const m = MARKS[platform] || MARKS.dev; Object.assign(t.mark.style, { background: m.bg, color: m.fg }); t.mark.textContent = m.t; }
@@ -66,7 +68,7 @@ export function createVisitorsUi({ root } = {}) {
     tick({ visitors = [], nana = null, nanaBubble = null, camera = null, blocked = null } = {}) {
       if (!camera) return;
       const w = root.clientWidth || 1280; const h = root.clientHeight || 720; const clock = performance.now();
-      const seen = new Set();
+      seen.clear(); rays = visitors.length <= 24 ? 99 : RAYS; rayMs = Math.max(400, visitors.length * 5);
       for (const v of visitors) {
         if (!v.inScene) continue;
         const head = v.nana.model.bones.HeadTop_End || v.nana.model.bones.Head; if (!head) continue;

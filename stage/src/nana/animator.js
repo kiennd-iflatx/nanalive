@@ -64,13 +64,15 @@ function hermite(times, vals, tan, i, j, u, c) {
   return (2 * u3 - 3 * u2 + 1) * vals[i][c] + (u3 - 2 * u2 + u) * h * tan[i][c] + (-2 * u3 + 3 * u2) * vals[j][c] + (u3 - u2) * h * tan[j][c];
 }
 
+// the two keys t is between and how far: into SA, SB, SU (read at once: sampling runs for every body on every frame, nothing is made)
+let SA = 0; let SB = 0; let SU = 0;
 function segment(times, t, shape = ease) {
-  if (t <= times[0]) return [0, 0, 0];
+  if (t <= times[0]) { SA = SB = SU = 0; return; }
   const n = times.length;
-  if (t >= times[n - 1]) return [n - 1, n - 1, 0];
+  if (t >= times[n - 1]) { SA = SB = n - 1; SU = 0; return; }
   let i = 0;
   while (i < n - 2 && t >= times[i + 1]) i += 1;
-  return [i, i + 1, shape((t - times[i]) / (times[i + 1] - times[i] || 1))];
+  SA = i; SB = i + 1; SU = shape((t - times[i]) / (times[i + 1] - times[i] || 1));
 }
 const flat = (u) => u;
 
@@ -78,7 +80,7 @@ const flat = (u) => u;
 export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
   const c = compile(clip);
   if (c.mode === 'cubic') {
-    const [a, b, u] = segment(c.times, t, flat);
+    segment(c.times, t, flat); const a = SA; const b = SB; const u = SU;
     for (const bone of c.bones) {
       const E = c.eul[bone];
       const x = a === b ? E[a][0] : hermite(c.times, E, c.tan[bone], a, b, u, 0);
@@ -87,7 +89,7 @@ export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
       (out.q[bone] = out.q[bone] || new THREE.Quaternion()).setFromEuler(_e.set(x * D2R, y * D2R, z * D2R, 'XYZ'));
     }
   } else {
-    const [a, b, u] = segment(c.times, t, c.mode === 'ease' ? ease : flat);
+    segment(c.times, t, c.mode === 'ease' ? ease : flat); const a = SA; const b = SB; const u = SU;
     for (const bone of c.bones) {
       const tr = c.tracks[bone];
       out.q[bone] = (out.q[bone] || new THREE.Quaternion()).copy(tr[a]).slerp(tr[b], u);
@@ -96,11 +98,11 @@ export function sample(clip, t, out = { q: {}, root: new THREE.Vector3() }) {
   if (c.root) {
     const R = c.root;
     if (c.mode === 'cubic' && R.raw) {
-      const [ra, rb, ru] = segment(R.times, t, flat);
+      segment(R.times, t, flat); const ra = SA; const rb = SB; const ru = SU;
       if (ra === rb) out.root.copy(R.v[ra]);
       else out.root.set(hermite(R.times, R.raw, R.tan, ra, rb, ru, 0), hermite(R.times, R.raw, R.tan, ra, rb, ru, 1), hermite(R.times, R.raw, R.tan, ra, rb, ru, 2));
     } else {
-      const [ra, rb, ru] = segment(R.times, t, c.mode === 'ease' ? ease : flat);
+      segment(R.times, t, c.mode === 'ease' ? ease : flat); const ra = SA; const rb = SB; const ru = SU;
       out.root.copy(R.v[ra]).lerp(R.v[rb], ru);
     }
   } else out.root.set(0, 0, 0);
@@ -131,6 +133,11 @@ export function headSpan(clip) {
   return r;
 }
 
+/** The last motion of a list that is not on its way out (or undefined). */
+export const lastOn = (list) => { for (let i = list.length - 1; i >= 0; i -= 1) if (list[i].to > 0) return list[i]; return undefined; };
+const staying = (a) => a.to > 0 || a.w > 0.001;
+const ACC = new Float64Array(BONE_NAMES.length); const ADDS = [];
+
 export class Animator {
   // bones: { name: THREE.Bone }; rest: { name: rest position (Vector3, metres) }
   constructor(bones, rest, { clips = CLIPS, onClip = null } = {}) {
@@ -147,7 +154,7 @@ export class Animator {
     this.adds = {};         // name -> { bone: Quaternion }: more of the same (stage-motion: breathing, the hand's dip)
   }
 
-  get current() { const a = this.base.filter((x) => x.to > 0).at(-1); return a ? a.clip.name : null; }
+  get current() { const a = lastOn(this.base); return a ? a.clip.name : null; }
 
   has(name) { return !!this.clips[name]; }
 
@@ -209,14 +216,15 @@ export class Animator {
         }
       }
     }
-    return list.filter((a) => a.to > 0 || a.w > 0.001);
+    for (const a of list) if (!staying(a)) return list.filter(staying);
+    return list;
   }
 
   update(dt) {
     this.base = this.advance(this.base, dt, true);
     this.layers = this.advance(this.layers, dt, false);
     const P = this.pose;
-    const acc = {};
+    const acc = ACC.fill(-1); // (per bone: the weight so far, -1 = none yet)
     let first = true;
     let wSum = 0;
     for (const a of this.base) {
@@ -224,10 +232,10 @@ export class Animator {
       const s = sample(a.clip, a.t, this._tmp);
       const w = ease(a.w); // (stage-motion: the cross-fade eases in and out: no sudden start of the joints' turning)
       wSum += w;
-      for (const b of BONE_NAMES) {
-        const q = s.q[b];
+      for (let i = 0; i < BONE_NAMES.length; i += 1) {
+        const b = BONE_NAMES[i]; const q = s.q[b];
         if (!q) continue;
-        if (first || acc[b] == null) { (P.q[b] = P.q[b] || new THREE.Quaternion()).copy(q); acc[b] = w; } else { P.q[b].slerp(q, w / (acc[b] + w)); acc[b] += w; }
+        if (first || acc[i] < 0) { (P.q[b] = P.q[b] || new THREE.Quaternion()).copy(q); acc[i] = w; } else { P.q[b].slerp(q, w / (acc[i] + w)); acc[i] += w; }
       }
       if (first) P.root.copy(s.root); else P.root.lerp(s.root, w / wSum);
       first = false;
@@ -239,12 +247,13 @@ export class Animator {
       for (const b of l.mask) if (s.q[b]) (P.q[b] = P.q[b] || new THREE.Quaternion()).slerp(s.q[b], w);
     }
     // to the bones
+    ADDS.length = 0; for (const k in this.adds) ADDS.push(this.adds[k]);
     for (const b of BONE_NAMES) {
       const bone = this.bones[b];
       if (!bone) continue;
       if (P.q[b]) bone.quaternion.copy(P.q[b]); else bone.quaternion.identity();
       if (this.extra[b]) bone.quaternion.multiply(this.extra[b]);
-      for (const m of Object.values(this.adds)) if (m[b]) bone.quaternion.multiply(m[b]);
+      for (let i = 0; i < ADDS.length; i += 1) if (ADDS[i][b]) bone.quaternion.multiply(ADDS[i][b]);
     }
     const h = this.bones.Hips;
     if (h) h.position.copy(this.rest.Hips).addScaledVector(P.root, SCALE);
