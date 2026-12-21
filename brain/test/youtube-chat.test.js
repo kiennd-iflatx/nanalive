@@ -264,3 +264,14 @@ test('into the real brain: the YouTube line is a viewer chat, shown on the :7790
   assert.equal(r.health().msgsToday, 1);
   for (const l of logs) assert.ok(!l.includes(KEY));
 });
+
+test('the pace (owner 21/12: "Hi" took 34 s): at once after a message, a short gap while somebody watches, long in an empty room; a spent budget is spread over the rest of the day', async () => {
+  let t = Date.UTC(2027, 0, 6, 11, 0); let watching = 0; let counts = 0; // (20 h to midnight Pacific)
+  const r = new YouTubeChat({ cfg: { youtube: { enabled: true, videoId: 'v' } }, key: KEY, now: () => t, sleep: async (ms) => { t += ms; }, fetchImpl: async () => { counts += 1; return new Response(JSON.stringify({ items: [{ liveStreamingDetails: watching ? { concurrentViewers: String(watching) } : {} }] })); } });
+  r.running = true; r.videoId = 'v'; const gap = async () => { const a = t; await r.pace(10000); return (t - a) / 1000; };
+  assert.equal(await gap(), 120); assert.equal(r.tier, 'quiet');
+  t += 80e3; watching = 2; assert.equal(await gap(), 4); assert.equal(r.tier, 'watched');
+  r.lastMsgAt = t; assert.equal(await gap(), 0); assert.equal(r.tier, 'hot'); t += 6 * 60e3; assert.equal(await gap(), 4);
+  watching = 0; t += 80e3; const a = t; setTimeout(() => {}, 0); assert.equal(await gap(), 120); assert.ok(t - a <= 121e3 && counts < 8);
+  r.lastMsgAt = t; r.quotaDay().chat = r.chatBudget() - 1000; assert.ok(await gap() > 60); assert.equal(r.tier, 'spread');
+});

@@ -8,7 +8,7 @@
 //   2. Read it with liveChatMessages.streamList (GET /youtube/v3/liveChat/messages/stream, server streaming: each call stays
 //      open ~10 s, 5 units a call), again and again with the last nextPageToken as pageToken (no gaps, no repeats; ids are
 //      remembered too). Mode 'list' uses liveChatMessages.list (5 units) and honours pollingIntervalMillis. Either way the
-//      calls are spaced so the day's chat budget (quotaPerDay x chatShare) lasts until midnight Pacific (the quota's day):
+//      calls are paced (pace(): at once after a message, a short gap while somebody watches, long in an empty room) so the day's chat budget (quotaPerDay x chatShare) lasts until midnight Pacific (the quota's day):
 //      the less is left, the slower the reading.
 //   3. A text message (held holdSec, so a deletion right after it cancels it) -> a chat event exactly like the owner's :7790 box: {from: displayName, text, src: 'youtube', uid
 //      (the author's channel id, hashed), lang (guessed), isOwner, isModerator}. Deleted ones and the backlog from before
@@ -23,7 +23,10 @@ export const YT_DEFAULTS = {
   enabled: false, videoId: null, channelId: null, base: 'https://youtube.googleapis.com', mode: 'stream',
   quotaPerDay: 10000, chatShare: 0.85, costs: { videos: 1, playlistItems: 1, search: 1, stream: 5, list: 5 },
   findEverySec: 120, searchEveryMin: 10, searchPerDay: 24, backlogSec: 60, maxText: 140, deadlineSec: 35,
-  backoffSec: [2, 300], maxResults: 200, staleSec: 300, holdSec: 3,
+  backoffSec: [2, 300], maxResults: 200, staleSec: 300, holdSec: 1,
+  // (owner 21/12: a "Hi" took 34 s) the pace: no gap for hotMin minutes after a message, watchedGapSec while somebody watches, quietGapSec in an empty
+  // room (the viewers are counted every viewersSec, 1 unit: who comes in is seen before they have typed)
+  hotMin: 5, watchedGapSec: 4, quietGapSec: 120, viewersSec: 75,
 };
 
 const PT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -88,7 +91,7 @@ export class YouTubeChat {
   health() {
     this.quotaDay();
     return { on: !!(this.Y.enabled && this.key), state: this.state, liveChatId: this.liveChatId || undefined, videoId: this.videoId || undefined, connected: this.connected,
-      msgsToday: this.msgsToday, quotaUsedToday: this.q.used, quotaChat: this.q.chat, quotaFind: this.q.find, lastError: this.lastError };
+      msgsToday: this.msgsToday, pace: this.tier || null, viewers: this.viewers || 0, quotaUsedToday: this.q.used, quotaChat: this.q.chat, quotaFind: this.q.find, lastError: this.lastError };
   }
 
   start() {
@@ -172,9 +175,24 @@ export class YouTubeChat {
     const left = this.chatBudget() - this.quotaDay().chat;
     const msLeft = msToPtMidnight(this.now());
     if (left < cost) { this.state = 'budget'; this.connected = false; this.log('the day\'s chat budget is used: waiting for midnight Pacific'); await this.wait(msLeft + 1000); return; }
-    const spacing = msLeft / Math.floor(left / cost);
-    const ms = Math.max(this.minWaitMs, spacing - callMs);
-    if (ms > 0) await this.wait(ms);
+    // fast while the budget stands above what a quiet rest of the day needs; else spread evenly over what is left
+    const quiet = (msLeft / (this.Y.quietGapSec * 1000 + 10e3)) * cost;
+    if (left - quiet <= cost) { this.tier = 'spread'; const ms = Math.max(this.minWaitMs, msLeft / Math.floor(left / cost) - callMs); if (ms > 0) await this.wait(ms); return; }
+    if (this.now() - (this.lastMsgAt ?? -Infinity) < this.Y.hotMin * 60e3) { this.tier = 'hot'; if (this.minWaitMs > 0) await this.wait(this.minWaitMs); return; }
+    const end = this.now() + this.Y.quietGapSec * 1000;
+    for (;;) {
+      await this.countViewers();
+      if (this.viewers > 0) { this.tier = 'watched'; await this.wait(Math.max(this.minWaitMs, this.Y.watchedGapSec * 1000)); return; }
+      this.tier = 'quiet'; const rest = end - this.now(); if (rest <= 0 || !this.running) return;
+      await this.wait(Math.min(rest, this.Y.viewersSec * 1000));
+    }
+  }
+
+  /** how many watch now (0 when YouTube does not say); at most every viewersSec, inside the find budget */
+  async countViewers() {
+    if (!this.videoId || this.now() - (this.lastCountAt ?? -Infinity) < this.Y.viewersSec * 1000 || this.quotaDay().find + 100 > this.findBudget()) return;
+    this.lastCountAt = this.now();
+    try { const j = await this.getJson('/youtube/v3/videos', { part: 'liveStreamingDetails', id: this.videoId }, this.Y.costs.videos, 'find'); this.viewers = Number(j.items?.[0]?.liveStreamingDetails?.concurrentViewers) || 0; } catch { /* (the next count) */ }
   }
 
   // ---------------- the API ----------------
@@ -232,7 +250,7 @@ export class YouTubeChat {
 
   async readStream() {
     const ctl = new AbortController(); this.abort = ctl;
-    const timer = setTimeout(() => ctl.abort(), this.Y.deadlineSec * 1000);
+    const timer = setTimeout(() => ctl.abort(), this.Y.deadlineSec * 1000); const out = setInterval(() => this.flush(false), 500); // (a message goes to her holdSec after it came, not at the end of the call)
     try {
       const res = await this.get('/youtube/v3/liveChat/messages/stream', this.params(), this.Y.costs.stream, 'chat', { signal: ctl.signal });
       this.connected = true; this.state = 'connected';
@@ -243,7 +261,7 @@ export class YouTubeChat {
     } catch (e) {
       if (e?.name === 'AbortError' || ctl.signal.aborted) return; // (our deadline or the live's end: the next call resumes)
       throw e;
-    } finally { clearTimeout(timer); this.abort = null; }
+    } finally { clearTimeout(timer); clearInterval(out); this.abort = null; }
   }
 
   async readList() {
@@ -298,7 +316,7 @@ export class YouTubeChat {
       if (this.brain?.dropSpam?.(from, text, 'youtube', this.now())) return;
       const msg = chatEvent({ from, text, src: 'youtube', lang: guessLang(text), ...flags });
       if (!msg) return;
-      this.held.push({ id: m.id, msg, at: this.now() });
+      this.lastMsgAt = this.now(); this.held.push({ id: m.id, msg, at: this.now() });
       return;
     }
     const money = { superChatEvent: s.superChatDetails, superStickerEvent: s.superStickerDetails }[type];
