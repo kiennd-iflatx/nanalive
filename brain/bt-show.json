@@ -4,14 +4,14 @@
   "chatLights": true, "countdown": true,
   "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 125,
   "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 118, "walkMps": 1.05, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
-  "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "offerSec": 90, "chatFirstMaxSec": 25,
+  "whole": true, "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "offerSec": 90, "chatFirstMaxSec": 25,
   "self": { "perDay": 3, "gapMin": 90, "chance": 0.12, "everySec": 60, "moments": [
     { "id": "sunset", "hours": [16.8, 18.3], "weather": "clear", "themes": ["home", "happy", "love", "calm"], "en": "because the sunset is so pretty", "vi": "vì hoàng hôn đẹp quá" },
     { "id": "moon", "hours": [19.5, 22.7], "weather": "clear", "themes": ["moon", "missing", "goodnight", "love"], "en": "for the moon tonight", "vi": "tặng vầng trăng đêm nay" },
     { "id": "rain", "hours": [9, 22], "weather": "rain", "themes": ["rain", "calm", "missing"], "en": "to the sound of the rain", "vi": "hòa cùng tiếng mưa" } ] },
   "notDuring": ["wake", "wake-night", "bedtime", "sleep", "diary", "story", "story-fun", "study", "dog-ride", "pet-fight", "laundry-rain"],
   "writeSpots": { "day": ["porch_table", "desk"], "wet": ["desk"] }, "writeAct": "life_write",
-  "reactEveryMs": 300, "levelEverySec": 8, "heldMax": 12, "releaseEverySec": 5,
+  "reactEveryMs": 300, "levelEverySec": 8, "heldMax": 20, "releaseEverySec": 5,
   "becauseOf": {
     "birthday": { "en": "for a birthday", "vi": "mừng sinh nhật" }, "love": { "en": "about love", "vi": "về tình yêu" }, "breakup": { "en": "for a heart that is healing", "vi": "cho một trái tim đang lành lại" }, "encourage": { "en": "for a little courage", "vi": "tiếp thêm chút can đảm" },
     "missing": { "en": "for someone far away", "vi": "cho người ở xa" }, "friendship": { "en": "for good friends", "vi": "tặng tình bạn" }, "thanks": { "en": "to say thank you", "vi": "thay lời cảm ơn" }, "goodnight": { "en": "for sweet dreams", "vi": "chúc ngủ ngon" }, "moon": { "en": "under the moon", "vi": "dưới ánh trăng" },

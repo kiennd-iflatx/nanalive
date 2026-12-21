@@ -11,7 +11,7 @@ import { BRAIN_DIR } from '../../config.js';
 import { plain } from '../replies.js';
 import { topicIsFit } from '../../scene/planner.js';
 import { DATA, chooseShow, byId } from '../../../../stage/src/song/choose.js';
-import { feelOf } from '../../../../stage/src/song/score.js';
+import { feelOf, readScore } from '../../../../stage/src/song/score.js';
 import { isRain } from '../../scene/intent.js';
 import { repertoire, songName, songOf, hasTheme, names, langIn, otherIn, yesNo, songsBlock } from './repertoire.js';
 
@@ -45,13 +45,13 @@ export function asksSong(text) { const p = plain(text).replace(/[^a-z0-9' ]+/g, 
 /** "What songs do you know?" -> 'songs', "Nana hát được mấy thứ tiếng?" -> 'lang', else null (the code words' door). */
 export function asksKnown(text) { const p = pad(text); const yes = /\b(?:what|which|how many) (?:\w+ )?(?:songs?|languages?)\b.{0,24}\b(?:know|sing|learn(?:ed|t)?|have|got)\b/.test(p) || / (?:biet|thuoc|hat duoc|tap duoc|co) (?:hat )?(?:nhung |may |bao nhieu )(?:bai|thu tieng|tieng|ngon ngu)/.test(p); return !yes ? null : / (?:languages?|tieng|ngon ngu) /.test(p) ? 'lang' : 'songs'; }
 /** The songs the owner put in: [{ slug, title, themes, mood, lang, volume, feel{}, dur{} }]. */
-export function readLibrary(dir) {
+export function readLibrary(dir, { whole = false } = {}) { // (whole: she sings a song from its beginning to its end, owner 21/12; else one of its three parts)
   let names = []; try { names = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && /^[a-z0-9][a-z0-9-]{0,63}$/.test(d.name)).map((d) => d.name); } catch { return []; }
   const out = [];
   for (const slug of names) {
     try {
       const d = path.join(dir, slug); if (!fs.existsSync(path.join(d, 'song.m4a'))) continue; const info = JSON.parse(fs.readFileSync(path.join(d, 'info.json'), 'utf8')); if (info.off) continue; const s = JSON.parse(fs.readFileSync(path.join(d, 'score.json'), 'utf8'));
-      const parts = Object.entries(s.parts || {}).filter(([, p]) => p && p.t1 > p.t0); if (!parts.length) continue;
+      const parts = Object.entries((whole && s.dur > 0 ? { full: readScore(s).parts.full } : s.parts) || {}).filter(([, p]) => p && p.t1 > p.t0); if (!parts.length) continue;
       out.push({ slug, title: String(info.title || slug).slice(0, 60), themes: Array.isArray(info.themes) ? info.themes.map(String) : [], mood: info.mood || '', lang: info.lang || 'en', volume: Number.isFinite(info.volume) ? info.volume : 1, parts: Object.fromEntries(parts.map(([k, p]) => [k, { sec: p.t1 - p.t0, feel: feelOf(info, { bpm: s.bpm }, p) }])) });
     } catch { /* (a broken folder: not a song) */ }
   }
@@ -62,7 +62,9 @@ export function readLibrary(dir) {
 export function chooseSong(lib, { theme, want = null, only = null, lang = 'en', history = [], rand = Math.random }) {
   if (!lib.length) return null; const T = THEMES.find((t) => t.id === theme) || null; const last = (slug, part) => { const i = history.findIndex((h) => h.song === slug && (!part || h.part === part)); return i < 0 ? 99 : i; };
   const mine = only ? lib.filter((s) => only.includes(s.slug)) : []; const ok = (s) => (!T || hasTheme(s, theme)) && (!want || s.lang === want); const right = only ? mine : lib.filter(ok); const pool = right.length ? right : lib;
-  const fit = (s) => { const own = s.themes.indexOf(theme); const near = T ? s.themes.filter((x) => T.near.includes(x)).length : 0; return (own >= 0 ? 6 - own * 0.5 : near ? 3 + Math.min(near, 2) * 0.3 : T && s.mood === T.mood ? 1.5 : 0) + (want && s.lang === want ? 4 : 0) + (s.lang === lang ? 3 : s.lang === 'en' ? 0.5 : 0) - 2.5 * Math.max(0, 1 - last(s.slug) / Math.min(8, lib.length * 2)); };
+  // (a song just sung waits its turn, both takes of it, even for a listener of its language: the whole song each time, it would be the same one all evening)
+  const name = new Map(lib.map((s) => [s.slug, songName(s.title)])); const titles = new Set(name.values()).size; const sung = [...new Set(history.map((h) => name.get(h.song) || h.song))]; const rest = (s) => { const i = sung.indexOf(name.get(s.slug)); return i < 0 ? 0 : Math.max(0, 1 - i / Math.min(6, titles)); };
+  const fit = (s) => { const own = s.themes.indexOf(theme); const near = T ? s.themes.filter((x) => T.near.includes(x)).length : 0; return (own >= 0 ? 6 - own * 0.5 : near ? 3 + Math.min(near, 2) * 0.3 : T && s.mood === T.mood ? 1.5 : 0) + (want && s.lang === want ? 4 : 0) + (s.lang === lang ? 3 : s.lang === 'en' ? 0.5 : 0) - 4.5 * rest(s) - (last(s.slug) < 99 ? 0.4 / (1 + last(s.slug)) : 0); };
   const L = pool.map((s) => ({ s, v: fit(s) + rand() * 0.2 })).sort((a, b) => b.v - a.v)[0].s;
   const part = Object.keys(L.parts).map((p) => ({ p, a: last(L.slug, p), r: rand() })).sort((a, b) => b.a - a.a || a.r - b.r)[0].p;
   return { song: L, part, exact: right.length > 0 };
@@ -81,7 +83,7 @@ export class SongShow {
   /** She is held by the show (from the writing to the thanks). */
   busy() { return this.st !== 'off' && this.st !== 'asking'; }
   singing() { return this.st === 'ready' || this.st === 'singing'; }
-  library(now = this.L.now()) { if (!this.lib || now - this.libAt > 60e3) { this.lib = readLibrary(this.dir); this.libAt = now; } return this.lib; }
+  library(now = this.L.now()) { if (!this.lib || now - this.libAt > 60e3) { this.lib = readLibrary(this.dir, { whole: this.D.whole === true }); this.libAt = now; } return this.lib; }
   sendSong(action, f = {}) { this.live.send({ op: 'song', action, ...f }); }
   name(n, max = 20) { const s = String(n || '').replace(/[\u0000-\u001f<>{}]/g, '').replace(/^@/, '').trim().slice(0, max); const F = this.L.b.safety; return s && !F.hasBlocked(s) && !F.hasPersonalData(s) && F.sayIsSafe(s) ? s : ''; }
   words(t) { const s = String(t || '').replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').trim().slice(0, 60); return s && this.L.b.safety.sayIsSafe(s) && !this.L.b.safety.hasBlocked(s) && !this.L.b.safety.hasPersonalData(s) && topicIsFit(s) ? s : ''; }
@@ -178,7 +180,7 @@ export class SongShow {
   play(slug, now = this.L.now()) {
     const L = this.L; if (!this.on()) return 'màn hát đang tắt'; this.libAt = -Infinity; const song = this.library(now).find((s) => s.slug === slug); if (!song) return 'không có bài này trong kho'; if (L.asleep()) return 'Nana đang ngủ, chưa hát được';
     if (this.st !== 'off') this.end('owner'); this.queue = []; if (L.side.request.length) { L.side.request = []; L.haltSide('request'); }
-    const parts = ['chorus', 'v1', 'v2'].filter((p) => song.parts[p]); const part = this.played?.slug === slug ? parts[(parts.indexOf(this.played.part) + 1) % parts.length] : parts[0]; this.played = { slug, part };
+    const parts = ['full', 'chorus', 'v1', 'v2'].filter((p) => song.parts[p]); const part = this.played?.slug === slug ? parts[(parts.indexOf(this.played.part) + 1) % parts.length] : parts[0]; this.played = { slug, part };
     const q = { src: 'owner', who: '', key: 'owner', vid: null, lang: song.lang === 'vi' ? 'vi' : 'en', at: now, theme: this.theme(song.themes[0]) || 'happy', asked: true, force: { song, part, exact: true } }; this.cur = Object.assign(q, this.reason({}, q));
     this.begin(now); return null;
   }
