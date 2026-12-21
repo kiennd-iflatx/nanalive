@@ -164,7 +164,7 @@ const itemMatrix = (it, y = 0) => new THREE.Matrix4().compose(new THREE.Vector3(
 
 export function buildHome(data, { material = null } = {}) {
   const mat = material || toonMaterial();
-  const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, emissive: 0x000000 });
+  const glassMat = new THREE.MeshToonMaterial({ color: HOME_COLOURS.glass, transparent: true, opacity: 0.28, depthWrite: false, emissive: 0x000000 }); // (depthWrite off, owner 21/12: the pane hid the rain and snow outside: they are drawn after it)
   const root = new THREE.Group(); root.name = 'home';
   // (map-zoo: every block its own tone, a little off its colour, as the Zoo game's blocks are; the glass and lights keep theirs)
   const jit = (list, pal = HOME_COLOURS) => list.map((e) => (Array.isArray(e) ? (typeof e[3] === 'string' && !/^(glass|glow|white|ink)$/.test(e[3]) && pal[e[3]] != null ? [e[0], e[1], e[2], zooTone([pal[e[3]]], 0.04), ...e.slice(4)] : e) : { ...e, boxes: jit(e.boxes, pal) }));
