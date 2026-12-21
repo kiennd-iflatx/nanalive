@@ -58,6 +58,17 @@ export const YARD_DATA = {
 };
 export const YARD = { data: YARD_DATA, ROT, POS, toStage, toYard, footprint: F, inFootprint: inF };
 
+/** The rain's puddles (stage metres; w x d the box each rounded outline keeps to): on the open paths (4 cm over the slab) and the
+ *  lawn before the house, along the way to the gate, behind the house; y: just over the ground there (no z-fighting). Clear of the
+ *  house, the stream, the beds and everything solid (test/rain.test.js). */
+const PATH_Y = 0.064, LAWN_Y = 0.045;
+export const PUDDLES = [
+  { x: -3.4, z: 4.35, w: 1.7, d: 1.0, y: PATH_Y }, { x: 3.3, z: 5.45, w: 1.9, d: 1.15, y: PATH_Y }, { x: -0.25, z: 7.2, w: 1.4, d: 1.1, y: PATH_Y },
+  { x: -4.6, z: 9.0, w: 2.1, d: 1.2, y: PATH_Y }, { x: -7.4, z: 5.9, w: 1.1, d: 1.5, y: PATH_Y }, { x: 5.4, z: 8.6, w: 1.5, d: 0.9, y: LAWN_Y },
+  { x: 7.0, z: 10.3, w: 1.5, d: 1.0, y: LAWN_Y }, { x: -0.3, z: 19.4, w: 1.5, d: 1.2, y: PATH_Y }, { x: -4.6, z: 18.5, w: 1.9, d: 1.1, y: PATH_Y },
+  { x: 0.1, z: 23.2, w: 1.3, d: 1.7, y: PATH_Y }, { x: -0.4, z: 33.6, w: 1.5, d: 1.3, y: PATH_Y }, { x: 4.6, z: -11.6, w: 1.4, d: 1.7, y: PATH_Y },
+];
+
 const FENCE_HALF = 0.12;
 /** Half the bridge's walkable strip (m): her centre stays this close to the deck's centre line (rails 0.15 m in, her body 0.2 m, a margin). */
 export const BRIDGE_ROOM = (br) => br.w / 2 - 0.15 - 0.2 - 0.2;
@@ -224,6 +235,6 @@ export function zooHome() {
   return {
     ...HOME, _doc: 'zoo-layout.js: the new house in the Zoo yard', zooLook: true, items, spots, aliases, beds: {},
     cams: Object.fromEntries(Object.entries(HOME.cams || {}).filter(([k]) => spots[k] && Math.abs(spots[k].x) < 6.5 && spots[k].z < 3.2)),
-    bounds, solids, passes, groundAt, pen, coopDoor: door, animalYard: { x0: -5.5, x1: 4.5, z0: 3.4, z1: 10.5 },
+    puddles: PUDDLES, bounds, solids, passes, groundAt, pen, coopDoor: door, animalYard: { x0: -5.5, x1: 4.5, z0: 3.4, z1: 10.5 },
   };
 }

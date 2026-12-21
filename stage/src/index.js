@@ -250,6 +250,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   let meltHour = null;
   const applyMelt = () => { const g = built?.items.snowman?.group; if (!g) return; const k = states.snowmanMelt; g.scale.set(1 - 0.35 * k, Math.max(0.02, 1 - 0.7 * k), 1 - 0.35 * k); };
 
+  let skyTold = false; // (tintPuddles was called: the page has its own sky)
   let hour = timeOfDay;
   let hourTo = timeOfDay;
   let hourRate = 1;
@@ -258,7 +259,7 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
   function applyLight() {
     const d = liveLookAt(hour);
     if (weather) { weather.shade(d); cloudsLit = weather.state.clouds; }
-    scene.background = d.sky;
+    scene.background = d.sky; if (!skyTold) weather?.tintPuddles(d.sky);
     sun.color.copy(d.sun); sun.intensity = d.sunI;
     hemi.color.copy(d.hemiSky); hemi.groundColor.copy(d.hemiGround); hemi.intensity = d.hemiI;
     sun.position.copy(SUN_DIR).multiplyScalar(40); sun.target.position.set(0, 0, -2);
@@ -363,6 +364,8 @@ export async function createStage(canvasOrRenderer = null, { home = HOME, timeOf
     animals: zoo,
     // the weather: { kind: 'clear'|'rain'|'snow', intensity 0..1, wind 0..1 }; it comes in over a few seconds
     setWeather(w) { if (weather) { weather.set(w); if (w && w.instant) { weather.update(0, { focus: camAt || nana.position }); applyLight(); } } return stage.weather; },
+    /** The sky colour the puddles hold; the live gives its own sky's every frame. */
+    tintPuddles(c) { skyTold = true; weather?.tintPuddles(c); },
     get weather() { return weather ? weather.state : { kind: 'clear', intensity: 0, rain: 0, snow: 0, wind: 0, cover: 0, wet: 0, clouds: 0 }; },
     life,
     // the season: 'spring' | 'summer' | 'autumn' | 'winter' (null: the home's own colours); it comes in over ~6 s

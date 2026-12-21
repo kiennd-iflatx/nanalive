@@ -5,9 +5,9 @@
 //   const w = createWeather({ scene, built, data, rand });   w.set({ kind, intensity, wind });   w.update(dt, { focus })
 //   w.shade(look)  darkens / greys a lookAt(hour) for the clouds (stage's applyLight)   w.state (numbers, for tests)
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toonMaterial } from '../nana/model.js';
 import { HOME_COLOURS } from './kinds.js';
+import { makePuddle, makeRings, puddleMaterial, puddleOutline, toEdge } from './puddles.js';
 
 const KINDS = ['clear', 'rain', 'snow'];
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -64,15 +64,18 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
   }
   const runs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.16, 0.014), rainMat, panes.length); runs.name = 'paneRuns'; runs.frustumCulled = false; runs.count = 0;
   group.add(runs);
-  // rings on the water: the pond and the puddles (a square ring that widens and goes)
+  // rings on the water: the pond and the puddles (a round ring that widens and goes)
   const pond = data.items.find((it) => it.kind === 'pond');
-  const puddleAt = [[-1.4, 3.4, 1.0, 0.6], [2.2, 4.6, 0.8, 0.5], [-6.4, 6.4, 1.1, 0.7], [5.0, 9.6, 0.9, 0.6], [-1.0, 11.6, 1.2, 0.5], [7.6, 2.2, 0.7, 0.5], [0.6, 7.4, 1.4, 0.8], [-4.4, 9.8, 0.9, 0.6]];
-  const puddleMat = new THREE.MeshToonMaterial({ color: 0x5c6e7c, gradientMap: toonMaterial().gradientMap });
-  for (const [x, z, w, d] of puddleAt) { const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), puddleMat); p.position.set(x, 0.01, z); p.name = 'puddle'; p.receiveShadow = true; group.add(p); }
-  const waters = [...(pond ? [[pond.at[0], pond.at[1], (pond.w || 5) - 1.0, (pond.dd || 3.4) - 1.0, 0.045]] : []), ...puddleAt.map(([x, z, w, d]) => [x, z, w * 0.8, d * 0.8, 0.02])];
+  // (data.puddles: the layout's own places { x, z, w, d, y }: app/src/zoo-layout.js; else the stage's own home's)
+  const puddleAt = data.puddles || [[-1.4, 3.4, 1.0, 0.6], [2.2, 4.6, 0.8, 0.5], [-6.4, 6.4, 1.1, 0.7], [5.0, 9.6, 0.9, 0.6], [-1.0, 11.6, 1.2, 0.5], [7.6, 2.2, 0.7, 0.5], [0.6, 7.4, 1.4, 0.8], [-4.4, 9.8, 0.9, 0.6]].map(([x, z, w, d]) => ({ x, z, w, d, y: 0.018 }));
+  const puddleLook = puddleMaterial();
+  const puddles = puddleAt.map((p) => { const m = makePuddle(p, puddleLook.material); group.add(m); return m; });
+  // where a ring may start: the pond's middle, a puddle's inside (its rounded outline keeps to its box: 0.55 of it is always water)
+  const waters = [...(pond ? [[pond.at[0], pond.at[1], (pond.w || 5) - 1.0, (pond.dd || 3.4) - 1.0, 0.045]] : []), ...puddleAt.map((p) => [p.x, p.z, p.w * 0.55, p.d * 0.55, (p.y ?? 0.018) + 0.006, puddleOutline(p.x, p.z, p.w, p.d)])];
+  const RING_R = 0.42; // (a ring's full radius, m; on a puddle never past its edge)
+  let grown = 0;
   const RINGS = 90;
-  const ringGeo = mergeGeometries([[0, 0.5], [0, -0.5], [0.5, 0], [-0.5, 0]].map(([x, z]) => { const g = new THREE.BoxGeometry(x ? 0.06 : 1.06, 0.008, x ? 1.06 : 0.06); g.translate(x, 0, z); return g; }));
-  const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xeaf2fa, transparent: true, opacity: 0.7, depthWrite: false }), RINGS); rings.name = 'ripples'; rings.frustumCulled = false; rings.count = 0;
+  const rings = makeRings(RINGS);
   const ringP = Array.from({ length: RINGS }, () => ({ x: 0, y: 0, z: 0, age: rand(), live: false }));
   group.add(rings);
   // the ground: wet (a darker grass, opaque, over the whole lawn: no edge) and snowed (white, lit like snow, not toon)
@@ -177,10 +180,17 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     }
     f.m.instanceMatrix.needsUpdate = true;
   }
+  /** A ring at (x, z); on a puddle (its outline, its middle) only on the water there is now, up to its edge. */
+  function ring(x, y, z, line, cx, cz) {
+    const size = line ? Math.min(RING_R, toEdge(line, x - cx, z - cz)) * grown : RING_R;
+    if (size < 0.07) return;
+    const r = ringP.find((q) => !q.live); if (!r) return;
+    Object.assign(r, { x: line ? cx + (x - cx) * grown : x, y, z: line ? cz + (z - cz) * grown : z, size, age: 0, live: true });
+  }
   function splash(x, z) {
-    for (const [cx, cz, w, d, y] of waters) {
+    for (const [cx, cz, w, d, y, line] of waters) {
       if (Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2) {
-        if (rand() < 0.5) { const r = ringP.find((q) => !q.live); if (r) Object.assign(r, { x, y, z, age: 0, live: true }); }
+        if (rand() < 0.5) ring(x, y, z, line, cx, cz);
         return;
       }
     }
@@ -193,7 +203,7 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     if (at) focus.set(at.x, 0, at.z);
     // the streaks and the flakes take the light of the hour (unlit, they would shine at night)
     const lit = 0.3 + 0.7 * clamp01((light - 0.3) / 0.42);
-    rainMat.color.setRGB(0.87 * lit, 0.91 * lit, 0.95 * lit); snowMat.color.setRGB(lit, lit, lit * 1.02);
+    rings.material.uniforms.uColour.value.setRGB(0.92 * lit, 0.95 * lit, 0.98 * lit); rainMat.color.setRGB(0.87 * lit, 0.91 * lit, 0.95 * lit); snowMat.color.setRGB(lit, lit, lit * 1.02);
     // towards the wanted weather (about 4 s)
     const k = 1 - Math.exp(-dt / 4);
     now.rain += ((want.kind === 'rain' ? want.intensity : 0) - now.rain) * k;
@@ -216,25 +226,25 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
     drips.instanceMatrix.needsUpdate = true;
     // rings: a few on the water every second while it rains (more where it falls), each widening for 0.8 s
     if (now.rain > 0.05) for (let n = 0; n < Math.round(now.rain * 70 * dt + rand() * now.rain); n += 1) {
-      const [cx, cz, w, d, y] = waters[Math.floor(rand() * waters.length)] || [];
+      const [cx, cz, w, d, y, line] = waters[Math.floor(rand() * waters.length)] || [];
       if (cx == null) break;
-      const r = ringP.find((q) => !q.live); if (!r) break;
-      Object.assign(r, { x: cx + (rand() - 0.5) * w, z: cz + (rand() - 0.5) * d, y, age: 0, live: true });
+      ring(cx + (rand() - 0.5) * w, y, cz + (rand() - 0.5) * d, line, cx, cz);
     }
     let nR = 0;
+    const { aRing, aAge } = rings.geometry.attributes;
     for (const r of ringP) {
       if (!r.live) continue;
-      r.age += dt / 0.8; if (r.age >= 1) { r.live = false; continue; }
-      const s = 0.06 + r.age * 0.42;
-      dummy.position.set(r.x, r.y, r.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, 1, s); dummy.updateMatrix();
-      rings.setMatrixAt(nR++, dummy.matrix);
+      r.age += dt / 0.9; if (r.age >= 1) { r.live = false; continue; }
+      aRing.setXYZW(nR, r.x, r.y, r.z, r.size); aAge.setX(nR, r.age); nR += 1;
     }
-    rings.count = nR; rings.instanceMatrix.needsUpdate = true;
+    rings.geometry.instanceCount = nR; aRing.needsUpdate = true; aAge.needsUpdate = true;
     // the ground: darker when wet, puddles that grow; under snow white (grass to white as it settles), caps, ice, roofs
     const wet = now.cover > 0.05 ? 0 : now.wet;
     wetGround.visible = wet > 0.02;
     wetMat.color.copy(GRASS).lerp(WETG, clamp01(wet * 1.4));
-    for (const o of group.children) if (o.name === 'puddle') { o.visible = wet > 0.15; const k = 0.35 + 0.65 * clamp01((wet - 0.15) / 0.5); o.scale.set(k, 1, k); }
+    grown = wet <= 0.15 ? 0 : 0.35 + 0.65 * clamp01((wet - 0.15) / 0.5);
+    for (const o of puddles) { o.visible = wet > 0.15; o.scale.set(grown || 1, 1, grown || 1); }
+    puddleLook.wet(clamp01((wet - 0.15) / 0.12)); puddleLook.time(now.t % 1000);
     ground.visible = now.cover > 0.04;
     coverMat.color.copy(GRASS).lerp(SNOW, clamp01(now.cover * 1.6)); coverMat.emissive.setRGB(0.1, 0.12, 0.15).multiplyScalar(clamp01(now.cover * 1.6));
     for (const c of caps) { c.visible = now.cover > 0.3; c.scale.y = clamp01((now.cover - 0.3) / 0.4) + 0.2; }
@@ -291,5 +301,7 @@ export function createWeather({ scene, built, data, rand = Math.random, rainN = 
 
   // the lawn's colour under the wet and the snow layers follows the season's grass (stage-season)
   function setGrass(c) { GRASS.set(c); WETG.copy(GRASS).multiplyScalar(0.72); }
-  return { group, set, update, shade, state, setGrass, wind: () => now.wind };
+  /** The sky the puddles hold (the live's: app/src/zoo-world.js; the stage's own sky else). */
+  const tintPuddles = (c) => puddleLook.tint(c);
+  return { group, set, update, tintPuddles, shade, state, setGrass, wind: () => now.wind };
 }

@@ -27,7 +27,7 @@ test('rain comes in smoothly, greys the sky, falls outside the roofs, rings the 
   let under = 0;
   for (let i = 0; i < rain.count; i += 1) { rain.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1 && p.y < h.wallH) under += 1; }
   assert.equal(under, 0, 'no rain inside the house');
-  assert.ok(s.scene.getObjectByName('ripples').count > 0, 'rings on the water');
+  assert.ok(s.scene.getObjectByName('ripples').geometry.instanceCount > 0, 'rings on the water');
   assert.ok(s.weather.wet > 0.3, 'puddles');
   assert.ok(s.scene.getObjectByName('drips').count > 0, 'drips off the eaves');
   assert.ok(s.scene.getObjectByName('paneRuns').count > 0, 'water running down the panes');
