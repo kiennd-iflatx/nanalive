@@ -34,7 +34,7 @@ export function createSongUi({ root, bars = true, front = null }) {
     el: box,
     card({ over = '', big = '', why = '', sub = '' }) { cTop.textContent = over; cBig.textContent = big; cWhy.textContent = why; cSub.textContent = sub; },
     /** The names on the lanterns: L = [{ name, x, y (0..1 of the picture), k }]. */
-    names(L) { names.forEach((d, i) => { const n = L[i]; const o = n && n.k > 0.02 ? n.k : 0; if (n && d.textContent !== n.name) d.textContent = n.name; const q = o.toFixed(2); if (d.style.opacity !== q) d.style.opacity = q; if (o) d.style.transform = `translate(${(n.x * root.clientWidth).toFixed(1)}px, ${(n.y * root.clientHeight).toFixed(1)}px) translate(-50%, 0)`; }); },
+    names(L) { names.forEach((d, i) => { const n = L[i]; const o = n && n.k > 0.02 ? n.k : 0; if (n && d.textContent !== n.name) d.textContent = n.name; const q = o.toFixed(2); if (d.style.opacity !== q) d.style.opacity = q; if (o) d.style.transform = `translate(${(n.x * root.clientWidth).toFixed(1)}px, ${(n.y * root.clientHeight).toFixed(1)}px) translate(-50%, 0) scale(${(n.s || 1).toFixed(2)})`; }); },
     hint(en, sub) { hint.firstChild.textContent = en; hintSub.textContent = sub || ''; },
     /** o: { k: the show's fade 0..1, card: 0..1, line: { text } | null, lineK, hint: 0..1, veil: 0..1 } */
     tick(o) {

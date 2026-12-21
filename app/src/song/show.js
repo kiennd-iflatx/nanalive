@@ -25,8 +25,9 @@ import TUFTS from '../../../stage/data/song-tufts.json' with { type: 'json' };
 import { createSongFx, KIND } from './fx.js';
 import { createSongUi } from './ui.js';
 import { createAudience } from './audience.js';
+import { lensScale } from '../lens-scale.js';
 
-export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 35, volume: 1, stickSec: 7, bigSec: 4.6 };
+export const SONG = { cardSec: 3.6, outroSec: 4.2, stallMs: 5000, walkMs: 75000, waitMs: 60000, mouthLeadMs: 35, displayMs: 35, volume: 1, stickSec: 7, bigSec: 4.6 };
 const SPARK = { heart: 'heart', clap: 'clap', fire: 'flame', tear: 'tear' };
 const WARM = new Color(1, 0.93, 0.84); const HOT = new Color(1, 0.45, 0.15); const DEW = new Color(0.55, 0.8, 1); const V2 = new Vector3(); const UP = new Vector3(); const Q2 = new Quaternion(); const D = Math.PI / 180; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -36,7 +37,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
   const nana = stage.nana; const cfg = { ...SONG }; let R = null; let tok = 0; let soon = null; // R: the show running now
   const audience = createAudience({ stage, visitors, now }); const cache = new Map();
   const fill = scene.getObjectByName ? scene.getObjectByName('nana-fill') : null;
-  const V = Array.from({ length: 4 }, () => new Vector3()); const head = new Vector3(); const mid = new Vector3(); const face = {}; const M = {}; const lens = { pos: {}, target: {}, fov: 40 }; const light = new Float32Array(4); const gaze = { yaw: 0, pitch: 0 }; const L0 = new Vector3();
+  const V = Array.from({ length: 4 }, () => new Vector3()); const head = new Vector3(); const mid = new Vector3(); const face = {}; const M = {}; const lens = { pos: {}, target: {}, fov: 40 }; const light = new Float32Array(4); const gaze = { yaw: 0, pitch: 0 }; const L0 = new Vector3(); const L1 = new Vector3();
   const say = (action, extra = {}) => emit({ t: 'event', kind: 'song', action, ...extra });
 
   async function load(url) {
@@ -70,6 +71,8 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
   function hold(on) { const s = body.state; if (on) { s.hold = { until: Infinity, act: 'sing_show', posture: null }; s.step = null; s.micro = null; body.show?.('sing_show', null); } else if (s.hold && s.hold.act === 'sing_show') { s.hold = null; body.show?.(null, null); s.lastCmdAt = 0; } }
   function setup(r) {
     const P = r.plan; r.perf = createPerformer({ score: P.score, part: P.part, acting: P.acting, seed: r.show.seed }); r.t = P.part.t0 - cfg.cardSec; r.warm = 0;
+    // (the mouth's trim: the brain's number (bt-show.json mouthLeadMs: what the live's capture needs) over ours; the live's picture reaches the screen a frame or two after it is worked out)
+    r.lead = ((Number.isFinite(r.raw.leadMs) ? r.raw.leadMs : cfg.mouthLeadMs) + (offline ? 0 : cfg.displayMs)) / 1000;
     r.fx = createSongFx({ scene, palette: P.palette, night01: night01() }); r.ui = createSongUi({ root, bars: !clean, front: P.style.front ? (P.place.indoor ? 'curtain' : P.style.front) : null });
     r.worn = wornOf(nana); if (r.show.outfit) { try { wear(nana, r.show.outfit); r.dressed = true; } catch { /* (her own clothes) */ } }
     { nana.object3d.updateMatrixWorld(true); const B = new Box3().setFromObject(nana.model.bones.Head); hatRoom(B.max.y - nana.model.bones.Head.getWorldPosition(head).y - 0.62); }
@@ -134,7 +137,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
     if (r.lensAt && (z === 'lens' || !c)) { const dx = r.lensAt.x - nana.position.x; const dz = r.lensAt.z - nana.position.z; y = wrap(Math.atan2(dx, dz) - nana.heading - b.yaw) / D; p = -Math.atan2(r.lensAt.y - nana.position.y - 1.05, Math.hypot(dx, dz)) / D; k = Math.abs(y) < 75 ? 0.62 : 0; y = clamp(y, -58, 58); p = clamp(p, -16, 12); } else if (z === 'hand') { k = 0.15; }
     if (r.smileUntil > r.t) k = Math.max(k, 0.6); // (she felt it: a glance and a smile to the lens)
     if (r.shot && r.shot.move === 'guest' && r.guest) k = 0.2; const s = 1 - Math.exp(-dt * 3.2); gaze.yaw += (y * k - gaze.yaw) * s; gaze.pitch += (p * k - gaze.pitch) * s; r.perf.setGaze(gaze);
-    faceAt(P, r.t, cfg.mouthLeadMs / 1000, face, singMouth, M); if (r.smileUntil > r.t && face.eyes !== 'closed') { face.eyes = r.wink && r.t - r.wink < 0.7 ? 'wink' : 'smile'; face.brow = 'up'; } const F = nana.model.face; const g = F.sing; if (!g || g.eyes !== face.eyes || g.mouth !== face.mouth || g.brow !== face.brow || g.cheek !== face.cheek) { F.sing = { ...face }; F.refresh(); }
+    faceAt(P, r.t, r.lead,  face, singMouth, M); if (r.smileUntil > r.t && face.eyes !== 'closed') { face.eyes = r.wink && r.t - r.wink < 0.7 ? 'wink' : 'smile'; face.brow = 'up'; } const F = nana.model.face; const g = F.sing; if (!g || g.eyes !== face.eyes || g.mouth !== face.mouth || g.brow !== face.brow || g.cheek !== face.cheek) { F.sing = { ...face }; F.refresh(); }
   }
   /* ── the film ── */
   function recut(r) { const s = r.shot; if (!s) return false; log(`flat picture on ${s.move}: a plain shot`); r.banned = s; return true; }
@@ -203,7 +206,7 @@ export function createSong({ stage, sun = null, body, ctl, scene, camera, root, 
       const who = [...new Set(r.givers || [])].slice(-12); const k = Math.max(9, who.length); const f = r.place.front; r.named = [];
       for (let i = 0; i < k; i += 1) { const a = f + (115 + 130 * ((i + 0.5) / k)) * D; const d = 3.6 + ((i * 7) % 5) * 0.75; const id = r.fx.lantern(N.x + Math.sin(a) * d, N.y + 0.5 + ((i * 3) % 4) * 0.42, N.z + Math.cos(a) * d, who[i] ? 1.6 : 1.1, t - 1.2); if (who[i]) r.named.push({ id, name: who[i], x: 0, y: 0, k: 0 }); }
     }
-    if (r.named && r.named.length) { for (const q of r.named) { q.k = r.fx.lanternAt(q.id, t, V2); V2.y -= 0.3; V2.project(cam); q.x = (V2.x + 1) / 2; q.y = (1 - V2.y) / 2; if (V2.z > 1 || q.x < 0.02 || q.x > 0.98 || q.y > 0.7) q.k = 0; } r.ui.names(r.named); }
+    if (r.named && r.named.length) { for (const q of r.named) { q.k = r.fx.lanternAt(q.id, t, V2); V2.y -= 0.3; q.s = lensScale(cam, L1.copy(V2).distanceTo(cam.position), { min: 0.8, max: 2 }); q.x = 0; V2.project(cam); q.x = (V2.x + 1) / 2; q.y = (1 - V2.y) / 2; if (V2.z > 1 || q.x < 0.02 || q.x > 0.98 || q.y > 0.7) q.k = 0; } r.ui.names(r.named); }
   }
   /** The chat's hearts (already read, filtered and grouped by the brain). */
   function react(raw, done) {

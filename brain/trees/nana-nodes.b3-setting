@@ -1811,6 +1811,18 @@
     ]
   },
   {
+    "name": "SongShow",
+    "type": "Action",
+    "group": [
+      "Nana"
+    ],
+    "desc": "Màn hát (live/show.js): viết bài, đi tới chỗ hát, lời mở đầu, hát, cảm ơn. Chạy tới khi màn hát xong hay bị dừng.",
+    "status": [
+      "success",
+      "running"
+    ]
+  },
+  {
     "name": "Sticker",
     "type": "Action",
     "group": [

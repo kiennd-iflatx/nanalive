@@ -1,0 +1,43 @@
+{
+  "_doc": "Nana's song show, the brain's side (src/bt/live/show.js; docs/SONG-SHOW.md): times (seconds), who may start one, her own moments, the words. The themes, styles, places: stage/data/song-show.json. The switch: config.json songShow.enabled; what is under songShow there goes over this file.",
+  "sources": { "request": true, "self": true, "donate": false },
+  "chatLights": true, "countdown": true,
+  "volume": 1, "nightVolume": 0.6, "nightHours": [22, 7], "mouthLeadMs": 35,
+  "askWaitSec": 60, "leadSec": [60, 150], "usualLeadSec": 100, "selfLeadSec": 60, "writeSec": [20, 40], "walkMaxSec": 80, "openingSec": 5, "startMaxSec": 9, "thanksSec": 6, "slackSec": 24,
+  "queueMax": 3, "perViewerMin": 120, "gapMin": 10, "chatFirstMaxSec": 25,
+  "self": { "perDay": 3, "gapMin": 90, "chance": 0.12, "everySec": 60, "moments": [
+    { "id": "sunset", "hours": [16.8, 18.3], "weather": "clear", "themes": ["home", "happy", "love", "calm"], "en": "because the sunset is so pretty", "vi": "vì hoàng hôn đẹp quá" },
+    { "id": "moon", "hours": [19.5, 22.7], "weather": "clear", "themes": ["moon", "missing", "goodnight", "love"], "en": "for the moon tonight", "vi": "tặng vầng trăng đêm nay" },
+    { "id": "rain", "hours": [9, 22], "weather": "rain", "themes": ["rain", "calm", "missing"], "en": "to the sound of the rain", "vi": "hòa cùng tiếng mưa" } ] },
+  "notDuring": ["wake", "wake-night", "bedtime", "sleep", "diary", "story", "story-fun", "study", "dog-ride", "pet-fight", "laundry-rain"],
+  "writeSpots": { "day": ["porch_table", "desk", "diningTable"], "wet": ["desk", "diningTable"] }, "writeAct": "life_write",
+  "reactEveryMs": 300, "levelEverySec": 8, "heldMax": 12, "releaseEverySec": 5,
+  "becauseOf": {
+    "birthday": { "en": "for a birthday", "vi": "mừng sinh nhật" }, "love": { "en": "about love", "vi": "về tình yêu" }, "breakup": { "en": "for a heart that is healing", "vi": "cho một trái tim đang lành lại" }, "encourage": { "en": "for a little courage", "vi": "tiếp thêm chút can đảm" },
+    "missing": { "en": "for someone far away", "vi": "cho người ở xa" }, "friendship": { "en": "for good friends", "vi": "tặng tình bạn" }, "thanks": { "en": "to say thank you", "vi": "thay lời cảm ơn" }, "goodnight": { "en": "for sweet dreams", "vi": "chúc ngủ ngon" }, "moon": { "en": "under the moon", "vi": "dưới ánh trăng" },
+    "rain": { "en": "for a rainy day", "vi": "cho một ngày mưa" }, "home": { "en": "about home", "vi": "về mái nhà" }, "christmas": { "en": "for Christmas", "vi": "mừng Giáng sinh" }, "happy": { "en": "for a happy day", "vi": "cho một ngày vui" }, "calm": { "en": "for a quiet moment", "vi": "cho một lúc bình yên" } },
+  "singsFor": { "vi": "Nana hát tặng {name}", "ko": "{name}님을 위해 나나가 노래해요", "ja": "{name}さんに歌います", "zh": "Nana 为 {name} 歌唱", "es": "Nana canta para {name}", "pt": "Nana canta para {name}", "fr": "Nana chante pour {name}", "de": "Nana singt für {name}", "id": "Nana bernyanyi untuk {name}", "th": "นานะร้องเพลงให้ {name}" },
+  "soonSub": { "vi": "Nana hát sau {t}", "ko": "{t} 후 나나의 노래", "ja": "あと{t}で歌います", "zh": "{t} 后 Nana 唱歌", "es": "Nana canta en {t}", "pt": "Nana canta em {t}", "fr": "Nana chante dans {t}", "de": "Nana singt in {t}", "id": "Nana bernyanyi dalam {t}", "th": "นานะจะร้องเพลงใน {t}" },
+  "hintSub": { "vi": "Thả ❤️ để thắp sáng sân khấu", "ko": "❤️를 보내 무대를 밝혀 주세요", "ja": "❤️でステージを照らそう", "zh": "发送 ❤️ 点亮舞台", "es": "Envía ❤️ para iluminar el escenario", "pt": "Envie ❤️ para iluminar o palco", "fr": "Envoie des ❤️ pour illuminer la scène", "de": "Schick ❤️ und bring die Bühne zum Leuchten", "id": "Kirim ❤️ untuk menerangi panggung", "th": "ส่ง ❤️ ให้เวทีสว่าง" },
+  "famous": ["taylor swift", "son tung", "sơn tùng", "blackpink", "bts", "adele", "ed sheeran", "bruno mars", "justin bieber", "billie eilish", "my tam", "mỹ tâm", "den vau", "đen vâu", "ariana", "newjeans", "despacito", "cover"],
+  "unfit": ["chính trị", "chinh tri", "politic", "president", "tổng thống", "đảng", "bầu cử", "election", "war ", "chiến tranh", "religion", "tôn giáo", "trump", "putin", "biden", "18+", "sexy", "nude"],
+  "lines": {
+    "ask": [{ "vi": "Hát tặng {who} hả, thích quá! Bạn muốn bài hát về gì nè: sinh nhật, tình yêu, động viên, hay nỗi nhớ?", "en": "A song for {who}? I'd love to! What should it be about: a birthday, love, a little courage, missing someone?" }],
+    "ok": [{ "vi": "Được luôn {who}! Để Nana viết cho bạn một bài thật hay nha.", "en": "Yes, {who}! Let me go write something for you." }, { "vi": "{who} ơi, chờ Nana một chút, Nana đi viết lời đây!", "en": "Give me a moment, {who}, I'm off to write it!" }],
+    "wait": [{ "vi": "Nana nhớ bài của {who} rồi nha, khoảng {min} phút nữa tới lượt bạn!", "en": "Your song is on my list, {who}, in about {min} minutes!" }],
+    "again": [{ "vi": "{who} ơi, Nana vừa hát cho bạn rồi, để người khác một lượt nha!", "en": "I sang one for you not long ago, {who}. Let's give someone else a turn!" }],
+    "full": [{ "vi": "Hôm nay nhiều bài chờ quá, {who} đợi Nana chút rồi nhờ lại nha!", "en": "So many songs are waiting, {who}. Ask me again in a while!" }],
+    "unfit": [{ "vi": "Bài đó thì Nana xin phép thôi nha {who}. Nana hát về bình yên được không?", "en": "Not that one, {who}. How about a song about a quiet moment?" }],
+    "own": [{ "vi": "Bài của người ta thì Nana không hát được, nhưng Nana có bài của Nana, cùng tâm trạng đó!", "en": "I can't sing someone else's song, but I have one of my own with the same feeling!" }],
+    "near": [{ "vi": "Nana chưa có bài đúng ý lắm, nhưng bài này gần nhất nè.", "en": "I don't have that very song yet, but this one is close to it." }],
+    "tomorrow": [{ "vi": "Khuya rồi {who} ơi, mai Nana hát cho bạn nha!", "en": "It's late, {who}. I'll sing for you tomorrow!" }],
+    "writing": [{ "vi": "Hmm, câu đầu nên là gì ta...", "en": "Hmm, how should the first line go..." }],
+    "open": [{ "vi": "Bài này Nana tặng {for}, {because}.", "en": "This one is for {for}, {becauseEn}." }, { "vi": "{for} ơi, nghe nha, {because}.", "en": "{for}, listen, {becauseEn}." }],
+    "openSelf": [{ "vi": "Tự nhiên Nana muốn hát quá, {because}.", "en": "I just feel like singing, {becauseEn}." }],
+    "thanks": [{ "vi": "Cảm ơn mọi người đã nghe Nana hát!", "en": "Thank you for listening, everyone!" }],
+    "thanksHearts": [{ "vi": "Cảm ơn {names} vì những trái tim! Sáng cả sân luôn.", "en": "Thank you, {namesEn}, for the hearts! You lit up the whole yard." }],
+    "noSound": [{ "vi": "Ủa, mất tiếng rồi! Chắc con mèo ngồi lên cái loa. Để lúc khác Nana hát bù nha!", "en": "Huh, no sound! I bet the cat sat on the speaker. I'll make it up to you later!" }],
+    "dropped": [{ "vi": "Bài hát hẹn lại lát nữa nha mọi người!", "en": "Let's keep the song for a little later, everyone!" }],
+    "stopped": [{ "vi": "Dạ, Nana dừng ở đây nha.", "en": "Okay, I'll stop here." }]
+  }
+}

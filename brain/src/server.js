@@ -8,8 +8,9 @@ import path from 'node:path';
 import { io as connect } from 'socket.io-client';
 import { fromGame, parseTabMessage } from './protocol.js';
 
+const SONG_RE = /^songs\/[a-z0-9][a-z0-9-]{0,63}\/(song\.m4a|info\.json|score\.json)$/; // (the song show's library, music/songs)
 const MP3_RE = /^[A-Za-z0-9._-]+\.(mp3|m4a|wav)$/i; // (music files: mp3, m4a (Opus in MP4 plays in Chrome), wav)
-const AUDIO_TYPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' };
+const AUDIO_TYPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', json: 'application/json' };
 
 
 // The owner's test page (LAN, port cfg.testPort, default 7790): the live video on top (MediaMTX's HLS player, port 8888,
@@ -299,12 +300,12 @@ export function startServer({ cfg, brain, log = () => {}, key = process.env.RESI
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      res.end(JSON.stringify({ ok: true, link: !!brain.send, mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, visitors: brain.bt?.live?.visitorsOn() ? brain.bt.live.visitors.health() : { on: false }, plan: brain.bt?.director ? brain.bt.director.health() : null, i18n: brain.i18n ? brain.i18n.health() : null, intent: brain.bt?.intent ? brain.bt.intent.health() : { mode: 'off' }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
+      res.end(JSON.stringify({ ok: true, link: !!brain.send, ...(brain.bt?.live?.show ? { show: brain.bt.live.show.health() } : {}), mind: brain.mind.kind, mood: brain.mood.snapshot(), costToday: Math.round(brain.cost.sum.usd * 1e4) / 1e4, wear: brain.bt?.wear ? brain.bt.wear.current() : null, youtube: brain.youtube ? brain.youtube.health() : { on: false }, twitch: brain.twitch ? brain.twitch.health() : { on: false }, kick: brain.kick ? brain.kick.health() : { on: false }, visitors: brain.bt?.live?.visitorsOn() ? brain.bt.live.visitors.health() : { on: false }, plan: brain.bt?.director ? brain.bt.director.health() : null, i18n: brain.i18n ? brain.i18n.health() : null, intent: brain.bt?.intent ? brain.bt.intent.health() : { mode: 'off' }, spamDropped: brain.spamDay === new Date(brain.now()).toISOString().slice(0, 10) ? brain.spamDropped : 0 }));
       return;
     }
     if (url.pathname.startsWith('/music/') && (req.method === 'GET' || req.method === 'HEAD')) {
       const name = decodeURIComponent(url.pathname.slice('/music/'.length));
-      if (!MP3_RE.test(name)) { res.writeHead(404); res.end(); return; }
+      if (!MP3_RE.test(name) && !SONG_RE.test(name)) { res.writeHead(404); res.end(); return; }
       const file = path.join(musicDir, name);
       let st;
       try { st = fs.statSync(file); } catch { res.writeHead(404); res.end(); return; }

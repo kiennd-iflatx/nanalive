@@ -51,6 +51,12 @@ export class StudyBeat extends Node {
   }
 }
 
+// (the song show, show.js) she is held by the show from the writing to the thanks: its states are there
+export class SongShowNode extends Node {
+  onTick(tree) { const s = tree.owner.layer.live?.show; return s ? s.tick() : S; }
+  static get descriptor() { return { name: 'SongShow', type: 'Action', group: ['Nana'], desc: 'Màn hát (live/show.js): viết bài, đi tới chỗ hát, lời mở đầu, hát, cảm ơn. Chạy tới khi màn hát xong hay bị dừng.', status: ['success', 'running'] }; }
+}
+
 // (owner 20/12) the diary read aloud (diary.js): a line of tonight's diary is left to read (else the slot is skipped)
 export class DiaryLeft extends Node {
   onTick(tree) { return tree.owner.layer.live?.diary?.left() ? S : 'failure'; }
