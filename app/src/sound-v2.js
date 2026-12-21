@@ -44,7 +44,7 @@ export const AMBIENCE = {
 /** Each sound's own level (dB, at full: the voice's peak before the bed's level and the distance). */
 export const LEVEL = {
   bird: -33, coo: -38, insects: -28, frog: -28, wind: -33, hush: -38, rainLeaves: -19, rainRoof: -18, drop: -28, room: -50,
-  fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -22, bell: -20,
+  fire: -31, crackle: -28, boil: -33, bubble: -30, water: -23, splash: -25, sweep: -26, knock: -15, step: -28, bell: -20,
   tuk: -27, cluck: -22, meow: -27,
   hum: -27, // (docs-hum: her hum; alone about -28 LUFS at a medium shot (1.9 m): under the place's sound, ~10 dB under the music)
 };
@@ -501,7 +501,8 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
     },
   ];
   const STEP = {
-    wood: (t, g, e) => { tone(t, { f0: 150, f1: 95, dur: 0.08, g: g * 0.5, pan: e.pan, m: e.m }); burst(t, { buf: 'pink', type: 'bandpass', f: 520, q: 0.9, a: 0.003, d: 0.05, g: g * 1.2, pan: e.pan, m: e.m }); if (e.seed < 0.08) tone(t + 0.03, { type: 'sawtooth', f0: 290, f1: 330, dur: 0.18, g: g * 0.08, pan: e.pan, m: e.m, filter: ['bandpass', 900, 6] }); },
+    // (no low thump: the owner heard 'bụp bụp'; a soft light tap of the sole only)
+    wood: (t, g, e) => { burst(t, { buf: 'pink', type: 'bandpass', f: 950, q: 0.7, a: 0.008, d: 0.045, g: g * 1.4, pan: e.pan, m: e.m }); burst(t + 0.012, { buf: 'white', type: 'bandpass', f: 2300, q: 0.8, a: 0.006, d: 0.03, g: g * 0.28, pan: e.pan, m: e.m }); },
     grass: (t, g, e) => { burst(t, { buf: 'white', type: 'bandpass', f: 2600 + 800 * e.seed, q: 0.6, a: 0.012, d: 0.11, g: g * 0.55, pan: e.pan, m: e.m }); burst(t + 0.04, { buf: 'pink', type: 'bandpass', f: 1500, q: 0.8, a: 0.01, d: 0.08, g: g * 0.35, pan: e.pan, m: e.m }); },
     stone: (t, g, e) => { burst(t, { buf: 'white', type: 'bandpass', f: 1300, q: 1.2, a: 0.004, d: 0.03, g: g * 0.8, pan: e.pan, m: e.m }); tone(t, { f0: 420, f1: 300, dur: 0.04, g: g * 0.25, pan: e.pan, m: e.m }); },
     snow: (t, g, e) => { for (let k = 0; k < 7; k += 1) burst(t + k * 0.017 + 0.01 * rand(), { buf: 'white', type: 'bandpass', f: 1500 + 2500 * rand(), q: 1.5, d: 0.012, g: g * 0.45, pan: e.pan, m: e.m }); },
@@ -586,9 +587,10 @@ export function createVoices(ctx, out, { rand = Math.random } = {}) {
 }
 
 /** ?sound=0 turns the sound off (anything else: on). */
-/** Never played on the page (owner 21/12: "khó nghe lắm, nên bỏ ra đi"): the sounds made from noise at the stove and the broom.
+/** Never played on the page (owner 21/12: "khó nghe lắm, nên bỏ ra đi"): the sounds made from noise: the stove, the broom,
+ *  chopping (the pumpkin), rinsing and watering, splashes, the pond.
  *  The footsteps stay. To bring one back, use a real recording (CC0), not noise. */
-export const OFF_SOUNDS = new Set(['fire', 'crackle', 'boil', 'bubble', 'sweep']);
+export const OFF_SOUNDS = new Set(['fire', 'crackle', 'boil', 'bubble', 'sweep', 'knock', 'water', 'splash', 'pond']);
 export const soundWanted = (search) => new URLSearchParams(search || '').get('sound') !== '0';
 
 /** The page's glue: an AudioContext of its own (started at once on the stream, else at the first touch). */
