@@ -50,7 +50,7 @@ export class Goto extends Node {
       d = { ok: false, why: 'timeout' };
     }
     if (!d.ok && d.why !== 'replaced') {
-      const alt = st.tries < 2 ? lay.alternativeSpot(st.spot) : null;
+      const alt = st.tries < 2 ? lay.alternativeSpot(st.spot, d.why) : null;
       lay.fix({ spot: st.spot, alt, why: d.why || null });
       if (alt) { tree.setState(this, { spot: alt, tries: st.tries + 1, id: null }); return R; }
     } else if (!d.ok) { tree.setState(this, { ...st, id: null }); return R; } // replaced by another command: walk again

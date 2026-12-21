@@ -76,3 +76,12 @@ test('an old state (before the goto was sent, or older than 8 s) does not extend
   assert.equal(f(500, 20_000), 60_000, 'state older than 8 s');
   assert.equal(f(500, 5000), cfg.limits.cmdTimeoutSec.gotoMax * 1000, 'fresh and walking');
 });
+
+test('a place missed because the page was away or the walk was too long is not out for good; a place the page refuses is', async () => {
+  const { BtLayer } = await import('../src/bt/layer.js').then((m) => ({ BtLayer: m.BtLayer || Object.values(m).find((x) => typeof x === 'function' && x.prototype?.alternativeSpot) }));
+  const seen = []; const lay = { failedSpots: new Set(), vocab: { alternativeSpot: (s, f) => { seen.push([...f]); return 'near'; } } };
+  const alt = (s, why) => BtLayer.prototype.alternativeSpot.call(lay, s, why);
+  assert.equal(alt('hutch', 'timeout'), 'near'); assert.equal(alt('appleTree', 'no page'), 'near');
+  assert.deepEqual([...lay.failedSpots], []); assert.deepEqual(seen, [['hutch'], ['appleTree']], 'only passed over this time');
+  alt('moon', 'no spot'); assert.deepEqual([...lay.failedSpots], ['moon']);
+});

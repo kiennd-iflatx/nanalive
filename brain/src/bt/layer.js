@@ -329,7 +329,11 @@ export class BtLayer {
     return out;
   }
   spotOf(name) { return name ? this.vocab.resolveSpot(name, this.failedSpots).spot : null; }
-  alternativeSpot(spot) { this.failedSpots.add(spot); return this.vocab.alternativeSpot(spot, this.failedSpots); }
+  /** another place near by. A place the page refuses is out for good; one missed because the page was away or the walk took too long is only passed over now. */
+  alternativeSpot(spot, why = '') {
+    if (/no page|timeout/.test(why || '')) return this.vocab.alternativeSpot(spot, new Set([...this.failedSpots, spot]));
+    this.failedSpots.add(spot); return this.vocab.alternativeSpot(spot, this.failedSpots);
+  }
   timeoutMs(op, sentAt) { return op === 'goto' && sentAt != null && this.b.gotoLimitMs ? this.b.gotoLimitMs(sentAt, this.now()) : (this.cfg.limits.cmdTimeoutSec[op] || 10) * 1000; }
   clampSec(s) { const L = this.cfg.limits; return Math.max(L.actSecMin, Math.min(L.actSecMax, Math.round(s * 2) / 2)); }
   fix(x) { this.fixes.push(x); this.log(`goto ${x.spot} failed (${x.why || '?'})${x.alt ? `: trying ${x.alt}` : ': staying here'}`); }

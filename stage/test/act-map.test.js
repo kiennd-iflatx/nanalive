@@ -17,7 +17,7 @@ function brainActs() {
   const dir = path.join(repo, 'brain/src');
   if (!fs.existsSync(dir)) return [];
   const out = new Set();
-  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.(js|mjs)$/.test(f.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/\bact:\s*'([a-z_]+)'/g)) out.add(m[1]); } };
+  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.(js|mjs)$/.test(f.name) && !f.name.startsWith('i18n')) for (const m of fs.readFileSync(p, 'utf8').matchAll(/\bact:\s*'([a-z_]+)'/g)) out.add(m[1]); } };
   walk(dir);
   return [...out];
 }

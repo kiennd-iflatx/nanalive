@@ -13,7 +13,7 @@ async function world() {
   const stage = await createStage(null, { home: zooHome(), library: false });
   const clock = { t: 0 };
   const events = []; const feels = [];
-  const vis = createVisitors({ stage, now: () => clock.t, emit: (e) => events.push(e), feel: (v, f) => feels.push([v ? v.id : 'nana', f]), rand: mulberry(7), warn: () => {} });
+  const vis = createVisitors({ stage, max: 10, now: () => clock.t, emit: (e) => events.push(e), feel: (v, f) => feels.push([v ? v.id : 'nana', f]), rand: mulberry(7), warn: () => {} });
   const run = async (sec, each = null) => { for (let f = 0; f < sec * 30; f += 1) { clock.t += 1000 / 30; stage.update(1 / 30); vis.tick(1 / 30); if (each) each(f); await flush(); } };
   const cmd = (raw) => new Promise((r) => vis.run(raw, (ok, why) => r({ ok, why })));
   return { stage, vis, events, feels, run, cmd, clock };

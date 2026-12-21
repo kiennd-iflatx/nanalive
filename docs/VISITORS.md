@@ -103,3 +103,17 @@ These shots are new and must be proven beautiful before they go live:
 ## Open (defaults used unless the owner says otherwise)
 - X = 10 minutes.
 - The roles and commands as above.
+
+## Crowd measured on TEST (21/12, 1080p, rain, the live running beside it; every visitor drawn every frame = the worst case)
+| Visitors | fps of the page | draw calls | GPU |
+|---|---|---|---|
+| 0 | 53 | 481 | 62 % |
+| 10 | 55 | 858 | 56 % |
+| 50 | 45 | 2563 | 54 % |
+| 100 | 36 | 4814 | 54 % |
+| 200 | 20 | 9278 | 42 % |
+| 300 | 13 | 13727 | 43 % |
+
+- The limit is one CPU thread (about 45 draw calls a visitor, plus their walking), not the GPU: more than ~100 needs merged / instanced bodies and a lower update rate far away.
+- The gate jams: 100 at once, about 20 at a place after 90 s; 300 at once, 288 still at the gate after a minute. Only 38 places exist.
+- TEST: `visitors.max` 100 (config.dev.json). The live config stays 10 (and off).

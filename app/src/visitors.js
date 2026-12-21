@@ -29,7 +29,7 @@ export const DUOS = ['holdhands', 'piggyback'];
 export const PLATFORMS = ['yt', 'tw', 'kick', 'dev'];
 /** The numbers (seconds, metres). bubbleSec: a visitor's line shows this long; nearM: the 'near' event; bodyR: a visitor's body. */
 export const VIS = {
-  max: 10, bubbleSec: 5, bubbleMax: 60, nameMax: 20, nearM: 2.6, nearAgainM: 5, bodyR: 0.22, nanaR: 0.25, sepM: 0.46,
+  max: 100, bubbleSec: 5, bubbleMax: 60, nameMax: 20, nearM: 2.6, nearAgainM: 5, bodyR: 0.22, nanaR: 0.25, sepM: 0.46,
   idleSec: [6, 14], wanderSec: [45, 90], helperM: 0.95, chatM: 7, retrySec: 2.5, stuckSec: 6, walkSpeed: 1.05, enterSpeed: 1.2,
   duoMaxSec: 60, duoMinSec: 6, hugSec: 2.6, fiveSec: 1.4, danceSec: 9, emoteWalkM: 0.95, sayTurnSec: 1.2, nanaBubbleSec: 5,
 };

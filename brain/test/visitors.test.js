@@ -346,7 +346,7 @@ test('the master flag: off on the live config, on in the dev profile; off = noth
   const { loadConfig } = await import('../src/config.js');
   assert.equal(loadConfig(undefined, {}, { profile: '' }).visitors.enabled, false);
   const dev = loadConfig(undefined, {}, { profile: 'dev' }).visitors;
-  assert.equal(dev.enabled, true); assert.equal(dev.max, 10); assert.equal(dev.stayMin, 10);
+  assert.equal(dev.enabled, true); assert.equal(dev.max, 100); assert.equal(dev.stayMin, 10);
   const sim = makeSim({ layer: 'bt', start: START, cfgOverrides: { live: { enabled: true } } });
   await sim.start(); await sim.advance(3000);
   sim.chat('Bin', 'hello Nana'); sim.chat('Bin', '!hug');
