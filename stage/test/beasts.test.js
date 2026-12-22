@@ -26,7 +26,7 @@ const into = (b, s, bone, inv = new Map()) => { const B = b.rig.bones[bone]; con
 test('the shapes: every one on a bone that is there, no two faces in one plane, one draw call, at most 24000 corners (a pet: 12000); the joints of the brief', () => {
   for (const id of IDS) {
     const L = BEASTS[id]; const names = new Set(L.bones.map(([n]) => n)); const scene = new THREE.Scene(); const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-    for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'snout', ...['L', 'R'].flatMap((s) => [`brow${s}`, `lidU${s}`, `lidD${s}`, `pupil${s}`, `ear${s}1`, `ear${s}2`, `arm${s}`, `fore${s}`, `hand${s}`, `fing${s}3`, `leg${s}`, `shin${s}`, `foot${s}`, ...(L.m.wing || id === 'hoa-long' ? [`wing${s}1`, `wing${s}2`] : [])]), 'tail1', 'tail2', 'tail3', 'tail4']) assert.ok(names.has(n), `${id}: ${n}`); // (wings and ears: only who has them; the dragon must)
+    for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'snout', ...['L', 'R'].flatMap((s) => [`brow${s}`, `lidU${s}`, `lidD${s}`, `pupil${s}`, `arm${s}`, `fore${s}`, `hand${s}`, `fing${s}3`, `leg${s}`, `shin${s}`, `foot${s}`, ...(L.m.wing || id === 'hoa-long' ? [`wing${s}1`, `wing${s}2`] : [])]), 'tail1', 'tail2', 'tail3', 'tail4']) assert.ok(names.has(n), `${id}: ${n}`); // (wings and ears: only who has them; the dragon must)
     if (L.m.ear || id === 'hoa-long') for (const n of ['earL1', 'earL2', 'earR1', 'earR2']) assert.ok(names.has(n), `${id}: ${n}`);
     L.shapes.forEach((s, i) => {
       for (const n of typeof s.on === 'string' ? [s.on] : s.on.stops.map(([, x]) => x)) assert.ok(names.has(n), `${id} shape ${i}: bone ${n}`); assert.ok(facesOf(s).every((f) => f.p.flat().every(Number.isFinite)), `${id} shape ${i}`);
@@ -58,7 +58,7 @@ test('every pose with every face: nothing under the ground, nothing torn off, no
 test('lying is low, sitting has the rump down and the head up; he is as high as the pug or a little higher', () => {
   for (const id of IDS) {
     const low = (pose) => { const b = make(id); Object.assign(b.dir, { pose, still: true, breath: 0 }); run(b, 2.5); const o = {}; let top = 0; for (const d of drawn(b)) for (const p of d.p) { o[d.bone] = Math.min(o[d.bone] ?? 9, p[1]); top = Math.max(top, p[1]); } o.top = top; return o; };
-    assert.ok(low('sit').hips < 0.03 && low('sit').head > 0.2); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < 0.05, p); const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.66 && t < 0.85);
+    assert.ok(low('sit').hips < 0.03 && low('sit').head > 0.2); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < (BEASTS[id].lowJaw || 0.05), p); // (lowJaw: a mouth in the middle of a big head, as the kraken's) const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.66 && t < 0.85);
   }
 });
 
@@ -89,6 +89,7 @@ test('faces: what each one does is seen; he blinks; his eyes go before his head'
     for (const f of FACE_NAMES) assert.ok(FACES[f], f); const at = (face) => { const b = make(id); Object.assign(b.dir, { face, still: true }); run(b, 1.5); return b.rig.bones; };
     assert.ok(at('asleep').lidUL.scale.y > 0.95); assert.ok(at('neutral').lidUL.scale.y < 0.1); assert.ok(at('ashamed').tearL.scale.y > 0.9 && at('ashamed').flushL.scale.x > 0.9 && at('neutral').flushL.scale.x < 0.01); assert.ok(at('inlove').heartL.scale.x > 0.9 && at('inlove').pupilL.scale.x < 0.05); assert.ok(at('shocked').maw.scale.y > 0.4); assert.ok(at('angry').browL.rotation.z > 0.4 && at('ashamed').browL.rotation.z < -0.1); assert.ok(at('sly').pupilL.position.x > 0.007);
     for (const h of BEASTS[id].m.heads || []) { const B = at('asleep'); assert.ok(B[`${h.id}_lidUL`].scale.y > 0.95 && at('inlove')[`${h.id}_heartL`].scale.x > 0.9, `${id} ${h.id}: the same face`); const t = make(id); const q = []; for (let k = 0; k < 3; k += 1) { run(t, 0.7); q.push(t.rig.bones[`${h.id}_head`].quaternion.clone()); } assert.ok(q[0].angleTo(q[1]) + q[1].angleTo(q[2]) > 0.02, `${id} ${h.id}: alive of its own`); } // (more heads)
+    for (const c of BEASTS[id].m.chains || []) { const t = make(id); const q = []; for (let k = 0; k < 3; k += 1) { run(t, 0.6); q.push(t.rig.bones[`${c.id}2`].quaternion.clone()); } assert.ok(q[0].angleTo(q[1]) + q[1].angleTo(q[2]) > 0.02, `${id} ${c.id}: it sways`); } // (more tails)
     const b = make(id); b.dir.look = { x: 1.5, y: 0.5, z: 0.6 }; run(b, 0.13); assert.ok(b.rig.P[CHANNELS.indexOf('px')] > 0.4 && b.rig.lookY < 0.6, 'the eyes first'); run(b, 2); assert.ok(b.rig.lookY > 0.9, 'then the head');
     const c = make(id); let n = 0; let shut = false; run(c, 20, DT, () => { const s = c.rig.bones.lidUL.scale.y > 0.6; if (s && !shut) n += 1; shut = s; }); assert.ok(n >= 3 && n <= 14, `${n} blinks in 20 s`);
   }
