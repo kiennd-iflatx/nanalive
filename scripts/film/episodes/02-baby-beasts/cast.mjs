@@ -3,8 +3,8 @@
 const ring = (r, n, c1, c2) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return [i % 2 ? c1 : c2, Math.sin(a) * r, .06, Math.cos(a) * r, .17, .12, .15, 0, a, 0]; });
 const rnd = (i, k, seed) => { const x = Math.sin((i + 1) * 127.1 * k + seed * 31.7) * 43758.5; return x - Math.floor(x); };
 // popcorn on the ground: n fluffy pieces (three white lumps and a yellow bit each) over w x d metres
-const pops = (n, w, d, seed = 1, y = .045) => Array.from({ length: n }, (_, i) => { const x = (rnd(i, 1, seed) - .5) * w, z = (rnd(i, 2, seed) - .5) * d, r = rnd(i, 3, seed) * 3;
-  return [['#fffaf0', x, y, z, .075, .065, .07, 0, r, 0], ['#ffffff', x + .03, y + .03, z + .02, .055, .05, .055, .3, r, .2], ['#fff3d6', x - .03, y + .025, z - .02, .05, .045, .05, 0, r, .4], ['#ffd24a', x, y - .02, z + .03, .035, .03, .035]]; }).flat();
+const pops = (n, w, d, seed = 1, y = .05) => Array.from({ length: n }, (_, i) => { const x = (rnd(i, 1, seed) - .5) * w, z = (rnd(i, 2, seed) - .5) * d, r = rnd(i, 3, seed) * 3;
+  return [['#ffffff', x, y, z, .09, .075, .085, 0, r, 0], ['#ffffff', x + .035, y + .035, z + .02, .065, .06, .065, .3, r, .2], ['#fffdf2', x - .035, y + .03, z - .02, .06, .055, .06, 0, r, .4], ['#ffd23f', x + .01, y - .02, z + .04, .05, .04, .05], ['#ffc21a', x - .03, y + .01, z + .035, .035, .03, .035]]; }).flat();
 // corn kernels: small yellow grains
 const grains = (n, w, seed = 1) => Array.from({ length: n }, (_, i) => [['#ffcf3a', '#f0b020', '#ffdd55'][i % 3], (rnd(i, 1, seed) - .5) * w, .012 + rnd(i, 4, seed) * .02, (rnd(i, 2, seed) - .5) * w, .045, .035, .04, 0, rnd(i, 3, seed) * 3, 0]);
 // a corn cob along x: rows of kernels, the green husk peeled back at its end
@@ -33,7 +33,12 @@ export const props = {
   flame: { tall: .14, glow: true, parts: [['#ff8a1a', 0, .03, 0, .07, .06, .07], ['#ffc22e', 0, .075, 0, .05, .06, .05], ['#fff07a', 0, .115, 0, .026, .04, .026]] },
   burnt: { tall: .24, parts: [['#c98a45', 0, .11, 0, .034, .22, .034], ['#1e1a18', 0, .235, 0, .044, .05, .044]] },
   // popcorn: one (handed over), a hat of it (on her head), heaps on the ground
-  pop1: { tall: .17, parts: [['#fffaf0', 0, .08, 0, .15, .13, .15], ['#ffffff', .065, .13, .03, .1, .1, .1], ['#fff1c2', -.06, .14, -.02, .1, .09, .1], ['#ffe07a', 0, .03, .05, .08, .06, .08]] },
+  pop1: { tall: .24, parts: [['#ffffff', 0, .1, 0, .17, .15, .15], ['#ffffff', .09, .17, .04, .12, .11, .12, .3, .2, .1], ['#fffdf2', -.09, .18, -.02, .12, .1, .12, .2, .5, .3], ['#ffffff', .01, .23, -.03, .11, .09, .1, .5, .1, .2], ['#ffd23f', .05, .05, .08, .08, .06, .07], ['#ffc21a', -.07, .12, .07, .06, .05, .05]] }, // an armful of popcorn
+  pop1b: { tall: .2, parts: [['#ffffff', -.03, .1, 0, .12, .15, .15], ['#fffdf2', -.09, .18, -.02, .12, .1, .12, .2, .5, .3], ['#ffd23f', -.04, .05, .08, .08, .06, .07], ['#fff6dc', .035, .1, 0, .02, .12, .13]] }, // the same, bitten
+  // the insert of the match at the logs: her fist (sleeve, fist, thumb) with a big match; the same with the broken stub
+  fistmatch: { tall: .36, parts: [['#9cbf72', -.16, 0, 0, .14, .13, .13], ['#f2c4a0', -.05, 0, 0, .11, .12, .12], ['#f2c4a0', -.02, .065, .05, .05, .045, .045], ['#c98a45', 0, .15, 0, .036, .26, .036], ['#d8322b', 0, .3, 0, .07, .07, .07]] },
+  fiststub: { tall: .2, parts: [['#9cbf72', -.16, 0, 0, .14, .13, .13], ['#f2c4a0', -.05, 0, 0, .11, .12, .12], ['#f2c4a0', -.02, .065, .05, .05, .045, .045], ['#c98a45', 0, .1, 0, .036, .14, .036], ['#fff6dc', 0, .175, 0, .04, .014, .04]] },
+  bigtip: { tall: .16, parts: [['#c98a45', 0, .06, 0, .036, .12, .036], ['#d8322b', 0, .14, 0, .07, .07, .07]] },
   pophat: { tall: .12, parts: pops(6, .22, .2, 3, .04) },
   heap1: { tall: .1, parts: pops(40, 1.8, 1.1, 1) }, heap2: { tall: .1, parts: pops(40, 1.8, 1.1, 2) }, heap3: { tall: .1, parts: pops(34, 1.6, 1.0, 4) }, heap4: { tall: .1, parts: pops(34, 1.6, 1.0, 5) },
   // leaves in the wind are puffs; a flower pot the dragon hides behind
