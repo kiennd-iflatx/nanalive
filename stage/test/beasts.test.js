@@ -58,7 +58,7 @@ test('every pose with every face: nothing under the ground, nothing torn off, no
 test('lying is low, sitting has the rump down and the head up; he is about as high as the pug (a little higher: the dragon) or smaller (look.scale)', () => {
   for (const id of IDS) {
     const low = (pose) => { const b = make(id); Object.assign(b.dir, { pose, still: true, breath: 0 }); run(b, 2.5); const o = {}; let top = 0; for (const d of drawn(b)) for (const p of d.p) { o[d.bone] = Math.min(o[d.bone] ?? 9, p[1]); top = Math.max(top, p[1]); } o.top = top; return o; };
-    assert.ok(low('sit').hips < 0.03 && low('sit').head > (BEASTS[id].sitHead || 0.2)); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < (BEASTS[id].lowJaw || 0.05), p); // (lowJaw: a mouth in the middle of a big head, as the kraken's) const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.42 && t < 0.85);
+    assert.ok(low('sit').hips < 0.03 && low('sit').head > (BEASTS[id].sitHead || 0.2) * (BEASTS[id].scale || 1)); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < (BEASTS[id].lowJaw || 0.05), p); /* (lowJaw: a mouth in the middle of a big head, as the kraken's) */ const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.42 && t < 0.85);
   }
 });
 
