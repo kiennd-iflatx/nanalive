@@ -2,7 +2,7 @@
 // stage's own index imports it (test/beasts.test.js); who wants one asks: const { createBeast } = await import('…/beasts/index.js').
 //   const b = createBeast('hoa-long', { rand, ground: (x, z) => y, said: (name, b) => {} });  parent.add(b.object3d)  (parent: not turned)
 //   b.object3d.position / .rotation.y: where he is; move it and he walks there by himself (the feet follow the way he goes)
-//   b.dir = { pose, face, look: { x, y, z } | null, rate, add: { channel: value }, still, breath, wag, spin, up }   (as the pets' of the Shorts rig take it)
+//   b.dir = { pose, face, look: { x, y, z } | null, rate, add: { channel: value }, still, breath, wag, spin, up, heads: { head | hl | hr…: { x, y, z (deg), jaw, lids, tongue } } (beast.js rig.heads) }   (as the pets' of the Shorts rig take it)
 //   b.play('sneeze', { hold: true })  b.sneeze()  b.stop()   a scene over dir (plays.js); hold: stays in its last moment ('puff': the failed try, smoke only)
 //   b.point(look.mouthAt) where his mouth is now (world)   b.flame(size) b.puffSmoke(size): a breath of fire / of smoke now   createFire: soft smoke anywhere (the film kit)   opts.fire / opts.smoke: the size of his breath / of his puff of smoke
 //   b.carry(object)   something in his arms (pose 'carry')   b.update(dt)   every frame   b.settle(): the place he was thrown to becomes his place   b.dispose()
@@ -61,7 +61,7 @@ export function createBeast(id, opts = {}) {
       }
       if (!play && back) { back = Math.abs(back) < 0.002 ? 0 : back - Math.sign(back) * Math.min(Math.abs(back), 0.16 * dt); } // (after a scene: he comes back to his place in small steps)
       rig.add.fill(0); if (D.add) for (const k in D.add) rig.add[C[k]] += D.add[k]; if (s && s.c) for (const k in s.c) rig.add[C[k]] += s.c[k];
-      rig.pose = s?.pose || D.pose || 'stand'; rig.face = s?.face || D.face || 'neutral'; rig.rate = (s ? s.rate : D.rate) || 1; rig.osc = s ? s.sway : NONE; rig.blinkOff = s ? !!s.still : !!D.still; rig.breath = D.breath ?? 1; rig.wag = D.wag || 0; rig.up = up / k; f.air = up > 0.004;
+      rig.pose = s?.pose || D.pose || 'stand'; rig.face = s?.face || D.face || 'neutral'; rig.rate = (s ? s.rate : D.rate) || 1; rig.osc = s ? s.sway : NONE; rig.blinkOff = s ? !!s.still : !!D.still; rig.breath = D.breath ?? 1; rig.wag = D.wag || 0; rig.heads = D.heads || null; rig.up = up / k; f.air = up > 0.004;
       rig.look = shrink(s ? (s.look === 'fire' && b.fireAt ? toWorld(b.fireAt.x, 0.1, b.fireAt.z + 0.3, seen) : null) : D.look || null);
       const at = toWorld(0, 0, -back, _v); f.x = at.x / k; f.y = object3d.position.y / k; f.z = at.z / k; f.heading = object3d.rotation.y + (D.spin || 0); rig.group.position.z = -back; rig.group.rotation.y = D.spin || 0; rig.update(dt, f); if (held) { rig.carryAt(held.position); held.position.z += 0.02; }
       fire.update(dt);

@@ -11,12 +11,13 @@ import { POSES } from './poses.js';
 const H = [0, 0.555, 0.03]; const PX = 0.0094; const hd = moved(H); const F = 0.135;
 const EYE = { x: 0.072, y: 0.024, w: 9 * PX, h: 9 * PX };
 const TAIL = [[0, 0.16, -0.09], [0, 0.18, -0.14], [0, 0.21, -0.18], [0, 0.25, -0.2], [0, 0.29, -0.2]];
+const LICK = [-0.02, 0.058]; // (the licking tongue's root, from the jaw: at the front of the chin)
 const HEADS = [{ id: 'hl', at: [0.305, -0.06, -0.06], turn: [0.06, 0.6, 0.16], brow: -0.12 }, { id: 'hr', at: [-0.305, -0.06, -0.06], turn: [0.06, -0.6, -0.16], brow: 0.42 }]; // (brow: his own look on top of the shared face: the left one silly, the right one cross)
 const m = {
   hips: [0, 0.165, -0.015], spine: [0, 0.24, -0.015], chest: [0, 0.32, -0.01], neck: [0, 0.39, 0.0], head: [0, 0.43, 0.01], H, half: [0.15, 0.145, F],
   eye: EYE, brow: 0.076, snout: [-0.05, 0.01], jaw: [-0.088, 0.004], corner: [0.05, -0.088, 0.03], blush: [0.108, -0.04], chin: 0.05, gape: 0.8,
   arm: { x: 0.135, z: 0.02, top: 0.37, elbow: 0.255, wrist: 0.14, fingers: [0.1, 0.026] }, leg: { x: 0.105, z: -0.005, top: 0.185, knee: 0.112, ankle: 0.045 },
-  tail: TAIL, tailR: [0.03, 0.028, 0.025, 0.022], wing: null, ear: { root: [0.135, 0.09, -0.02], mid: [0.165, 0.03, -0.02] }, heads: HEADS,
+  tail: TAIL, tailR: [0.03, 0.028, 0.025, 0.022], wing: null, ear: { root: [0.135, 0.09, -0.02], mid: [0.165, 0.03, -0.02] }, heads: HEADS, lick: LICK,
 };
 const bones = standing(m);
 const SKIN = { r: 0.78, l: 0.1, d: 0.08, o: 0.04 }; const skin = (nx, ny, nz, s) => ({ front: dapple(nx, ny, SKIN, s), side: dapple(nz, ny, SKIN, s + 1), back: dapple(nx, ny, SKIN, s + 2), top: dapple(nx, nz, SKIN, s + 3), bottom: ['d'] });
@@ -31,6 +32,9 @@ const head = [
   { on: 'snout', box: [0.054, 0.032, 0.02], at: [0, -0.022, F + 0.077], bevel: 0.005, c: 'nose' },
   { on: 'head', box: [0.07, 0.009, 0.03], at: [0, -0.088, F + 0.052], c: 'mouth' }, { on: 'snout', box: [0.008, 0.026, 0.01], at: [0, -0.07, F + 0.072], c: 'mouth' },
   { on: 'jaw', box: [0.1, 0.03, 0.06], at: [0, -0.104, F + 0.03], bevel: 0.008, cells: [3, 3, 3], c: 'e' },
+  // the licking tongue (bone 'lick', shut away until rig.heads[…].tongue): long, pink, a rounder tip
+  { on: 'lick', box: [0.062, 0.02, 0.12], at: [0, -0.088 + LICK[0] - 0.004, F + 0.004 + LICK[1] + 0.058], bevel: 0.006, c: 'tongue' },
+  { on: 'lick', box: [0.05, 0.02, 0.03], at: [0, -0.088 + LICK[0] - 0.004, F + 0.004 + LICK[1] + 0.128], c: 'tongue' },
   // the floppy ears, dark, from the top of the head down its sides
   ...pair([{ on: { axis: 'y', stops: [[0.645, 'earL1'], [0.585, 'earL2']] }, box: [0.036, 0.14, 0.09], at: [0.158, 0.055, -0.01], rot: [0, 0, 0.12], bevel: 0.01, cells: [3, 4, 3], c: 'D' }, { on: 'head', box: [0.05, 0.03, 0.095], at: [0.135, 0.132, -0.01], rot: [0, 0, -0.5], c: 'D' }]),
 ].flat().map(hd);

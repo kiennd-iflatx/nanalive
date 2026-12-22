@@ -6,10 +6,12 @@
 //   m.arm { x, z, top, elbow, wrist, fingers: [y, dx] }   m.leg { x, z, top, knee, ankle }   m.tail: [[x, y, z]…] (links + 1)
 //   m.wing { root, mid } | null    m.ear { root, mid } | null
 //   m.chains [{ id, from, points, r }] (optional: more tails, bones <id>1…)   m.heads [{ id, at: [x, y, z], turn: [x, y, z] }] (optional: more heads, see twin())   m.gape: how far the jaw drops (× the dragon's), m.chin: the head's point over the lowest of the jaw (+ a little)
+//   m.lick [dy, dz] (optional): a bone 'lick' on the jaw, there from it, for a tongue that comes out (shapes on it; beast.js ownFace)
 export function standing(m) {
   const [hx, hy, hz] = m.H; const F = hz + m.half[2]; const o = [
     ['hips', null, ...m.hips], ['spine', 'hips', ...m.spine], ['chest', 'spine', ...m.chest], ['neck', 'chest', ...m.neck], ['head', 'neck', ...m.head],
     ['snout', 'head', hx, hy + m.snout[0], F + m.snout[1]], ['jaw', 'head', hx, hy + m.jaw[0], F + m.jaw[1]], ['maw', 'head', hx, hy + m.jaw[0], F]];
+  if (m.lick) o.push(['lick', 'jaw', hx, hy + m.jaw[0] + m.lick[0], F + m.jaw[1] + m.lick[1]]); // (a tongue that comes out to lick: rig.heads[…].tongue)
   for (const [s, k] of [['L', 1], ['R', -1]]) {
     const ex = k * m.eye.x; const ey = hy + m.eye.y; const e = m.eye;
     o.push([`eye${s}`, 'head', ex, ey, F], [`pupil${s}`, `eye${s}`, ex, ey, F], [`heart${s}`, `eye${s}`, ex, ey, F], [`tear${s}`, `eye${s}`, ex, ey - e.h / 2, F],

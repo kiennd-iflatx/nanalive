@@ -4,6 +4,8 @@
 // the chest, the head or the ground the same way; spikes, wings and the tail swing behind on springs of their own.
 //   rig.pose = 'sit'; rig.face = 'happy'; rig.look = { x, y, z } | null; rig.add[i] (own channels, on top); rig.osc = [[channel no., size, rad/s, phase]…]
 //   rig.update(dt, { x, y, z, heading, ground: (x, z) => y })   (world metres; the group is set by the caller, ./index.js)
+//   rig.heads = { head | <id of m.heads>: { x, y, z (degrees: + nod down, + to its left, tilt), jaw 0..1, lids 0..1, tongue 0..1 } } | null: one head on its own
+//     (a beast of more heads: each looks its own way, opens its own mouth, shuts its own eyes, licks with its tongue (m.lick)); springs, never a cut
 import * as THREE from 'three';
 import { buildPet } from '../pets/build.js';
 import { solveLeg } from '../pets/pet.js';
@@ -40,6 +42,7 @@ export class Beast {
     this.sq = new Jiggle(2.6, 0.36); this.ear = [new Jiggle(3.6, 0.28), new Jiggle(3.9, 0.28)]; this.wing = [new Jiggle(2.9, 0.3), new Jiggle(3.1, 0.3)]; this.link = m.tail.slice(1).map((_, i) => [new Jiggle(2.5 - i * 0.2, 0.42), new Jiggle(2.6 - i * 0.2, 0.42)]);
     this.tailB = m.tail.slice(1).map((_, i) => this.bones[`tail${i + 1}`]); this.lookY = 0; this.lookX = 0; this.lvY = 0; this.lvX = 0; this.blinkAt = 1 + rand() * 3; this.blinkT = -1; this.blinkDur = 0.17; this.headVy = 0; this.headVx = 0; this.hy0 = 0; this.hx0 = 0; this.gy = 0; this.oscW = 0; this.wagP = 0; this.wagK = 0;
     this.pC = v3(); this.qC = q(); this.pH = v3(); this.qH = q(); this.hat = new THREE.Object3D(); this.sqNow = 0;
+    this.heads = null; this.hs = {}; this.qHead0 = q(); this._jaw = 0; this._lu = 0; // (one head on its own: the caller's aims, their springs; the first head's turn before its own; its jaw and lids now)
     // more tails (m.chains) and more heads (m.heads): only for the beasts that have them
     this.chains = (m.chains || []).map((c, k) => { const d = [c.points[1][0] - c.points[0][0], c.points[1][2] - c.points[0][2]]; return { c, k, a: Math.atan2(-d[0], -d[1]), bones: c.points.slice(1).map((_, i) => this.bones[`${c.id}${i + 1}`]), link: c.points.slice(1).map((_, i) => [new Jiggle(2.4 - i * 0.2 + k * 0.07, 0.42), new Jiggle(2.5 - i * 0.2 + k * 0.05, 0.42)]) }; });
     this.twins = (m.heads || []).map((h, k) => ({ h, k, head: this.bones[`${h.id}_head`], off: this.off[`${h.id}_head`], pairs: look.bones.filter(([n]) => n.startsWith(`${h.id}_`) && n !== `${h.id}_head`).map(([n]) => [this.bones[n.slice(h.id.length + 1)], this.bones[n]]) }));
@@ -70,7 +73,7 @@ export class Beast {
     { const want = this.osc.length ? this.osc : now.osc; if (want !== this.oscNow) { this.oscW *= Math.exp(-dt * 14); if (this.oscW < 0.04 || !this.oscNow?.length) { this.oscNow = want; this.oscW = 0; } } else this.oscW += (1 - this.oscW) * (1 - Math.exp(-dt * 7)); // (what sways: on top of the springs, faded in and out)
       if (this.oscNow) for (const [i, a, w, ph] of this.oscNow) P[i] += a * this.oscW * Math.sin(this.t * w + ph); }
     this.stepFeet(dt, f, now.free || f.air, sin, cos);
-    this.body(dt); this.legs(sin, cos); this.head(dt); this.armsTo(); this.backThings(dt); if (this.chains.length) this.moreTails(dt); if (this.twins.length) this.moreHeads();
+    this.body(dt); this.legs(sin, cos); this.head(dt); this.armsTo(); this.backThings(dt); if (this.chains.length) this.moreTails(dt); if (this.twins.length) this.moreHeads(); this.ownFace('', this.hs.head); // (after the other heads took the shared face)
     this.mesh.position.y = this.up;
   }
 
@@ -147,6 +150,7 @@ export class Beast {
     const roll = g.roll * w * Math.sin(ph - 0.65); const lk = 1; const ly = this.lookY * lk + this.lean; const lx = this.lookX * lk; const drift = this.blinkOff ? 0 : calm * 0.02;
     B.neck.quaternion.setFromEuler(_e.set(P[C.nx] - g.lean * w * 0.5 + lx * 0.35, P[C.ny] + ly * 0.42, P[C.nz] + roll * 0.3));
     B.head.quaternion.setFromEuler(_e.set(P[C.hx] - g.lean * w * 0.4 + lx * 0.65 + this.br * 0.008 + 0.03 * w * Math.sin(2 * ph), P[C.hy] + ly * 0.58 + drift * Math.sin(t * 0.61), P[C.hz] + roll * 0.55 + drift * Math.sin(t * 0.47 + 1)));
+    this.headAims(dt); this.qHead0.copy(B.head.quaternion); const own = this.hs.head; if (own && (own.x || own.y || own.z)) B.head.quaternion.multiply(_q.setFromEuler(_e.set(own.x, own.y, own.z))); // (the first head's own turn: the others do not follow it)
     this.qH.copy(this.qC).multiply(B.neck.quaternion); this.pH.fromArray(o.neck).applyQuaternion(this.qC).add(this.pC); // (the neck, in the mesh's space)
     B.head.position.fromArray(o.head).add(_u.set(0, P[C.hpy] + this.br * 0.0012, P[C.hpz]).applyQuaternion(_qi.copy(this.qH).invert())); this.pH.add(_u.copy(B.head.position).applyQuaternion(this.qH)); this.qH.multiply(B.head.quaternion);
     /* the face */
@@ -166,6 +170,27 @@ export class Beast {
     }
     const nt = P[C.nt]; B.snout.position.set(o.snout[0], o.snout[1] + nt * 0.004 + jaw * 0.004, o.snout[2]); B.snout.rotation.x = -nt * 0.1 - jaw * 0.09; B.snout.scale.set(1 + nt * 0.03, 1 - nt * 0.03, 1);
     B.jaw.rotation.x = jaw * 0.42; B.jaw.position.set(o.jaw[0], o.jaw[1] - jaw * 0.07 * (this.lookData.m.gape || 1), o.jaw[2]); B.maw.scale.set(jaw < 0.03 ? 0.001 : 0.75 + 0.3 * Math.min(1, jaw), jaw < 0.03 ? 0.001 : Math.min(1.1, jaw * 1.02), jaw < 0.03 ? 0.001 : 1);
+    this._jaw = jaw; this._lu = lu;
+  }
+  /** The heads' own aims (rig.heads) on their springs: a turn (rad), the jaw, the lids (with a weight: how much of its own over the shared face), the tongue. */
+  headAims(dt) {
+    const ids = ['head', ...this.twins.map((T) => T.h.id)]; const H = this.heads; const kt = 1 - Math.exp(-dt * 11); const kf = 1 - Math.exp(-dt * 16); const R = Math.PI / 180;
+    for (const id of ids) {
+      const a = H && H[id]; let s = this.hs[id]; if (!a && !s) continue; if (!s) s = this.hs[id] = { x: 0, y: 0, z: 0, jaw: 0, jw: 0, lids: 0, lw: 0, tongue: 0 };
+      s.x += ((a?.x || 0) * R - s.x) * kt; s.y += ((a?.y || 0) * R - s.y) * kt; s.z += ((a?.z || 0) * R - s.z) * kt;
+      s.jw += ((a?.jaw != null ? 1 : 0) - s.jw) * kf; if (a?.jaw != null) s.jaw += (a.jaw - s.jaw) * kf; s.lw += ((a?.lids != null ? 1 : 0) - s.lw) * kf; if (a?.lids != null) s.lids += (a.lids - s.lids) * kf; s.tongue += ((a?.tongue || 0) - s.tongue) * kf;
+      if (!a && Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.z) + s.jw + s.lw + s.tongue < 0.002) delete this.hs[id];
+    }
+  }
+  /** A head's own mouth, eyes and tongue over the shared face (p: '' the first head, else '<id>_'). */
+  ownFace(p, s) {
+    const B = this.bones; const o = this.off; const P = this.P; const lick = B[`${p}lick`]; if (lick) { const v = s ? s.tongue : 0; lick.scale.set(v < 0.02 ? 0.001 : 0.6 + 0.4 * v, v < 0.02 ? 0.001 : 0.8 + 0.2 * v, v < 0.02 ? 0.001 : v); lick.rotation.x = -0.35 * Math.sin(Math.PI * Math.min(1, v)); } // (out: it grows from the mouth, curls up as it licks)
+    if (!s) return;
+    if (s.jw > 0.002) { const j = Math.max(0, this._jaw + (s.jaw - this._jaw) * s.jw); const nt = P[C.nt]; const g = this.lookData.m.gape || 1;
+      B[`${p}snout`].position.set(o.snout[0], o.snout[1] + nt * 0.004 + j * 0.004, o.snout[2]); B[`${p}snout`].rotation.x = -nt * 0.1 - j * 0.09;
+      B[`${p}jaw`].rotation.x = j * 0.42; B[`${p}jaw`].position.set(o.jaw[0], o.jaw[1] - j * 0.07 * g, o.jaw[2]); B[`${p}maw`].scale.set(j < 0.03 ? 0.001 : 0.75 + 0.3 * Math.min(1, j), j < 0.03 ? 0.001 : Math.min(1.1, j * 1.02), j < 0.03 ? 0.001 : 1); }
+    if (s.lw > 0.002) { const a = clamp(this._lu + (s.lids - this._lu) * s.lw, 0, 1); const ld = clamp(P[C.ld], 0, 1);
+      for (const e of SIDE) { const u = B[`${p}lidU${e}`]; const d = B[`${p}lidD${e}`]; u.scale.set(1, a < 0.03 ? 0.001 : a, a < 0.03 ? 0.001 : Math.min(1, 0.55 + a * 1.5)); const b = Math.min(1 - a * 0.6, ld * 0.62); d.scale.set(1, b < 0.03 ? 0.001 : b, b < 0.03 ? 0.001 : Math.min(1, 0.55 + b * 1.5) * 0.97); } }
   }
   blink(dur = 0.17) { this.blinkT = 0; this.blinkDur = dur; this.blinkAt = 1.6 + this.rand() * 4; }
 
@@ -228,8 +253,10 @@ export class Beast {
     const B = this.bones; const P = this.P; const t = this.t; const live = this.blinkOff ? 0.3 : 1;
     for (const T of this.twins) {
       const { h, k } = T; T.head.position.fromArray(T.off).add(_u.copy(B.head.position).sub(_w.fromArray(this.off.head))); const r = h.turn || [0, 0, 0]; const s = k ? -1 : 1;
-      T.head.quaternion.copy(B.head.quaternion).multiply(_q.setFromEuler(_e.set(r[0] + 0.07 * Math.sin(t * 1.3 + k * 2.1) * live, r[1] + s * 0.1 * Math.sin(t * 0.7 + k * 1.3) * live + (P[C.hy] * 0.3), r[2] + 0.06 * Math.sin(t * 0.9 + k) * live)));
+      T.head.quaternion.copy(this.qHead0).multiply(_q.setFromEuler(_e.set(r[0] + 0.07 * Math.sin(t * 1.3 + k * 2.1) * live, r[1] + s * 0.1 * Math.sin(t * 0.7 + k * 1.3) * live + (P[C.hy] * 0.3), r[2] + 0.06 * Math.sin(t * 0.9 + k) * live)));
+      const own = this.hs[h.id]; if (own && (own.x || own.y || own.z)) T.head.quaternion.multiply(_q.setFromEuler(_e.set(own.x, own.y, own.z))); // (its own turn: rig.heads)
       for (const [a, b] of T.pairs) { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }
+      this.ownFace(`${h.id}_`, own);
       if (h.brow) { B[`${h.id}_browL`].rotation.z += h.brow; B[`${h.id}_browR`].rotation.z -= h.brow; } // (its own look: + cross, - worried)
       // never under the ground: the lowest corner of its box (and of its open jaw) at least over it, else the head goes up
       const m = this.lookData.m; const R = this.rootTurn(T.head); _w.set(m.H[0] - m.head[0], m.H[1] - m.head[1], m.H[2] - m.head[2]).applyQuaternion(R); _k.set(0, 1, 0).applyQuaternion(_qi.copy(R).invert());
