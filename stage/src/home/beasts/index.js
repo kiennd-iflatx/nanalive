@@ -26,12 +26,15 @@ for (const list of Object.values(PLAYS)) for (const s of list) { s.sway = (s.osc
 export function createBeast(id, opts = {}) {
   const look = BEASTS[id]; if (!look) throw new Error(`no beast "${id}" (there is: ${Object.keys(BEASTS).join(', ')})`);
   const object3d = new THREE.Group(); object3d.name = `beast:${id}`; const rig = new Beast(look, opts); object3d.add(rig.group); const fire = createFire(object3d, look.breath ? { ...opts, breath: look.breath } : opts);
-  const f = { x: 0, y: 0, z: 0, heading: 0, air: false, ground: opts.ground || (() => object3d.position.y) }; const seen = { x: 0, y: 0, z: 0, fast: true }; const _v = new THREE.Vector3(); const _w = new THREE.Vector3();
+  // look.scale (k): the beast drawn smaller than its data. The rig lives in a world k times smaller (every place / k), its group is drawn × k
+  const k = look.scale || 1; rig.group.scale.setScalar(k); const ground0 = opts.ground || (() => object3d.position.y); const small = { x: 0, y: 0, z: 0, fast: false };
+  const f = { x: 0, y: 0, z: 0, heading: 0, air: false, ground: k === 1 ? ground0 : (x, z) => ground0(x * k, z * k) / k }; const seen = { x: 0, y: 0, z: 0, fast: true }; const _v = new THREE.Vector3(); const _w = new THREE.Vector3();
+  const shrink = (p) => (k === 1 || !p ? p : Object.assign(small, { x: p.x / k, y: p.y / k, z: p.z / k, fast: !!p.fast }));
   let play = null; let back = 0; let dead = false; let held = null;
   const toWorld = (x, y, z, out) => { const h = object3d.rotation.y; const s = Math.sin(h); const c = Math.cos(h); out.x = object3d.position.x + x * c + z * s; out.y = object3d.position.y + y; out.z = object3d.position.z - x * s + z * c; return out; };
   const begin = (i) => { // the i-th moment of the scene
     play.i = i; play.at = 0; play.back0 = back; const s = play.list[i]; if (s.bump) rig.bump(s.bump);
-    if (s.fire) { const h = rig.rest.head; const M = look.mouthAt; _v.set(M[0] - h[0], M[1] - h[1], M[2] - h[2]).applyQuaternion(rig.qH).add(rig.pH).multiply(rig.mesh.scale); b.fireAt = { x: _v.x, y: _v.y, z: _v.z - back }; fire.puff(b.fireAt, _w.set(0, 0.05, 1), opts.fire || 1); } // (it stays where he sneezed, he flies back from it)
+    if (s.fire) { const h = rig.rest.head; const M = look.mouthAt; _v.set(M[0] - h[0], M[1] - h[1], M[2] - h[2]).applyQuaternion(rig.qH).add(rig.pH).multiply(rig.mesh.scale).multiplyScalar(k); b.fireAt = { x: _v.x, y: _v.y, z: _v.z - back }; fire.puff(b.fireAt, _w.set(0, 0.05, 1), (opts.fire || 1) * k); } // (it stays where he sneezed, he flies back from it)
     if (s.say) opts.said?.(s.say, b);
   };
   const b = {
@@ -50,9 +53,9 @@ export function createBeast(id, opts = {}) {
       }
       if (!play && back) { back = Math.abs(back) < 0.002 ? 0 : back - Math.sign(back) * Math.min(Math.abs(back), 0.16 * dt); } // (after a scene: he comes back to his place in small steps)
       rig.add.fill(0); if (D.add) for (const k in D.add) rig.add[C[k]] += D.add[k]; if (s && s.c) for (const k in s.c) rig.add[C[k]] += s.c[k];
-      rig.pose = s?.pose || D.pose || 'stand'; rig.face = s?.face || D.face || 'neutral'; rig.rate = (s ? s.rate : D.rate) || 1; rig.osc = s ? s.sway : NONE; rig.blinkOff = s ? !!s.still : !!D.still; rig.breath = D.breath ?? 1; rig.wag = D.wag || 0; rig.up = up; f.air = up > 0.004;
-      rig.look = s ? (s.look === 'fire' && b.fireAt ? toWorld(b.fireAt.x, 0.1, b.fireAt.z + 0.3, seen) : null) : D.look || null;
-      const at = toWorld(0, 0, -back, _v); f.x = at.x; f.y = object3d.position.y; f.z = at.z; f.heading = object3d.rotation.y + (D.spin || 0); rig.group.position.z = -back; rig.group.rotation.y = D.spin || 0; rig.update(dt, f); if (held) { rig.carryAt(held.position); held.position.z += 0.02; }
+      rig.pose = s?.pose || D.pose || 'stand'; rig.face = s?.face || D.face || 'neutral'; rig.rate = (s ? s.rate : D.rate) || 1; rig.osc = s ? s.sway : NONE; rig.blinkOff = s ? !!s.still : !!D.still; rig.breath = D.breath ?? 1; rig.wag = D.wag || 0; rig.up = up / k; f.air = up > 0.004;
+      rig.look = shrink(s ? (s.look === 'fire' && b.fireAt ? toWorld(b.fireAt.x, 0.1, b.fireAt.z + 0.3, seen) : null) : D.look || null);
+      const at = toWorld(0, 0, -back, _v); f.x = at.x / k; f.y = object3d.position.y / k; f.z = at.z / k; f.heading = object3d.rotation.y + (D.spin || 0); rig.group.position.z = -back; rig.group.rotation.y = D.spin || 0; rig.update(dt, f); if (held) { rig.carryAt(held.position); held.position.z += 0.02; }
       fire.update(dt);
     },
     dispose() { dead = true; play = null; fire.dispose(); rig.dispose(); object3d.removeFromParent(); },

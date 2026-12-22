@@ -1,5 +1,5 @@
 // The beasts' lab (stage/src/home/beasts): ?beast=hoa-long, then
-//   ?sheet=all (as it opens: every face, every pose) | faces | poses | sneeze (12 frames of the scene) | porch (between the pug and the cat, before the porch)
+//   ?sheet=all (as it opens: every face, every pose) | views (front, low, side, back) | faces | poses | sneeze (12 frames of the scene) | porch (between the pug and the cat, before the porch)
 // and ?cell=<px>. A test run may call window.__lab itself. When drawn: document.title = 'sheet ready', window.__sheetReady.
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading
 import * as THREE from 'three';
@@ -47,7 +47,8 @@ const porchCell = (o, { eye = [0.1, 0.85, 3.4], at = [0, 0.42, 0], fov = 30, lab
 window.__lab = { THREE, renderer, sheet, alone, held, cell, VIEW, faceCells, poseCells, sneezeCells, porch, porchCell, createBeast, BEASTS, POSES, FACES, FACE_NAMES, PLAYS, playLength };
 const px = Number(qs.get('cell') || 260); const which = qs.get('sheet') || 'all';
 (async () => {
-  if (which === 'faces') sheet(faceCells(), { cols: 4, w: px, h: px }); else if (which === 'poses') sheet(poseCells(), { cols: 6, w: px, h: px }); else if (which === 'sneeze') sheet(sneezeCells(), { cols: 6, w: px, h: px });
+  if (which === 'views') sheet(['front', 'low', 'side', 'back'].map((v) => held(qs.get('pose') || 'stand', qs.get('face') || 'happy', { view: v, fov: 21 })), { cols: 4, w: px, h: px }); // (as the picture's three views)
+  else if (which === 'faces') sheet(faceCells(), { cols: 4, w: px, h: px }); else if (which === 'poses') sheet(poseCells(), { cols: 6, w: px, h: px }); else if (which === 'sneeze') sheet(sneezeCells(), { cols: 6, w: px, h: px });
   else if (which === 'porch') { const o = await porch({ hour: Number(qs.get('time') || 9.5) }); Object.assign(o.b.dir, { pose: qs.get('pose') || 'shy', face: qs.get('face') || 'ashamed' }); o.run(2.5); sheet([porchCell(o)], { cols: 1, w: px * 3, h: px * 2 }); } else if (which !== 'none') sheet([...faceCells(), ...poseCells()], { cols: 7, w: px, h: px });
   document.title = 'sheet ready'; window.__sheetReady = true;
 })().catch((e) => { console.error(e); document.title = `error: ${e.message}`; });

@@ -44,3 +44,14 @@ export function fin({ on, at, rot = [0, 0, 0], w, h, d, c }) {
   const step = (y0, y1, z, ww, dd) => { _v.set(0, (y0 + y1) / 2, z).applyEuler(_e.set(...rot, 'XYZ')); return { on, box: [ww, y1 - y0, dd], at: [at[0] + _v.x, at[1] + _v.y, at[2] + _v.z], rot, c }; };
   return [step(-0.008, h * 0.56, 0, w, d), step(h * 0.4, h, -d * 0.12, w * 0.84, d * 0.5)];
 }
+/** A round lump in steps, as the pictures' blocks: a flat core band (the face sits on its front, d/2) and smaller rings above
+ * and under it, each ring a cross of two boxes so it is round seen from above too. size [w, h, d] about `at`; core: the band
+ * [from, to] as parts of the half height (-1..1); steps: [rings under, rings over]; p: how square (2 round, 4 squarer);
+ * inner: the cross's narrow side. Every other key (on, c, paint…) goes to every box. -> shapes */
+export function blob({ at, size: [W, Hh, D], core = [-0.5, 0.5], steps = [2, 2], p = 2.6, inner = 0.8, bevel = 0.008, ov = 0.006, ...rest }) {
+  const g = (t) => Math.max(0.2, (1 - Math.min(1, t) ** p) ** (1 / p)); const h = Hh / 2; const bands = [[core[0], core[1], 1]];
+  for (const [k, n, end] of [[-1, steps[0], core[0]], [1, steps[1], core[1]]]) for (let i = 0; i < n; i += 1) { const a = end + (k - end) * (i / n); const b = end + (k - end) * ((i + 1) / n); const o = Math.abs(a) + (Math.abs(b) - Math.abs(a)) * 0.62; bands.push([Math.min(a, b), Math.max(a, b), g(o)]); }
+  const out = []; bands.forEach(([a, b, f], i) => { const y = at[1] + ((a + b) / 2) * h; const hb = (b - a) * h + (i ? ov : 0); const w = W * f; const d = D * f;
+    out.push({ ...rest, box: [w, hb, d * inner], at: [at[0], y, at[2]], bevel: Math.min(bevel, hb * 0.3) }, { ...rest, box: [w * inner, Math.max(0.004, hb - 0.006), d], at: [at[0], y, at[2]], bevel: Math.min(bevel, hb * 0.3) }); });
+  return out;
+}

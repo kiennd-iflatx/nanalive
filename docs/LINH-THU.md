@@ -6,7 +6,7 @@ Trang live KHÔNG tải gì ở đây (test canh); ai cần thì tự `import()`
 | File | Việc |
 |---|---|
 | `skeleton.js` | bộ xương chung từ số đo `m` (hông, lưng, cổ, đầu, mõm, hàm, mắt, mí, mày, tay 3 ngón, chân, cánh 2 khớp, tai/gai má, đuôi) |
-| `parts.js` | đồ nghề vẽ: đối xứng `pair`, tranh pixel `pix`, gai `spike`/`fin`, thanh `bar`, da lốm đốm `dapple` |
+| `parts.js` | đồ nghề vẽ: đối xứng `pair`, tranh pixel `pix`, gai `spike`/`fin`, thanh `bar`, da lốm đốm `dapple`, khối tròn bậc thang `blob` (một dải phẳng cho mặt + các vòng nhỏ dần trên/dưới, mỗi vòng là chữ thập 2 hộp: tròn cả khi nhìn từ trên) |
 | `poses.js` | tư thế + nét mặt dùng chung (tay đi tới *điểm* của từng con: `mouth`, `eye`, `belly`…) |
 | `plays.js` | màn diễn: `sneeze`, `jump`, `tumble`, `hide`, `hello` |
 | `beast.js` / `fire.js` / `index.js` | máy chuyển động / lửa pixel (màu riêng từng con: `look.breath`) / `createBeast` |
@@ -27,7 +27,8 @@ Trang đã build (live, máy quay Shorts) chưa có lối gọi vào: khi cần,
 1. Có ảnh ba mặt (trước, bên, sau) trong `docs/pictures/linh-thu/`. Đo: đỉnh đầu = 0,70 m → 1 px bằng bao nhiêu mét.
 2. Chép `hoa-long.js` thành `<id>.js`, sửa `m` (số đo), `palette`, `shapes`, `points` (cổ tay đặt ở đâu khi che miệng, che mắt…), `mouthAt`. Không có cánh / tai: `m.wing` / `m.ear` = `null`.
 3. Thêm một dòng vào `BEASTS` trong `index.js`. Tư thế, nét mặt, đi, chạy, màn diễn có sẵn. Riêng con nào cần khác thì ghi `poses` / `faces` trong file của nó.
-4. Xem `stage/beast-lab.html?beast=<id>` (`&sheet=faces | poses | sneeze | porch`), rồi `node --test stage/test/beasts.test.js`: test tự chạy cho mọi con trong `BEASTS`. (Test đòi có cánh và tai: con không có thì nới dòng đó.)
+4. Nhỏ hơn số đo của nó: `scale` trong dữ liệu (vd `0.82`): cả con vẽ nhỏ lại, xương, tư thế, bước chân vẫn tính theo số đo gốc (`index.js`). Con rồng: không có `scale` (= 1).
+5. Xem `stage/beast-lab.html?beast=<id>` (`&sheet=views | faces | poses | sneeze | porch`; porch nhận `&pose=…&face=…`), rồi `node --test stage/test/beasts.test.js`: test tự chạy cho mọi con trong `BEASTS`. (Test đòi có cánh và tai: con không có thì nới dòng đó.)
 
 ## Các con đã có
 | id | Tên | Riêng của nó |

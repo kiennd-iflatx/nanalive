@@ -55,10 +55,10 @@ test('every pose with every face: nothing under the ground, nothing torn off, no
   }
 });
 
-test('lying is low, sitting has the rump down and the head up; he is as high as the pug or a little higher', () => {
+test('lying is low, sitting has the rump down and the head up; he is about as high as the pug (a little higher: the dragon) or smaller (look.scale)', () => {
   for (const id of IDS) {
     const low = (pose) => { const b = make(id); Object.assign(b.dir, { pose, still: true, breath: 0 }); run(b, 2.5); const o = {}; let top = 0; for (const d of drawn(b)) for (const p of d.p) { o[d.bone] = Math.min(o[d.bone] ?? 9, p[1]); top = Math.max(top, p[1]); } o.top = top; return o; };
-    assert.ok(low('sit').hips < 0.03 && low('sit').head > 0.2); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < (BEASTS[id].lowJaw || 0.05), p); // (lowJaw: a mouth in the middle of a big head, as the kraken's) const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.66 && t < 0.85);
+    assert.ok(low('sit').hips < 0.03 && low('sit').head > 0.2); for (const p of ['lie', 'sleep']) assert.ok(low(p).hips < 0.03 && low(p).jaw < (BEASTS[id].lowJaw || 0.05), p); // (lowJaw: a mouth in the middle of a big head, as the kraken's) const t = low('stand').top; console.log(`# ${id}: ${t.toFixed(2)} m high (the pug: 0.69)`); assert.ok(t > 0.48 && t < 0.85);
   }
 });
 
@@ -77,7 +77,7 @@ test('walking and running: a planted foot does not slide (< 1 mm), none under th
   for (const id of IDS) for (const [name, sec, v, r] of [['walk', 8, 0.25, 0], ['stroll', 8, 0.42, 0], ['run', 6, 0.9, 0], ['round', 8, 0.4, 0.6]]) {
     const b = make(id); const at = [null, null]; let slide = 0; let deep = 0; let stretch = 0; const land = []; const o = b.object3d; if (name === 'stroll') b.dir.pose = 'carry';
     run(b, sec, DT, (t) => {
-      o.updateMatrixWorld(true); for (const f of b.rig.feet) { f.paw.getWorldPosition(_v); const y = _v.y - b.rig.ankle * b.rig.mesh.scale.y; if (t > 0.6) { deep = Math.max(deep, -y); stretch = Math.max(stretch, f.stretch); } if (f.planted) { if (!at[f.i]) { at[f.i] = { x: _v.x, z: _v.z }; land.push(f.i); } else if (t > 0.6) slide = Math.max(slide, Math.hypot(_v.x - at[f.i].x, _v.z - at[f.i].z)); } else at[f.i] = null; }
+      o.updateMatrixWorld(true); for (const f of b.rig.feet) { f.paw.getWorldPosition(_v); const y = _v.y - b.rig.ankle * b.rig.mesh.scale.y * (b.look.scale || 1); if (t > 0.6) { deep = Math.max(deep, -y); stretch = Math.max(stretch, f.stretch); } if (f.planted) { if (!at[f.i]) { at[f.i] = { x: _v.x, z: _v.z }; land.push(f.i); } else if (t > 0.6) slide = Math.max(slide, Math.hypot(_v.x - at[f.i].x, _v.z - at[f.i].z)); } else at[f.i] = null; }
       const u = t + DT; if (r) { o.position.set(r - r * Math.cos((v / r) * u), 0, r * Math.sin((v / r) * u)); o.rotation.y = (v / r) * u; } else o.position.z = v * u;
     });
     console.log(`# ${id} ${name}: slide ${(slide * 1000).toFixed(2)} mm, under ${(deep * 1000).toFixed(1)} mm, leg x${stretch.toFixed(2)}, ${land.length} steps`); assert.ok(slide < 0.001); assert.ok(deep < 0.004); assert.ok(land.length > sec * 1.6); for (let i = 4; i < land.length; i += 1) assert.notEqual(land[i], land[i - 1]);
