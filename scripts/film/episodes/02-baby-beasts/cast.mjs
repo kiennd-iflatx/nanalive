@@ -1,21 +1,30 @@
 // Things of long video 1 (the baby beasts on the farm). Metres, y up from the thing's foot: [colour, x, y, z, w, h, d, rx, ry, rz].
 // Cartoon sizes: what carries a joke is drawn big (a match is 22 cm, a popcorn handed over 15 cm).
 const ring = (r, n, c1, c2) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283; return [i % 2 ? c1 : c2, Math.sin(a) * r, .06, Math.cos(a) * r, .17, .12, .15, 0, a, 0]; });
-const pops = (n, w, d, seed = 1, y = .035) => Array.from({ length: n }, (_, i) => { const h = (k) => { const x = Math.sin((i + 1) * 127.1 * k + seed * 31.7) * 43758.5; return x - Math.floor(x); }; return [['#fffaf0', '#fff1c2', '#ffe07a', '#ffffff'][i % 4], (h(1) - .5) * w, y, (h(2) - .5) * d, .07, .06, .07, h(3), h(4) * 3, h(5)]; });
+const rnd = (i, k, seed) => { const x = Math.sin((i + 1) * 127.1 * k + seed * 31.7) * 43758.5; return x - Math.floor(x); };
+// popcorn on the ground: n fluffy pieces (three white lumps and a yellow bit each) over w x d metres
+const pops = (n, w, d, seed = 1, y = .045) => Array.from({ length: n }, (_, i) => { const x = (rnd(i, 1, seed) - .5) * w, z = (rnd(i, 2, seed) - .5) * d, r = rnd(i, 3, seed) * 3;
+  return [['#fffaf0', x, y, z, .075, .065, .07, 0, r, 0], ['#ffffff', x + .03, y + .03, z + .02, .055, .05, .055, .3, r, .2], ['#fff3d6', x - .03, y + .025, z - .02, .05, .045, .05, 0, r, .4], ['#ffd24a', x, y - .02, z + .03, .035, .03, .035]]; }).flat();
+// corn kernels: small yellow grains
+const grains = (n, w, seed = 1) => Array.from({ length: n }, (_, i) => [['#ffcf3a', '#f0b020', '#ffdd55'][i % 3], (rnd(i, 1, seed) - .5) * w, .012 + rnd(i, 4, seed) * .02, (rnd(i, 2, seed) - .5) * w, .045, .035, .04, 0, rnd(i, 3, seed) * 3, 0]);
+// a corn cob along x: rows of kernels, the green husk peeled back at its end
+const cob = () => [['#e8b020', 0, 0, 0, .34, .11, .11], ...Array.from({ length: 7 }, (_, i) => [[i % 2 ? '#ffd23f' : '#ffc21a'][0], -.14 + i * .047, 0, 0, .036, .125, .125]),
+  ['#5f9e3a', .2, .03, .05, .14, .03, .09, 0, .5, .4], ['#4f8f3a', .21, -.03, -.05, .14, .03, .09, 0, -.5, -.4], ['#7ab84a', .22, .06, -.02, .12, .03, .07, 0, .2, .8], ['#9a7a3a', .19, 0, 0, .04, .05, .05]];
 export const POP = ['#fffaf0', '#fff1c2', '#ffe07a', '#ffffff']; // the popcorn's colours (puffs)
 export const props = {
-  // the camp fire: a ring of stones, three cold logs inside, a black grate on top for the pot (the pot stands at y .3)
+  // the camp fire: a ring of stones, cold logs and tinder inside (open, the logs in sight)
   fire: { tall: .32, parts: [...ring(.4, 9, '#9a958c', '#7f7a72'), ...ring(.4, 9, '#8a857c', '#a29d94').map((q) => { q[2] = .2; q[8] += .35; q[5] = .1; return q; }),
     ['#6b4325', 0, .08, 0, .6, .1, .11, 0, .4, 0], ['#7a5230', 0, .08, 0, .58, .1, .11, 0, -.5, 0], ['#5e3a20', 0, .17, 0, .48, .09, .1, 0, 1.5, 0],
-    ['#2a2a2e', -.14, .28, 0, .03, .03, .86], ['#2a2a2e', .14, .28, 0, .03, .03, .86], ['#2a2a2e', 0, .28, -.14, .86, .03, .03], ['#2a2a2e', 0, .28, .14, .86, .03, .03]] },
+    ['#8a5a30', .1, .12, .12, .4, .08, .09, 0, 2.2, 0], ['#e8d8b0', -.05, .23, 0, .14, .05, .14]] }, // (+ a log, a tuft of tinder on top)
   // the same logs burning (put at the fire's place when it burns; glows)
-  flames: { tall: .6, glow: true, parts: [['#ff7a1a', 0, .2, 0, .34, .2, .3], ['#ffb020', 0, .32, 0, .24, .2, .2], ['#ffe066', 0, .45, 0, .13, .16, .12], ['#ff5a1a', .12, .26, .05, .12, .18, .1], ['#ff9a20', -.11, .27, -.04, .12, .16, .1]] },
+  flames: { tall: .7, glow: true, parts: [['#ff9a20', .22, .3, .1, .14, .3, .12], ['#ff7a1a', -.22, .32, -.08, .14, .34, .12], ['#ffd23f', .05, .5, .2, .1, .2, .1], ['#ff5a1a', -.08, .55, -.2, .1, .24, .1], ['#ff7a1a', 0, .2, 0, .34, .2, .3], ['#ffb020', 0, .32, 0, .24, .2, .2], ['#ffe066', 0, .45, 0, .13, .16, .12], ['#ff5a1a', .12, .26, .05, .12, .18, .1], ['#ff9a20', -.11, .27, -.04, .12, .16, .1]] },
   // the pot (on the grate: y .3) and its lid (y .63)
   pot: { tall: .36, parts: [['#34343a', 0, .15, 0, .44, .3, .44], ['#4a4a52', 0, .31, 0, .5, .04, .5], ['#26262b', -.27, .24, 0, .06, .05, .12], ['#26262b', .27, .24, 0, .06, .05, .12]] },
   lid: { tall: .08, parts: [['#3f3f46', 0, .02, 0, .48, .04, .48], ['#26262b', 0, .06, 0, .1, .05, .1]] },
   // a bowl of corn in her hands, the corn seen from above in the pot
   bowl: { tall: .14, parts: [['#c9824a', 0, .05, 0, .3, .1, .3], ['#b06a36', 0, .11, 0, .34, .03, .34], ['#ffcf3a', 0, .12, 0, .26, .02, .26], ['#f0b020', .05, .135, .04, .05, .02, .05], ['#f0b020', -.06, .135, -.03, .05, .02, .05]] },
-  corn: { tall: .02, parts: [['#ffcf3a', 0, .01, 0, .38, .02, .38], ['#f0b020', .08, .02, .06, .06, .02, .06], ['#f0b020', -.1, .02, -.05, .06, .02, .06], ['#f0b020', .02, .02, -.12, .06, .02, .06]] },
+  corn: { tall: .04, parts: grains(46, .34, 2) },
+  cob: { tall: .14, parts: cob() }, // held across her hands: ['nana', .75, 0, .38]
   // matches: whole, broken (and its head falling), lit, gone out; the flame on its own (glows)
   match: { tall: .24, parts: [['#c98a45', 0, .11, 0, .034, .22, .034], ['#d8322b', 0, .235, 0, .06, .06, .06]] },
   match2: { tall: .24, parts: [['#c98a45', 0, .11, 0, .034, .22, .034], ['#d8322b', 0, .235, 0, .06, .06, .06]] },
@@ -25,8 +34,8 @@ export const props = {
   burnt: { tall: .24, parts: [['#c98a45', 0, .11, 0, .034, .22, .034], ['#1e1a18', 0, .235, 0, .044, .05, .044]] },
   // popcorn: one (handed over), a hat of it (on her head), heaps on the ground
   pop1: { tall: .17, parts: [['#fffaf0', 0, .08, 0, .15, .13, .15], ['#ffffff', .065, .13, .03, .1, .1, .1], ['#fff1c2', -.06, .14, -.02, .1, .09, .1], ['#ffe07a', 0, .03, .05, .08, .06, .08]] },
-  pophat: { tall: .12, parts: pops(9, .24, .22, 3, .04) },
-  heap1: { tall: .1, parts: pops(46, 1.8, 1.1, 1) }, heap2: { tall: .1, parts: pops(46, 1.8, 1.1, 2) }, heap3: { tall: .1, parts: pops(40, 1.6, 1.0, 4) }, heap4: { tall: .1, parts: pops(40, 1.6, 1.0, 5) },
+  pophat: { tall: .12, parts: pops(6, .22, .2, 3, .04) },
+  heap1: { tall: .1, parts: pops(40, 1.8, 1.1, 1) }, heap2: { tall: .1, parts: pops(40, 1.8, 1.1, 2) }, heap3: { tall: .1, parts: pops(34, 1.6, 1.0, 4) }, heap4: { tall: .1, parts: pops(34, 1.6, 1.0, 5) },
   // leaves in the wind are puffs; a flower pot the dragon hides behind
   tub: { tall: .5, parts: [['#b5643a', 0, .2, 0, .62, .4, .5], ['#9a5230', 0, .42, 0, .68, .06, .56], ['#4f8f3a', 0, .55, 0, .58, .2, .44], ['#6aa84a', -.12, .68, .05, .22, .16, .2], ['#6aa84a', .14, .66, -.06, .2, .14, .2], ['#ff8fb0', -.05, .76, 0, .1, .08, .1], ['#ffd23f', .16, .73, .05, .08, .07, .08]] },
 };

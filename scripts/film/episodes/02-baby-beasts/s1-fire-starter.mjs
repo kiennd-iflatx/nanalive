@@ -1,127 +1,118 @@
 // Long video 1, sketch 1 (the pilot): "The fire starter". Wordless. docs/TAP-GHEP-01.md, docs/QUAY-PHIM.md.
-// Nana wants to pop corn on a camp fire before the porch; the matches fail (one breaks, the wind blows the next out).
-// The baby dragon wants to help: a tiny puff, nothing, ashamed -> a big breath -> he sneezes a huge flame: the pot blows up,
+// Nana wants to pop corn on a camp fire before the porch; her match snaps. The baby dragon wants to help: a sad little
+// wisp of smoke, ashamed -> one big breath -> he sneezes a huge flame: the fire is lit (too much), the pot blows up,
 // popcorn rains on the yard, the pug and the cat catch it with open mouths -> Nana's face is black with soot, she blinks ->
-// the dragon proudly hands her ONE popcorn -> she eats it and smiles. (board: the moments of the storyboard sheet)
-import { props, POP } from './cast.mjs';
-const FP = [1.0, 7.8]; const NS = [0.3, 7.7]; const DR = [1.85, 7.95]; // the fire, Nana's place by it, the dragon's
-const PT = [FP[0], FP[1], .3]; const LD = [FP[0], FP[1], .63]; // the pot and its lid
-const HAND = ['nana', .52, -.24, .36]; // what she holds up, squatting (in her right hand, beside her face)
-const SQ = [NS[0], NS[1], 0, 1.15]; const SIT = [NS[0], NS[1], 0, .95]; // the lens on her, squatting / sitting
-const DOG = [-1.3, 8.15]; const CAT = [-1.85, 7.75]; const DOG2 = [1.9, 8.95]; const CAT2 = [2.75, 8.55]; // the pets before and after the run
-const smoke = (o = {}) => ({ cols: ['#9a9a9a', '#c8c8c8', '#7d7d7d'], speed: .15, up: .4, size: .07, g: -.6, drag: 1.5, life: 1.8, ...o });
-const LEAF = { cols: ['#6aa84a', '#4f8f3a', '#9ccc5a', '#e0b84a'], speed: .7, up: .7, size: .12, g: .3, drag: .3, life: 2.4 };
-const POPF = { cols: POP, speed: .6, up: 0, size: .13, g: 3.2, drag: 1, life: 2.6 }; // popcorn falling from the sky
-const rain = (t0, t1, x0, x1, z0, z1, n = 10, seed = 1, k = 7) => { const h = (i, j) => { const v = Math.sin((i + 1) * 91.7 * j + seed * 13.1) * 43758.5; return v - Math.floor(v); }; return Array.from({ length: n }, (_, i) => [t0 + (t1 - t0) * i / n, [x0 + (x1 - x0) * h(i, 1), z0 + (z1 - z0) * h(i, 2), 2.6 + h(i, 3)], k, POPF]); };
+// the dragon proudly hands her ONE popcorn -> she eats it and smiles. (board: the moment of the storyboard sheet)
+// Board v2 (22/12, after the blind test): one failure, one wind-up, fluffy popcorn (own particles, S.pops), the pot explodes.
+import { props } from './cast.mjs';
+const FP = [1.0, 7.8]; const NS = [0.45, 7.75]; const DR = [2.4, 7.95]; // the fire ring, Nana's place at it, the dragon's
+const PT = [1.62, 7.85]; const LD = [PT[0], PT[1], .33]; // the pot stands ready on the ground beside the ring (the logs stay in sight), its lid
+const MATCH = ['nana', .38, -.12, .42]; // the match in her right hand, over the logs (she squats at the ring)
+const SQ = [NS[0], NS[1], 0, 1.15]; // the lens on her, squatting
+const DOG = [-1.2, 8.35]; const CAT = [-2.15, 8.25]; const DOG2 = [1.85, 9.0]; const CAT2 = [2.6, 9.0]; // the pets before, and under the popcorn
+const smoke = (o = {}) => ({ cols: ['#9a9a9a', '#b5b5b5', '#7f7f7f'], speed: .06, up: .5, size: .045, g: -.35, drag: 2, life: 2.2, ...o });
+const FIRE = { cols: ['#ff5a1a', '#ff9a20', '#ffd23f', '#fff07a'], speed: .35, up: .3, size: .17, g: -1, drag: 2, life: .45 };
+// popcorn: fluffy pieces (white lumps and a yellow bit) that fall slowly, as snow, and lie a while on the ground. Installed once.
+const POPS = `if(!S._pw){S._pw=1;S.pops=[];const o0=S.stepBits;const C=['#fffaf0','#ffffff','#fff3d6'];
+ S.popc=(x,y,z,n,o={})=>{for(let i=0;i<n;i++){const P=[];for(let j=0;j<3;j++){const s=.055+Math.random()*.035;P.push([C[j],(Math.random()-.5)*.07,(Math.random()-.5)*.06,(Math.random()-.5)*.07,s,s*.9,s,Math.random(),Math.random(),Math.random()])}P.push(['#ffd24a',(Math.random()-.5)*.04,-.035,(Math.random()-.5)*.04,.04,.03,.04]);
+  const g=S.group(P,1);g.position.set(x+(Math.random()-.5)*(o.sx||0),y,z+(Math.random()-.5)*(o.sz||0));const a=Math.random()*6.283,sp=(o.speed||0)*(.5+Math.random()*.7);
+  S.pops.push({g,s:(o.size||1)*(.85+Math.random()*.3),v:{x:Math.sin(a)*sp,y:(o.up||0)*(.6+Math.random()*.6),z:Math.cos(a)*sp},r:Math.random()*6,t:0,life:(o.life||4)*(.85+Math.random()*.3),gr:o.g??1.2,drag:o.drag??1,vmax:o.vmax||1.3,kill:o.kill??-1});}};
+ S.stepBits=(dt)=>{o0(dt);S.pops=S.pops.filter(q=>{q.t+=dt;const p=q.g.position;const k=Math.exp(-q.drag*dt);q.v.x*=k;q.v.z*=k;q.v.y=Math.max(-q.vmax,q.v.y-q.gr*dt);
+  if(p.y>.06){p.x+=q.v.x*dt;p.y=Math.max(.06,p.y+q.v.y*dt);p.z+=q.v.z*dt;q.g.rotation.set(q.r+q.t*2.5,q.r,q.t*1.7);}
+  const e=q.life-q.t;q.g.scale.setScalar(q.s*Math.min(1,q.t/.12,e/.4)+1e-4);if(e<=0||p.y<q.kill){q.g.parent.remove(q.g);return false}return true;});};}`;
+const js = (s = '') => POPS + s;
+const pop = (at, x, y, z, n, o) => `if(q>=${at}&&!S['_p'+${JSON.stringify(String(at) + x + z)}]){S['_p'+${JSON.stringify(String(at) + x + z)}]=1;S.popc(${x},${y},${z},${n},${JSON.stringify(o)});}`;
+const stream = (t0, t1, x0, x1, z0, z1, k, o) => `if(q>=${t0}&&q<${t1})S.popc(${x0}+Math.random()*${x1 - x0},${o.y || 3.2},${z0}+Math.random()*${z1 - z0},${k},${JSON.stringify(o)});`;
 const soot = (at) => `const P=S.nana.model.parts.Head;if(q>${at}&&!P._s){P._s=1;const m=P.material.clone();m.color.set('#4a4440');P.material=m;if(S.nana.model.hat)S.nana.model.hat.material=m;}`;
-const wind = 'S.bits.forEach(b=>{b.v.x+=.12;b.v.y+=.03})';
 const blink = (t) => [{ t, face: 'asleep' }, { t: t + .13, face: 'stare' }];
+const KERN = { cols: ['#ffcf3a', '#f0b020'], speed: .2, up: .2, size: .035, g: 4, drag: 2, life: .7 };
+// the breath: a stream of flame squares from his mouth to her face, then flames all round the pot
+const MO = [2.06, 7.86, .52]; const MO1 = [2.14, 7.88, .42]; const NF = [0.5, 7.78, .95]; // his mouth (swollen, normal), her face
+const blast = Array.from({ length: 14 }, (_, i) => Array.from({ length: 6 }, (_, j) => { const u = (j + 1) / 6; return [.3 + i * .045, [MO[0] + (NF[0] - MO[0]) * u, MO[1] + (NF[1] - MO[1]) * u, MO[2] + (NF[2] - MO[2]) * u], 3, FIRE]; })).flat();
 
 export default { id: 's1', hour: 9.5, weather: 'clear', props,
-  music: [{ file: 'busy-little-hands-a', shot: 0, to: 5, from: 0, gain: .32, stop: .5 }, { file: 'accordion-lane-a', shot: 8, to: 15, from: 0, gain: .26, stop: .4 },
-    { file: 'teapot-polka-a', shot: 20, to: 24, from: 0, gain: .3, stop: .4 }, { file: 'porch-swing-piano-a', shot: 27, to: 30, from: 0, gain: .28 }],
+  music: [{ file: 'busy-little-hands-a', shot: 0, to: 4, from: 0, gain: .32, stop: .5 }, { file: 'accordion-lane-a', shot: 5, to: 10, from: 0, gain: .26, stop: .4 },
+    { file: 'teapot-polka-a', shot: 15, to: 17, from: 0, gain: .3, stop: .4 }, { file: 'porch-swing-piano-a', shot: 19, to: 23, from: 0, gain: .28 }],
   start: { fire: { at: FP }, pot: { at: PT }, lid: { at: [1.55, 7.35] }, tub: { at: [3.35, 7.45], h: -20 },
-    nana: { at: [0.45, 7.55], h: 55, face: 'hum', clip: 'hold_front' }, bowl: { on: ['nana', .75, 0, .38] },
-    dog: { at: DOG, h: 40, pose: 'lie', face: 'sleepy' }, cat: { at: CAT, h: 50, pose: 'sit', face: 'neutral' } },
+    nana: { at: [1.3, 7.55], h: 45, face: 'hum', clip: 'hold_front' }, cob: { on: ['nana', .78, 0, .4] },
+    dog: { at: DOG, h: 20, pose: 'lie', face: 'sleepy' }, cat: { at: CAT, h: 30, pose: 'sit', face: 'neutral' } },
   shots: [
-    // 0 set-up: Nana pours corn into the pot on the cold fire
-    { d: 3, board: .62, cam: { on: [0.75, 7.7, 0, 1.6], size: 'mid', yaw: 18, pitch: 14 },
-      do: { corn: [{ t: 1.3, at: [FP[0], FP[1], .64] }], nana: [{ t: 2.3, face: 'happy' }] }, sfx: [[.2, 'whistle', .25]],
-      puff: [[.9, [0.95, 7.75, .8], 8, { cols: ['#ffcf3a', '#f0b020'], speed: .25, up: .2, size: .04, g: 4, drag: 2, life: .7 }], [1.2, [0.95, 7.75, .8], 8, { cols: ['#ffcf3a', '#f0b020'], speed: .25, up: .2, size: .04, g: 4, drag: 2, life: .7 }]] },
-    // 1 the corn in the pot, the lid on
-    { d: 1.4, board: .4, cam: { on: [FP[0], FP[1], .3, .5], size: 'mid', yaw: 10, pitch: 50, d: 1.7 },
-      do: { bowl: { off: true }, nana: { at: NS, h: 60, clip: 'squat', face: 'focus' }, lid: [{ t: .75, at: [LD[0], LD[1], 1.0] }, { t: .85, at: [LD[0], LD[1], .8] }, { t: .95, at: LD }], corn: [{ t: .97, off: true }] }, sfx: [[.95, 'clang', .35]] },
-    // 2 she squats with a match: it snaps
-    { d: 2.6, board: .64, cam: { on: SQ, size: 'mid', yaw: 20, pitch: 6 },
-      do: { match: [{ on: HAND }, { t: 1.5, off: true }], stub: [{ t: 1.5, on: HAND }],
-        tip: [{ t: 1.5, on: ['nana', .76, -.24, .36], tumble: 14 }, ...[[.9, -.4, .4], [.98, -.55, .42], [.9, -.7, .44], [.6, -.8, .46], [.2, -.85, .48], [0, -.9, .5]].map((o, i) => ({ t: 1.58 + i * .08, on: ['nana', ...o] })), { t: 2.06, tumble: 0 }] },
-      sfx: [[.7, 'SCRATCH', .25], [1.5, 'crunch', .7, 1.3]], puff: [[1.5, [.49, 8.09, .76], 10, { cols: ['#f3dfb0', '#d8322b'], speed: .6, up: .8, size: .03, life: .6 }]] },
-    // 3 her face: the half match
-    { d: 1.4, board: .55, cam: { on: SQ, size: 'close', yaw: 35, pitch: -2 }, do: { nana: { face: 'flat' }, tip: { off: true } }, sfx: [[.5, 'sad_trombone', .25]] },
-    // 4 the second match burns: she beams
-    { d: 2.2, board: .55, cam: { on: SQ, size: 'mid', yaw: 25, pitch: 4 },
-      do: { stub: { off: true }, match2: { on: HAND }, flame: [{ t: .35, on: ['nana', .77, -.24, .36] }], nana: [{ t: .45, face: 'bright' }] },
-      sfx: [[.15, 'SCRATCH', .3], [.35, 'fire_puff', .35]] },
-    // 5 a gust: leaves across, the flame is gone
-    { d: 2, board: .42, cam: { on: [0.5, 7.8, 0, 1.3], size: 'full', yaw: -15, pitch: 6 },
-      do: { flame: [{ t: .75, off: true }], match2: [{ t: .75, off: true }], burnt: [{ t: .75, on: HAND }], nana: [{ t: .8, face: 'stare' }] },
-      sfx: [[.1, 'gust', .6]], js: wind,
-      puff: [[.0, [-0.6, 8.2, 1.0], 16, LEAF], [.15, [-0.4, 8.5, .7], 16, LEAF], [.3, [-0.2, 7.9, 1.3], 14, LEAF], [.45, [0, 8.4, 1.1], 14, LEAF], [.6, [.1, 8.0, .9], 12, LEAF], [.8, [.49, 8.09, .8], 5, smoke()]] },
-    // 6 her face, cross, smoke from the burnt match
-    { d: 1.5, board: .6, cam: { on: SQ, size: 'close', yaw: 10, pitch: -3 }, do: { nana: { face: 'cross' } },
-      puff: [[.05, [.49, 8.09, .8], 5, smoke()], [.5, [.49, 8.09, .8], 5, smoke()]], sfx: [[.2, 'grumble', .35]] },
-    // 7 she plops down, sulky; the pets watch
-    { d: 2.2, board: .7, cam: { on: [-0.5, 7.9, 0, 1.1], size: 'full', yaw: 35, pitch: 9 },
-      do: { burnt: { off: true }, nana: [{ clip: 'sit_floor', face: 'pout' }], cat: [{ t: .8, look: 'nana' }], dog: [{ t: 1.2, look: 'nana', face: 'neutral' }] }, sfx: [[.25, 'thud', .35]] },
-    // 8 beside the flower tub: the baby dragon, eager
-    { d: 2.1, board: .65, cam: { on: 'dragon', size: 'close', yaw: -10, pitch: 4 },
-      do: { dragon: [{ at: [2.85, 7.3], h: -50, pose: 'peek', face: 'happy', look: 'nana' }, { t: 1.1, pose: 'stand', face: 'happy' }, { t: 1.3, jump: true }] }, sfx: [[1.2, 'dragon_happy_chirp', .55]] },
-    // 9 he trots up and points at himself: let me!
-    { d: 3, board: .88, cam: { on: [1.0, 7.8, 0, 1.0], size: 'full', yaw: 0, pitch: 7 },
-      do: { dragon: [{ go: DR, sec: 1.8, h: -75 }, { t: 2, pose: 'point', face: 'proud' }], nana: [{ t: 1.6, face: 'look_r' }] }, sfx: [[2.05, 'dragon_happy_chirp', .5, 1.15]] },
-    // 10 Nana: him?
-    { d: 1.5, board: .55, cam: { on: SIT, size: 'close', yaw: 15, pitch: -2 }, do: { nana: { face: 'suspect', h: 35 } } },
-    // 11 he breathes in at the logs...
-    { d: 2.2, board: .8, cam: { on: 'dragon', size: 'mid', yaw: 10, pitch: 3 }, do: { dragon: [{ pose: 'inhale', face: 'ahh' }, { t: 1.4, pose: 'choo', face: 'choo' }] },
-      sfx: [[.2, 'inhale', .4], [1.4, 'pfft', .5]], puff: [[1.4, [1.62, 7.99, .45], 10, smoke({ speed: .45, g: -.3, size: .09 })]] },
-    // 12 ... nothing. Ashamed
-    { d: 1.8, board: .6, cam: { on: 'dragon', size: 'face', yaw: -25, pitch: 2 }, do: { dragon: { pose: 'shy', face: 'ashamed' } }, sfx: [[.3, 'dragon_sad_whimper', .5]] },
-    // 13 the cat looks at us
-    { d: 1.4, board: .6, cam: { on: 'cat', size: 'close', yaw: 0, pitch: 4 }, do: { cat: [{ look: 'lens', face: 'judge' }, { t: .9, face: 'sideeye' }] }, sfx: [[.5, 'tick', .3]] },
-    // 14 Nana gets up to a squat: come on, you can!
-    { d: 2.2, board: .65, cam: { on: [1.05, 7.85, 0, 1.25], size: 'full', yaw: 0, pitch: 6 },
-      do: { nana: [{ clip: 'squat', face: 'bright', h: 75 }], dragon: [{ t: .3, pose: 'stand', face: 'surprised', look: 'nana' }, { t: 1.3, face: 'proud', jump: true }] }, sfx: [[1.3, 'dragon_happy_chirp', .45, 1.1]] },
-    // 15 a BIG breath: he swells
-    { d: 2.6, board: .9, cam: { on: 'dragon', size: 'mid', yaw: 20, pitch: -4 },
-      do: { dragon: [{ h: -75, look: null, pose: 'inhale', face: 'ahh' }, { t: .6, scale: 1.1 }, { t: 1.1, scale: 1.2 }, { t: 1.6, scale: 1.3 }, { t: 2.1, scale: 1.38 }] }, sfx: [[.2, 'INHALE', .55]] },
-    // 16 Nana sees it coming (silence)
-    { d: 1.1, board: .6, cam: { on: SQ, size: 'close', yaw: 40, pitch: -2 }, do: { nana: { face: 'worry', h: 70 } } },
-    // 17 ah... ah...
-    { d: 1.4, board: .75, cam: { on: 'dragon', size: 'close', yaw: -35, pitch: 0 }, do: { dragon: { scale: 1, sneeze: true, fire: 5 } } },
-    // 18 CHOO: a huge flame through the pot into her face
-    { d: 2, board: .2, cam: { on: [1.0, 7.85, 0, 1.2], size: 'full', yaw: 0, pitch: 6, shake: .06, shakeFade: true },
-      do: { nana: [{ t: .25, face: 'scream' }], pot: [{ t: .5, shake: 1.4 }], lid: [{ t: .5, shake: 1.4 }] }, flash: .15, js: soot(.32) },
-    // 19 the pot rattles... then BOOM
-    { d: 2.2, board: .62, cam: { on: [FP[0], FP[1], .2, .8], size: 'mid', yaw: 25, pitch: 10 },
-      do: { pot: [{ shake: 1 }], lid: [{ shake: 1 }, { t: 1.1, at: [LD[0], LD[1], 1.1], tumble: 10 }, { t: 1.25, at: [LD[0] + .1, LD[1], 1.7] }, { t: 1.4, off: true }] },
-      sfx: [[.1, 'clatter', .35], [1.1, 'boom', .8]], flash: 1.1,
-      puff: [[1.1, [FP[0], FP[1], .66], 70, { cols: POP, speed: 1.6, up: 4.5, size: .12, g: 3.5, drag: .8, life: 2.4 }], [1.2, [FP[0], FP[1], .66], 50, { cols: POP, speed: 2.4, up: 3, size: .1, g: 3.5, drag: .8, life: 2.2 }]] },
-    // 20 popcorn rains on the yard
-    { d: 2.2, board: .6, cam: { on: [0.7, 8.2, 0, 1.9], size: 'mid', yaw: -12, pitch: 4 },
-      do: { heap1: { at: [0.9, 8.6] }, heap2: { at: [-0.7, 8.2] }, heap3: { at: [2.4, 8.7] }, heap4: { at: [1.2, 7.2] } }, sfx: [[.1, 'pop_a', .5], [.35, 'pop_b', .45], [.6, 'pop_c', .5], [.9, 'pop_a', .4, 1.2], [1.2, 'pop_b', .45, .9]],
-      puff: rain(0, 2.2, -1.2, 2.8, 7.6, 9.4, 40, 1, 9) },
-    // 21 the pug wakes: mouth open
-    { d: 1.6, board: .6, cam: { on: 'dog', size: 'close', yaw: -45, pitch: 2 }, do: { dog: [{ pose: 'sit', face: 'astonished', look: [DOG[0], DOG[1] + .4, 3], add: { hx: -.35, jaw: .3 } }] },
-      sfx: [[.4, 'pug_snort', .5]], puff: rain(0, 1.6, -2.2, -.6, 8.0, 8.9, 10, 2) },
-    // 22 pug and cat run under the rain
-    { d: 2.4, board: .4, cam: { on: [0.2, 8.6, 0, 1.0], size: 'full', yaw: 0, pitch: 6 },
-      do: { cat: [{ t: .3, go: CAT2, v: 2.2, h: -10, face: 'happy', look: null }], dog: [{ go: DOG2, v: 2.2, h: 10, face: 'pant', add: {}, look: null }] },
-      sfx: [[.1, 'scramble', .5]], puff: rain(0, 2.4, 0, 3, 8.3, 9.4, 16, 3) },
-    // 23 heads up, mouths open, catching
-    { d: 2.4, board: .45, cam: { on: ['dog', 'cat'], size: 'mid', yaw: 0, pitch: -3 },
-      do: { dog: [{ pose: 'sit', face: 'astonished', look: [DOG2[0], DOG2[1] + .3, 3], add: { hx: -.4, jaw: .35 } }, { t: .8, jump: .25 }, { t: 1.7, jump: .25 }],
-        cat: [{ pose: 'sit', face: 'astonished', look: [CAT2[0], CAT2[1] + .3, 3], add: { hx: -.4, jaw: .3 } }, { t: 1.2, jump: .2 }] },
-      sfx: [[.8, 'chomp', .55], [1.2, 'chomp', .5, 1.2], [1.7, 'chomp', .55, .9]], puff: rain(0, 2.4, 1.6, 3.0, 8.7, 9.2, 18, 4, 5) },
-    // 24 the cat, delighted
-    { d: 1.5, board: .6, cam: { on: 'cat', size: 'close', yaw: -15, pitch: 3 }, do: { cat: [{ face: 'squint', add: { hx: .1 } }] }, sfx: [[.15, 'chomp', .5], [.7, 'cat_trill', .45]] },
-    // 25 Nana: black with soot. Blinks. (half a second of nothing first)
-    { d: 2.8, board: .4, cam: { on: SQ, size: 'close', yaw: 20, pitch: -3 },
-      do: { nana: [{ face: 'stare', h: 40 }, ...blink(.9), ...blink(1.7)], pophat: { on: ['nana', 1.36, 0, .05] } },
-      sfx: [[.9, 'blink', .6], [1.7, 'blink', .6]], puff: [[.2, [0.32, 7.7, 1.25], 5, smoke()], [1.3, [0.25, 7.72, 1.25], 5, smoke()]] },
-    // 26 the dragon, proud, with ONE popcorn (from the heap on the left)
-    { d: 2.2, board: .6, cam: { on: 'dragon', size: 'face', yaw: 45, pitch: 4 }, do: { dragon: [{ play: null, at: [-1.3, 8.05], h: 60, pose: 'carry', carry: 'pop1', face: 'proud' }] }, sfx: [[.4, 'dragon_happy_chirp', .5]] },
-    // 27 he brings it to her, holds it up
-    { d: 2.8, board: .85, cam: { on: [0.0, 7.8, 0, 1.3], size: 'full', yaw: -20, pitch: 6 },
-      do: { dragon: [{ go: [-0.4, 7.72], sec: 1.6, h: 90 }, { t: 1.7, face: 'happy' }], nana: [{ t: .3, h: -90, face: 'flat' }], pophat: { on: ['nana', 1.36, 0, .05] } } },
-    // 28 she takes it...
-    { d: 1.6, board: .55, cam: { on: SQ, size: 'close', yaw: -60, pitch: 4 },
-      do: { dragon: [{ carry: null }], pop1: { on: ['nana', .58, .2, .4] }, nana: { face: 'flat' } } },
-    // 29 ... eats it, and smiles
-    { d: 2.6, board: .75, cam: { on: SQ, size: 'close', yaw: -10, pitch: -3 },
+    // 0 set-up: Nana shells a big corn cob over the pot on the cold camp fire
+    { d: 3.4, board: .65, cam: { on: [1.45, 7.7, 0, 1.6], size: 'mid', yaw: 10, pitch: 14 }, js: js(),
+      do: { corn: [{ t: 1.4, at: [PT[0], PT[1], .3] }], nana: [{ t: 2.4, face: 'happy' }] }, sfx: [[.2, 'whistle', .25]],
+      puff: [.5, .8, 1.1, 1.4, 1.7, 2.0].map((t) => [t, [1.58, 7.83, .86], 6, KERN]) },
+    // 1 the kernels in the pot, the cob beside, the lid comes on
+    { d: 1.6, board: .4, cam: { on: [PT[0], PT[1], 0, .5], size: 'mid', yaw: 10, pitch: 50, d: 1.7 },
+      do: { cob: { at: [2.0, 7.6], h: 30 }, nana: { at: NS, h: 70, clip: 'squat', face: 'focus' }, lid: [{ t: .95, at: [LD[0], LD[1], 1.0] }, { t: 1.05, at: [LD[0], LD[1], .6] }, { t: 1.15, at: LD }], corn: [{ t: 1.17, off: true }] }, sfx: [[1.15, 'clang', .35]] },
+    // 2 she squats at the fire ring, a match over the logs
+    { d: 1.6, board: .55, cam: { on: [0.75, 7.8, 0, 1.2], size: 'full', yaw: 40, pitch: 16 }, do: { match: { on: MATCH } }, sfx: [[.7, 'SCRATCH', .3]] },
+    // 3 the match at the logs: it snaps, its head flies off
+    { d: 1.6, board: .57, cam: { on: [0.86, 7.89, .1, .62], size: 'close', yaw: -10, pitch: 22 },
+      do: { match: [{ t: .8, off: true }], stub: [{ t: .8, on: MATCH }],
+        tip: [{ t: .8, on: ['nana', .5, -.12, .42], tumble: 14 }, ...[[.65, -.2, .5], [.72, -.3, .56], [.66, -.42, .6], [.48, -.5, .64], [.25, -.56, .66], [.05, -.6, .68]].map((o, i) => ({ t: .88 + i * .08, on: ['nana', ...o] })), { t: 1.4, tumble: 0 }] },
+      sfx: [[.3, 'SCRATCH', .35], [.8, 'crunch', .7, 1.3]], puff: [[.8, [.75, 7.87, .62], 12, { cols: ['#f3dfb0', '#d8322b', '#c98a45'], speed: .7, up: .9, size: .03, life: .6 }]] },
+    // 4 her face: flat. A sigh.
+    { d: 1.6, board: .5, cam: { on: SQ, size: 'close', yaw: 55, pitch: -2 }, do: { nana: [{ face: 'flat' }, { t: 1.0, face: 'pout' }], stub: { on: ['nana', .5, -.2, .4] }, tip: { off: true } }, sfx: [[.5, 'sad_trombone', .25]] },
+    // 5 beside the flower tub: the baby dragon, eager, hops
+    { d: 2, board: .7, cam: { on: 'dragon', size: 'close', yaw: -10, pitch: 4 },
+      do: { stub: { off: true }, dragon: [{ at: [2.85, 7.3], h: -50, pose: 'peek', face: 'happy', look: 'nana' }, { t: .9, pose: 'stand', face: 'happy' }, { t: 1.1, jump: true }, { t: 1.6, jump: true }] }, sfx: [[1.1, 'dragon_happy_chirp', .55]] },
+    // 6 he trots up, points at the fire, then proudly at himself: let me!
+    { d: 3, board: .85, cam: { on: [1.4, 7.85, 0, 1.15], size: 'full', yaw: 0, pitch: 9 },
+      do: { dragon: [{ go: DR, sec: 1.4, h: -75 }, { t: 1.5, pose: 'point', face: 'happy' }, { t: 2.2, pose: 'proud', face: 'proud', jump: true }], nana: [{ t: 1.2, h: 85, face: 'surprised' }] }, sfx: [[2.2, 'dragon_happy_chirp', .5, 1.15]] },
+    // 7 Nana: go ahead (an open hand to the fire)
+    { d: 1.8, board: .6, cam: { on: [1.4, 7.85, 0, 1.6], size: 'full', yaw: 25, pitch: 6 }, do: { nana: { clip: 'serve', face: 'smile', h: 75 }, dragon: [{ pose: 'stand', look: 'nana', face: 'happy' }, { t: 1.1, jump: true }] } },
+    // 8 he blows at the logs: only a sad little wisp from his mouth
+    { d: 2.2, board: .8, cam: { on: 'dragon', size: 'close', yaw: -30, pitch: 3 }, do: { nana: { clip: 'squat', h: 70, face: 'focus' }, dragon: [{ h: -75, look: null, pose: 'inhale', face: 'ahh' }, { t: 1.3, pose: 'choo', face: 'choo' }] },
+      sfx: [[.2, 'inhale', .35], [1.3, 'pfft', .45]], puff: [1.3, 1.38, 1.46, 1.56, 1.68, 1.82].map((t) => [t, [MO1[0] - .1, MO1[1], MO1[2]], 4, smoke({ size: .085, up: .12, g: -.08, speed: .1 })]) },
+    // 9 ashamed, big
+    { d: 1.7, board: .6, cam: { on: 'dragon', size: 'face', yaw: -70, pitch: 2 }, do: { dragon: { pose: 'shy', face: 'ashamed' } }, sfx: [[.3, 'dragon_sad_whimper', .5]] },
+    // 10 the pets: the cat looks at us, the pug tilts his head
+    { d: 1.5, board: .6, cam: { on: ['cat', 'dog'], size: 'mid', yaw: 0, pitch: 5 },
+      do: { cat: [{ look: 'lens', face: 'judge' }, { t: .9, face: 'sideeye' }], dog: [{ pose: 'sit', face: 'puzzled', look: [1.85, 7.95, .4], add: { hz: .35 } }] }, sfx: [[.5, 'tick', .3]] },
+    // 11 one BIG breath: he swells
+    { d: 2.4, board: .9, cam: { on: 'dragon', size: 'mid', yaw: 25, pitch: -5 },
+      do: { dragon: [{ h: -75, look: null, pose: 'inhale', face: 'ahh' }, ...[1.12, 1.24, 1.36, 1.48].map((s, i) => ({ t: .4 + i * .45, scale: s }))] }, sfx: [[.15, 'INHALE', .55]] },
+    // 12 his face, close: nostrils twitch, ah... ah... (music off, nothing else)
+    { d: 1.3, board: .7, cam: { on: 'dragon', size: 'face', yaw: -60, pitch: 2, dy: .28 }, do: { dragon: { scale: 1.3, sneeze: true, fire: 5 } } },
+    // 13 CHOO: one long flame from his mouth through the pot into her face; the fire is lit, far too much
+    { d: 2.4, board: .27, cam: { on: [1.35, 7.85, 0, 1.25], size: 'full', yaw: 0, pitch: 8, shake: .06, shakeFade: true },
+      do: { nana: [{ t: .35, face: 'scream' }], flames: [{ t: .45, at: FP, scale: 1.25 }], pot: [{ t: .5, shake: 2 }], lid: [{ t: .5, shake: 2 }] }, flash: .3, js: js(soot(.5)), puff: [...blast, ...[.5, .62, .74, .86].map((t) => [t, [PT[0], PT[1], .15], 6, { ...FIRE, speed: .6, up: 1.2, life: .6 }])] },
+    // 14 the pot itself blows up: the lid shoots up high, a fountain of popcorn
+    { d: 2.4, board: .5, cam: { on: [PT[0], PT[1], 0, 2.4], size: 'mid', yaw: 25, pitch: 4 },
+      do: { dragon: { scale: 1 }, pot: [{ shake: 1.2 }], lid: [{ shake: 1.2 }, ...[[.8, 1.0], [.9, 1.5], [1.0, 1.95], [1.1, 2.25], [1.25, 2.45], [1.45, 2.5], [1.7, 2.3], [1.95, 1.8]].map(([t, y], i) => ({ t, at: [LD[0] + .05 * i, LD[1], y], tumble: 8 })), { t: 2.2, off: true }] },
+      sfx: [[.1, 'clatter', .35], [.8, 'boom', .8], [1.0, 'pop_a', .5], [1.2, 'pop_b', .5], [1.4, 'pop_c', .5]], flash: .8,
+      js: js(stream(.8, 1.5, PT[0] - .12, PT[0] + .12, PT[1] - .12, PT[1] + .12, 7, { y: .36, speed: 1.4, up: 5, g: 2.6, drag: .4, vmax: 1.6, life: 4.5 })) },
+    // 15 popcorn snows down over the yard; the pug and the cat look up
+    { d: 3, board: .55, cam: { on: [2.2, 8.9, 0, 2.2], size: 'full', yaw: 15, pitch: 2 },
+      do: { flames: { scale: 1 }, heap1: { at: [1.6, 9.1] }, heap2: { at: [-0.5, 8.4] }, heap3: { at: [2.9, 8.8] }, heap4: { at: [1.3, 7.1] },
+        dog: { at: DOG2, h: 0, pose: 'sit', face: 'astonished', look: [DOG2[0], DOG2[1], 3] }, cat: { at: CAT2, h: 0, pose: 'sit', face: 'astonished', look: [CAT2[0], CAT2[1], 3] } },
+      sfx: [[.3, 'pop_a', .4], [.9, 'pop_b', .35], [1.6, 'pop_c', .4]], js: js(stream(0, 3, .8, 3.6, 8.2, 9.6, 2, { y: 3.4, speed: .15, g: .8, vmax: 1.1, life: 5 })) },
+    // 16 the catch: side by side, heads up, mouths wide; popcorn drops right in (chomp, chomp), cheeks full
+    { d: 3, board: .4, cam: { on: ['dog', 'cat'], size: 'close', yaw: 0, pitch: -8 },
+      do: { dog: [{ face: 'astonished', look: null, add: { hx: -.55, jaw: .4 } }, { t: 1.2, add: { hx: -.4, jaw: 0 }, face: 'squint' }, { t: 1.45, add: { hx: -.55, jaw: .4 }, face: 'astonished' }, { t: 2.3, add: { hx: -.2, jaw: 0 }, face: 'squint' }],
+        cat: [{ face: 'astonished', look: null, add: { hx: -.55, jaw: .35 } }, { t: 1.75, add: { hx: -.3, jaw: 0 }, face: 'squint' }] },
+      sfx: [[1.2, 'chomp', .6], [1.75, 'chomp', .55, 1.2], [2.3, 'chomp', .6, .9]],
+      js: js(pop(.15, DOG2[0], 2.2, DOG2[1] + .2, 1, { g: 3, vmax: 3, kill: .62 }) + pop(.7, CAT2[0], 2.2, CAT2[1] + .18, 1, { g: 3, vmax: 3, kill: .58 }) + pop(1.25, DOG2[0], 2.2, DOG2[1] + .2, 1, { g: 3, vmax: 3, kill: .62 }) + stream(0, 3, 1.2, 3.3, 8.6, 9.4, 1, { y: 2.6, speed: .1, g: .8, vmax: 1.1, life: 4 })) },
+    // 17 the cat, in popcorn, delighted
+    { d: 1.6, board: .6, cam: { on: 'cat', size: 'face', yaw: -20, pitch: 3 }, do: { cat: [{ face: 'squint', add: { hx: .1 } }] }, sfx: [[.15, 'chomp', .5], [.8, 'cat_trill', .45]], js: js() },
+    // 18 Nana: black with soot. She blinks. (half a second of nothing first; held long)
+    { d: 3.4, board: .38, cam: { on: SQ, size: 'close', yaw: 20, pitch: -3 },
+      do: { flames: { off: true }, nana: [{ face: 'stare', h: 40 }, ...blink(1.0), ...blink(2.0)], pophat: { on: ['nana', 1.36, 0, .05] } },
+      sfx: [[1.0, 'blink', .6], [2.0, 'blink', .6]], puff: [[.2, [0.47, 7.75, 1.25], 5, smoke({ size: .07 })], [1.5, [0.4, 7.77, 1.25], 5, smoke({ size: .07 })]], js: js() },
+    // 19 the dragon, proud, with ONE popcorn (from the heap on the left)
+    { d: 2.2, board: .6, cam: { on: 'dragon', size: 'face', yaw: 45, pitch: 4 }, do: { dragon: [{ play: null, at: [-1.0, 8.05], h: 60, pose: 'carry', carry: 'pop1', face: 'proud' }] }, sfx: [[.4, 'dragon_happy_chirp', .5]], js: js() },
+    // 20 he brings it to her, holds it up
+    { d: 2.6, board: .85, cam: { on: [0.1, 7.8, 0, 1.3], size: 'full', yaw: -20, pitch: 6 },
+      do: { dragon: [{ go: [-0.25, 7.75], sec: 1.4, h: 90 }, { t: 1.5, face: 'happy' }], nana: [{ t: .3, h: -90, face: 'flat' }] }, js: js() },
+    // 21 she holds it up: her face and the one popcorn
+    { d: 1.8, board: .55, cam: { on: SQ, size: 'close', yaw: -55, pitch: 4 },
+      do: { dragon: [{ carry: null }], pop1: { on: ['nana', .5, .28, .35] }, nana: { face: 'flat', h: -70 } }, js: js() },
+    // 22 ... eats it, and smiles
+    { d: 2.4, board: .75, cam: { on: SQ, size: 'close', yaw: -10, pitch: -3 },
       do: { pop1: [{ t: .3, on: ['nana', .82, .05, .3] }, { t: .55, off: true }], nana: [{ h: -30 }, { t: .6, face: 'happy' }, { t: 1.5, face: 'laugh' }] },
-      sfx: [[.6, 'crunch', .5], [.9, 'crunch', .4, 1.2], [1.5, 'giggle', .45]] },
-    // 30 warm: the dragon beams, everybody munches in the popcorn
-    { d: 3.4, board: .6, cam: { on: [0.7, 8.3, 0, 1.2], size: 'full', yaw: -30, pitch: 14 },
+      sfx: [[.6, 'crunch', .5], [.9, 'crunch', .4, 1.2], [1.5, 'giggle', .45]], js: js() },
+    // 23 warm: the dragon beams, everybody munches in the popcorn
+    { d: 4, board: .55, cam: { on: [0.9, 8.3, 0, 1.2], size: 'full', yaw: -30, pitch: 14 },
       do: { dragon: [{ face: 'inlove', pose: 'clap' }, { t: 1.2, jump: true }], nana: [{ face: 'laugh', h: -60 }], dog: [{ face: 'happy', add: {}, wag: 1, look: null }], cat: [{ face: 'happy', add: {}, look: null }] },
-      sfx: [[.5, 'dragon_happy_chirp', .5], [1.3, 'chomp', .35]] },
+      sfx: [[.5, 'dragon_happy_chirp', .5], [1.3, 'chomp', .35]], js: js() },
   ] };
