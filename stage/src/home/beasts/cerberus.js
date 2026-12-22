@@ -3,45 +3,50 @@
 // tail up. The middle head is THE head (the hands go to it); the two others are m.heads: the same bones and face again, turned
 // outward, each a little alive of its own (beast.js moreHeads). His sneeze is a purple flame (look.breath).
 // Only data, as hoa-long.js; the face: ./face.js.
-import { both, dapple, moved, pair, bar } from './parts.js';
+import { blob, both, dapple, moved, pair, bar } from './parts.js';
 import { standing, twin } from './skeleton.js';
 import { face } from './face.js';
 import { POSES } from './poses.js';
 
-const H = [0, 0.57, 0.03]; const PX = 0.0084; const hd = moved(H); const F = 0.12;
-const EYE = { x: 0.064, y: 0.022, w: 9 * PX, h: 9 * PX };
+const H = [0, 0.555, 0.03]; const PX = 0.0094; const hd = moved(H); const F = 0.135;
+const EYE = { x: 0.072, y: 0.024, w: 9 * PX, h: 9 * PX };
 const TAIL = [[0, 0.16, -0.09], [0, 0.18, -0.14], [0, 0.21, -0.18], [0, 0.25, -0.2], [0, 0.29, -0.2]];
-const HEADS = [{ id: 'hl', at: [0.235, -0.08, -0.05], turn: [0.08, 0.55, 0.18] }, { id: 'hr', at: [-0.235, -0.08, -0.05], turn: [0.08, -0.55, -0.18] }];
+const HEADS = [{ id: 'hl', at: [0.305, -0.06, -0.06], turn: [0.06, 0.6, 0.16], brow: -0.12 }, { id: 'hr', at: [-0.305, -0.06, -0.06], turn: [0.06, -0.6, -0.16], brow: 0.42 }]; // (brow: his own look on top of the shared face: the left one silly, the right one cross)
 const m = {
-  hips: [0, 0.165, -0.015], spine: [0, 0.24, -0.015], chest: [0, 0.32, -0.01], neck: [0, 0.39, 0.0], head: [0, 0.43, 0.01], H, half: [0.13, 0.13, F],
-  eye: EYE, brow: 0.066, snout: [-0.05, 0.01], jaw: [-0.088, 0.004], corner: [0.05, -0.088, 0.03], blush: [0.096, -0.038], chin: 0.05, gape: 0.8,
+  hips: [0, 0.165, -0.015], spine: [0, 0.24, -0.015], chest: [0, 0.32, -0.01], neck: [0, 0.39, 0.0], head: [0, 0.43, 0.01], H, half: [0.15, 0.145, F],
+  eye: EYE, brow: 0.076, snout: [-0.05, 0.01], jaw: [-0.088, 0.004], corner: [0.05, -0.088, 0.03], blush: [0.108, -0.04], chin: 0.05, gape: 0.8,
   arm: { x: 0.135, z: 0.02, top: 0.37, elbow: 0.255, wrist: 0.14, fingers: [0.1, 0.026] }, leg: { x: 0.105, z: -0.005, top: 0.185, knee: 0.112, ankle: 0.045 },
-  tail: TAIL, tailR: [0.03, 0.028, 0.025, 0.022], wing: null, ear: { root: [0.12, 0.08, -0.02], mid: [0.15, 0.02, -0.02] }, heads: HEADS,
+  tail: TAIL, tailR: [0.03, 0.028, 0.025, 0.022], wing: null, ear: { root: [0.135, 0.09, -0.02], mid: [0.165, 0.03, -0.02] }, heads: HEADS,
 };
 const bones = standing(m);
 const SKIN = { r: 0.78, l: 0.1, d: 0.08, o: 0.04 }; const skin = (nx, ny, nz, s) => ({ front: dapple(nx, ny, SKIN, s), side: dapple(nz, ny, SKIN, s + 1), back: dapple(nx, ny, SKIN, s + 2), top: dapple(nx, nz, SKIN, s + 3), bottom: ['d'] });
+let seed = 3; const dappled = (box) => { const c = box.map((x) => Math.max(3, Math.round(x / 0.04))); seed += 4; return { cells: c, paint: skin(...c, seed) }; };
 
 /* ── a head, about its own middle (the middle one; the two others are made from it) ── */
 const head = [
-  { on: 'head', box: [0.26, 0.25, 0.24], at: [0, 0, 0], bevel: 0.014, cells: [6, 6, 5], c: 'r', paint: skin(6, 6, 5, 3) },
-  { on: 'head', box: [0.22, 0.026, 0.2], at: [0, 0.135, -0.01], c: 'r' }, // (a step up to the crown)
+  ...blob({ on: 'head', at: [0, 0, 0], size: [0.3, 0.29, 2 * F], core: [-0.7, 0.55], steps: [2, 2], p: 3, inner: 0.88, bevel: 0, c: 'r' }), // (three of it: plain steps, no dappled skin: the corners go to the faces)
   ...face({ PX, F, m, maw: [0.08, 0.06], tongue: [0.05, 0.03], mawZ: 0.02, blushRows: ['.ppppp', 'pppppp', '.ppppp'], strokes: 3, browW: 0.046 }),
   // the pale muzzle with its black nose, the mouth, the pale chin
-  { on: 'snout', box: [0.13, 0.075, 0.08], at: [0, -0.05, F + 0.035], bevel: 0.012, cells: [4, 3, 3], c: 'e' },
+  ...blob({ on: 'snout', at: [0, -0.052, F + 0.035], size: [0.14, 0.08, 0.08], core: [-0.5, 0.5], steps: [1, 1], p: 2.4, inner: 0.84, bevel: 0, c: 'e' }),
   { on: 'snout', box: [0.054, 0.032, 0.02], at: [0, -0.022, F + 0.077], bevel: 0.005, c: 'nose' },
-  { on: 'head', box: [0.07, 0.009, 0.05], at: [0, -0.088, F + 0.036], c: 'mouth' }, { on: 'snout', box: [0.008, 0.026, 0.01], at: [0, -0.07, F + 0.072], c: 'mouth' },
+  { on: 'head', box: [0.07, 0.009, 0.03], at: [0, -0.088, F + 0.052], c: 'mouth' }, { on: 'snout', box: [0.008, 0.026, 0.01], at: [0, -0.07, F + 0.072], c: 'mouth' },
   { on: 'jaw', box: [0.1, 0.03, 0.06], at: [0, -0.104, F + 0.03], bevel: 0.008, cells: [3, 3, 3], c: 'e' },
   // the floppy ears, dark, from the top of the head down its sides
-  ...pair([{ on: { axis: 'y', stops: [[0.65, 'earL1'], [0.59, 'earL2']] }, box: [0.036, 0.13, 0.085], at: [0.142, 0.05, -0.01], rot: [0, 0, 0.12], bevel: 0.01, cells: [3, 4, 3], c: 'D' }, { on: 'head', box: [0.05, 0.03, 0.09], at: [0.12, 0.118, -0.01], rot: [0, 0, -0.5], c: 'D' }]),
+  ...pair([{ on: { axis: 'y', stops: [[0.645, 'earL1'], [0.585, 'earL2']] }, box: [0.036, 0.14, 0.09], at: [0.158, 0.055, -0.01], rot: [0, 0, 0.12], bevel: 0.01, cells: [3, 4, 3], c: 'D' }, { on: 'head', box: [0.05, 0.03, 0.095], at: [0.135, 0.132, -0.01], rot: [0, 0, -0.5], c: 'D' }]),
 ].flat().map(hd);
+
+// what only one of the side heads has: the silly one's tongue hanging out, the cross one's teeth
+const TONGUE = [{ on: 'jaw', box: [0.042, 0.06, 0.016], at: [0.012, -0.12, F + 0.066], rot: [0.2, 0, 0.1], bevel: 0.006, c: 'tongue' }].map(hd);
+const TEETH = [-0.03, -0.01, 0.01, 0.03].map((x, i) => ({ on: 'snout', box: [0.014, i % 3 ? 0.014 : 0.02, 0.01], at: [x, -0.08 - (i % 3 ? 0 : 0.003), F + 0.071], c: 'tooth' })).map(hd);
 
 /* ── the body ── */
 const back = { axis: 'y', stops: [[0.16, 'hips'], [0.24, 'spine'], [0.32, 'chest']] };
 const body = [
-  { on: back, box: [0.23, 0.31, 0.17], at: [0, 0.245, -0.014], bevel: 0.018, cells: [7, 10, 6], taper: [1.15, 1.15], c: 'r', paint: skin(7, 10, 6, 21) },
+  ...blob({ on: back, at: [0, 0.24, -0.014], size: [0.25, 0.31, 0.19], core: [-0.55, 0.45], steps: [2, 2], p: 2.6, inner: 0.84, bevel: 0.012, c: 'r', skin: dappled }),
   { on: back, box: [0.15, 0.22, 0.03], at: [0, 0.235, 0.078], bevel: 0.012, cells: [5, 6, 3], taper: [1.15, 1], c: 'e', paint: { front: dapple(5, 6, { e: 0.8, f: 0.2 }, 29) } }, // (the pale belly)
-  { on: 'chest', box: [0.44, 0.08, 0.14], at: [0, 0.385, -0.02], bevel: 0.02, cells: [7, 3, 4], c: 'r', paint: skin(7, 3, 4, 31) }, // (the wide shoulders the three necks stand on)
-  ...pair([{ on: 'chest', box: [0.11, 0.1, 0.12], at: [0.19, 0.42, -0.04], rot: [0, 0, -0.3], bevel: 0.016, cells: [3, 3, 3], c: 'r' }]),
+  { on: 'chest', box: [0.12, 0.09, 0.12], at: [0, 0.44, 0.0], bevel: 0.016, c: 'r' }, // (the middle neck)
+  { on: 'chest', box: [0.5, 0.08, 0.14], at: [0, 0.385, -0.02], bevel: 0.02, cells: [7, 3, 4], c: 'r', paint: skin(7, 3, 4, 31) }, // (the wide shoulders the three necks stand on)
+  ...pair([{ on: 'chest', box: [0.11, 0.1, 0.12], at: [0.225, 0.42, -0.05], rot: [0, 0, -0.3], bevel: 0.016, cells: [3, 3, 3], c: 'r' }]),
   ...pair([
     { on: { axis: 'y', stops: [[0.27, 'armL'], [0.22, 'foreL']] }, box: [0.078, 0.25, 0.086], at: [0.135, 0.255, 0.02], bevel: 0.014, cells: [4, 9, 4], c: 'r', paint: skin(4, 9, 4, 41) },
     { on: 'handL', box: [0.09, 0.05, 0.07], at: [0.135, 0.118, 0.02], bevel: 0.01, cells: [3, 3, 3], c: 'r' },
@@ -53,15 +58,15 @@ const body = [
   ...TAIL.slice(0, 4).map((a, i) => bar({ on: `tail${i + 1}`, a, b: TAIL[i + 1], w: m.tailR[i] * 1.8, over: 0.024, bevel: 0.006, c: i % 2 ? 'r' : 'l' })),
 ];
 export const CERBERUS = {
-  id: 'cerberus', name: 'cerberus', label: 'Cerberus con', height: 0.74, tag: 0.9, m, bones,
-  palette: { r: 0x7a4fa8, d: 0x684096, l: 0x8a5db8, o: 0x704aa0, e: 0xa88bd0, f: 0x9c7ec6, D: 0x4c3172, brow: 0x3a2258, nose: 0x1e1424,
+  id: 'cerberus', name: 'cerberus', label: 'Cerberus con', height: 0.74, scale: 0.8, tag: 0.9, m, bones,
+  palette: { r: 0x6a4596, d: 0x5a3884, l: 0x7a52a8, o: 0x62408e, e: 0x9c80c6, f: 0x9072bc, D: 0x45296a, brow: 0x3a2258, nose: 0x1e1424,
     k: 0x22142a, s: 0x5a3a6a, w: [0xfdf6ee, 1.95], i: 0x6e3519, n: 0x17100e, a: 0xa85a24, glint: [0xffffff, 1.95], v: [0xe4f6ff, 1.6], u: [0x9fdcf5, 1.4], h: 0xf0447a, g: [0xffd9e6, 1.5],
-    p: 0xd48cc0, q: 0xc0609a, P: 0xe07aa6, lid: 0x7a4fa8, mouth: 0x3a1430, tongue: 0xf07a9a },
-  points: { rest: [0.2, 0.19, 0.06], belly: [0.09, 0.21, 0.17], chest: [0.08, 0.29, 0.16], hip: [0.2, 0.2, 0.03], side: [0.265, 0.22, 0.01], mouth: { head: [0.075, 0.43, 0.27] }, eye: { head: [0.085, 0.545, 0.24] }, cheek: { head: [0.13, 0.48, 0.21] }, wave: [0.3, 0.38, 0.14], front: [0.09, 0.3, 0.24] },
-  mouthAt: [0, 0.48, 0.25], // (where the purple flame comes from)
+    p: 0xd48cc0, q: 0xc0609a, P: 0xe07aa6, lid: 0x6a4596, mouth: 0x3a1430, tongue: 0xf07a9a, tooth: [0xfdf8ec, 1.3] },
+  points: { rest: [0.2, 0.19, 0.06], belly: [0.09, 0.21, 0.17], chest: [0.08, 0.29, 0.16], hip: [0.2, 0.2, 0.03], side: [0.265, 0.22, 0.01], mouth: { head: [0.075, 0.415, 0.285] }, eye: { head: [0.09, 0.535, 0.255] }, cheek: { head: [0.145, 0.47, 0.21] }, wave: [0.3, 0.38, 0.14], front: [0.09, 0.3, 0.24] },
+  mouthAt: [0, 0.465, 0.265], // (where the purple flame comes from)
   // his heads sit higher than the dragon's: lying, they come down further; they swing far: a little slower
   poses: (() => { const P = POSES(m.hips[1] / 0.165); const g = (side, d) => ({ side, point: 'ground', d, o: { g: 1, e: 0.6 } }); return { lie: { ...P.lie, c: { ...P.lie.c, hpy: -0.174 }, hands: [g('L', [0.18, 0.03, 0.26]), g('R', [0.18, 0.03, 0.26])] }, stagger: { ...P.stagger, fast: 1.2 }, bottom: { ...P.bottom, fast: 0.95 },
     sleep: { ...P.sleep, c: { ...P.sleep.c, hpy: -0.15 }, hands: [g('L', [0.2, 0.03, 0.22]), g('R', [0.25, 0.03, 0.12])] } }; })(),
   breath: { core: [0xfff0ff, 0xf2bcff, 0xc674ff, 0x8c3ce2, 0x5c20aa], smoke: [0x6a5a78, 0x7e6e8c, 0x5a4c66], glow: [170, 80, 240] },
-  shapes: [...body, ...head, ...HEADS.flatMap((h) => twin(head, h, bones))],
+  shapes: [...body, ...head, ...HEADS.flatMap((h) => twin(head, h, bones)), ...twin(TONGUE, HEADS[0], bones), ...twin(TEETH, HEADS[1], bones)],
 };

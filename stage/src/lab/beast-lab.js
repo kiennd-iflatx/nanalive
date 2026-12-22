@@ -1,5 +1,5 @@
 // The beasts' lab (stage/src/home/beasts): ?beast=hoa-long, then
-//   ?sheet=all (as it opens: every face, every pose) | views (front, low, side, back) | faces | poses | sneeze (12 frames of the scene) | porch (between the pug and the cat, before the porch)
+//   ?sheet=all (as it opens: every face, every pose) | views (front, low, side, back) | faces | poses | sneeze (12 frames of the scene) | porch (between the pug and the cat, before the porch) | lineup (all of them in a row, the pug and the cat at the ends)
 // and ?cell=<px>. A test run may call window.__lab itself. When drawn: document.title = 'sheet ready', window.__sheetReady.
 import '../live-look.js'; // FIRST: the live's colours, lights and toon shading
 import * as THREE from 'three';
@@ -42,6 +42,15 @@ async function porch({ hour = 9.5, place = [2.6, 5.2] } = {}) {
   const [x, z] = place; const pin = (a, px, pz, h) => { a.points = []; a.rest(1e6); a.hold = true; a.state = 'rest'; a.object3d.position.set(px, a.heightAt ? a.heightAt(px, pz) : 0, pz); a.object3d.rotation.y = h; };
   const o = { stage, pets, b, x, z, run(sec) { for (let i = 0, n = Math.round(sec * 30); i < n; i += 1) { pin(stage.animals.dog, x - 0.72, z - 0.05, 0.2); pin(stage.animals.cat, x + 0.7, z - 0.05, -0.2); stage.update?.(1 / 30); pets.update(1 / 30); b.object3d.position.set(x, stage.animals.dog.heightAt ? stage.animals.dog.heightAt(x, z + 0.12) : 0, z + 0.12); b.update(1 / 30); } } }; return o;
 }
+/** All the beasts in a row before the porch, the pug at the left end, the cat at the right: their sizes side by side. */
+async function lineup({ hour = 9.5, place = [2.6, 5.2] } = {}) {
+  const rand = seeded(11); const stage = await createStage(renderer, { library: qs.get('ual') === '1', rand, timeOfDay: hour }); const pets = createPets(stage.animals, { rand, noBits: true, her: () => null, hour: () => hour }); const [x, z] = place;
+  const ids = Object.keys(BEASTS); const all = ids.map((k, i) => { const b = createBeast(k, { rand: seeded(3 + i), ground: stage.home?.heightAt }); stage.scene.add(b.object3d); Object.assign(b.dir, { pose: 'stand', face: 'happy' }); return b; });
+  const at = (i) => x - 1.4 + i * 0.56; const gy = (px, pz) => (stage.animals.dog.heightAt ? stage.animals.dog.heightAt(px, pz) : 0);
+  const pin = (a, px, pz, h) => { a.points = []; a.rest(1e6); a.hold = true; a.state = 'rest'; a.object3d.position.set(px, a.heightAt ? a.heightAt(px, pz) : 0, pz); a.object3d.rotation.y = h; };
+  for (let k = 0, n = 75; k < n; k += 1) { pin(stage.animals.dog, at(-1.4), z - 0.05, 0.25); pin(stage.animals.cat, at(ids.length + 0.4), z - 0.05, -0.25); stage.update?.(1 / 30); pets.update(1 / 30); all.forEach((b, i) => { b.object3d.position.set(at(i), gy(at(i), z + 0.12), z + 0.12); b.update(1 / 30); }); }
+  return { stage, x: x + 0.05, z };
+}
 const porchCell = (o, { eye = [0.1, 0.85, 3.4], at = [0, 0.42, 0], fov = 30, label, before } = {}) => ({ eye: [o.x + eye[0], eye[1], o.z + eye[2]], at: [o.x + at[0], at[1], o.z + at[2]], fov, label, before, draw: (cam) => o.stage.render(cam, null) });
 
 window.__lab = { THREE, renderer, sheet, alone, held, cell, VIEW, faceCells, poseCells, sneezeCells, porch, porchCell, createBeast, BEASTS, POSES, FACES, FACE_NAMES, PLAYS, playLength };
@@ -49,6 +58,7 @@ const px = Number(qs.get('cell') || 260); const which = qs.get('sheet') || 'all'
 (async () => {
   if (which === 'views') sheet(['front', 'low', 'side', 'back'].map((v) => held(qs.get('pose') || 'stand', qs.get('face') || 'happy', { view: v, fov: 21 })), { cols: 4, w: px, h: px }); // (as the picture's three views)
   else if (which === 'faces') sheet(faceCells(), { cols: 4, w: px, h: px }); else if (which === 'poses') sheet(poseCells(), { cols: 6, w: px, h: px }); else if (which === 'sneeze') sheet(sneezeCells(), { cols: 6, w: px, h: px });
+  else if (which === 'lineup') { const o = await lineup({ hour: Number(qs.get('time') || 9.5) }); sheet([porchCell(o, { eye: [0.0, 0.95, 4.6], at: [0, 0.36, 0], fov: 36 })], { cols: 1, w: px * 4, h: px * 2 }); }
   else if (which === 'porch') { const o = await porch({ hour: Number(qs.get('time') || 9.5) }); Object.assign(o.b.dir, { pose: qs.get('pose') || 'shy', face: qs.get('face') || 'ashamed' }); o.run(2.5); sheet([porchCell(o)], { cols: 1, w: px * 3, h: px * 2 }); } else if (which !== 'none') sheet([...faceCells(), ...poseCells()], { cols: 7, w: px, h: px });
   document.title = 'sheet ready'; window.__sheetReady = true;
 })().catch((e) => { console.error(e); document.title = `error: ${e.message}`; });
