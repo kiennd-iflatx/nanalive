@@ -34,3 +34,4 @@ Trang đã build (live, máy quay Shorts) chưa có lối gọi vào: khi cần,
 |---|---|---|
 | `hoa-long` | Hoả Long con | cánh, tai vây; hắt hơi ra lửa |
 | `thao-thiet` | Thao Thiết con | bụng tròn như nồi, miệng rất to (`m.gape` 1,9: hàm rơi xa; mặt thường vẫn há), sừng vàng, hoa văn vàng hai bên; tư thế ngồi / nằm riêng (nằm lên bụng); "hắt hơi" = ợ ra mây xanh nhạt |
+| `nien-thu` | Niên Thú con | bờm đỏ gai tua tủa quanh mặt (lưng bờm chấm cam), hai sừng kem nhỏ, mào đỏ, tai mèo, mõm kem có hai răng nanh, đuôi có chùm lửa; ngủ / nằm: tay đặt xa ra khỏi bờm; hắt hơi = pháo nổ (trắng, vàng, đỏ) |
