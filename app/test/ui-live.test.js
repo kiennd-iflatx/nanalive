@@ -140,3 +140,23 @@ test('chat hint card: only commands that work per config, cycles slowly', () => 
   assert.ok(hintLines().every((l) => l.en && l.vi));
   assert.equal(hintIndex(0, 4), 0); assert.equal(hintIndex(9000, 4), 1); assert.equal(hintIndex(36000, 4), 0);
 });
+
+test('English only by default (owner 22/12): no Vietnamese second line; ?ui=both brings the pairs back', async () => {
+  const { pair, setLangMode, langMode, showSecond, T, tx, setSubLang } = await import('../src/ui-kit.js');
+  const q = (o) => ({ get: (k) => (k in o ? o[k] : null) });
+  assert.equal(langMode(q({})), 'en'); assert.equal(langMode(q({ ui: 'both' })), 'both'); assert.equal(langMode(q({ lang: 'both' })), 'both'); assert.equal(langMode(q({ lang: 'vi' })), 'vi');
+  setLangMode(langMode(q({}))); setSubLang('vi');
+  assert.equal(showSecond(), false);
+  assert.deepEqual(pair('Chào', 'Hi').map((x) => x.text), ['Hi']);
+  assert.deepEqual(pair('Chào', '').map((x) => x.text), ['Chào']); // her own Vietnamese words stay when there is no English
+  assert.deepEqual(hintLines().map((l) => l.en).every(Boolean), true);
+  const doc = fakeDoc(); const root = doc.createElement('div');
+  const { createInfoStrip } = await import('../src/ui-info.js');
+  const strip = createInfoStrip({ root, icon: () => null });
+  strip.update({ hour: 15, phase: 'afternoon', weather: 'rain', doing: 'Chăm luống', doingEn: 'Tending the beds', music: '' });
+  const VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  const all = (e) => [e._t || e.textContent || '', ...(e.children || []).map(all)].join(' ');
+  assert.ok(!VI.test(all(root)), 'no Vietnamese in the strip and the hint card: ' + all(root));
+  setLangMode('both'); assert.equal(showSecond(), true); assert.equal(tx(T.hint).en.length > 0, true);
+  setLangMode('en');
+});

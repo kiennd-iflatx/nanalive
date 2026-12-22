@@ -56,7 +56,8 @@ import { startSound } from './sound-v2.js';
 import { mountLiveUi } from './ui-live.js'; // the overlays (info strip, study, poll, name tags, holiday decor): ui-live.js
 import { pixelIcon } from '../game-copy/client/src/ui/icons.js';
 import { animalIds } from './ui-names.js';
-import { langMode, setLangMode, setSubLang, setPair } from './ui-kit.js'; // (i18n) both languages: English big, the audience's language small under it
+import { langMode, setLangMode, setSubLang, setPair, showSecond } from './ui-kit.js';
+import { songSecond } from './song/ui.js'; // (i18n) both languages: English big, the audience's language small under it
 import { subtitleLines } from './subtitle.js';
 import { createStaleSweep } from './stale-sweep.js';
 
@@ -116,7 +117,7 @@ const sightWrap = () => (sightNow = stageSight(stage)); // (director/live-v2.js:
 /* ── Subtitles and music (as ./main.js) ── */
 const subEl = document.getElementById('sub');
 let subTimer = 0, talkingUntil = 0;
-setLangMode(langMode(Q)); // ?lang=vi | en: one language only
+setLangMode(langMode(Q)); songSecond.on = showSecond(); // English only by default; ?ui=both = the old pairs; ?lang=vi = Vietnamese only
 function subtitle(text, talk = true, en = '', plain = false) {
   if (plain) subEl.textContent = '', subEl.append(Object.assign(document.createElement('div'), { textContent: text }));
   else setPair(subEl, text, en, { enSize: '80%' }); // (i18n) her line, the English one smaller and softer under it

@@ -51,10 +51,17 @@ export function toMs(v) {
 // ---- two languages (owner 20/12): fixed words in ui-text.json ({vi, en}); the English line is the big one, the other small under it ----
 import TEXT from './ui-text.json' with { type: 'json' };
 export const T = TEXT;
-/** ?lang=vi | en shows one language; anything else (default) both. */
-export const langMode = (query) => { const v = query && query.get ? query.get('lang') : null; return v === 'vi' || v === 'en' ? v : 'both'; };
-let MODE = 'both';
-export const setLangMode = (m) => { MODE = m === 'vi' || m === 'en' ? m : 'both'; };
+/** (owner 22/12) The interface is English only by default (uiLang 'en'). ?ui=both (or ?lang=both) brings back the old pair (English big,
+ *  the audience's language small under it); ?lang=vi shows Vietnamese only. */
+export const langMode = (query) => {
+  const g = (k) => (query && query.get ? query.get(k) : null);
+  const v = g('ui') || g('lang');
+  return v === 'both' || v === 'vi' || v === 'en' ? v : 'en';
+};
+let MODE = 'en';
+export const setLangMode = (m) => { MODE = m === 'vi' || m === 'both' ? m : 'en'; };
+/** true when the small second line (the audience's language) is drawn next to the English one (pair mode only). */
+export const showSecond = () => MODE === 'both';
 /** The small line's language (owner 20/12: the big line is English; the small one is the audience's language the brain sends: `subLang`,
  *  default Vietnamese; ja, ko, zh, ru, es, ...). Fixed words come from ui-text.json ({ vi, en, ja, ... }); a language an entry lacks shows Vietnamese. */
 let SUB = 'vi';

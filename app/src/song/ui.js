@@ -14,6 +14,9 @@ function hide(kind, side) {
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" preserveAspectRatio="none">${side > 0 ? `<g transform="translate(100 0) scale(-1 1)">${g}</g>` : g}</svg>`)}")`;
 }
 
+/** (owner 22/12) English only by default: the page turns the small second line on with ?ui=both. */
+export const songSecond = { on: false };
+
 export function createSongUi({ root, bars = true, front = null, tone = '#ffe08a' }) {
   const tall = root.clientHeight > root.clientWidth; const u = (tall ? root.clientWidth * 1.5 : root.clientWidth) / 100;
   const box = el('song-ui', { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '4', overflow: 'hidden', fontFamily: 'inherit' }, root);
@@ -35,10 +38,10 @@ export function createSongUi({ root, bars = true, front = null, tone = '#ffe08a'
   const light = (t) => { for (const w of sung) { const u = Math.min(1, Math.max(0, (t - w.t0 + 0.05) / 0.1)); const on = t < Math.max(w.t1, w.t0 + 0.22); const k = u <= 0 ? 'to come' : on ? `on ${u.toFixed(1)}` : 'done'; if (k === w.k) continue; w.k = k; w.d.style.opacity = u <= 0 ? '0.5' : (0.5 + 0.5 * u).toFixed(2); w.d.style.color = u > 0 && on ? tone : '#fff'; w.d.style.transform = u > 0 && on ? `translateY(${(-0.09 * u).toFixed(3)}em)` : ''; } };
   return {
     el: box,
-    card({ over = '', big = '', why = '', sub = '' }) { cTop.textContent = over; cBig.textContent = big; cWhy.textContent = why; cSub.textContent = sub; },
+    card({ over = '', big = '', why = '', sub = '' }) { cTop.textContent = over; cBig.textContent = big; cWhy.textContent = why; cSub.textContent = songSecond.on ? sub : ''; },
     /** The names on the lanterns: L = [{ name, x, y (0..1 of the picture), k }]. */
     names(L) { names.forEach((d, i) => { const n = L[i]; const o = n && n.k > 0.02 ? n.k : 0; if (n && d.textContent !== n.name) d.textContent = n.name; const q = o.toFixed(2); if (d.style.opacity !== q) d.style.opacity = q; if (o) d.style.transform = `translate(${(n.x * root.clientWidth).toFixed(1)}px, ${(n.y * root.clientHeight).toFixed(1)}px) translate(-50%, 0) scale(${(n.s || 1).toFixed(2)})`; }); },
-    hint(en, sub) { hint.firstChild.textContent = en; hintSub.textContent = sub || ''; },
+    hint(en, sub) { hint.firstChild.textContent = en; hintSub.textContent = songSecond.on ? (sub || '') : ''; },
     /** o: { k: the show's fade 0..1, card: 0..1, line: { text, w? } | null, lineK, t: the song's time, hint: 0..1, veil: 0..1 } */
     tick(o) {
       const b = S(o.k); set(top, 'transform', `translateY(${(-101 * (1 - b)).toFixed(1)}%)`); set(bot, 'transform', `translateY(${(101 * (1 - b)).toFixed(1)}%)`); set(edge, 'opacity', b.toFixed(2)); set(veil, 'opacity', (o.veil || 0).toFixed(2));
