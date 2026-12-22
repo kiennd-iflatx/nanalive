@@ -1,6 +1,8 @@
 // Make the film kit's missing sounds with ElevenLabs sound generation (owner 22/12: "làm cả 3").
 // node scripts/film/sfx-make.mjs [name ...]   -> youtube/shorts/src/sfx/<name>.wav (48 kHz, silence trimmed, peak -1 dB)
 // A sound already there is skipped (delete it to make it again). The key: ELEVENLABS_API_KEY or .env.song, never logged.
+// Takes (22/12, after the fart-like sneeze nobody had listened to): --takes N --to DIR name ... -> DIR/<name>-<i>.wav, N takes each, nothing
+// in the library touched; then judge them with CLAP and keep the winner: scripts/film/sound-judge.py DIR/<name>-1.wav --as <name> (see QUAY-PHIM.md).
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { songKey } from '../song/words.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'); const OUT = path.join(ROOT, 'youtube/shorts/src/sfx');
@@ -35,10 +37,12 @@ export const SOUNDS = [
   ['scramble', 1.2, 'cartoon feet scrambling fast on the spot before running off, bongo drum roll'],
   ['zip_off', 0.6, 'cartoon character zipping away fast, whoosh with a pop'],
   ['idea_ding', 0.8, 'cartoon idea ding, bright bell, lightbulb moment'],
-  ['blink', 0.5, 'cartoon eye blink, tiny soft plink, two blinks'],
+  ['blink', 0.5, 'a tiny soft cartoon blink sound, a gentle high plink, clean'],
   ['rimshot', 1.5, 'drum rimshot ba dum tss, comedy'],
-  ['gulp', 0.6, 'cartoon big gulp swallow'],
+  ['gulp', 0.6, 'a cartoon gulp, the sound of swallowing a big mouthful, glug, clean'],
   ['chomp', 0.6, 'cartoon big bite chomp, crunchy'],
+  ['crunch', 0.6, 'a crunchy bite into popcorn, crisp crunching chew, close, clean'],
+  ['giggle', 1.2, 'a young woman softly chuckling, warm amused laugh, close, clean'],
   ['burp', 1, 'small funny cartoon burp'],
   ['toot', 1, 'small cartoon fart toot, comedic, short'],
   ['kiss', 0.5, 'cartoon kiss smack'],
@@ -60,7 +64,7 @@ export const SOUNDS = [
   // 22/12 replacements for the code-made sounds of mix.py (buzzy): mix.py synth(NAME) now reads these files
   ['dun', 1.5, 'comedic dramatic sting, low brass and timpani hit, dun dun, clean'],
   ['boom', 2, 'cartoon explosion boom, soft and round, no distortion, clean'],
-  ['inhale', 1, 'cartoon big breath in through the nose before a sneeze, clean, close'],
+  ['inhale', 1, 'cartoon big breath in through the nose before a sneeze, clean, close'], // (reads as a sneeze to CLAP: for a breath use dragon_inhale),
   ['wind', 5, 'soft steady wind blowing, gentle, no voices, clean'],
   ['fall', 1, 'cartoon falling whistle going down, short, comedic, clean'],
   ['cricket', 6, 'night crickets chirping softly, calm, clean, no other sounds'],
@@ -76,11 +80,23 @@ export const SOUNDS = [
   ['screech', 1, 'cartoon tyre brake screech, short, clean'],
   ['tick2', 1, 'single soft wooden clock tick, quiet, clean'],
   // 22/12 the baby beasts (kit actors dragon thaothiet nienthu kylan cerberus kraken): their sneeze (said 'choo') + a few voices; tickle/ah: beast_sniff, beast_ah
+  // 22/12 evening: remade or new after the CLAP judge (sound-judge.py): the old beast_ah read as a scream, pfft as a fart, inhale as a sneeze,
+  // gulp as a fart, crunch and giggle as a cough, the chirp as a scream; the old dragon_sneeze_fire had its CHOO 0.8 s in (late on the mark)
+  ['beast_ahh', 0.8, 'a tiny cute cartoon baby creature voice, one long rising aaaah breath before a sneeze, building up, clean, no other sounds'],
+  ['dragon_choo', 0.7, 'a cute baby cartoon creature single sharp squeaky sneeze CHOO, one sneeze only, clean, no other sounds'],
+  ['fire_roar', 1.5, 'a big burst of fire whooshing out like a flamethrower, roaring flame whoosh, cartoon, clean'],
+  ['dragon_pff', 0.6, 'a tiny cute creature blowing a weak little puff of air from its mouth, like blowing out a candle, soft breathy fff, cartoon, clean'],
+  ['dragon_inhale', 1.2, 'a cute small creature taking a long deep breath in through the mouth, inhaling air, getting bigger, cartoon, clean'],
+  ['dragon_hiccup', 0.5, 'one cute tiny cartoon hiccup, hic, a single hiccup, clean'],
+  ['match_strike', 0.8, 'a single match strike on a matchbox, one quick dry scratch, close, clean'],
+  ['match_snap', 0.5, 'a small wooden matchstick snapping in two, sharp tiny crack, close, clean'],
+  ['popcorn_burst', 2, 'popcorn popping fast in a pot, many pops, cartoon, clean'],
+  ['corn_pour', 1.2, 'dry corn kernels pouring into a metal pot, rattling, close, clean'],
   ['beast_sniff', 0.6, 'tiny cute cartoon creature sniffing twice, ticklish nose, close, clean'],
-  ['beast_ah', 0.5, 'tiny cute cartoon creature short gasp ah before a sneeze, high pitched, clean'],
+  ['beast_ah', 0.5, 'a tiny cute cartoon baby creature voice saying a soft short ah, with a little breath, about to sneeze, single syllable, clean, no other sounds'],
   ['dragon_sneeze_fire', 1.2, 'baby dragon cute squeaky sneeze achoo followed by a small whoosh of fire, cartoon, clean'],
-  ['dragon_happy_chirp', 0.8, 'baby dragon happy little chirp and trill, cute, cartoon, clean'],
-  ['dragon_sad_whimper', 1, 'baby dragon sad tiny whimper, cute, cartoon, clean'],
+  ['dragon_happy_chirp', 0.8, 'a baby dragon making a happy cooing purr and a soft little chirp, low and cute, cartoon, clean'],
+  ['dragon_sad_whimper', 1, 'a cute baby creature sad soft whimper, small whine, cartoon, clean'],
   ['thaothiet_burp', 1, 'cute chubby baby creature big round funny burp, cartoon, clean'],
   ['thaothiet_gulp', 0.7, 'cartoon big gulp swallowing food in one go, funny, clean'],
   ['thaothiet_happy', 1, 'chubby baby creature happy belly giggle and grunt, cute, cartoon, clean'],
@@ -98,14 +114,17 @@ export const SOUNDS = [
   ['kraken_ink_squirt', 1, 'tiny cute sneeze followed by a wet squirt splat of ink, cartoon, clean'],
 ];
 const key = songKey(); if (!key) throw new Error('no ELEVENLABS_API_KEY (.env.song)');
-const want = process.argv.slice(2); let made = 0, cost = 0;
-for (const [name, sec, text] of SOUNDS) {
-  if (want.length && !want.includes(name)) continue; const wav = path.join(OUT, `${name}.wav`); if (fs.existsSync(wav)) continue;
+const A = process.argv.slice(2); const opt = (k) => (A.includes(`--${k}`) ? A[A.indexOf(`--${k}`) + 1] : null); const takes = Number(opt('takes') || 0); const to = opt('to');
+const want = A.filter((x, i) => !x.startsWith('--') && !['--takes', '--to'].includes(A[i - 1])); let made = 0, cost = 0;
+if (takes && !to) throw new Error('--takes needs --to DIR'); if (to) fs.mkdirSync(to, { recursive: true });
+const jobs = SOUNDS.filter(([n]) => !want.length || want.includes(n)).flatMap((s) => (takes ? Array.from({ length: takes }, (_, i) => [...s, path.join(to, `${s[0]}-${i + 1}.wav`)]) : [[...s, path.join(OUT, `${s[0]}.wav`)]]));
+for (const [name, sec, text, wav] of jobs) {
+  if (fs.existsSync(wav)) continue;
   const r = await fetch('https://api.elevenlabs.io/v1/sound-generation', { method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({ text, duration_seconds: sec, prompt_influence: 0.6 }), signal: AbortSignal.timeout(90000) });
   if (!r.ok) { console.log(name, r.status, (await r.text()).split(key).join('***').slice(0, 160)); continue; }
   cost += Number(r.headers.get('character-cost') || 0); const mp3 = `${wav}.mp3`; fs.writeFileSync(mp3, Buffer.from(await r.arrayBuffer()));
   execFileSync(FF, ['-loglevel', 'error', '-y', '-i', mp3, '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1', '-ar', '48000', '-ac', '2', wav]);
-  fs.unlinkSync(mp3); made++; console.log('made', name);
+  fs.unlinkSync(mp3); made++; console.log('made', path.basename(wav));
 }
 console.log(`made ${made}, cost ${cost} credits`);

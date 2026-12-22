@@ -100,5 +100,6 @@ export const HOA_LONG = {
   // where the hands go, for the shared poses (poses.js): in the rest space; head: with the head, else with the chest. The point is the wrist's
   points: { rest: [0.188, 0.182, 0.05], belly: [0.085, 0.2, 0.158], chest: [0.07, 0.275, 0.15], hip: [0.192, 0.2, 0.02], side: [0.255, 0.215, 0.0], mouth: { head: [0.088, 0.38, 0.274] }, eye: { head: [0.106, 0.503, 0.234] }, cheek: { head: [0.17, 0.42, 0.225] }, wave: [0.3, 0.375, 0.09], front: [0.09, 0.3, 0.225] },
   mouthAt: [0, 0.405, 0.27], // (where the fire comes from)
+  noseAt: [0, 0.475, 0.255], // (between the nostrils: where a puff of smoke comes from)
   shapes: [...body, ...head],
 };
