@@ -75,6 +75,27 @@ export const SOUNDS = [
   ['gallop', 6, 'cartoon hooves galloping fast on dirt, rhythmic, clean'],
   ['screech', 1, 'cartoon tyre brake screech, short, clean'],
   ['tick2', 1, 'single soft wooden clock tick, quiet, clean'],
+  // 22/12 the baby beasts (kit actors dragon thaothiet nienthu kylan cerberus kraken): their sneeze (said 'choo') + a few voices; tickle/ah: beast_sniff, beast_ah
+  ['beast_sniff', 0.6, 'tiny cute cartoon creature sniffing twice, ticklish nose, close, clean'],
+  ['beast_ah', 0.5, 'tiny cute cartoon creature short gasp ah before a sneeze, high pitched, clean'],
+  ['dragon_sneeze_fire', 1.2, 'baby dragon cute squeaky sneeze achoo followed by a small whoosh of fire, cartoon, clean'],
+  ['dragon_happy_chirp', 0.8, 'baby dragon happy little chirp and trill, cute, cartoon, clean'],
+  ['dragon_sad_whimper', 1, 'baby dragon sad tiny whimper, cute, cartoon, clean'],
+  ['thaothiet_burp', 1, 'cute chubby baby creature big round funny burp, cartoon, clean'],
+  ['thaothiet_gulp', 0.7, 'cartoon big gulp swallowing food in one go, funny, clean'],
+  ['thaothiet_happy', 1, 'chubby baby creature happy belly giggle and grunt, cute, cartoon, clean'],
+  ['nienthu_pop', 1, 'tiny cute sneeze followed by a small firecracker pop and crackle, cartoon, clean'],
+  ['nienthu_growl_cute', 1, 'baby lion cub tiny cute growl, more funny than scary, cartoon, clean'],
+  ['nienthu_happy', 0.8, 'baby lion cub happy little squeak and purr, cute, cartoon, clean'],
+  ['kylan_sparkle', 1.2, 'tiny cute sneeze followed by a magical sparkle shimmer of chimes, cartoon, clean'],
+  ['kylan_neigh_cute', 1, 'baby pony tiny cute high neigh, cartoon, clean'],
+  ['kylan_whinny_sad', 1, 'baby pony small sad whinny, cute, cartoon, clean'],
+  ['cerberus_bark_triple', 1, 'three tiny puppies barking one after another, yip yip yip, cute, cartoon, clean'],
+  ['cerberus_whine', 1, 'tiny puppy whining softly, cute, short, clean'],
+  ['cerberus_sneeze_flame', 1.2, 'tiny puppy sneeze followed by a soft whoosh of magic flame, cartoon, clean'],
+  ['kraken_squish', 0.7, 'cartoon wet squish of a small soft octopus, cute, short, clean'],
+  ['kraken_bubble', 1, 'cartoon underwater bubbles blub blub, cute, short, clean'],
+  ['kraken_ink_squirt', 1, 'tiny cute sneeze followed by a wet squirt splat of ink, cartoon, clean'],
 ];
 const key = songKey(); if (!key) throw new Error('no ELEVENLABS_API_KEY (.env.song)');
 const want = process.argv.slice(2); let made = 0, cost = 0;

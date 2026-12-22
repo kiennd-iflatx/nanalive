@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // node scripts/film/shoot.mjs <scene.mjs> look [--tall] [--shots 0,3]   -> <out>/<id>-look.jpg (two pictures a shot, numbered) + what is wrong with them, in words
 // node scripts/film/shoot.mjs <scene.mjs> video [--tall]                -> <out>/<id>.mp4 with sound      --out dir (default: beside the scene)  --n 0..9: a lane of its own (ports)
+// --old-walk: the walking before 22/12 (glides, moonwalks), only to compare: the warnings of S.bad then name them
 import fs from 'node:fs'; import path from 'node:path'; import { spawn, spawnSync } from 'node:child_process'; import { pathToFileURL, fileURLToPath } from 'node:url';
 import { ROOT, serve, openPage } from '../song/page.mjs'; import { LIB2 } from './lib2.mjs'; import { LIB3 } from './lib3.mjs'; import { KIT } from './kit.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)); const a = process.argv.slice(2); const opt = (k, d) => (a.includes(`--${k}`) ? a[a.indexOf(`--${k}`) + 1] : d); const file = path.resolve(a[0]); const mode = a[1] || 'look'; const tall = a.includes('--tall'); const lane = Number(opt('n', 0));
@@ -13,7 +14,7 @@ const W = tall ? 1080 : 1920; const H = tall ? 1920 : 1080; const s = await serv
 const p = await openPage({ url: `http://127.0.0.1:${25100 + lane}/?${q}`, width: W, height: H, cdp: 25200 + lane });
 try {
   await p.until('window.__nana && __nana.ready && __nana.director', 90000); await new Promise((r) => { setTimeout(r, 2500); }); await p.ev(RIG); await p.ev('__clock.freeze()'); const step = () => p.ev('__clock.step(33.3333)'); for (let i = 0; i < 20; i += 1) await step();
-  await p.ev(LIB2); await p.ev(LIB3); await p.ev(KIT); await p.ev('document.fonts.ready.then(()=>1)'); const dur = await p.ev(`S.film(${JSON.stringify(F)})`); for (let i = 0; i < 30; i += 1) await step();
+  await p.ev(LIB2); await p.ev(LIB3); await p.ev(KIT); await p.ev('document.fonts.ready.then(()=>1)'); if (a.includes('--old-walk')) F.oldWalk = true; await p.ev(`S.prep(${JSON.stringify(F)})`); const dur = await p.ev(`S.film(${JSON.stringify(F)})`); for (let i = 0; i < 30; i += 1) await step();
   let t = 0; const only = opt('shots', null)?.split(',').map(Number);
   if (mode === 'look') { let t0 = 0; const fs_ = []; for (const [i, z] of F.shots.entries()) { if (!only || only.includes(i)) for (const u of [0.18, 0.82]) { const x = t0 + z.d * u; while (t < x) { await step(); t += 1 / 30; } const f = path.join(out, `.${id}-${fs_.length}.jpg`); fs.writeFileSync(f, await p.shot('jpeg', 88)); fs_.push([f, `${i} · ${x.toFixed(1)}s`]); } t0 += z.d; } while (!only && t < dur) { await step(); t += 1 / 30; }
     const w = tall ? 200 : 400; spawnSync('python3', ['-c', `import sys,json;from PIL import Image,ImageDraw;L=json.loads(sys.argv[1]);w=${w};h=round(w*${H}/${W});c=${tall ? 10 : 4};o=Image.new('RGB',(c*w,-(-len(L)//c)*h));d=ImageDraw.Draw(o)\nfor k,(f,n) in enumerate(L):\n x,y=k%c*w,k//c*h;o.paste(Image.open(f).resize((w,h)),(x,y));d.rectangle((x,y,x+74,y+14),fill='black');d.text((x+3,y+2),n,fill='white')\no.save(sys.argv[2],quality=86)`, JSON.stringify(fs_), path.join(out, `${id}-look.jpg`)], { stdio: 'inherit' }); fs_.forEach(([f]) => fs.rmSync(f)); console.log(path.join(out, `${id}-look.jpg`));
