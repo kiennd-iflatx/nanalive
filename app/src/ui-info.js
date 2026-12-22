@@ -16,6 +16,20 @@ export const WEATHER_NAME = Object.fromEntries(Object.entries(T.weather).map(([k
 export const WEATHER_EN = Object.fromEntries(Object.entries(T.weather).map(([k, v]) => [k, v.en]));
 export const HINT = `${T.hint.vi} · ${T.hint.en.toLowerCase()}`;
 
+/** The hint card's examples (pure): only what works. `visitors` = the brain has visitors on (the touch commands do something). */
+export const HINT_TITLE = { en: 'Chat with Nana 💬', vi: 'Chat với Nana' };
+export const HINT_PERIOD_MS = 9000;
+export function hintLines({ visitors = false } = {}) {
+  const hi = { en: 'Say hi or ask her anything', vi: 'Chào Nana, hỏi gì cũng được' };
+  const sing = { en: 'Try “sing a song”', vi: 'Thử “hát đi”' };
+  const flag = { en: 'Type !flag vn to show your flag', vi: 'Gõ !flag vn để hiện cờ' };
+  const vote = { en: 'Poll running? Type A or B', vi: 'Có bình chọn? Gõ A hoặc B' };
+  const touch = { en: 'Type !hug or !dance to join her', vi: 'Gõ !hug hoặc !dance để vào chơi' };
+  return visitors ? [hi, sing, touch, flag] : [hi, sing, flag, vote];
+}
+/** Which example shows at a time (pure). */
+export const hintIndex = (nowMs, n, period = HINT_PERIOD_MS) => (n > 0 ? Math.floor(Math.max(0, nowMs) / period) % n : 0);
+
 const pad = (n) => String(n).padStart(2, '0');
 /** The hour (0..24 fractional) as "HH:MM". */
 export const clockText = (h) => { const m = Math.floor((((Number(h) || 0) % 24) + 24) % 24 * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
@@ -50,11 +64,24 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
   const set = (name, key, build) => { if (last[name] === key) return; last[name] = key; rows[name].textContent = ''; build(rows[name]); };
   row('clock'); row('clockEn', { fontSize: '80%', fontWeight: '700', opacity: '0.82', paddingLeft: 'calc(var(--u) * 0.2)' }); row('doing', { color: '#6b3a17' }); row('music', { color: '#7a5636', fontWeight: '700' });
   const hint = div(doc, 'ui-info-hint', { ...CARD, position: 'absolute', left: '1.2%', bottom: '2.2%', zIndex: '5', padding: 'calc(var(--u) * 0.3) calc(var(--u) * 0.8)', fontSize: 'calc(var(--u) * 0.95)', background: 'rgba(255,248,231,.88)', transition: 'opacity .6s ease' }, root);
-  const hintT = tx(T.hint); setPair(hint, hintT.vi, `💬 ${hintT.en}`, { enSize: '85%' });
+  hint.style.maxWidth = '17%'; hint.style.opacity = '0.8';
+  const hTitle = div(doc, 'ui-info-hint-title', { fontWeight: '800' }, hint); setPair(hTitle, HINT_TITLE.vi, HINT_TITLE.en, { enSize: '80%' });
+  const hBody = div(doc, 'ui-info-hint-body', { marginTop: 'calc(var(--u) * 0.25)', fontSize: '85%', transition: 'opacity .7s ease', opacity: '1' }, hint);
+  let visitorsOn = false, hintAt = -1, hintTimer = null;
+  const hintShow = (i, now) => {
+    const items = hintLines({ visitors: visitorsOn }); const it = items[i % items.length];
+    if (hintAt < 0) { hintAt = i; setPair(hBody, it.vi, it.en, { enSize: '85%' }); return; }
+    hintAt = i; hBody.style.opacity = '0';
+    clearTimeout(hintTimer); hintTimer = setTimeout(() => { setPair(hBody, it.vi, it.en, { enSize: '85%' }); hBody.style.opacity = '1'; }, 700);
+  };
+  hintShow(0, 0);
   const text = (t) => { const s = doc.createElement('span'); s.textContent = t; s.style.overflow = 'hidden'; s.style.textOverflow = 'ellipsis'; return s; };
   return {
     el, hint,
+    /** The brain has visitors on (any visitor command seen): the touch commands may be shown. */
+    setVisitors(on) { on = !!on; if (on !== visitorsOn) { visitorsOn = on; hintAt = -2; } },
     update(data) {
+      { const n = hintLines({ visitors: visitorsOn }).length; const i = hintIndex(Date.now(), n); if (i !== hintAt) hintShow(i, 0); }
       const L = infoLines(data);
       set('clock', `${L.time}|${L.phase}|${L.phaseIcon}|${L.weather}|${L.weatherIcon}`, (r) => {
         const a = ico(L.phaseIcon); if (a) r.append(a);
