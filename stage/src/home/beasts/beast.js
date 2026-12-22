@@ -230,6 +230,10 @@ export class Beast {
       const { h, k } = T; T.head.position.fromArray(T.off).add(_u.copy(B.head.position).sub(_w.fromArray(this.off.head))); const r = h.turn || [0, 0, 0]; const s = k ? -1 : 1;
       T.head.quaternion.copy(B.head.quaternion).multiply(_q.setFromEuler(_e.set(r[0] + 0.07 * Math.sin(t * 1.3 + k * 2.1) * live, r[1] + s * 0.1 * Math.sin(t * 0.7 + k * 1.3) * live + (P[C.hy] * 0.3), r[2] + 0.06 * Math.sin(t * 0.9 + k) * live)));
       for (const [a, b] of T.pairs) { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }
+      // never under the ground: the lowest corner of its box (and of its open jaw) at least over it, else the head goes up
+      const m = this.lookData.m; const R = this.rootTurn(T.head); _w.set(m.H[0] - m.head[0], m.H[1] - m.head[1], m.H[2] - m.head[2]).applyQuaternion(R); _k.set(0, 1, 0).applyQuaternion(_qi.copy(R).invert());
+      const low = this.rootAt(T.head).y + _w.y - (Math.abs(_k.x) * m.half[0] + Math.abs(_k.y) * m.half[1] + Math.abs(_k.z) * m.half[2]) - Math.max(0, this.off.jaw[1] - B.jaw.position.y) - 0.006; const d = this.gy - low;
+      if (d > 0) T.head.position.add(_u.set(0, d, 0).applyQuaternion(_qi.copy(this.rootTurn(T.head.parent)).invert()));
     }
   }
   /** A push on the squash spring: + a jump's stretch, - a landing. */

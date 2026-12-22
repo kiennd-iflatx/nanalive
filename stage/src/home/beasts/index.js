@@ -14,10 +14,11 @@ import { HOA_LONG } from './hoa-long.js';
 import { THAO_THIET } from './thao-thiet.js';
 import { NIEN_THU } from './nien-thu.js';
 import { KY_LAN } from './ky-lan.js';
+import { CERBERUS } from './cerberus.js';
 
 export { PLAYS, playLength }; export { POSES, FACES, FACE_NAMES, CHANNELS } from './poses.js';
 /** Every beast by its id: one file of data each. */
-export const BEASTS = { 'hoa-long': HOA_LONG, 'thao-thiet': THAO_THIET, 'nien-thu': NIEN_THU, 'ky-lan': KY_LAN };
+export const BEASTS = { 'hoa-long': HOA_LONG, 'thao-thiet': THAO_THIET, 'nien-thu': NIEN_THU, 'ky-lan': KY_LAN, cerberus: CERBERUS };
 const NONE = []; const ease = (u) => u * (1.4 - 0.4 * u);
 for (const list of Object.values(PLAYS)) for (const s of list) { s.sway = (s.osc || NONE).map(([k, a, hz]) => { if (!(k in C)) throw new Error(`no channel ${k}`); return [C[k], a, hz * Math.PI * 2, 0]; }); for (const k in s.c) if (!(k in C)) throw new Error(`no channel ${k}`); }
 
