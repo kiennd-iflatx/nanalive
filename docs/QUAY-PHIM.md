@@ -95,3 +95,14 @@ A sound that must land on a moment: `sfx: [[t, name, gain, speed, pan, 'hit']]` 
 
 ## Known traps
 The same actor twice in one `do`: the later one wins, use a list with `t` · `y: null` forgets the height of `at` · `glow: true` on a thing: it shines by itself · hens' `headRot` = [nod (+ down), turn, tilt] · a bib on a pig: `['pig', .1, 0, .62]` · `clip: 'kneel'`: her face is at .65 m · not every tune has an `-a`: a wrong name is told at the start · `on` of a dog or cat: side/forward go by the world's axes; what a carried dog wears must be put on her · a sign has a pole, its middle .42 + h/2 over the foot (`js: 'obj.NAME.g.children[1].visible=false;'` hides it) · porch rail: pitch 18–22, near things 36 · bridge at x -1…1, z > 11: far shots from x ≥ 1.5 · small puffs near the lens: size .07 · she sits and holds somebody: `bones: { UpLeg: [-88,0,6], Leg: [88,0,0], … }`, y 0 · `y` in `at`, `cam.on`, `puff` is counted from 0, not from the floor (porch floor .3) · `look` farther than 60° turns the whole dog, turn him with `to` · `bones` or `pose` switches the `clip` off · her face in size `face`: `pitch: -3, dy: -.2`, else the cap hides it · lying on her belly: `pose: 'stand', rx: 90, h: 180, y: .16` · things carried while walking: `clip: 'carry_front'` · Jaw over .5 falls to the chest · an actor `on` something moves with it, take it `off` or give `at` to free it · Nana's back is dull: show her face or her hands · two in one another is told in LOOK AT, except on purpose · signs hide small animals: put them beside, not before · captions over a face: use `big` only on size mid or wider · kill only your own pids · always mute (the tool does it).
+
+## Vertical (--tall) safe zone: phones cover the picture (owner 22/12, seen on his phone)
+On YouTube Shorts and Facebook Reels the app draws the title, channel name, AI/related-video chips and buttons OVER the
+video. No official pixel numbers exist (third-party guides disagree: 984x1500, 888x1500, 900x1400 centred; Facebook
+guides: keep the bottom 35% and top 14% clear). Our rule for 1080x1920, the strictest of them:
+- **Faces, the key action, the punch: between 14% and 62% of the height** (y 270–1190 px), horizontally inside
+  x 90–900 px (the right ~180 px hold like/comment/share buttons).
+- **Captions: y 270–520 px** (upper band), never below 62%.
+- **Bottom 38% (y > 1190):** only ground, floor, background. Nothing the viewer must read or see.
+- Frame characters a little higher than looks natural in the editor: on the phone it ends up right.
+- Check: in `look --tall` sheets, draw the zone; the kit should warn when a subject's face centre is outside it.
