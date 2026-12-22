@@ -3,8 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { setLangMode } from '../src/ui-kit.js';
 import { createBoardV2, checkBoard, boardHtml, GENRES } from '../src/board-v2.js';
 
+setLangMode('both'); // (these checks read the Vietnamese lines: the old pair mode; the default is English only, see ui-live.test.js)
 const CANH_BI = JSON.parse(fs.readFileSync(new URL('../../brain/knowledge/recipes/canh-bi.json', import.meta.url), 'utf8'));
 const raw = (over = {}) => ({ op: 'board', show: true, genre: 'recipe', title: CANH_BI.title, forName: 'Bin', materials: [{ qty: 'nửa quả', name: 'bí đỏ' }, { qty: '1 củ', name: 'hành tím' }, { name: 'rau mùi' }], steps: CANH_BI.steps.map((s) => ({ text: s.text })), current: 2, done: false, ...over });
 

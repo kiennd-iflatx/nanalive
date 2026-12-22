@@ -6,7 +6,7 @@
  *   info.update({ hour, phase, weather, night, doing, music })   (every second is enough: DOM is written only when a text changes)
  *   info.show() / info.hide()       infoLines(data) -> the strings (pure, tested)
  */
-import { CARD, div, useUnit, clip, T, setPair, tx } from './ui-kit.js';
+import { CARD, div, useUnit, clip, T, setPair, tx, showSecond } from './ui-kit.js';
 
 // (i18n) the fixed words are in ui-text.json, both languages; the job title (vi + en) comes from the brain's activity card
 export const PHASE_NAME = Object.fromEntries(Object.entries(T.phase).map(([k, v]) => [k, v.vi]));
@@ -89,15 +89,15 @@ export function createInfoStrip({ root, icon = () => null } = {}) {
         const b = ico(L.weatherIcon); if (b) r.append(b);
         r.append(text(L.weatherEn));
       });
-      set('clockEn', `${L.phase}|${L.weather}|${L.phaseEn}`, (r) => { if (L.phaseEn && L.phase !== L.phaseEn) r.append(text(`${L.phase} · ${L.weather}`)); });
+      set('clockEn', `${showSecond()}|${L.phase}|${L.weather}|${L.phaseEn}`, (r) => { if (showSecond() && L.phaseEn && L.phase !== L.phaseEn) r.append(text(`${L.phase} · ${L.weather}`)); });
       rows.doing.style.display = L.doing ? 'flex' : 'none';
-      set('doing', `${L.doing}|${L.doingEn}`, (r) => { // (i18n) the job title in plain words, the English one smaller under it
+      set('doing', `${showSecond()}|${L.doing}|${L.doingEn}`, (r) => { // (i18n) the job title in plain words, the English one smaller under it
         if (!L.doing) return;
         r.style.flexDirection = 'column'; r.style.alignItems = 'flex-start'; r.style.gap = '0'; r.style.whiteSpace = 'normal';
         // (a long job title wraps onto a second line at a word, never cut mid-word; two lines at most)
         const wrap = (sp) => { Object.assign(sp.style, { whiteSpace: 'normal', overflowWrap: 'normal', wordBreak: 'normal', textOverflow: 'clip', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: '2', lineHeight: '1.2', maxWidth: '100%' }); return sp; };
         r.append(wrap(text(`🌿 ${L.doingEn}`)));
-        if (L.doingEn && L.doingEn !== L.doing) { const e = wrap(text(L.doing)); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; r.append(e); }
+        if (showSecond() && L.doingEn && L.doingEn !== L.doing) { const e = wrap(text(L.doing)); e.style.fontSize = '80%'; e.style.fontWeight = '700'; e.style.opacity = '0.82'; r.append(e); }
       });
       rows.music.style.display = L.music ? 'flex' : 'none';
       set('music', L.music, (r) => { if (L.music) { const i = ico('music'); if (i) r.append(i); r.append(text(L.music)); } });
