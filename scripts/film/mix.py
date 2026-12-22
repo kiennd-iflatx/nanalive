@@ -1,16 +1,21 @@
-import sys,json,numpy as np,scipy.io.wavfile as W,scipy.signal as S,subprocess,re
+import sys,os,json,numpy as np,scipy.io.wavfile as W,scipy.signal as S,scipy.ndimage as ND,subprocess,re
+from fractions import Fraction
 name=sys.argv[1]; W0,SFX=sys.argv[2],sys.argv[3]; A=json.load(open(f'{W0}/{name}-audio.json')); a,dur=A['a'],A['d']; R=48000; N=int(dur*R); rng=np.random.default_rng(3)
 def load(f):
     r,x=W.read(f); x=x.astype(np.float64)/32768; return x if x.ndim==2 else np.stack([x,x],1)
-def rs(x,k): # play k times faster
-    n=int(len(x)/k); p=np.arange(n)*k; i=np.clip(p.astype(int),0,len(x)-2); f=(p-i)[:,None]; return x[i]*(1-f)+x[i+1]*f
+def rs(x,k): # play k times faster (k>1 higher pitch): band-limited polyphase resample (no aliasing), highs above ~14 kHz rolled off when sped up
+    fr=Fraction(float(k)).limit_denominator(48); y=S.resample_poly(x,fr.denominator,fr.numerator,axis=0,window=('kaiser',8.0))
+    if k>1.05: y=S.sosfilt(S.butter(2,14000/(R/2),output='sos'),y,axis=0)
+    return y
 def bp(x,lo,hi): return S.sosfilt(S.butter(2,[lo/(R/2),hi/(R/2)],'band',output='sos'),x)
 def lp(x,f): return S.sosfilt(S.butter(2,f/(R/2),output='sos'),x)
 def verb(x,sec=1.2,wet=.35):
     n=int(sec*R); ir=lp(rng.standard_normal(n)*np.exp(-np.arange(n)/R*5.5/sec),3500); ir/=np.sqrt((ir**2).sum()); y=S.fftconvolve(x,ir); y[:len(x)]=y[:len(x)]*wet+x; y[len(x):]*=wet; return y
+def limit(x,thr=.89,look=.006): # soft look-ahead limiter: the gain dips smoothly before a peak (no clipping, no tanh buzz)
+    pk=np.abs(x).max(1); g=np.minimum(1,thr/np.maximum(pk,1e-9)); k=int(look*R)|1; g=ND.minimum_filter1d(g,k*2+1); g=np.convolve(g,np.hanning(k*2+1)/np.hanning(k*2+1).sum(),'same'); return x*np.minimum(g,np.minimum(1,thr/np.maximum(pk,1e-9)))[:,None]
 def T(d): return np.arange(int(d*R))/R
 def sweep(f0,f1,d,p=1.): t=T(d); f=f0*(f1/f0)**((t/d)**p); return np.sin(2*np.pi*np.cumsum(f)/R)
-def synth(n):
+def synth_code(n): # OLD code-made sounds (buzzy): only a fallback when the recorded file is missing
     if n=='BOOM':
         t=T(1.4); x=np.tanh(3*sweep(120,30,1.4,.4)*np.exp(-t*3.2))*.8+lp(rng.standard_normal(len(t)),1800)*np.exp(-t*9)*.7+bp(rng.standard_normal(len(t)),60,400)*np.exp(-t*3)*.9; return verb(np.tanh(x*1.3),1.6,.4)
     if n=='DUN':
@@ -52,8 +57,30 @@ def synth(n):
         d=.6; t=T(d); f=1750-500*(t/d)+60*np.sin(2*np.pi*37*t); s=np.sign(np.sin(2*np.pi*np.cumsum(f)/R)); return (bp(s,1000,4500)*.6+bp(rng.standard_normal(len(t)),900,5000)*.6)*np.clip(t/.01,0,1)*np.clip((d-t)/.15,0,1)
     if n=='TICK2':
         t=T(.06); return np.sin(2*np.pi*2100*t)*np.exp(-t*120)
+    return None
+
+# the old UPPER names (+ length suffix) -> recorded files (ElevenLabs, scripts/film/sfx-make.mjs); cut or loop to the old length, 30 ms fades
+DEFLEN={'WIND':1.5,'CRICKET':1.4,'THUNDER':3.2,'RUMBLE':3.,'BOOM':1.4,'DUN':1.1,'INHALE':.8,'FALL':.45,'SCRATCH':.26,'PFFT':.75,'SCREAM':1.5,'SCREECH':.6,'TICK2':.06}
+_mc=re.compile(r'^([A-Z]+[A-Z2]?)([0-9.]*)$')
+def fit(x,d,fade=None):
+    fade=fade or min(.03,d*.15)
+    n=int(d*R)
+    if len(x)<n: # loop with a short crossfade
+        cf=min(int(.08*R),len(x)//3); y=x.copy()
+        while len(y)<n+cf: w=np.linspace(0,1,cf); y=np.concatenate([y[:-cf],y[-cf:]*(1-w)+x[:cf]*w,x[cf:]])
+        x=y
+    x=x[:n].copy(); f=min(int(fade*R),n//2); x[:f]*=np.linspace(0,1,f); x[-f:]*=np.linspace(1,0,f); return x
+def synth(n):
     if n in('RISER','HUSH'): return np.zeros(10)
-    x=load(f'{SFX}/{n}.wav')[:,0]; return x
+    m=_mc.match(n)
+    if m and m.group(1).isupper() and os.path.exists(f'{SFX}/{m.group(1).lower()}.wav'):
+        base,suf=m.group(1),m.group(2); x=load(f'{SFX}/{base.lower()}.wav')[:,0]
+        d=float(suf) if suf and suf!='.' else DEFLEN.get(base)
+        return fit(x,d) if d else x
+    if n.isupper() or (m and m.group(1)):
+        y=synth_code(n)
+        if y is not None: print(f'WARNING: no recorded file for {n}: using the old code synth (buzzy)',file=sys.stderr); return y
+    return load(f'{SFX}/{n}.wav')[:,0]
 mix=np.zeros((N+R*3,2)); mus=np.zeros_like(mix)
 for m in a['music']:
     x=load(f"{W0}/mus-{m['file']}.wav")[int(m['from']*R):]; n=int((m['t1']-m['t0'])*R); y=x[:n].copy(); st=m.get('stop',0)
@@ -68,4 +95,4 @@ for e in a['fx']:
     x=x*g*np.array([1-max(0,pan),1+min(0,pan)]); o=int(t*R); x=x[:len(mix)-o]; mix[o:o+len(x)]+=x
 # the music steps aside under a loud effect
 env=S.lfilter([1],[1,-np.exp(-1/(R*.12))],np.abs(mix).max(1))*(1-np.exp(-1/(R*.12))); duck=1/(1+4*np.clip(env*3-.15,0,1)); out=(mus*duck[:,None]+mix)[:N]; f=int(.012*R); out[-f:]*=np.linspace(1,0,f)[:,None]
-out=np.tanh(out*1.25)*.86; W.write(f'{W0}/{name}.wav',R,(out*32767).astype(np.int16))
+out=limit(out*1.07); W.write(f'{W0}/{name}.wav',R,(out*32767).astype(np.int16))

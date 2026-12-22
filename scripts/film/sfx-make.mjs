@@ -57,6 +57,24 @@ export const SOUNDS = [
   ['egg_wobble', 1.5, 'egg wobbling and tapping on table, then small crack'],
   ['magic_sparkle', 1.5, 'magic sparkle chime, twinkle, soft'],
   ['crowd_aww', 1.5, 'small crowd going aww, sweet'],
+  // 22/12 replacements for the code-made sounds of mix.py (buzzy): mix.py synth(NAME) now reads these files
+  ['dun', 1.5, 'comedic dramatic sting, low brass and timpani hit, dun dun, clean'],
+  ['boom', 2, 'cartoon explosion boom, soft and round, no distortion, clean'],
+  ['inhale', 1, 'cartoon big breath in through the nose before a sneeze, clean, close'],
+  ['wind', 5, 'soft steady wind blowing, gentle, no voices, clean'],
+  ['fall', 1, 'cartoon falling whistle going down, short, comedic, clean'],
+  ['cricket', 6, 'night crickets chirping softly, calm, clean, no other sounds'],
+  ['scratch', 0.8, 'vinyl record scratch, short, comedic, clean'],
+  ['tornado', 8, 'cartoon whirlwind swirling, windy whoosh, no voices, clean'],
+  ['thunder', 4, 'distant thunder clap and rumble, clean'],
+  ['rumble', 4, 'low distant rumble, deep, soft, clean'],
+  ['rain', 10, 'gentle rain falling on a roof, steady, calm, clean'],
+  ['purr', 8, 'cat purring close, soft, steady'],
+  ['pfft', 1, 'cartoon raspberry pfft, short, comedic, clean'],
+  ['scream', 1.5, 'cartoon girl short surprised scream, cute, not scary'],
+  ['gallop', 6, 'cartoon hooves galloping fast on dirt, rhythmic, clean'],
+  ['screech', 1, 'cartoon tyre brake screech, short, clean'],
+  ['tick2', 1, 'single soft wooden clock tick, quiet, clean'],
 ];
 const key = songKey(); if (!key) throw new Error('no ELEVENLABS_API_KEY (.env.song)');
 const want = process.argv.slice(2); let made = 0, cost = 0;
