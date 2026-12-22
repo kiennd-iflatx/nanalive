@@ -41,3 +41,45 @@ Total ≈ 9 min. The cold open and sketches 1–7 can each be cut into a Short.
    film.
 3. Film sketch 1 (75 s), sound-check, the main session watches it as a viewer, then the owner watches 75 s.
 4. Only if the pilot is good: one worker per sketch, same gates; then join (`join.sh`), title card, transitions.
+
+## Research 22/12: what makes a wordless compilation good (and not bland)
+
+**Story (the most important part, owner 22/12: "quan trọng vẫn là nội dung kịch bản, chất lượng phong cách film").**
+- Classic cartoon shape (Warner Bros. writers): a short set-up of character + situation → a middle of *variations on one premise*
+  (each gag a new way to try the same want, each bigger) → a closing **topper** gag that resolves it. Every gag serves the
+  sequence; the outline is written as actions, never dialogue.
+- Rule of three: try, try harder, try the absurd way; the third must surprise ("solution gag": a surprising physical way out).
+- Wordless shows (Minuscule: ~5-min self-contained stories, 175 episodes, comedy shaped like 1950s cartoons): **sound carries
+  the story** — every action has an exaggerated, characterful sound; silence before the punch; music only to lift the mood.
+- One clear want per sketch; the audience must always know what the character wants and what is in the way.
+- Running gag across the whole video (e.g. the baby dragon's hiccup sets something small on fire in every sketch; the duck
+  parade crossing the frame between sketches): it rewards watching on and ties the sketches together.
+
+**Film style (where our films are weakest; fix in the kit, not per film).**
+- Animation principles the kit must give every action: **anticipation** (wind-up before a jump, a throw, a sneeze),
+  **exaggeration** (bigger poses than real), **squash and stretch** on impacts and landings, **overshoot and settle**,
+  **holds** on the funny pose (0.5–1.5 s), the **double take** (look, look away, snap back, big face).
+- Camera grammar: wide (where are we, ≤ 2 s) → medium (the action) → close (the reaction) → back; cut on action; never
+  cut away from a punch before the reaction; the reaction shot is often the joke.
+- Readability: one subject per shot, contrast against the background, the key prop big; light the faces (lamps by night).
+- Rhythm: alternate a big gag with a quiet cute beat; never 20 s without a turn.
+
+**Compilation (YouTube).**
+- Cold open = the funniest 5–10 s; then sketch 1 at once (no intro card longer than 2 s).
+- Order: strong → lighter → strong … → strongest + warm ending last (so they watch to the end).
+- **Chapters** for every sketch (timestamps from 00:00, ≥ 3 chapters, each ≥ 10 s) so viewers jump instead of leaving.
+- Length: start ~8–12 min; one kids-channel case study saw the average % viewed roughly double when 28+ min compilations
+  were cut shorter — go longer only when the retention graph says people stay.
+- Never re-post the Shorts as the compilation: new sketches, horizontal staging (YouTube "reused content" risk).
+
+**Not bland in the long run.**
+- Same beloved characters, ALWAYS new situations; rotate the kind of comedy (mischief, misunderstanding, chase, reversal,
+  wrong spell, competition) and the place (kitchen, barn, water trough, night, rain, snow).
+- Mix formats: mostly compilations, sometimes one bigger story special (8–12 min, a real conflict: a storm, a lost pet,
+  a new beast arriving), seasonal themes (Tết, Christmas, rainy season).
+- Introduce one new beast at a time; give each a personality and a signature gag.
+- Read the retention graph of every long video: the sketch where viewers drop teaches what NOT to repeat.
+
+Sources: AnimationResources.org "Writing Cartoons pt 3 – Structure"; Wikipedia "Visual gag", "Silent comedy",
+"Blackout gag", "Minuscule (TV series)"; AIR Media-Tech kids-channel case studies (vendor data, anecdotal);
+YouTube Ask Studio answers 22/12.
