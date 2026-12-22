@@ -411,6 +411,7 @@ function onCmd(raw) {
   if (!limiter.allow(Date.now())) return done(false, 'rate limit');
   if (raw.id === 'srv-body') sweep.gone(); else sweep.note(raw); // (server.js: the brain left)
   if (typeof raw.subLang === 'string') setSubLang(raw.subLang); // (the small line's language: the brain sends it with the commands; default vi)
+  if (raw.op === 'visitor') liveUi.info?.setVisitors(true); // (the chat hint may then show the touch commands)
   if (visitors.ops.includes(raw.op)) return visitors.run(raw, done); // (visitors: ./visitors.js checks them)
   if (liveUi.ops.includes(raw.op)) return liveUi.run(raw, done); // (study, poll, names: ui-live.js)
   if (song.ops.includes(raw.op)) return song.run(raw, done);

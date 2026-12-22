@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { infoLines, clockText } from '../src/ui-info.js';
+import { infoLines, clockText, hintLines, hintIndex } from '../src/ui-info.js';
 import { checkStudy } from '../src/ui-study.js';
 import { checkPoll, createPollPanel, POLL_GRACE_MS } from '../src/ui-poll.js';
 import { checkNames, animalIds } from '../src/ui-names.js';
@@ -130,4 +130,13 @@ test('poll panel: hides itself after endsAt + grace when no end came; an "off" (
   t += 2; panel.tick(); assert.equal(panel.el.style.opacity, '0', 'dead panel gone');
   panel.run({ ...poll, endsAt: t + 60_000 }); assert.equal(panel.el.style.opacity, '1');
   panel.run({ op: 'poll', off: true }); assert.equal(panel.el.style.opacity, '0', 'the clear sent on (re)connect');
+});
+
+test('chat hint card: only commands that work per config, cycles slowly', () => {
+  const off = hintLines({ visitors: false }).map((l) => l.en), on = hintLines({ visitors: true }).map((l) => l.en);
+  assert.ok(off.length >= 3 && on.length <= 4 && off.length <= 4);
+  assert.ok(!off.some((t) => /!hug|!dance|!holdhands/.test(t)), 'touch commands hidden when visitors are off');
+  assert.ok(on.some((t) => /!hug/.test(t)) && off.some((t) => /!flag vn/.test(t)));
+  assert.ok(hintLines().every((l) => l.en && l.vi));
+  assert.equal(hintIndex(0, 4), 0); assert.equal(hintIndex(9000, 4), 1); assert.equal(hintIndex(36000, 4), 0);
 });
