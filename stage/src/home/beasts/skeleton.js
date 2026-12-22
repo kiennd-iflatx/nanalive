@@ -5,6 +5,7 @@
 //   m.eye { x, y, w, h } (from H; w h: the whole eye), m.brow y, m.snout [y, z], m.jaw [y, z], m.corner [x, y, z], m.blush [x, y]
 //   m.arm { x, z, top, elbow, wrist, fingers: [y, dx] }   m.leg { x, z, top, knee, ankle }   m.tail: [[x, y, z]…] (links + 1)
 //   m.wing { root, mid } | null    m.ear { root, mid } | null
+//   m.chains [{ id, from, points, r }] (optional: more tails, bones <id>1…)   m.heads [{ id, at: [x, y, z], turn: [x, y, z] }] (optional: more heads, see twin())   m.gape: how far the jaw drops (× the dragon's), m.chin: the head's point over the lowest of the jaw (+ a little)
 export function standing(m) {
   const [hx, hy, hz] = m.H; const F = hz + m.half[2]; const o = [
     ['hips', null, ...m.hips], ['spine', 'hips', ...m.spine], ['chest', 'spine', ...m.chest], ['neck', 'chest', ...m.neck], ['head', 'neck', ...m.head],
@@ -22,5 +23,15 @@ export function standing(m) {
     if (m.wing) o.push([`wing${s}1`, 'chest', k * m.wing.root[0], m.wing.root[1], m.wing.root[2]], [`wing${s}2`, `wing${s}1`, k * m.wing.mid[0], m.wing.mid[1], m.wing.mid[2]]);
   }
   m.tail.slice(0, -1).forEach((p, i) => o.push([`tail${i + 1}`, i ? `tail${i}` : 'hips', ...p]));
+  for (const c of m.chains || []) c.points.slice(0, -1).forEach((p, i) => o.push([`${c.id}${i + 1}`, i ? `${c.id}${i}` : c.from || 'hips', ...p])); // (more tails: a kraken's arms)
+  for (const h of m.heads || []) { // more heads: the head and all on it again, moved by h.at, every bone `${h.id}_<its name>`
+    const of = new Set(['head']); for (const [n, p] of o) if (of.has(p)) of.add(n);
+    for (const [n, p, x, y, z] of o.filter(([n]) => of.has(n))) o.push([`${h.id}_${n}`, n === 'head' ? p : `${h.id}_${p}`, x + h.at[0], y + h.at[1], z + h.at[2]]);
+  }
   return o;
+}
+/** The shapes of the head again, for a head of m.heads: on its bones, moved by its place. (A shape on the neck or the chest stays out.) */
+export function twin(shapes, h, bones) {
+  const of = new Set(bones.filter(([n]) => n.startsWith(`${h.id}_`)).map(([n]) => n.slice(h.id.length + 1))); const re = (n) => (of.has(n) ? `${h.id}_${n}` : null);
+  return shapes.filter((s) => (typeof s.on === 'string' ? re(s.on) : s.on.stops.every(([, b]) => re(b)))).map((s) => ({ ...s, on: typeof s.on === 'string' ? re(s.on) : { ...s.on, stops: s.on.stops.map(([k, b]) => [k + h.at[{ x: 0, y: 1, z: 2 }[s.on.axis]], re(b)]) }, at: [s.at[0] + h.at[0], s.at[1] + h.at[1], s.at[2] + h.at[2]] }));
 }

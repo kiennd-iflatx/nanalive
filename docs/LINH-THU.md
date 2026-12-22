@@ -9,7 +9,8 @@ Trang live KHÔNG tải gì ở đây (test canh); ai cần thì tự `import()`
 | `parts.js` | đồ nghề vẽ: đối xứng `pair`, tranh pixel `pix`, gai `spike`/`fin`, thanh `bar`, da lốm đốm `dapple` |
 | `poses.js` | tư thế + nét mặt dùng chung (tay đi tới *điểm* của từng con: `mouth`, `eye`, `belly`…) |
 | `plays.js` | màn diễn: `sneeze`, `jump`, `tumble`, `hide`, `hello` |
-| `beast.js` / `fire.js` / `index.js` | máy chuyển động / lửa pixel / `createBeast` |
+| `beast.js` / `fire.js` / `index.js` | máy chuyển động / lửa pixel (màu riêng từng con: `look.breath`) / `createBeast` |
+| `face.js` | khuôn mặt chung cho các con sau con rồng (mắt, mí, mày, nước mắt, tim, má hồng, khoé miệng, miệng trong): gọi `face({ PX, F, m, … })` |
 
 ## Dùng
 ```js
@@ -27,3 +28,9 @@ Trang đã build (live, máy quay Shorts) chưa có lối gọi vào: khi cần,
 2. Chép `hoa-long.js` thành `<id>.js`, sửa `m` (số đo), `palette`, `shapes`, `points` (cổ tay đặt ở đâu khi che miệng, che mắt…), `mouthAt`. Không có cánh / tai: `m.wing` / `m.ear` = `null`.
 3. Thêm một dòng vào `BEASTS` trong `index.js`. Tư thế, nét mặt, đi, chạy, màn diễn có sẵn. Riêng con nào cần khác thì ghi `poses` / `faces` trong file của nó.
 4. Xem `stage/beast-lab.html?beast=<id>` (`&sheet=faces | poses | sneeze | porch`), rồi `node --test stage/test/beasts.test.js`: test tự chạy cho mọi con trong `BEASTS`. (Test đòi có cánh và tai: con không có thì nới dòng đó.)
+
+## Các con đã có
+| id | Tên | Riêng của nó |
+|---|---|---|
+| `hoa-long` | Hoả Long con | cánh, tai vây; hắt hơi ra lửa |
+| `thao-thiet` | Thao Thiết con | bụng tròn như nồi, miệng rất to (`m.gape` 1,9: hàm rơi xa; mặt thường vẫn há), sừng vàng, hoa văn vàng hai bên; tư thế ngồi / nằm riêng (nằm lên bụng); "hắt hơi" = ợ ra mây xanh nhạt |

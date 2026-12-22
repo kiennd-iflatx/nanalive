@@ -1,19 +1,20 @@
 // A short breath of fire in little squares (the owner's picture): a wisp from the mouth, a ball with a pale heart and a red
 // edge, embers, a little smoke. No light in the scene (a new light makes every shader again): its own bright colours and one
 // soft square glow. 2 draw calls while it burns, nothing before, nothing after (the shaders are kept until dispose()).
-//   const fire = createFire(parent);  fire.puff({ x, y, z }, { x, y, z } (its way), size)   fire.update(dt)   fire.dispose()
+//   const fire = createFire(parent, { breath: { core: [5 hex], smoke: [3 hex], glow: [r, g, b] } });  fire.puff({ x, y, z }, { x, y, z } (its way), size)   fire.update(dt)   fire.dispose()
 import * as THREE from 'three';
 
-const MAX = 320; const COL = [0xfff6c4, 0xffe070, 0xffb43a, 0xf98226, 0xe5491d].map((h) => new THREE.Color(h)); const EMBER = [COL[1], COL[2], COL[3]]; const SMOKE = [0x8d8480, 0xa39a94, 0x776f6d].map((h) => new THREE.Color(h));
+const MAX = 320; const colours = (core, smoke) => { const COL = core.map((h) => new THREE.Color(h)); return { COL, EMBER: [COL[1], COL[2], COL[3]], SMOKE: smoke.map((h) => new THREE.Color(h)) }; };
+const FIRE = { core: [0xfff6c4, 0xffe070, 0xffb43a, 0xf98226, 0xe5491d], smoke: [0x8d8480, 0xa39a94, 0x776f6d] }; // (the dragon's; another beast gives its own: look.breath, from the hot heart to the edge, and its smoke)
 export const BURN = 1.25; // (s: how long there is anything to see)
 const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 const noise = (i, j, k, s) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + s * 53.3) * 43758.5453; return v - Math.floor(v); };
 
-export function createFire(parent, { rand = Math.random } = {}) {
-  let mats = null; let b = null; const m = new THREE.Matrix4(); const el = m.elements;
+export function createFire(parent, { rand = Math.random, breath = FIRE } = {}) {
+  const { COL, EMBER, SMOKE } = colours(breath.core, breath.smoke); const G = breath.glow || [235, 92, 22]; let mats = null; let b = null; const m = new THREE.Matrix4(); const el = m.elements;
   const end = () => { if (!b) return; b.group.removeFromParent(); b.mesh.dispose(); b.mesh.geometry.dispose(); b.glow.geometry.dispose(); b = null; };
   const materials = () => {
-    if (mats) return mats; const n = 16; const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i += 1) { const r = Math.hypot((i % n) - 7.5, Math.floor(i / n) - 7.5) / 7.5; const a = Math.max(0, 1 - r) ** 1.6; d.set([235 * a, 92 * a, 22 * a, 255], i * 4); }
+    if (mats) return mats; const n = 16; const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i += 1) { const r = Math.hypot((i % n) - 7.5, Math.floor(i / n) - 7.5) / 7.5; const a = Math.max(0, 1 - r) ** 1.6; d.set([G[0] * a, G[1] * a, G[2] * a, 255], i * 4); }
     const map = new THREE.DataTexture(d, n, n); map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
     return (mats = { cube: new THREE.MeshBasicMaterial({ fog: false }), glow: new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), map });
   };

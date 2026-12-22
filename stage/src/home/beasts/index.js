@@ -11,16 +11,17 @@ import { C } from './poses.js';
 import { PLAYS, playLength } from './plays.js';
 import { createFire } from './fire.js';
 import { HOA_LONG } from './hoa-long.js';
+import { THAO_THIET } from './thao-thiet.js';
 
 export { PLAYS, playLength }; export { POSES, FACES, FACE_NAMES, CHANNELS } from './poses.js';
 /** Every beast by its id: one file of data each. */
-export const BEASTS = { 'hoa-long': HOA_LONG };
+export const BEASTS = { 'hoa-long': HOA_LONG, 'thao-thiet': THAO_THIET };
 const NONE = []; const ease = (u) => u * (1.4 - 0.4 * u);
 for (const list of Object.values(PLAYS)) for (const s of list) { s.sway = (s.osc || NONE).map(([k, a, hz]) => { if (!(k in C)) throw new Error(`no channel ${k}`); return [C[k], a, hz * Math.PI * 2, 0]; }); for (const k in s.c) if (!(k in C)) throw new Error(`no channel ${k}`); }
 
 export function createBeast(id, opts = {}) {
   const look = BEASTS[id]; if (!look) throw new Error(`no beast "${id}" (there is: ${Object.keys(BEASTS).join(', ')})`);
-  const object3d = new THREE.Group(); object3d.name = `beast:${id}`; const rig = new Beast(look, opts); object3d.add(rig.group); const fire = createFire(object3d, opts);
+  const object3d = new THREE.Group(); object3d.name = `beast:${id}`; const rig = new Beast(look, opts); object3d.add(rig.group); const fire = createFire(object3d, look.breath ? { ...opts, breath: look.breath } : opts);
   const f = { x: 0, y: 0, z: 0, heading: 0, air: false, ground: opts.ground || (() => object3d.position.y) }; const seen = { x: 0, y: 0, z: 0, fast: true }; const _v = new THREE.Vector3(); const _w = new THREE.Vector3();
   let play = null; let back = 0; let dead = false; let held = null;
   const toWorld = (x, y, z, out) => { const h = object3d.rotation.y; const s = Math.sin(h); const c = Math.cos(h); out.x = object3d.position.x + x * c + z * s; out.y = object3d.position.y + y; out.z = object3d.position.z - x * s + z * c; return out; };
