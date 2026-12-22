@@ -112,6 +112,14 @@ export const SOUNDS = [
   ['kraken_squish', 0.7, 'cartoon wet squish of a small soft octopus, cute, short, clean'],
   ['kraken_bubble', 1, 'cartoon underwater bubbles blub blub, cute, short, clean'],
   ['kraken_ink_squirt', 1, 'tiny cute sneeze followed by a wet squirt splat of ink, cartoon, clean'],
+  // 22/12 sketch 2 (Cerberus and the pug): a yip per head (played at three speeds: three voices), the cross one's bark, the lick, the hay, the ball
+  ['puppy_yip', 0.5, 'one single cute tiny puppy yip, high, short, cartoon, clean, no other sounds'],
+  ['puppy_bark_grumpy', 0.6, 'one single small puppy grumpy bark, a little growly, cute, cartoon, clean, no other sounds'],
+  ['lick_slurp', 1, 'a big wet sloppy slurping lick, a dog licking a face, cartoon, close, clean'],
+  ['hay_crash', 1.5, 'a body crashing into a big pile of hay, soft thump and loud rustling straw, cartoon, clean'],
+  ['ball_boing', 0.5, 'a single bounce of a rubber ball on grass, one soft bonk, clean'],
+  ['squeak_ball', 0.5, 'a squeaky rubber dog toy squeezed once, one high squeak, clean'],
+  ['spin_whoosh', 1.5, 'cartoon fast spinning whirl, whooshing round and round, getting faster, clean'],
 ];
 const key = songKey(); if (!key) throw new Error('no ELEVENLABS_API_KEY (.env.song)');
 const A = process.argv.slice(2); const opt = (k) => (A.includes(`--${k}`) ? A[A.indexOf(`--${k}`) + 1] : null); const takes = Number(opt('takes') || 0); const to = opt('to');

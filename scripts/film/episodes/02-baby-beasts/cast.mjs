@@ -44,3 +44,21 @@ export const props = {
   // leaves in the wind are puffs; a flower pot the dragon hides behind
   tub: { tall: .5, parts: [['#b5643a', 0, .2, 0, .62, .4, .5], ['#9a5230', 0, .42, 0, .68, .06, .56], ['#4f8f3a', 0, .55, 0, .58, .2, .44], ['#6aa84a', -.12, .68, .05, .22, .16, .2], ['#6aa84a', .14, .66, -.06, .2, .14, .2], ['#ff8fb0', -.05, .76, 0, .1, .08, .1], ['#ffd23f', .16, .73, .05, .08, .07, .08]] },
 };
+
+// ── sketch 2 ("Three heads, one ball", Cerberus and the pug) ──
+// the ball: big and bright (it carries the joke): red, a yellow band round it that shows it roll; its middle at the group's origin (at: [x, z, .11])
+const BALL_R = '#e8322b'; const BALL_Y = '#ffd23f';
+export const BALL = .11; // (its radius: stand it at y BALL)
+props.ball = { tall: .22, parts: [[BALL_R, 0, 0, 0, .19, .19, .19], [BALL_R, 0, 0, 0, .19, .19, .19, 0, .785, 0], [BALL_R, 0, 0, 0, .19, .19, .19, .785, 0, 0], [BALL_R, 0, 0, 0, .19, .19, .19, 0, 0, .785],
+  [BALL_Y, 0, 0, 0, .222, .05, .222, 0, 0, 0], [BALL_Y, 0, 0, 0, .222, .05, .222, 0, .785, 0], ['#ffffff', -.04, .085, .06, .045, .03, .045, .3, 0, -.4]] };
+// a hay pile (golden, lumpy, straws sticking out) and the same pile after a crash (spread flat, a dent in it)
+const HAY = ['#e8c35a', '#d9ad3c', '#f2d473', '#c99a2e', '#edc95e'];
+const hay = (w, d, layers, seed, straws) => { const P = []; let i = 0;
+  for (const [y, sw, sd, h, n] of layers) for (let k = 0; k < n; k += 1, i += 1) { const x = (rnd(i, 1, seed) - .5) * w * sw; const z = (rnd(i, 2, seed) - .5) * d * sd; const s = .45 + rnd(i, 3, seed) * .35;
+    P.push([HAY[i % HAY.length], x, y + h / 2, z, w * sw * s, h * (.8 + rnd(i, 4, seed) * .4), d * sd * s, 0, rnd(i, 5, seed) * 1.2 - .6, (rnd(i, 6, seed) - .5) * .25]); }
+  for (let k = 0; k < straws; k += 1, i += 1) { const a = rnd(i, 1, seed) * 6.283; const r = .25 + rnd(i, 2, seed) * .45; const y = .08 + rnd(i, 3, seed) * (layers.at(-1)[0] + .1);
+    P.push([HAY[(i + 2) % HAY.length], Math.sin(a) * r * w * .55, y, Math.cos(a) * r * d * .55, .022, .022, .3, (rnd(i, 4, seed) - .5) * 1.4, a, (rnd(i, 5, seed) - .5) * 1.4]); }
+  return P; };
+props.hay = { tall: .9, parts: hay(1.5, 1.1, [[0, 1, 1, .32, 9], [.26, .8, .8, .3, 7], [.5, .55, .55, .26, 5], [.7, .3, .3, .18, 2]], 7, 26) };
+props.hay2 = { tall: .45, parts: hay(2.3, 1.7, [[0, 1, 1, .16, 14], [.12, .75, .75, .17, 9], [.26, .45, .45, .14, 4]], 9, 40) };
+props.straw = { tall: .05, parts: hay(3.4, 2.6, [[0, 1, 1, .02, 0]], 11, 60).map((q) => { q[2] = .02; q[7] = 0; q[9] = 0; return q; }) }; // (straws lying on the grass round it)
